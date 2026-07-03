@@ -21,6 +21,10 @@ class Books extends Table {
   IntColumn get sentenceCount => integer()();
   IntColumn get paragraphCount => integer()();
 
+  /// True page count from the source (PDF); null for reflowable formats,
+  /// which fall back to a word-count estimate at display time.
+  IntColumn get pageCount => integer().nullable()();
+
   /// Resume position: index of the current token.
   IntColumn get currentToken => integer().withDefault(const Constant(0))();
 
@@ -41,5 +45,12 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.addColumn(books, books.pageCount);
+    },
+  );
 }

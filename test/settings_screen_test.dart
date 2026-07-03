@@ -7,7 +7,7 @@ import 'package:kachaow_reader/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('renders every section and updates a setting live', (
+  testWidgets('index lists categories, opens one, and updates a setting', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(900, 1600);
@@ -34,20 +34,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The top of the configuration surface builds without layout errors.
+    // The surface is a short index of categories, not one long form.
     expect(tester.takeException(), isNull);
-    expect(find.text('READING SPEED'), findsOneWidget); // titles uppercased
-    expect(find.text('Target speed'), findsOneWidget);
+    expect(find.text('Reading modes'), findsOneWidget);
+    expect(find.text('Readability'), findsOneWidget);
+    expect(find.text('Wellbeing'), findsOneWidget);
 
-    final listFinder = find.byType(Scrollable).first;
+    // Open Readability and toggle bionic reading via its actual Switch,
+    // verifying the write reaches the settings notifier.
+    await tester.tap(find.text('Readability'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bionic reading'), findsOneWidget);
 
-    // Toggle bionic reading via its actual Switch, verifying the write
-    // reaches the settings notifier.
-    await tester.scrollUntilVisible(
-      find.text('Bionic reading'),
-      200,
-      scrollable: listFinder,
-    );
     final row = find.ancestor(
       of: find.text('Bionic reading'),
       matching: find.byType(Row),
@@ -56,8 +54,6 @@ void main() {
       of: row,
       matching: find.byType(Switch),
     );
-    // Bring the switch fully into the viewport so the tap can't land at a
-    // clipped edge and miss.
     await tester.ensureVisible(bionicSwitch.first);
     await tester.pumpAndSettle();
     final before = capturedRef.read(settingsProvider).bionicEnabled;
@@ -65,12 +61,12 @@ void main() {
     await tester.pump();
     expect(capturedRef.read(settingsProvider).bionicEnabled, !before);
 
-    // Scroll on through the rest of the surface — no section overflows.
-    await tester.scrollUntilVisible(
-      find.text('WELLBEING'),
-      300,
-      scrollable: listFinder,
-    );
+    // Let the debounced undo toast arm, appear, and auto-dismiss so no
+    // timers remain pending at teardown.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

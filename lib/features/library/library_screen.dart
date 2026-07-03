@@ -11,6 +11,62 @@ import '../settings/settings_screen.dart';
 import 'book_card.dart';
 import 'import_flow.dart';
 
+/// Ways to order the library grid.
+enum LibrarySort { lastAdded, lastRead, titleAZ, byType, byProgress }
+
+extension on LibrarySort {
+  String get label => switch (this) {
+    LibrarySort.lastAdded => 'Last added',
+    LibrarySort.lastRead => 'Last read',
+    LibrarySort.titleAZ => 'Title A–Z',
+    LibrarySort.byType => 'File type',
+    LibrarySort.byProgress => 'Progress',
+  };
+}
+
+class LibrarySortNotifier extends Notifier<LibrarySort> {
+  @override
+  LibrarySort build() => LibrarySort.lastRead;
+  void set(LibrarySort value) => state = value;
+}
+
+final librarySortProvider =
+    NotifierProvider<LibrarySortNotifier, LibrarySort>(LibrarySortNotifier.new);
+
+double _bookProgress(Book b) =>
+    b.tokenCount < 2 ? 0 : b.currentToken / (b.tokenCount - 1);
+
+List<Book> _sortBooks(List<Book> books, LibrarySort sort) {
+  final list = [...books];
+  switch (sort) {
+    case LibrarySort.lastAdded:
+      list.sort((a, b) => b.importedAt.compareTo(a.importedAt));
+    case LibrarySort.lastRead:
+      list.sort((a, b) {
+        final ax = a.lastOpenedAt, bx = b.lastOpenedAt;
+        // Never-opened books fall to the bottom, then by most recent import.
+        if (ax == null && bx == null) return b.importedAt.compareTo(a.importedAt);
+        if (ax == null) return 1;
+        if (bx == null) return -1;
+        return bx.compareTo(ax);
+      });
+    case LibrarySort.titleAZ:
+      list.sort(
+        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      );
+    case LibrarySort.byType:
+      list.sort((a, b) {
+        final t = a.format.toLowerCase().compareTo(b.format.toLowerCase());
+        return t != 0
+            ? t
+            : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      });
+    case LibrarySort.byProgress:
+      list.sort((a, b) => _bookProgress(b).compareTo(_bookProgress(a)));
+  }
+  return list;
+}
+
 /// Home screen: the user's library. Mobile: full-bleed grid. Desktop
 /// (>= [kDesktopBreakpoint]): sidebar + content area.
 class LibraryScreen extends ConsumerWidget {
@@ -19,13 +75,14 @@ class LibraryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final books = ref.watch(booksProvider);
+    final sort = ref.watch(librarySortProvider);
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= kDesktopBreakpoint;
 
     final body = books.when(
       data: (list) => list.isEmpty
           ? const _EmptyLibrary()
-          : _BookGrid(books: list, isDesktop: isDesktop),
+          : _BookGrid(books: _sortBooks(list, sort), isDesktop: isDesktop),
       error: (e, _) => Center(child: Text('Library failed to load: $e')),
       loading: () => const Center(child: CircularProgressIndicator()),
     );
@@ -91,6 +148,7 @@ class _LibraryHeader extends StatelessWidget {
               ],
             ),
           ),
+          const _SortButton(),
           if (!dense) ...[
             IconButton(
               tooltip: 'Settings',
@@ -102,6 +160,94 @@ class _LibraryHeader extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Opens a refined menu to reorder the library. A plain [IconButton] (clean
+/// circular splash) anchors a styled menu with a check on the active sort.
+class _SortButton extends ConsumerWidget {
+  const _SortButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ka = KaTheme.of(context);
+    return IconButton(
+      tooltip: 'Sort library',
+      icon: Icon(context.icons.sort, color: ka.inkMuted),
+      onPressed: () => _open(context, ref, ka),
+    );
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref, KaTheme ka) async {
+    final current = ref.read(librarySortProvider);
+    final button = context.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (button == null || overlay == null) return;
+    final origin = button.localToGlobal(
+      button.size.bottomRight(Offset.zero),
+      ancestor: overlay,
+    );
+    final position = RelativeRect.fromLTRB(
+      origin.dx - 220,
+      origin.dy + 4,
+      overlay.size.width - origin.dx,
+      0,
+    );
+    final selected = await showMenu<LibrarySort>(
+      context: context,
+      position: position,
+      color: ka.surface,
+      elevation: 12,
+      shadowColor: Colors.black.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: ka.hairline),
+      ),
+      constraints: const BoxConstraints(minWidth: 216),
+      items: [
+        for (final s in LibrarySort.values)
+          PopupMenuItem<LibrarySort>(
+            value: s,
+            height: 44,
+            child: _SortRow(label: s.label, selected: s == current, ka: ka),
+          ),
+      ],
+    );
+    if (selected != null) {
+      ref.read(librarySortProvider.notifier).set(selected);
+    }
+  }
+}
+
+class _SortRow extends StatelessWidget {
+  const _SortRow({
+    required this.label,
+    required this.selected,
+    required this.ka,
+  });
+
+  final String label;
+  final bool selected;
+  final KaTheme ka;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? ka.accent : ka.ink;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: ka
+                .ui(size: 14, weight: selected ? FontWeight.w600 : FontWeight.w500)
+                .copyWith(color: color),
+          ),
+        ),
+        if (selected)
+          Icon(context.icons.check, size: 17, color: ka.accent),
+      ],
     );
   }
 }
@@ -285,10 +431,12 @@ class _BookGrid extends ConsumerWidget {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 96),
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: isDesktop ? 190 : 156,
+        maxCrossAxisExtent: isDesktop ? 176 : 148,
         mainAxisSpacing: 22,
-        crossAxisSpacing: 20,
-        childAspectRatio: 0.54,
+        crossAxisSpacing: 18,
+        // Thin, tall tiles so the cover reads like a real book spine-forward
+        // (~2:3.2). The cover fills via BoxFit.cover — no letterbox white.
+        childAspectRatio: 0.47,
       ),
       itemCount: books.length,
       itemBuilder: (context, index) {

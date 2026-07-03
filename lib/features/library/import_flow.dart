@@ -3,15 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/theme/ka_toast.dart';
 import '../../models/import_quality.dart';
 import '../../models/token.dart';
+import 'book_card.dart';
 import 'import_service.dart';
 
 /// Full import interaction: pick file → progress → quality report →
 /// commit or discard. Returns the new book id, or null.
 Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   final service = ref.read(importServiceProvider);
-  final messenger = ScaffoldMessenger.of(context);
+  void fail(String message) {
+    if (context.mounted) {
+      KaToast.show(context, message: message, icon: context.icons.warning);
+    }
+  }
 
   // 1. Pick a file. A brief modal covers the lag before the OS picker sheet
   // appears; it auto-dismisses once the picker resolves (pick or cancel).
@@ -30,7 +36,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   try {
     picked = await pickFuture;
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
+    fail('Import failed: $e');
     return null;
   }
   if (picked == null || !context.mounted) return null;
@@ -51,14 +57,14 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
           },
           onError: (Object e) {
             if (dialogContext.mounted) Navigator.of(dialogContext).pop(null);
-            messenger.showSnackBar(SnackBar(content: Text('$e')));
+            fail('$e');
           },
         );
         return const _ImportProgressDialog();
       },
     );
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
+    fail('Import failed: $e');
     return null;
   }
   if (pending == null || !context.mounted) return null;
@@ -86,7 +92,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
         },
         onError: (Object e) {
           if (dialogContext.mounted) Navigator.of(dialogContext).pop(null);
-          messenger.showSnackBar(SnackBar(content: Text('$e')));
+          fail('$e');
         },
       );
       return const _ImportProgressDialog(label: 'Adding to library…');
@@ -94,9 +100,13 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   );
   if (id == null) return null;
 
-  messenger.showSnackBar(
-    SnackBar(content: Text('“$chosenTitle” added to library')),
-  );
+  if (context.mounted) {
+    KaToast.show(
+      context,
+      message: '“$chosenTitle” added to library',
+      icon: context.icons.check,
+    );
+  }
   return id;
 }
 
@@ -257,6 +267,12 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
               spacing: 10,
               runSpacing: 10,
               children: [
+                _Stat(
+                  label: 'pages',
+                  value: result.pageCount != null
+                      ? '${result.pageCount}'
+                      : '≈ ${estimatePages(result.book.tokenCount)}',
+                ),
                 _Stat(label: 'words', value: '${quality.wordsRecovered}'),
                 _Stat(
                   label: 'sentences',

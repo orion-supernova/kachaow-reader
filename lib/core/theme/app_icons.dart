@@ -60,6 +60,26 @@ class AppIconSet {
       _pick(PhosphorIconsRegular.slidersHorizontal, Icons.tune_rounded);
   IconData get warning =>
       _pick(PhosphorIconsRegular.warning, Icons.warning_amber_rounded);
+
+  // Settings category glyphs.
+  IconData get chevronRight =>
+      _pick(PhosphorIconsRegular.caretRight, Icons.chevron_right_rounded);
+  IconData get catReading =>
+      _pick(PhosphorIconsRegular.books, Icons.auto_stories_rounded);
+  IconData get catSpeed =>
+      _pick(PhosphorIconsRegular.gauge, Icons.speed_rounded);
+  IconData get catReadability =>
+      _pick(PhosphorIconsRegular.textAa, Icons.text_fields_rounded);
+  IconData get catAppearance =>
+      _pick(PhosphorIconsRegular.palette, Icons.palette_rounded);
+  IconData get catPacing =>
+      _pick(PhosphorIconsRegular.waveform, Icons.graphic_eq_rounded);
+  IconData get catSound =>
+      _pick(PhosphorIconsRegular.speakerHigh, Icons.volume_up_rounded);
+  IconData get sort =>
+      _pick(PhosphorIconsRegular.arrowsDownUp, Icons.sort_rounded);
+  IconData get info =>
+      _pick(PhosphorIconsRegular.info, Icons.info_outline_rounded);
 }
 
 /// Publishes the active [AppIconSet] to the tree; rebuilds icons when the

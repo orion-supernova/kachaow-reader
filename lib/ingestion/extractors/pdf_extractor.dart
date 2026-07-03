@@ -69,6 +69,7 @@ class PdfExtractor implements Extractor {
         blocks: blocks,
         title: _title(document, fileName),
         author: _docAuthor(document),
+        pageCount: pageCount,
       );
     } finally {
       document.dispose();

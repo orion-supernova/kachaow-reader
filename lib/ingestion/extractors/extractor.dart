@@ -9,6 +9,7 @@ class ExtractionResult {
     this.title,
     this.author,
     this.coverBytes,
+    this.pageCount,
   });
 
   final List<RawBlock> blocks;
@@ -17,6 +18,10 @@ class ExtractionResult {
 
   /// Embedded cover image (EPUB), if present.
   final Uint8List? coverBytes;
+
+  /// The source's true page count when the format has one (PDF). Null for
+  /// reflowable formats (EPUB/TXT/MD/DOCX), which have no fixed pages.
+  final int? pageCount;
 }
 
 /// Thrown when a file cannot be imported at all (encrypted, scanned-only,

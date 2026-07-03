@@ -129,6 +129,7 @@ class ImportService {
             tokenCount: book.tokenCount,
             sentenceCount: book.sentenceCount,
             paragraphCount: book.paragraphCount,
+            pageCount: Value(result.pageCount),
             importedAt: DateTime.now(),
             qualityJson: Value(result.quality.encode()),
           ),

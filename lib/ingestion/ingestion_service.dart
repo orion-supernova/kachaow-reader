@@ -25,6 +25,7 @@ class IngestionResult {
     required this.title,
     required this.author,
     this.coverBytes,
+    this.pageCount,
   });
 
   final List<Token> tokens;
@@ -32,6 +33,9 @@ class IngestionResult {
   final String title;
   final String author;
   final Uint8List? coverBytes;
+
+  /// True page count from the source (PDF); null for reflowable formats.
+  final int? pageCount;
 
   TokenizedBook get book => TokenizedBook(tokens: tokens);
 }
@@ -134,5 +138,6 @@ Future<IngestionResult> runIngestionPipeline({
     title: extraction.title ?? titleFromFileName(fileName),
     author: extraction.author ?? '',
     coverBytes: extraction.coverBytes,
+    pageCount: extraction.pageCount,
   );
 }

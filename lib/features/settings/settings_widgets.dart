@@ -82,11 +82,11 @@ class SettingRow extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: EdgeInsets.fromLTRB(16, stacked ? 16 : 10, 16, stacked ? 18 : 10),
       child: stacked
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [labelColumn, const SizedBox(height: 10), child],
+              children: [labelColumn, const SizedBox(height: 12), child],
             )
           : Row(
               children: [

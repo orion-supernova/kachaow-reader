@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/theme/ka_toast.dart';
 import '../../ingestion/enrichment/frequency_set.dart';
 import '../../ingestion/extractors/raw_block.dart';
 import '../../ingestion/tokenizer/tokenizer.dart';
@@ -10,360 +14,561 @@ import '../../providers.dart';
 import '../reader/orp_word_painter.dart';
 import 'settings_widgets.dart';
 
-/// Full configuration surface. Every control writes straight to the
-/// settings notifier; an open reader listens and re-tunes live.
-class SettingsScreen extends ConsumerWidget {
+/// The tunable areas of the app, each its own focused screen so the settings
+/// surface reads as a short index rather than one endless scroll.
+enum SettingsCategory {
+  readingModes,
+  speed,
+  focusPoint,
+  readability,
+  appearance,
+  pacing,
+  sound,
+  wellbeing,
+}
+
+extension on SettingsCategory {
+  String get title => switch (this) {
+    SettingsCategory.readingModes => 'Reading modes',
+    SettingsCategory.speed => 'Speed & resume',
+    SettingsCategory.focusPoint => 'Focus point',
+    SettingsCategory.readability => 'Readability',
+    SettingsCategory.appearance => 'Appearance',
+    SettingsCategory.pacing => 'Pacing weights',
+    SettingsCategory.sound => 'Sound',
+    SettingsCategory.wellbeing => 'Wellbeing',
+  };
+
+  String get blurb => switch (this) {
+    SettingsCategory.readingModes => 'Word, sentence or guided book · focus mode',
+    SettingsCategory.speed => 'Target pace, step size, resume ramp',
+    SettingsCategory.focusPoint => 'Pivot letter, position, crosshairs',
+    SettingsCategory.readability => 'Font, size, bionic reading',
+    SettingsCategory.appearance => 'Theme, colour overlay, icons',
+    SettingsCategory.pacing => 'Fine-tune how the clock breathes',
+    SettingsCategory.sound => 'Transition clicks, background noise',
+    SettingsCategory.wellbeing => 'Rest reminders, Pomodoro cycles',
+  };
+
+  IconData icon(BuildContext context) {
+    final icons = context.icons;
+    return switch (this) {
+      SettingsCategory.readingModes => icons.catReading,
+      SettingsCategory.speed => icons.catSpeed,
+      SettingsCategory.focusPoint => icons.focusCrosshair,
+      SettingsCategory.readability => icons.catReadability,
+      SettingsCategory.appearance => icons.catAppearance,
+      SettingsCategory.pacing => icons.catPacing,
+      SettingsCategory.sound => icons.catSound,
+      SettingsCategory.wellbeing => icons.wellbeing,
+    };
+  }
+}
+
+/// Settings index: a tidy list of categories, each opening its own screen.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
-    void set(AppSettings Function(AppSettings) f) => notifier.update(f);
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    const categories = SettingsCategory.values;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 48),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
-          const _OrpPreview(),
-
-          SettingsSection(
-            title: 'Reading mode',
-            children: [
-              SettingSegmented<ReaderMode>(
-                label: 'Mode',
-                description:
-                    'Word flashes one word at a time; Sentence flashes a '
-                    'whole sentence; Book shows the page with a guided '
-                    'highlight.',
-                value: s.readingMode,
-                options: const [
-                  (ReaderMode.flashWord, 'Word'),
-                  (ReaderMode.flashSentence, 'Sentence'),
-                  (ReaderMode.bookGuided, 'Book'),
+          Container(
+            decoration: BoxDecoration(
+              color: ka.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: ka.hairline),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < categories.length; i++) ...[
+                  if (i > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 66),
+                      child: Divider(height: 1, color: ka.hairline),
+                    ),
+                  _CategoryTile(category: categories[i]),
                 ],
-                onChanged: (v) => set((x) => x.copyWith(readingMode: v)),
-              ),
-              SettingSegmented<HighlightGranularity>(
-                label: 'Book highlight',
-                description: 'What the guide lights up in Book view.',
-                value: s.bookGranularity,
-                options: const [
-                  (HighlightGranularity.word, 'Word'),
-                  (HighlightGranularity.sentence, 'Sentence'),
-                ],
-                onChanged: (v) => set((x) => x.copyWith(bookGranularity: v)),
-              ),
-              SettingSwitch(
-                label: 'Focus mode on play',
-                description:
-                    'Hide everything but the word while reading; tap to '
-                    'pause and bring the controls back.',
-                value: s.focusModeOnPlay,
-                onChanged: (v) => set((x) => x.copyWith(focusModeOnPlay: v)),
-              ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Reading speed',
-            children: [
-              SettingSlider(
-                label: 'Target speed',
-                description: 'Words per minute at full pace.',
-                value: s.targetWpm.toDouble(),
-                min: 100,
-                max: 1000,
-                divisions: 36,
-                valueLabel: '${s.targetWpm} wpm',
-                onChanged: (v) =>
-                    set((x) => x.copyWith(targetWpm: (v / 25).round() * 25)),
-              ),
-              SettingSegmented<int>(
-                label: 'Speed step',
-                description: 'How much a swipe changes the pace.',
-                value: s.wpmStep,
-                options: const [(10, '10'), (25, '25'), (50, '50')],
-                onChanged: (v) => set((x) => x.copyWith(wpmStep: v)),
-              ),
-              SettingSlider(
-                label: 'Resume ramp',
-                description: 'Ease back up to speed after a pause.',
-                value: s.rampSeconds,
-                min: 0,
-                max: 5,
-                divisions: 10,
-                valueLabel: '${s.rampSeconds.toStringAsFixed(1)} s',
-                onChanged: (v) => set((x) => x.copyWith(rampSeconds: v)),
-              ),
-              SettingSlider(
-                label: 'Rewind on resume',
-                description: 'Words to replay when you continue.',
-                value: s.lookbackWords.toDouble(),
-                min: 0,
-                max: 8,
-                divisions: 8,
-                valueLabel: '${s.lookbackWords}',
-                onChanged: (v) =>
-                    set((x) => x.copyWith(lookbackWords: v.round())),
-              ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Focus point',
-            children: [
-              SettingSwitch(
-                label: 'Highlight pivot letter',
-                description:
-                    'Anchor each word on its optimal recognition point.',
-                value: s.orpEnabled,
-                onChanged: (v) => set((x) => x.copyWith(orpEnabled: v)),
-              ),
-              SettingSlider(
-                label: 'Pivot position',
-                description: 'How far into each word the anchor sits.',
-                value: s.orpOffsetPct,
-                min: 0.2,
-                max: 0.5,
-                divisions: 6,
-                valueLabel: '${(s.orpOffsetPct * 100).round()}%',
-                onChanged: (v) => set((x) => x.copyWith(orpOffsetPct: v)),
-              ),
-              SettingSwitch(
-                label: 'Crosshairs',
-                description: 'Vertical guides on the focus axis.',
-                value: s.crosshairs,
-                onChanged: (v) => set((x) => x.copyWith(crosshairs: v)),
-              ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Readability',
-            children: [
-              SettingSegmented<ReadingFont>(
-                label: 'Reading font',
-                value: s.readingFont,
-                options: const [
-                  (ReadingFont.serif, 'Serif'),
-                  (ReadingFont.sans, 'Sans'),
-                  (ReadingFont.openDyslexic, 'Dyslexic'),
-                ],
-                onChanged: (v) => set((x) => x.copyWith(readingFont: v)),
-              ),
-              SettingSlider(
-                label: 'Word size',
-                value: s.readingFontSize,
-                min: 28,
-                max: 80,
-                divisions: 26,
-                valueLabel: '${s.readingFontSize.round()} pt',
-                onChanged: (v) => set((x) => x.copyWith(readingFontSize: v)),
-              ),
-              SettingSwitch(
-                label: 'Bionic reading',
-                description: 'Bold the leading part of each word.',
-                value: s.bionicEnabled,
-                onChanged: (v) => set((x) => x.copyWith(bionicEnabled: v)),
-              ),
-              if (s.bionicEnabled)
-                SettingSlider(
-                  label: 'Bionic strength',
-                  value: s.bionicIntensity,
-                  min: 0.3,
-                  max: 0.7,
-                  divisions: 8,
-                  valueLabel: '${(s.bionicIntensity * 100).round()}%',
-                  onChanged: (v) => set((x) => x.copyWith(bionicIntensity: v)),
-                ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Appearance',
-            children: [
-              SettingSegmented<KaThemeId>(
-                label: 'Theme',
-                value: s.themeId,
-                options: const [
-                  (KaThemeId.obsidian, 'Obsidian'),
-                  (KaThemeId.atelier, 'Atelier'),
-                  (KaThemeId.velocity, 'Velocity'),
-                ],
-                onChanged: (v) => set((x) => x.copyWith(themeId: v)),
-              ),
-              SettingSegmented<IrlenTint>(
-                label: 'Colour overlay',
-                description: 'A tint over the whole app to ease visual stress.',
-                value: s.irlenTint,
-                options: const [
-                  (IrlenTint.off, 'Off'),
-                  (IrlenTint.peach, 'Peach'),
-                  (IrlenTint.mint, 'Mint'),
-                  (IrlenTint.parchment, 'Sepia'),
-                ],
-                onChanged: (v) => set((x) => x.copyWith(irlenTint: v)),
-              ),
-              SettingSegmented<AppIconStyle>(
-                label: 'Icons',
-                description:
-                    'Phosphor is a neutral, platform-agnostic set; Material '
-                    'uses the built-in system glyphs.',
-                value: s.iconStyle,
-                options: const [
-                  (AppIconStyle.phosphor, 'Phosphor'),
-                  (AppIconStyle.material, 'Material'),
-                ],
-                onChanged: (v) => set((x) => x.copyWith(iconStyle: v)),
-              ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Pacing weights',
-            children: [
-              SettingSlider(
-                label: 'Sentence-end pause',
-                description: 'Extra dwell on . ! ?',
-                value: s.punctEndMul,
-                min: 1,
-                max: 3,
-                divisions: 20,
-                valueLabel: '${s.punctEndMul.toStringAsFixed(2)}×',
-                onChanged: (v) => set((x) => x.copyWith(punctEndMul: v)),
-              ),
-              SettingSlider(
-                label: 'Clause pause',
-                description: 'Extra dwell on , ; :',
-                value: s.punctClauseMul,
-                min: 1,
-                max: 2.5,
-                divisions: 15,
-                valueLabel: '${s.punctClauseMul.toStringAsFixed(2)}×',
-                onChanged: (v) => set((x) => x.copyWith(punctClauseMul: v)),
-              ),
-              SettingSlider(
-                label: 'Long-word slowdown',
-                description: 'Dwell for words of 12+ letters.',
-                value: s.lengthMulLong,
-                min: 1,
-                max: 2.5,
-                divisions: 15,
-                valueLabel: '${s.lengthMulLong.toStringAsFixed(2)}×',
-                onChanged: (v) => set((x) => x.copyWith(lengthMulLong: v)),
-              ),
-              SettingSlider(
-                label: 'Common-word speedup',
-                description: 'Race through the 2000 most frequent words.',
-                value: s.freqMul,
-                min: 0.5,
-                max: 1,
-                divisions: 10,
-                valueLabel: '${s.freqMul.toStringAsFixed(2)}×',
-                onChanged: (v) => set((x) => x.copyWith(freqMul: v)),
-              ),
-              SettingSlider(
-                label: 'Name & number care',
-                description: 'Slow for proper nouns and figures.',
-                value: s.complexityMul,
-                min: 1,
-                max: 2,
-                divisions: 10,
-                valueLabel: '${s.complexityMul.toStringAsFixed(2)}×',
-                onChanged: (v) => set((x) => x.copyWith(complexityMul: v)),
-              ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Sound',
-            children: [
-              SettingSwitch(
-                label: 'Transition clicks',
-                description: 'A soft tick as each word advances.',
-                value: s.clicksEnabled,
-                onChanged: (v) => set((x) => x.copyWith(clicksEnabled: v)),
-              ),
-              if (s.clicksEnabled)
-                SettingSlider(
-                  label: 'Click pitch',
-                  value: s.clickPitch,
-                  min: 0.5,
-                  max: 2,
-                  divisions: 15,
-                  valueLabel: '${s.clickPitch.toStringAsFixed(2)}×',
-                  onChanged: (v) => set((x) => x.copyWith(clickPitch: v)),
-                ),
-              SettingSegmented<NoiseType>(
-                label: 'Background noise',
-                value: s.noiseType,
-                options: const [
-                  (NoiseType.off, 'Off'),
-                  (NoiseType.white, 'White'),
-                  (NoiseType.pink, 'Pink'),
-                  (NoiseType.brown, 'Brown'),
-                ],
-                onChanged: (v) => set((x) => x.copyWith(noiseType: v)),
-              ),
-              if (s.noiseType != NoiseType.off)
-                SettingSlider(
-                  label: 'Noise volume',
-                  value: s.noiseVolume,
-                  min: 0,
-                  max: 1,
-                  divisions: 10,
-                  valueLabel: '${(s.noiseVolume * 100).round()}%',
-                  onChanged: (v) => set((x) => x.copyWith(noiseVolume: v)),
-                ),
-            ],
-          ),
-
-          SettingsSection(
-            title: 'Wellbeing',
-            children: [
-              SettingSwitch(
-                label: '20-20-20 rest reminders',
-                description:
-                    'Every 20 min, a nudge to look 20 ft away for 20 s.',
-                value: s.restRemindersEnabled,
-                onChanged: (v) =>
-                    set((x) => x.copyWith(restRemindersEnabled: v)),
-              ),
-              SettingSwitch(
-                label: 'Pomodoro cycles',
-                description: 'Structured work and break intervals.',
-                value: s.pomodoroEnabled,
-                onChanged: (v) => set((x) => x.copyWith(pomodoroEnabled: v)),
-              ),
-              if (s.pomodoroEnabled) ...[
-                SettingSlider(
-                  label: 'Work interval',
-                  value: s.pomodoroWorkMinutes.toDouble(),
-                  min: 10,
-                  max: 60,
-                  divisions: 10,
-                  valueLabel: '${s.pomodoroWorkMinutes} min',
-                  onChanged: (v) =>
-                      set((x) => x.copyWith(pomodoroWorkMinutes: v.round())),
-                ),
-                SettingSlider(
-                  label: 'Break interval',
-                  value: s.pomodoroBreakMinutes.toDouble(),
-                  min: 3,
-                  max: 20,
-                  divisions: 17,
-                  valueLabel: '${s.pomodoroBreakMinutes} min',
-                  onChanged: (v) =>
-                      set((x) => x.copyWith(pomodoroBreakMinutes: v.round())),
-                ),
               ],
-            ],
+            ),
           ),
         ],
       ),
     );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category});
+
+  final SettingsCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SettingsCategoryScreen(category: category),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ka.accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(category.icon(context), size: 19, color: ka.accent),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    category.title,
+                    style: ka.ui(size: 14.5, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    category.blurb,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ka.ui(size: 11.5).copyWith(color: ka.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(context.icons.chevronRight, size: 20, color: ka.inkFaint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A single category's controls. Every change captures a snapshot so an
+/// accidental tap (especially on a slider) can be undone from a refined
+/// toast, matching the reader's undo affordance.
+class SettingsCategoryScreen extends ConsumerStatefulWidget {
+  const SettingsCategoryScreen({super.key, required this.category});
+
+  final SettingsCategory category;
+
+  @override
+  ConsumerState<SettingsCategoryScreen> createState() =>
+      _SettingsCategoryScreenState();
+}
+
+class _SettingsCategoryScreenState
+    extends ConsumerState<SettingsCategoryScreen> {
+  AppSettings? _undoSnapshot;
+  bool _burstActive = false;
+  Timer? _burstTimer;
+  Timer? _toastTimer;
+
+  @override
+  void dispose() {
+    _burstTimer?.cancel();
+    _toastTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Applies a change and arms the undo toast. Rapid changes (a slider drag)
+  /// are treated as one burst: the snapshot is taken at the burst's leading
+  /// edge, and the toast is debounced so it appears once when movement stops.
+  void _set(AppSettings Function(AppSettings) f) {
+    if (!_burstActive) _undoSnapshot = ref.read(settingsProvider);
+    _burstActive = true;
+    _burstTimer?.cancel();
+    _burstTimer = Timer(
+      const Duration(milliseconds: 450),
+      () => _burstActive = false,
+    );
+
+    ref.read(settingsProvider.notifier).update(f);
+
+    _toastTimer?.cancel();
+    _toastTimer = Timer(const Duration(milliseconds: 400), _armUndo);
+  }
+
+  void _armUndo() {
+    final snap = _undoSnapshot;
+    if (snap == null || !mounted) return;
+    KaToast.show(
+      context,
+      message: 'Setting changed',
+      icon: context.icons.history,
+      actionLabel: 'Undo',
+      duration: const Duration(seconds: 6),
+      onAction: () {
+        ref.read(settingsProvider.notifier).update((_) => snap);
+        _undoSnapshot = null;
+        _burstActive = false;
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final s = ref.watch(settingsProvider);
+    final showPreview =
+        widget.category == SettingsCategory.readability ||
+        widget.category == SettingsCategory.focusPoint;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.category.title)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
+        children: [
+          if (showPreview) const _OrpPreview(),
+          Padding(
+            padding: EdgeInsets.only(top: showPreview ? 20 : 4),
+            child: Container(
+              decoration: BoxDecoration(
+                color: ka.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: ka.hairline),
+              ),
+              child: _divided(ka, _controls(s)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Stacks rows with a hairline between each so the card doesn't read as one
+  /// squashed block.
+  Widget _divided(KaTheme ka, List<Widget> rows) {
+    return Column(
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Divider(height: 1, color: ka.hairline),
+            ),
+          rows[i],
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _controls(AppSettings s) {
+    return switch (widget.category) {
+      SettingsCategory.readingModes => [
+        SettingSegmented<ReaderMode>(
+          label: 'Mode',
+          description:
+              'Word flashes one word at a time; Sentence flashes a whole '
+              'sentence; Book shows the page with a guided highlight.',
+          value: s.readingMode,
+          options: const [
+            (ReaderMode.flashWord, 'Word'),
+            (ReaderMode.flashSentence, 'Sentence'),
+            (ReaderMode.bookGuided, 'Book'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(readingMode: v)),
+        ),
+        SettingSegmented<HighlightGranularity>(
+          label: 'Book highlight',
+          description: 'What the guide lights up in Book view.',
+          value: s.bookGranularity,
+          options: const [
+            (HighlightGranularity.word, 'Word'),
+            (HighlightGranularity.sentence, 'Sentence'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(bookGranularity: v)),
+        ),
+        SettingSwitch(
+          label: 'Focus mode on play',
+          description:
+              'Hide everything but the word while reading; tap to pause and '
+              'bring the controls back.',
+          value: s.focusModeOnPlay,
+          onChanged: (v) => _set((x) => x.copyWith(focusModeOnPlay: v)),
+        ),
+      ],
+      SettingsCategory.speed => [
+        SettingSlider(
+          label: 'Target speed',
+          description: 'Words per minute at full pace.',
+          value: s.targetWpm.toDouble(),
+          min: 100,
+          max: 1000,
+          divisions: 36,
+          valueLabel: '${s.targetWpm} wpm',
+          onChanged: (v) =>
+              _set((x) => x.copyWith(targetWpm: (v / 25).round() * 25)),
+        ),
+        SettingSegmented<int>(
+          label: 'Speed step',
+          description: 'How much a swipe changes the pace.',
+          value: s.wpmStep,
+          options: const [(10, '10'), (25, '25'), (50, '50')],
+          onChanged: (v) => _set((x) => x.copyWith(wpmStep: v)),
+        ),
+        SettingSlider(
+          label: 'Resume ramp',
+          description: 'Ease back up to speed after a pause.',
+          value: s.rampSeconds,
+          min: 0,
+          max: 5,
+          divisions: 10,
+          valueLabel: '${s.rampSeconds.toStringAsFixed(1)} s',
+          onChanged: (v) => _set((x) => x.copyWith(rampSeconds: v)),
+        ),
+        SettingSlider(
+          label: 'Rewind on resume',
+          description: 'Words to replay when you continue.',
+          value: s.lookbackWords.toDouble(),
+          min: 0,
+          max: 8,
+          divisions: 8,
+          valueLabel: '${s.lookbackWords}',
+          onChanged: (v) => _set((x) => x.copyWith(lookbackWords: v.round())),
+        ),
+      ],
+      SettingsCategory.focusPoint => [
+        SettingSwitch(
+          label: 'Highlight pivot letter',
+          description: 'Anchor each word on its optimal recognition point.',
+          value: s.orpEnabled,
+          onChanged: (v) => _set((x) => x.copyWith(orpEnabled: v)),
+        ),
+        SettingSlider(
+          label: 'Pivot position',
+          description: 'How far into each word the anchor sits.',
+          value: s.orpOffsetPct,
+          min: 0.2,
+          max: 0.5,
+          divisions: 6,
+          valueLabel: '${(s.orpOffsetPct * 100).round()}%',
+          onChanged: (v) => _set((x) => x.copyWith(orpOffsetPct: v)),
+        ),
+        SettingSwitch(
+          label: 'Crosshairs',
+          description: 'Vertical guides on the focus axis.',
+          value: s.crosshairs,
+          onChanged: (v) => _set((x) => x.copyWith(crosshairs: v)),
+        ),
+      ],
+      SettingsCategory.readability => [
+        SettingSegmented<ReadingFont>(
+          label: 'Reading font',
+          value: s.readingFont,
+          options: const [
+            (ReadingFont.serif, 'Serif'),
+            (ReadingFont.sans, 'Sans'),
+            (ReadingFont.openDyslexic, 'Dyslexic'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(readingFont: v)),
+        ),
+        SettingSlider(
+          label: 'Word size',
+          value: s.readingFontSize,
+          min: 28,
+          max: 80,
+          divisions: 26,
+          valueLabel: '${s.readingFontSize.round()} pt',
+          onChanged: (v) => _set((x) => x.copyWith(readingFontSize: v)),
+        ),
+        SettingSwitch(
+          label: 'Bionic reading',
+          description: 'Bold the leading part of each word.',
+          value: s.bionicEnabled,
+          onChanged: (v) => _set((x) => x.copyWith(bionicEnabled: v)),
+        ),
+        if (s.bionicEnabled)
+          SettingSlider(
+            label: 'Bionic strength',
+            value: s.bionicIntensity,
+            min: 0.3,
+            max: 0.7,
+            divisions: 8,
+            valueLabel: '${(s.bionicIntensity * 100).round()}%',
+            onChanged: (v) => _set((x) => x.copyWith(bionicIntensity: v)),
+          ),
+      ],
+      SettingsCategory.appearance => [
+        SettingSegmented<KaThemeId>(
+          label: 'Theme',
+          value: s.themeId,
+          options: const [
+            (KaThemeId.obsidian, 'Obsidian'),
+            (KaThemeId.atelier, 'Atelier'),
+            (KaThemeId.velocity, 'Velocity'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(themeId: v)),
+        ),
+        SettingSegmented<IrlenTint>(
+          label: 'Colour overlay',
+          description: 'A tint over the whole app to ease visual stress.',
+          value: s.irlenTint,
+          options: const [
+            (IrlenTint.off, 'Off'),
+            (IrlenTint.peach, 'Peach'),
+            (IrlenTint.mint, 'Mint'),
+            (IrlenTint.parchment, 'Sepia'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(irlenTint: v)),
+        ),
+        SettingSegmented<AppIconStyle>(
+          label: 'Icons',
+          description:
+              'Phosphor is a neutral, platform-agnostic set; Material uses '
+              'the built-in system glyphs.',
+          value: s.iconStyle,
+          options: const [
+            (AppIconStyle.phosphor, 'Phosphor'),
+            (AppIconStyle.material, 'Material'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(iconStyle: v)),
+        ),
+      ],
+      SettingsCategory.pacing => [
+        SettingSlider(
+          label: 'Sentence-end pause',
+          description: 'Extra dwell on . ! ?',
+          value: s.punctEndMul,
+          min: 1,
+          max: 3,
+          divisions: 20,
+          valueLabel: '${s.punctEndMul.toStringAsFixed(2)}×',
+          onChanged: (v) => _set((x) => x.copyWith(punctEndMul: v)),
+        ),
+        SettingSlider(
+          label: 'Clause pause',
+          description: 'Extra dwell on , ; :',
+          value: s.punctClauseMul,
+          min: 1,
+          max: 2.5,
+          divisions: 15,
+          valueLabel: '${s.punctClauseMul.toStringAsFixed(2)}×',
+          onChanged: (v) => _set((x) => x.copyWith(punctClauseMul: v)),
+        ),
+        SettingSlider(
+          label: 'Long-word slowdown',
+          description: 'Dwell for words of 12+ letters.',
+          value: s.lengthMulLong,
+          min: 1,
+          max: 2.5,
+          divisions: 15,
+          valueLabel: '${s.lengthMulLong.toStringAsFixed(2)}×',
+          onChanged: (v) => _set((x) => x.copyWith(lengthMulLong: v)),
+        ),
+        SettingSlider(
+          label: 'Common-word speedup',
+          description: 'Race through the 2000 most frequent words.',
+          value: s.freqMul,
+          min: 0.5,
+          max: 1,
+          divisions: 10,
+          valueLabel: '${s.freqMul.toStringAsFixed(2)}×',
+          onChanged: (v) => _set((x) => x.copyWith(freqMul: v)),
+        ),
+        SettingSlider(
+          label: 'Name & number care',
+          description: 'Slow for proper nouns and figures.',
+          value: s.complexityMul,
+          min: 1,
+          max: 2,
+          divisions: 10,
+          valueLabel: '${s.complexityMul.toStringAsFixed(2)}×',
+          onChanged: (v) => _set((x) => x.copyWith(complexityMul: v)),
+        ),
+      ],
+      SettingsCategory.sound => [
+        SettingSwitch(
+          label: 'Transition clicks',
+          description: 'A soft tick as each word advances.',
+          value: s.clicksEnabled,
+          onChanged: (v) => _set((x) => x.copyWith(clicksEnabled: v)),
+        ),
+        if (s.clicksEnabled)
+          SettingSlider(
+            label: 'Click pitch',
+            value: s.clickPitch,
+            min: 0.5,
+            max: 2,
+            divisions: 15,
+            valueLabel: '${s.clickPitch.toStringAsFixed(2)}×',
+            onChanged: (v) => _set((x) => x.copyWith(clickPitch: v)),
+          ),
+        SettingSegmented<NoiseType>(
+          label: 'Background noise',
+          value: s.noiseType,
+          options: const [
+            (NoiseType.off, 'Off'),
+            (NoiseType.white, 'White'),
+            (NoiseType.pink, 'Pink'),
+            (NoiseType.brown, 'Brown'),
+          ],
+          onChanged: (v) => _set((x) => x.copyWith(noiseType: v)),
+        ),
+        if (s.noiseType != NoiseType.off)
+          SettingSlider(
+            label: 'Noise volume',
+            value: s.noiseVolume,
+            min: 0,
+            max: 1,
+            divisions: 10,
+            valueLabel: '${(s.noiseVolume * 100).round()}%',
+            onChanged: (v) => _set((x) => x.copyWith(noiseVolume: v)),
+          ),
+      ],
+      SettingsCategory.wellbeing => [
+        SettingSwitch(
+          label: '20-20-20 rest reminders',
+          description: 'Every 20 min, a nudge to look 20 ft away for 20 s.',
+          value: s.restRemindersEnabled,
+          onChanged: (v) => _set((x) => x.copyWith(restRemindersEnabled: v)),
+        ),
+        SettingSwitch(
+          label: 'Pomodoro cycles',
+          description: 'Structured work and break intervals.',
+          value: s.pomodoroEnabled,
+          onChanged: (v) => _set((x) => x.copyWith(pomodoroEnabled: v)),
+        ),
+        if (s.pomodoroEnabled) ...[
+          SettingSlider(
+            label: 'Work interval',
+            value: s.pomodoroWorkMinutes.toDouble(),
+            min: 10,
+            max: 60,
+            divisions: 10,
+            valueLabel: '${s.pomodoroWorkMinutes} min',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(pomodoroWorkMinutes: v.round())),
+          ),
+          SettingSlider(
+            label: 'Break interval',
+            value: s.pomodoroBreakMinutes.toDouble(),
+            min: 3,
+            max: 20,
+            divisions: 17,
+            valueLabel: '${s.pomodoroBreakMinutes} min',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(pomodoroBreakMinutes: v.round())),
+          ),
+        ],
+      ],
+    };
   }
 }
 
@@ -381,7 +586,6 @@ class _OrpPreview extends ConsumerWidget {
     ).tokenize([RawBlock('recognition')]).first;
 
     return Container(
-      margin: const EdgeInsets.only(top: 12),
       height: 128,
       decoration: BoxDecoration(
         color: ka.readerCanvas,
