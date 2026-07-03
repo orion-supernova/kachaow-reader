@@ -1,0 +1,169 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../core/theme/ka_theme.dart';
+import '../../engine/rsvp_controller.dart';
+import '../../models/app_settings.dart';
+
+/// Tracks *reading* time (accumulated only while playing) and surfaces
+/// wellbeing nudges: the 20-20-20 eye-rest rule and Pomodoro work/break
+/// cycles. Renders a dismissible banner at the top of the reader.
+class ReaderWellbeing extends StatefulWidget {
+  const ReaderWellbeing({
+    super.key,
+    required this.controller,
+    required this.settings,
+  });
+
+  final RsvpController controller;
+  final AppSettings settings;
+
+  @override
+  State<ReaderWellbeing> createState() => _ReaderWellbeingState();
+}
+
+class _ReaderWellbeingState extends State<ReaderWellbeing> {
+  static const _tick = Duration(seconds: 10);
+
+  Timer? _timer;
+  int _restSeconds = 0;
+  int _pomodoroSeconds = 0;
+  _Nudge? _nudge;
+
+  @override
+  void initState() {
+    super.initState();
+    _restart();
+  }
+
+  @override
+  void didUpdateWidget(ReaderWellbeing old) {
+    super.didUpdateWidget(old);
+    // If both features were turned off, stop ticking.
+    _restart();
+  }
+
+  void _restart() {
+    _timer?.cancel();
+    final s = widget.settings;
+    if (!s.restRemindersEnabled && !s.pomodoroEnabled) {
+      _timer = null;
+      return;
+    }
+    _timer = Timer.periodic(_tick, (_) => _onTick());
+  }
+
+  void _onTick() {
+    if (!widget.controller.isPlaying) return;
+    final s = widget.settings;
+    _restSeconds += _tick.inSeconds;
+    _pomodoroSeconds += _tick.inSeconds;
+
+    if (s.restRemindersEnabled && _restSeconds >= 20 * 60) {
+      _restSeconds = 0;
+      _show(
+        const _Nudge(
+          title: 'Rest your eyes',
+          message: 'Look at something 20 feet away for 20 seconds.',
+          pausePlayback: false,
+        ),
+      );
+    }
+    if (s.pomodoroEnabled && _pomodoroSeconds >= s.pomodoroWorkMinutes * 60) {
+      _pomodoroSeconds = 0;
+      _show(
+        _Nudge(
+          title: 'Take a break',
+          message:
+              'You have read for ${s.pomodoroWorkMinutes} minutes. '
+              'Rest for ${s.pomodoroBreakMinutes}.',
+          pausePlayback: true,
+        ),
+      );
+    }
+  }
+
+  void _show(_Nudge nudge) {
+    if (nudge.pausePlayback) widget.controller.pause();
+    setState(() => _nudge = nudge);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final nudge = _nudge;
+    if (nudge == null) return const SizedBox.shrink();
+    final ka = KaTheme.of(context);
+    return Positioned(
+      top: 12,
+      left: 16,
+      right: 16,
+      child: SafeArea(
+        bottom: false,
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+            decoration: BoxDecoration(
+              color: ka.surfaceRaised,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: ka.accent.withValues(alpha: 0.5)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  blurRadius: 20,
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.self_improvement_rounded, color: ka.accent),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nudge.title,
+                        style: ka.ui(size: 14, weight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        nudge.message,
+                        style: ka
+                            .ui(size: 12)
+                            .copyWith(color: ka.inkMuted, height: 1.35),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(Icons.close_rounded, color: ka.inkMuted),
+                  onPressed: () => setState(() => _nudge = null),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Nudge {
+  const _Nudge({
+    required this.title,
+    required this.message,
+    required this.pausePlayback,
+  });
+
+  final String title;
+  final String message;
+  final bool pausePlayback;
+}

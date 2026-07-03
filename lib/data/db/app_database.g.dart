@@ -1,0 +1,1160 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'app_database.dart';
+
+// ignore_for_file: type=lint
+class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BooksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _authorMeta = const VerificationMeta('author');
+  @override
+  late final GeneratedColumn<String> author = GeneratedColumn<String>(
+    'author',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _formatMeta = const VerificationMeta('format');
+  @override
+  late final GeneratedColumn<String> format = GeneratedColumn<String>(
+    'format',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _coverPathMeta = const VerificationMeta(
+    'coverPath',
+  );
+  @override
+  late final GeneratedColumn<String> coverPath = GeneratedColumn<String>(
+    'cover_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _coverSeedMeta = const VerificationMeta(
+    'coverSeed',
+  );
+  @override
+  late final GeneratedColumn<int> coverSeed = GeneratedColumn<int>(
+    'cover_seed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _tokenCountMeta = const VerificationMeta(
+    'tokenCount',
+  );
+  @override
+  late final GeneratedColumn<int> tokenCount = GeneratedColumn<int>(
+    'token_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sentenceCountMeta = const VerificationMeta(
+    'sentenceCount',
+  );
+  @override
+  late final GeneratedColumn<int> sentenceCount = GeneratedColumn<int>(
+    'sentence_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paragraphCountMeta = const VerificationMeta(
+    'paragraphCount',
+  );
+  @override
+  late final GeneratedColumn<int> paragraphCount = GeneratedColumn<int>(
+    'paragraph_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currentTokenMeta = const VerificationMeta(
+    'currentToken',
+  );
+  @override
+  late final GeneratedColumn<int> currentToken = GeneratedColumn<int>(
+    'current_token',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _importedAtMeta = const VerificationMeta(
+    'importedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> importedAt = GeneratedColumn<DateTime>(
+    'imported_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastOpenedAtMeta = const VerificationMeta(
+    'lastOpenedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastOpenedAt = GeneratedColumn<DateTime>(
+    'last_opened_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _qualityJsonMeta = const VerificationMeta(
+    'qualityJson',
+  );
+  @override
+  late final GeneratedColumn<String> qualityJson = GeneratedColumn<String>(
+    'quality_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    author,
+    format,
+    coverPath,
+    coverSeed,
+    tokenCount,
+    sentenceCount,
+    paragraphCount,
+    currentToken,
+    importedAt,
+    lastOpenedAt,
+    qualityJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'books';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Book> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('author')) {
+      context.handle(
+        _authorMeta,
+        author.isAcceptableOrUnknown(data['author']!, _authorMeta),
+      );
+    }
+    if (data.containsKey('format')) {
+      context.handle(
+        _formatMeta,
+        format.isAcceptableOrUnknown(data['format']!, _formatMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formatMeta);
+    }
+    if (data.containsKey('cover_path')) {
+      context.handle(
+        _coverPathMeta,
+        coverPath.isAcceptableOrUnknown(data['cover_path']!, _coverPathMeta),
+      );
+    }
+    if (data.containsKey('cover_seed')) {
+      context.handle(
+        _coverSeedMeta,
+        coverSeed.isAcceptableOrUnknown(data['cover_seed']!, _coverSeedMeta),
+      );
+    }
+    if (data.containsKey('token_count')) {
+      context.handle(
+        _tokenCountMeta,
+        tokenCount.isAcceptableOrUnknown(data['token_count']!, _tokenCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenCountMeta);
+    }
+    if (data.containsKey('sentence_count')) {
+      context.handle(
+        _sentenceCountMeta,
+        sentenceCount.isAcceptableOrUnknown(
+          data['sentence_count']!,
+          _sentenceCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sentenceCountMeta);
+    }
+    if (data.containsKey('paragraph_count')) {
+      context.handle(
+        _paragraphCountMeta,
+        paragraphCount.isAcceptableOrUnknown(
+          data['paragraph_count']!,
+          _paragraphCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_paragraphCountMeta);
+    }
+    if (data.containsKey('current_token')) {
+      context.handle(
+        _currentTokenMeta,
+        currentToken.isAcceptableOrUnknown(
+          data['current_token']!,
+          _currentTokenMeta,
+        ),
+      );
+    }
+    if (data.containsKey('imported_at')) {
+      context.handle(
+        _importedAtMeta,
+        importedAt.isAcceptableOrUnknown(data['imported_at']!, _importedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_importedAtMeta);
+    }
+    if (data.containsKey('last_opened_at')) {
+      context.handle(
+        _lastOpenedAtMeta,
+        lastOpenedAt.isAcceptableOrUnknown(
+          data['last_opened_at']!,
+          _lastOpenedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('quality_json')) {
+      context.handle(
+        _qualityJsonMeta,
+        qualityJson.isAcceptableOrUnknown(
+          data['quality_json']!,
+          _qualityJsonMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Book map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Book(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      author: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}author'],
+      )!,
+      format: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}format'],
+      )!,
+      coverPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_path'],
+      ),
+      coverSeed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cover_seed'],
+      )!,
+      tokenCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}token_count'],
+      )!,
+      sentenceCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sentence_count'],
+      )!,
+      paragraphCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paragraph_count'],
+      )!,
+      currentToken: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_token'],
+      )!,
+      importedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}imported_at'],
+      )!,
+      lastOpenedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_opened_at'],
+      ),
+      qualityJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quality_json'],
+      )!,
+    );
+  }
+
+  @override
+  $BooksTable createAlias(String alias) {
+    return $BooksTable(attachedDatabase, alias);
+  }
+}
+
+class Book extends DataClass implements Insertable<Book> {
+  final String id;
+  final String title;
+  final String author;
+
+  /// Lowercase source extension: epub, pdf, docx, txt, md.
+  final String format;
+
+  /// Path to an extracted/rendered cover image, if any.
+  final String? coverPath;
+
+  /// Seed for the generated fallback cover (stable per book).
+  final int coverSeed;
+  final int tokenCount;
+  final int sentenceCount;
+  final int paragraphCount;
+
+  /// Resume position: index of the current token.
+  final int currentToken;
+  final DateTime importedAt;
+  final DateTime? lastOpenedAt;
+
+  /// Serialized [ImportQuality] report.
+  final String qualityJson;
+  const Book({
+    required this.id,
+    required this.title,
+    required this.author,
+    required this.format,
+    this.coverPath,
+    required this.coverSeed,
+    required this.tokenCount,
+    required this.sentenceCount,
+    required this.paragraphCount,
+    required this.currentToken,
+    required this.importedAt,
+    this.lastOpenedAt,
+    required this.qualityJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['author'] = Variable<String>(author);
+    map['format'] = Variable<String>(format);
+    if (!nullToAbsent || coverPath != null) {
+      map['cover_path'] = Variable<String>(coverPath);
+    }
+    map['cover_seed'] = Variable<int>(coverSeed);
+    map['token_count'] = Variable<int>(tokenCount);
+    map['sentence_count'] = Variable<int>(sentenceCount);
+    map['paragraph_count'] = Variable<int>(paragraphCount);
+    map['current_token'] = Variable<int>(currentToken);
+    map['imported_at'] = Variable<DateTime>(importedAt);
+    if (!nullToAbsent || lastOpenedAt != null) {
+      map['last_opened_at'] = Variable<DateTime>(lastOpenedAt);
+    }
+    map['quality_json'] = Variable<String>(qualityJson);
+    return map;
+  }
+
+  BooksCompanion toCompanion(bool nullToAbsent) {
+    return BooksCompanion(
+      id: Value(id),
+      title: Value(title),
+      author: Value(author),
+      format: Value(format),
+      coverPath: coverPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(coverPath),
+      coverSeed: Value(coverSeed),
+      tokenCount: Value(tokenCount),
+      sentenceCount: Value(sentenceCount),
+      paragraphCount: Value(paragraphCount),
+      currentToken: Value(currentToken),
+      importedAt: Value(importedAt),
+      lastOpenedAt: lastOpenedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastOpenedAt),
+      qualityJson: Value(qualityJson),
+    );
+  }
+
+  factory Book.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Book(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      author: serializer.fromJson<String>(json['author']),
+      format: serializer.fromJson<String>(json['format']),
+      coverPath: serializer.fromJson<String?>(json['coverPath']),
+      coverSeed: serializer.fromJson<int>(json['coverSeed']),
+      tokenCount: serializer.fromJson<int>(json['tokenCount']),
+      sentenceCount: serializer.fromJson<int>(json['sentenceCount']),
+      paragraphCount: serializer.fromJson<int>(json['paragraphCount']),
+      currentToken: serializer.fromJson<int>(json['currentToken']),
+      importedAt: serializer.fromJson<DateTime>(json['importedAt']),
+      lastOpenedAt: serializer.fromJson<DateTime?>(json['lastOpenedAt']),
+      qualityJson: serializer.fromJson<String>(json['qualityJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'author': serializer.toJson<String>(author),
+      'format': serializer.toJson<String>(format),
+      'coverPath': serializer.toJson<String?>(coverPath),
+      'coverSeed': serializer.toJson<int>(coverSeed),
+      'tokenCount': serializer.toJson<int>(tokenCount),
+      'sentenceCount': serializer.toJson<int>(sentenceCount),
+      'paragraphCount': serializer.toJson<int>(paragraphCount),
+      'currentToken': serializer.toJson<int>(currentToken),
+      'importedAt': serializer.toJson<DateTime>(importedAt),
+      'lastOpenedAt': serializer.toJson<DateTime?>(lastOpenedAt),
+      'qualityJson': serializer.toJson<String>(qualityJson),
+    };
+  }
+
+  Book copyWith({
+    String? id,
+    String? title,
+    String? author,
+    String? format,
+    Value<String?> coverPath = const Value.absent(),
+    int? coverSeed,
+    int? tokenCount,
+    int? sentenceCount,
+    int? paragraphCount,
+    int? currentToken,
+    DateTime? importedAt,
+    Value<DateTime?> lastOpenedAt = const Value.absent(),
+    String? qualityJson,
+  }) => Book(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    author: author ?? this.author,
+    format: format ?? this.format,
+    coverPath: coverPath.present ? coverPath.value : this.coverPath,
+    coverSeed: coverSeed ?? this.coverSeed,
+    tokenCount: tokenCount ?? this.tokenCount,
+    sentenceCount: sentenceCount ?? this.sentenceCount,
+    paragraphCount: paragraphCount ?? this.paragraphCount,
+    currentToken: currentToken ?? this.currentToken,
+    importedAt: importedAt ?? this.importedAt,
+    lastOpenedAt: lastOpenedAt.present ? lastOpenedAt.value : this.lastOpenedAt,
+    qualityJson: qualityJson ?? this.qualityJson,
+  );
+  Book copyWithCompanion(BooksCompanion data) {
+    return Book(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      author: data.author.present ? data.author.value : this.author,
+      format: data.format.present ? data.format.value : this.format,
+      coverPath: data.coverPath.present ? data.coverPath.value : this.coverPath,
+      coverSeed: data.coverSeed.present ? data.coverSeed.value : this.coverSeed,
+      tokenCount: data.tokenCount.present
+          ? data.tokenCount.value
+          : this.tokenCount,
+      sentenceCount: data.sentenceCount.present
+          ? data.sentenceCount.value
+          : this.sentenceCount,
+      paragraphCount: data.paragraphCount.present
+          ? data.paragraphCount.value
+          : this.paragraphCount,
+      currentToken: data.currentToken.present
+          ? data.currentToken.value
+          : this.currentToken,
+      importedAt: data.importedAt.present
+          ? data.importedAt.value
+          : this.importedAt,
+      lastOpenedAt: data.lastOpenedAt.present
+          ? data.lastOpenedAt.value
+          : this.lastOpenedAt,
+      qualityJson: data.qualityJson.present
+          ? data.qualityJson.value
+          : this.qualityJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Book(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('author: $author, ')
+          ..write('format: $format, ')
+          ..write('coverPath: $coverPath, ')
+          ..write('coverSeed: $coverSeed, ')
+          ..write('tokenCount: $tokenCount, ')
+          ..write('sentenceCount: $sentenceCount, ')
+          ..write('paragraphCount: $paragraphCount, ')
+          ..write('currentToken: $currentToken, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('lastOpenedAt: $lastOpenedAt, ')
+          ..write('qualityJson: $qualityJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    author,
+    format,
+    coverPath,
+    coverSeed,
+    tokenCount,
+    sentenceCount,
+    paragraphCount,
+    currentToken,
+    importedAt,
+    lastOpenedAt,
+    qualityJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Book &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.author == this.author &&
+          other.format == this.format &&
+          other.coverPath == this.coverPath &&
+          other.coverSeed == this.coverSeed &&
+          other.tokenCount == this.tokenCount &&
+          other.sentenceCount == this.sentenceCount &&
+          other.paragraphCount == this.paragraphCount &&
+          other.currentToken == this.currentToken &&
+          other.importedAt == this.importedAt &&
+          other.lastOpenedAt == this.lastOpenedAt &&
+          other.qualityJson == this.qualityJson);
+}
+
+class BooksCompanion extends UpdateCompanion<Book> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> author;
+  final Value<String> format;
+  final Value<String?> coverPath;
+  final Value<int> coverSeed;
+  final Value<int> tokenCount;
+  final Value<int> sentenceCount;
+  final Value<int> paragraphCount;
+  final Value<int> currentToken;
+  final Value<DateTime> importedAt;
+  final Value<DateTime?> lastOpenedAt;
+  final Value<String> qualityJson;
+  final Value<int> rowid;
+  const BooksCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.author = const Value.absent(),
+    this.format = const Value.absent(),
+    this.coverPath = const Value.absent(),
+    this.coverSeed = const Value.absent(),
+    this.tokenCount = const Value.absent(),
+    this.sentenceCount = const Value.absent(),
+    this.paragraphCount = const Value.absent(),
+    this.currentToken = const Value.absent(),
+    this.importedAt = const Value.absent(),
+    this.lastOpenedAt = const Value.absent(),
+    this.qualityJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BooksCompanion.insert({
+    required String id,
+    required String title,
+    this.author = const Value.absent(),
+    required String format,
+    this.coverPath = const Value.absent(),
+    this.coverSeed = const Value.absent(),
+    required int tokenCount,
+    required int sentenceCount,
+    required int paragraphCount,
+    this.currentToken = const Value.absent(),
+    required DateTime importedAt,
+    this.lastOpenedAt = const Value.absent(),
+    this.qualityJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       format = Value(format),
+       tokenCount = Value(tokenCount),
+       sentenceCount = Value(sentenceCount),
+       paragraphCount = Value(paragraphCount),
+       importedAt = Value(importedAt);
+  static Insertable<Book> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? author,
+    Expression<String>? format,
+    Expression<String>? coverPath,
+    Expression<int>? coverSeed,
+    Expression<int>? tokenCount,
+    Expression<int>? sentenceCount,
+    Expression<int>? paragraphCount,
+    Expression<int>? currentToken,
+    Expression<DateTime>? importedAt,
+    Expression<DateTime>? lastOpenedAt,
+    Expression<String>? qualityJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (author != null) 'author': author,
+      if (format != null) 'format': format,
+      if (coverPath != null) 'cover_path': coverPath,
+      if (coverSeed != null) 'cover_seed': coverSeed,
+      if (tokenCount != null) 'token_count': tokenCount,
+      if (sentenceCount != null) 'sentence_count': sentenceCount,
+      if (paragraphCount != null) 'paragraph_count': paragraphCount,
+      if (currentToken != null) 'current_token': currentToken,
+      if (importedAt != null) 'imported_at': importedAt,
+      if (lastOpenedAt != null) 'last_opened_at': lastOpenedAt,
+      if (qualityJson != null) 'quality_json': qualityJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BooksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String>? author,
+    Value<String>? format,
+    Value<String?>? coverPath,
+    Value<int>? coverSeed,
+    Value<int>? tokenCount,
+    Value<int>? sentenceCount,
+    Value<int>? paragraphCount,
+    Value<int>? currentToken,
+    Value<DateTime>? importedAt,
+    Value<DateTime?>? lastOpenedAt,
+    Value<String>? qualityJson,
+    Value<int>? rowid,
+  }) {
+    return BooksCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      format: format ?? this.format,
+      coverPath: coverPath ?? this.coverPath,
+      coverSeed: coverSeed ?? this.coverSeed,
+      tokenCount: tokenCount ?? this.tokenCount,
+      sentenceCount: sentenceCount ?? this.sentenceCount,
+      paragraphCount: paragraphCount ?? this.paragraphCount,
+      currentToken: currentToken ?? this.currentToken,
+      importedAt: importedAt ?? this.importedAt,
+      lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
+      qualityJson: qualityJson ?? this.qualityJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (author.present) {
+      map['author'] = Variable<String>(author.value);
+    }
+    if (format.present) {
+      map['format'] = Variable<String>(format.value);
+    }
+    if (coverPath.present) {
+      map['cover_path'] = Variable<String>(coverPath.value);
+    }
+    if (coverSeed.present) {
+      map['cover_seed'] = Variable<int>(coverSeed.value);
+    }
+    if (tokenCount.present) {
+      map['token_count'] = Variable<int>(tokenCount.value);
+    }
+    if (sentenceCount.present) {
+      map['sentence_count'] = Variable<int>(sentenceCount.value);
+    }
+    if (paragraphCount.present) {
+      map['paragraph_count'] = Variable<int>(paragraphCount.value);
+    }
+    if (currentToken.present) {
+      map['current_token'] = Variable<int>(currentToken.value);
+    }
+    if (importedAt.present) {
+      map['imported_at'] = Variable<DateTime>(importedAt.value);
+    }
+    if (lastOpenedAt.present) {
+      map['last_opened_at'] = Variable<DateTime>(lastOpenedAt.value);
+    }
+    if (qualityJson.present) {
+      map['quality_json'] = Variable<String>(qualityJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BooksCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('author: $author, ')
+          ..write('format: $format, ')
+          ..write('coverPath: $coverPath, ')
+          ..write('coverSeed: $coverSeed, ')
+          ..write('tokenCount: $tokenCount, ')
+          ..write('sentenceCount: $sentenceCount, ')
+          ..write('paragraphCount: $paragraphCount, ')
+          ..write('currentToken: $currentToken, ')
+          ..write('importedAt: $importedAt, ')
+          ..write('lastOpenedAt: $lastOpenedAt, ')
+          ..write('qualityJson: $qualityJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$AppDatabase extends GeneratedDatabase {
+  _$AppDatabase(QueryExecutor e) : super(e);
+  $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $BooksTable books = $BooksTable(this);
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [books];
+}
+
+typedef $$BooksTableCreateCompanionBuilder =
+    BooksCompanion Function({
+      required String id,
+      required String title,
+      Value<String> author,
+      required String format,
+      Value<String?> coverPath,
+      Value<int> coverSeed,
+      required int tokenCount,
+      required int sentenceCount,
+      required int paragraphCount,
+      Value<int> currentToken,
+      required DateTime importedAt,
+      Value<DateTime?> lastOpenedAt,
+      Value<String> qualityJson,
+      Value<int> rowid,
+    });
+typedef $$BooksTableUpdateCompanionBuilder =
+    BooksCompanion Function({
+      Value<String> id,
+      Value<String> title,
+      Value<String> author,
+      Value<String> format,
+      Value<String?> coverPath,
+      Value<int> coverSeed,
+      Value<int> tokenCount,
+      Value<int> sentenceCount,
+      Value<int> paragraphCount,
+      Value<int> currentToken,
+      Value<DateTime> importedAt,
+      Value<DateTime?> lastOpenedAt,
+      Value<String> qualityJson,
+      Value<int> rowid,
+    });
+
+class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
+  $$BooksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverPath => $composableBuilder(
+    column: $table.coverPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get coverSeed => $composableBuilder(
+    column: $table.coverSeed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tokenCount => $composableBuilder(
+    column: $table.tokenCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sentenceCount => $composableBuilder(
+    column: $table.sentenceCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paragraphCount => $composableBuilder(
+    column: $table.paragraphCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentToken => $composableBuilder(
+    column: $table.currentToken,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastOpenedAt => $composableBuilder(
+    column: $table.lastOpenedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get qualityJson => $composableBuilder(
+    column: $table.qualityJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BooksTableOrderingComposer
+    extends Composer<_$AppDatabase, $BooksTable> {
+  $$BooksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get author => $composableBuilder(
+    column: $table.author,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get format => $composableBuilder(
+    column: $table.format,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coverPath => $composableBuilder(
+    column: $table.coverPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get coverSeed => $composableBuilder(
+    column: $table.coverSeed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tokenCount => $composableBuilder(
+    column: $table.tokenCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sentenceCount => $composableBuilder(
+    column: $table.sentenceCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paragraphCount => $composableBuilder(
+    column: $table.paragraphCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentToken => $composableBuilder(
+    column: $table.currentToken,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastOpenedAt => $composableBuilder(
+    column: $table.lastOpenedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get qualityJson => $composableBuilder(
+    column: $table.qualityJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BooksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BooksTable> {
+  $$BooksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get author =>
+      $composableBuilder(column: $table.author, builder: (column) => column);
+
+  GeneratedColumn<String> get format =>
+      $composableBuilder(column: $table.format, builder: (column) => column);
+
+  GeneratedColumn<String> get coverPath =>
+      $composableBuilder(column: $table.coverPath, builder: (column) => column);
+
+  GeneratedColumn<int> get coverSeed =>
+      $composableBuilder(column: $table.coverSeed, builder: (column) => column);
+
+  GeneratedColumn<int> get tokenCount => $composableBuilder(
+    column: $table.tokenCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sentenceCount => $composableBuilder(
+    column: $table.sentenceCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paragraphCount => $composableBuilder(
+    column: $table.paragraphCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get currentToken => $composableBuilder(
+    column: $table.currentToken,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get importedAt => $composableBuilder(
+    column: $table.importedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastOpenedAt => $composableBuilder(
+    column: $table.lastOpenedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get qualityJson => $composableBuilder(
+    column: $table.qualityJson,
+    builder: (column) => column,
+  );
+}
+
+class $$BooksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BooksTable,
+          Book,
+          $$BooksTableFilterComposer,
+          $$BooksTableOrderingComposer,
+          $$BooksTableAnnotationComposer,
+          $$BooksTableCreateCompanionBuilder,
+          $$BooksTableUpdateCompanionBuilder,
+          (Book, BaseReferences<_$AppDatabase, $BooksTable, Book>),
+          Book,
+          PrefetchHooks Function()
+        > {
+  $$BooksTableTableManager(_$AppDatabase db, $BooksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BooksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BooksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BooksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> author = const Value.absent(),
+                Value<String> format = const Value.absent(),
+                Value<String?> coverPath = const Value.absent(),
+                Value<int> coverSeed = const Value.absent(),
+                Value<int> tokenCount = const Value.absent(),
+                Value<int> sentenceCount = const Value.absent(),
+                Value<int> paragraphCount = const Value.absent(),
+                Value<int> currentToken = const Value.absent(),
+                Value<DateTime> importedAt = const Value.absent(),
+                Value<DateTime?> lastOpenedAt = const Value.absent(),
+                Value<String> qualityJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BooksCompanion(
+                id: id,
+                title: title,
+                author: author,
+                format: format,
+                coverPath: coverPath,
+                coverSeed: coverSeed,
+                tokenCount: tokenCount,
+                sentenceCount: sentenceCount,
+                paragraphCount: paragraphCount,
+                currentToken: currentToken,
+                importedAt: importedAt,
+                lastOpenedAt: lastOpenedAt,
+                qualityJson: qualityJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String title,
+                Value<String> author = const Value.absent(),
+                required String format,
+                Value<String?> coverPath = const Value.absent(),
+                Value<int> coverSeed = const Value.absent(),
+                required int tokenCount,
+                required int sentenceCount,
+                required int paragraphCount,
+                Value<int> currentToken = const Value.absent(),
+                required DateTime importedAt,
+                Value<DateTime?> lastOpenedAt = const Value.absent(),
+                Value<String> qualityJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BooksCompanion.insert(
+                id: id,
+                title: title,
+                author: author,
+                format: format,
+                coverPath: coverPath,
+                coverSeed: coverSeed,
+                tokenCount: tokenCount,
+                sentenceCount: sentenceCount,
+                paragraphCount: paragraphCount,
+                currentToken: currentToken,
+                importedAt: importedAt,
+                lastOpenedAt: lastOpenedAt,
+                qualityJson: qualityJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BooksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BooksTable,
+      Book,
+      $$BooksTableFilterComposer,
+      $$BooksTableOrderingComposer,
+      $$BooksTableAnnotationComposer,
+      $$BooksTableCreateCompanionBuilder,
+      $$BooksTableUpdateCompanionBuilder,
+      (Book, BaseReferences<_$AppDatabase, $BooksTable, Book>),
+      Book,
+      PrefetchHooks Function()
+    >;
+
+class $AppDatabaseManager {
+  final _$AppDatabase _db;
+  $AppDatabaseManager(this._db);
+  $$BooksTableTableManager get books =>
+      $$BooksTableTableManager(_db, _db.books);
+}

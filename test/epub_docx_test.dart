@@ -1,0 +1,199 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/ingestion/extractors/docx_extractor.dart';
+import 'package:kachaow_reader/ingestion/extractors/epub_extractor.dart';
+import 'package:kachaow_reader/ingestion/extractors/extractor.dart';
+import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
+
+Uint8List _zip(Map<String, String> files) {
+  final archive = Archive();
+  files.forEach((name, content) {
+    final bytes = utf8.encode(content);
+    archive.addFile(ArchiveFile(name, bytes.length, bytes));
+  });
+  return Uint8List.fromList(ZipEncoder().encode(archive));
+}
+
+Uint8List _minimalEpub({required String bodyHtml, String title = 'Test Book'}) {
+  return _zip({
+    'mimetype': 'application/epub+zip',
+    'META-INF/container.xml': '''<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>''',
+    'OEBPS/content.opf':
+        '''<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>$title</dc:title>
+    <dc:creator>A. Writer</dc:creator>
+    <dc:identifier id="id">urn:uuid:test</dc:identifier>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine>
+    <itemref idref="ch1"/>
+  </spine>
+</package>''',
+    'OEBPS/nav.xhtml': '''<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+<head><title>Contents</title></head>
+<body>
+  <nav epub:type="toc">
+    <ol><li><a href="ch1.xhtml">Chapter One</a></li></ol>
+  </nav>
+</body>
+</html>''',
+    'OEBPS/ch1.xhtml':
+        '''<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><title>Chapter</title></head>
+<body>$bodyHtml</body>
+</html>''',
+  });
+}
+
+void main() {
+  group('EpubExtractor', () {
+    test('reads spine content, title, author and styles', () async {
+      final bytes = _minimalEpub(
+        title: 'The Great Test',
+        bodyHtml:
+            '<h1>Chapter One</h1>'
+            '<p>The <strong>quick</strong> brown fox.</p>'
+            '<p>It jumped <em>gracefully</em> over the log.</p>',
+      );
+      final result = await const EpubExtractor().extract(
+        bytes,
+        fileName: 'book.epub',
+      );
+
+      expect(result.title, 'The Great Test');
+      expect(result.author, contains('Writer'));
+      expect(result.blocks.length, 3);
+      expect(result.blocks.first.kind, BlockKind.heading);
+      // Bold + italic runs preserved.
+      final p1 = result.blocks[1];
+      expect(p1.rangeBold(0, p1.text.length), isTrue);
+      final p2 = result.blocks[2];
+      expect(p2.rangeItalic(0, p2.text.length), isTrue);
+    });
+
+    test('falls back to manual spine read when TOC is missing', () async {
+      // No nav doc and no NCX — epub_pro throws, manual fallback recovers.
+      final bytes = _zip({
+        'mimetype': 'application/epub+zip',
+        'META-INF/container.xml': '''<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles><rootfile full-path="OEBPS/content.opf"
+    media-type="application/oebps-package+xml"/></rootfiles>
+</container>''',
+        'OEBPS/content.opf': '''<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>Salvaged Book</dc:title><dc:creator>Nobody</dc:creator>
+    <dc:identifier id="id">x</dc:identifier>
+  </metadata>
+  <manifest>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="ch1"/></spine>
+</package>''',
+        'OEBPS/ch1.xhtml':
+            '<html><body><p>Recovered text here.</p>'
+            '<p>Second paragraph.</p></body></html>',
+      });
+      final result = await const EpubExtractor().extract(
+        bytes,
+        fileName: 'ugly.epub',
+      );
+      expect(result.title, 'Salvaged Book');
+      expect(result.blocks.length, 2);
+      expect(result.blocks.first.text, 'Recovered text here.');
+    });
+
+    test('rejects DRM-encrypted books with a clear message', () async {
+      final bytes = _zip({
+        'mimetype': 'application/epub+zip',
+        'META-INF/encryption.xml': '<encryption/>',
+        'META-INF/container.xml': '<container/>',
+      });
+      expect(
+        () => const EpubExtractor().extract(bytes, fileName: 'drm.epub'),
+        throwsA(
+          isA<ExtractionException>().having(
+            (e) => e.message,
+            'message',
+            contains('DRM'),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('DocxExtractor', () {
+    Uint8List docx(String bodyXml) => _zip({
+      '[Content_Types].xml': '<Types/>',
+      'word/document.xml':
+          '''<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>$bodyXml</w:body>
+</w:document>''',
+    });
+
+    test('reads paragraphs with bold/italic runs', () async {
+      final bytes = docx('''
+        <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>
+          <w:r><w:t>My Title</w:t></w:r></w:p>
+        <w:p>
+          <w:r><w:t xml:space="preserve">Plain and </w:t></w:r>
+          <w:r><w:rPr><w:b/></w:rPr><w:t>bold</w:t></w:r>
+          <w:r><w:t xml:space="preserve"> and </w:t></w:r>
+          <w:r><w:rPr><w:i/></w:rPr><w:t>italic</w:t></w:r>
+          <w:r><w:t>.</w:t></w:r>
+        </w:p>''');
+      final result = await const DocxExtractor().extract(
+        bytes,
+        fileName: 'doc.docx',
+      );
+
+      expect(result.title, 'My Title');
+      expect(result.blocks.length, 2);
+      expect(result.blocks.first.kind, BlockKind.heading);
+      final para = result.blocks[1];
+      expect(para.text, 'Plain and bold and italic.');
+      final boldStart = para.text.indexOf('bold');
+      expect(para.rangeBold(boldStart, boldStart + 4), isTrue);
+      final italicStart = para.text.indexOf('italic');
+      expect(para.rangeItalic(italicStart, italicStart + 6), isTrue);
+    });
+
+    test('toggle val="0" is not bold', () async {
+      final bytes = docx(
+        '''
+        <w:p><w:r><w:rPr><w:b w:val="0"/></w:rPr><w:t>not bold</w:t></w:r></w:p>''',
+      );
+      final result = await const DocxExtractor().extract(
+        bytes,
+        fileName: 'doc.docx',
+      );
+      expect(result.blocks.single.rangeBold(0, 8), isFalse);
+    });
+
+    test('rejects a non-Word zip', () async {
+      final bytes = _zip({'random.txt': 'hello'});
+      expect(
+        () => const DocxExtractor().extract(bytes, fileName: 'x.docx'),
+        throwsA(isA<ExtractionException>()),
+      );
+    });
+  });
+}

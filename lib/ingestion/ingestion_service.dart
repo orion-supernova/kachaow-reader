@@ -1,0 +1,138 @@
+import 'dart:isolate';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show rootBundle;
+
+import '../models/import_quality.dart';
+import '../models/token.dart';
+import 'cleanup/cleanup_pass.dart';
+import 'cleanup/cleanup_pipeline.dart';
+import 'enrichment/frequency_set.dart';
+import 'extractors/docx_extractor.dart';
+import 'extractors/epub_extractor.dart';
+import 'extractors/extractor.dart';
+import 'extractors/markdown_extractor.dart';
+import 'extractors/pdf_extractor.dart';
+import 'extractors/txt_extractor.dart';
+import 'tokenizer/tokenizer.dart';
+
+/// Everything the import flow needs to preview and commit a book.
+class IngestionResult {
+  const IngestionResult({
+    required this.tokens,
+    required this.quality,
+    required this.title,
+    required this.author,
+    this.coverBytes,
+  });
+
+  final List<Token> tokens;
+  final ImportQuality quality;
+  final String title;
+  final String author;
+  final Uint8List? coverBytes;
+
+  TokenizedBook get book => TokenizedBook(tokens: tokens);
+}
+
+/// Runs extract → cleanup → tokenize off the main thread. Extractor
+/// registration for the richer formats (EPUB/DOCX/PDF) happens via
+/// [registerExtractor] as those phases land, keeping this service stable.
+class IngestionService {
+  IngestionService();
+
+  static final Map<String, Extractor Function()> _extractors = {
+    'txt': () => const TxtExtractor(),
+    'md': () => const MarkdownExtractor(),
+    'markdown': () => const MarkdownExtractor(),
+    'epub': () => const EpubExtractor(),
+    'docx': () => const DocxExtractor(),
+    'pdf': () => const PdfExtractor(),
+  };
+
+  static void registerExtractor(
+    String extension,
+    Extractor Function() factory,
+  ) {
+    _extractors[extension] = factory;
+  }
+
+  static bool supports(String extension) =>
+      _extractors.containsKey(extension.toLowerCase());
+
+  String? _frequencyAssetCache;
+
+  Future<IngestionResult> ingest({
+    required String fileName,
+    required Uint8List bytes,
+  }) async {
+    final extension = _extensionOf(fileName);
+    final factory = _extractors[extension];
+    if (factory == null) {
+      throw ExtractionException('Unsupported file type ".$extension"');
+    }
+
+    _frequencyAssetCache ??= await rootBundle.loadString(
+      'assets/data/top_2000_words.txt',
+    );
+    final frequencyText = _frequencyAssetCache!;
+
+    Future<IngestionResult> run() => runIngestionPipeline(
+      extractor: factory(),
+      format: extension,
+      fileName: fileName,
+      bytes: bytes,
+      frequencyText: frequencyText,
+    );
+
+    // Isolates aren't available on the web; the pipeline runs inline
+    // there (best-effort platform by design).
+    if (kIsWeb) return run();
+    return Isolate.run(run);
+  }
+
+  String _extensionOf(String fileName) {
+    final dot = fileName.lastIndexOf('.');
+    if (dot < 0 || dot == fileName.length - 1) return '';
+    return fileName.substring(dot + 1).toLowerCase();
+  }
+}
+
+/// Pure function — safe to call inside `Isolate.run`.
+Future<IngestionResult> runIngestionPipeline({
+  required Extractor extractor,
+  required String format,
+  required String fileName,
+  required Uint8List bytes,
+  required String frequencyText,
+}) async {
+  final frequencySet = FrequencySet.fromAssetText(frequencyText);
+  final stats = CleanupStats();
+
+  final extraction = await extractor.extract(bytes, fileName: fileName);
+  final pipeline = CleanupPipeline.forFormat(format, frequencySet);
+  final blocks = pipeline.run(extraction.blocks, stats);
+  final tokens = Tokenizer(frequencySet).tokenize(blocks);
+
+  if (tokens.isEmpty) {
+    throw const ExtractionException(
+      'No readable text could be recovered from this file. '
+      'If it is a scanned PDF, it contains images rather than text.',
+    );
+  }
+  if (tokens.length < 40) {
+    stats.warnings.add(
+      'Very little text was recovered — '
+      'the file may be mostly images or unsupported layout.',
+    );
+  }
+
+  return IngestionResult(
+    tokens: tokens,
+    quality: stats.toQuality(wordsRecovered: tokens.length),
+    title: extraction.title ?? titleFromFileName(fileName),
+    author: extraction.author ?? '',
+    coverBytes: extraction.coverBytes,
+  );
+}

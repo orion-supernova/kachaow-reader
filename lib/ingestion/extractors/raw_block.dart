@@ -1,0 +1,148 @@
+/// Inline style run over a [RawBlock]'s text, in code-unit offsets.
+class StyleSpan {
+  const StyleSpan(
+    this.start,
+    this.end, {
+    this.italic = false,
+    this.bold = false,
+  });
+
+  final int start;
+  final int end; // exclusive
+  final bool italic;
+  final bool bold;
+
+  StyleSpan shift(int delta) =>
+      StyleSpan(start + delta, end + delta, italic: italic, bold: bold);
+}
+
+enum BlockKind {
+  /// A logical paragraph (already complete).
+  paragraph,
+
+  /// A heading/title block.
+  heading,
+
+  /// One *physical* line from a layout-based source (PDF, hard-wrapped
+  /// TXT). Lines are candidates for merge/strip passes before they become
+  /// paragraphs.
+  line,
+}
+
+/// The common intermediate representation every extractor emits and every
+/// cleanup pass transforms. Layout metadata ([pageIndex], [y]...) is only
+/// present for coordinate-based sources and lets the PDF passes detect
+/// running headers, footers and page numbers.
+class RawBlock {
+  RawBlock(
+    this.text, {
+    this.kind = BlockKind.paragraph,
+    this.spans = const [],
+    this.pageIndex,
+    this.y,
+    this.x,
+    this.width,
+    this.pageHeight,
+    this.pageWidth,
+    this.fontSize,
+  });
+
+  final String text;
+  final BlockKind kind;
+  final List<StyleSpan> spans;
+
+  final int? pageIndex;
+  final double? y;
+  final double? x;
+  final double? width;
+  final double? pageHeight;
+  final double? pageWidth;
+  final double? fontSize;
+
+  bool get hasCoordinates => pageIndex != null && y != null;
+
+  RawBlock withText(String newText, {List<StyleSpan>? newSpans}) => RawBlock(
+    newText,
+    kind: kind,
+    spans: newSpans ?? spans,
+    pageIndex: pageIndex,
+    y: y,
+    x: x,
+    width: width,
+    pageHeight: pageHeight,
+    pageWidth: pageWidth,
+    fontSize: fontSize,
+  );
+
+  RawBlock withKind(BlockKind newKind) => RawBlock(
+    text,
+    kind: newKind,
+    spans: spans,
+    pageIndex: pageIndex,
+    y: y,
+    x: x,
+    width: width,
+    pageHeight: pageHeight,
+    pageWidth: pageWidth,
+    fontSize: fontSize,
+  );
+
+  /// Applies [transform] to each styled segment of the text independently
+  /// and rebuilds the span offsets. Safe for transforms that change
+  /// segment length (e.g. ligature expansion) because offsets are
+  /// recomputed from the transformed segments.
+  RawBlock mapSegments(String Function(String segment) transform) {
+    if (spans.isEmpty) return withText(transform(text), newSpans: const []);
+
+    final buffer = StringBuffer();
+    final newSpans = <StyleSpan>[];
+    var cursor = 0;
+
+    void emit(int start, int end, {bool italic = false, bool bold = false}) {
+      if (end <= start) return;
+      final transformed = transform(text.substring(start, end));
+      final spanStart = buffer.length;
+      buffer.write(transformed);
+      if (italic || bold) {
+        newSpans.add(
+          StyleSpan(spanStart, buffer.length, italic: italic, bold: bold),
+        );
+      }
+    }
+
+    final sorted = [...spans]..sort((a, b) => a.start.compareTo(b.start));
+    for (final span in sorted) {
+      final start = span.start.clamp(cursor, text.length);
+      final end = span.end.clamp(start, text.length);
+      emit(cursor, start);
+      emit(start, end, italic: span.italic, bold: span.bold);
+      cursor = end;
+    }
+    emit(cursor, text.length);
+
+    return withText(buffer.toString(), newSpans: newSpans);
+  }
+
+  /// Joins [other] onto this block with [separator], merging span lists.
+  /// The merged block keeps this block's metadata (it represents the
+  /// paragraph being accumulated).
+  RawBlock join(RawBlock other, String separator) {
+    final offset = text.length + separator.length;
+    return withText(
+      '$text$separator${other.text}',
+      newSpans: [...spans, ...other.spans.map((s) => s.shift(offset))],
+    );
+  }
+
+  /// True if the character range [start, end) overlaps an italic span.
+  bool rangeItalic(int start, int end) =>
+      spans.any((s) => s.italic && s.start < end && s.end > start);
+
+  bool rangeBold(int start, int end) =>
+      spans.any((s) => s.bold && s.start < end && s.end > start);
+
+  @override
+  String toString() =>
+      'RawBlock(${kind.name}${pageIndex != null ? ' p$pageIndex' : ''}: "'
+      '${text.length > 40 ? '${text.substring(0, 40)}…' : text}")';
+}

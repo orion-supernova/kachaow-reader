@@ -1,0 +1,121 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/constants.dart';
+import '../../data/db/app_database.dart';
+import '../../ingestion/ingestion_service.dart';
+import '../../providers.dart';
+import 'cover_service.dart';
+
+final ingestionServiceProvider = Provider<IngestionService>(
+  (ref) => IngestionService(),
+);
+
+final importServiceProvider = Provider<ImportService>(
+  (ref) => ImportService(ref),
+);
+
+/// A parsed-but-not-yet-committed import, held while the user reviews the
+/// quality report. Keeps the raw bytes so a PDF cover can be rendered at
+/// commit time (on the main isolate).
+class PendingImport {
+  const PendingImport({
+    required this.fileName,
+    required this.bytes,
+    required this.result,
+  });
+
+  final String fileName;
+  final Uint8List bytes;
+  final IngestionResult result;
+}
+
+class ImportService {
+  ImportService(this._ref);
+
+  final Ref _ref;
+  static const _uuid = Uuid();
+
+  /// Opens the platform file picker and runs the ingestion pipeline.
+  /// Returns null if the user cancelled the picker.
+  Future<PendingImport?> pickAndIngest() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: kSupportedExtensions.toList(),
+      withData: kIsWeb,
+    );
+    if (picked == null || picked.files.isEmpty) return null;
+
+    final file = picked.files.single;
+    final Uint8List bytes;
+    if (file.bytes != null) {
+      bytes = file.bytes!;
+    } else if (file.path != null) {
+      bytes = await File(file.path!).readAsBytes();
+    } else {
+      throw Exception('Could not read the selected file.');
+    }
+
+    final result = await _ref
+        .read(ingestionServiceProvider)
+        .ingest(fileName: file.name, bytes: bytes);
+    return PendingImport(fileName: file.name, bytes: bytes, result: result);
+  }
+
+  /// Persists a reviewed import: token cache, cover file, library row.
+  Future<String> commit(PendingImport pending) async {
+    final id = _uuid.v4();
+    final result = pending.result;
+    final format = _extension(pending.fileName);
+    final cache = _ref.read(tokenCacheStoreProvider);
+
+    await cache.write(id, result.tokens);
+
+    // Cover: embedded (EPUB) if present, else a rendered PDF page-1
+    // thumbnail. Both run on the main isolate; failures fall back to a
+    // generated cover.
+    var coverBytes = result.coverBytes;
+    if (coverBytes == null && format == 'pdf' && !kIsWeb) {
+      coverBytes = await const CoverService().renderPdfCover(pending.bytes);
+    }
+
+    String? coverPath;
+    if (coverBytes != null && !kIsWeb) {
+      final dir = await cache.coversDir();
+      final file = File('${dir.path}${Platform.pathSeparator}$id.img');
+      await file.writeAsBytes(coverBytes, flush: true);
+      coverPath = file.path;
+    }
+
+    final book = result.book;
+    await _ref
+        .read(libraryRepositoryProvider)
+        .insertBook(
+          BooksCompanion.insert(
+            id: id,
+            title: result.title,
+            author: Value(result.author),
+            format: format,
+            coverPath: Value(coverPath),
+            coverSeed: Value(result.title.hashCode),
+            tokenCount: book.tokenCount,
+            sentenceCount: book.sentenceCount,
+            paragraphCount: book.paragraphCount,
+            importedAt: DateTime.now(),
+            qualityJson: Value(result.quality.encode()),
+          ),
+        );
+    return id;
+  }
+
+  String _extension(String fileName) {
+    final dot = fileName.lastIndexOf('.');
+    return dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
+  }
+}

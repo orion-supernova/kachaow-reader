@@ -1,0 +1,38 @@
+import 'dart:typed_data';
+
+import 'raw_block.dart';
+
+/// What an extractor recovers from a source file, before cleanup.
+class ExtractionResult {
+  const ExtractionResult({
+    required this.blocks,
+    this.title,
+    this.author,
+    this.coverBytes,
+  });
+
+  final List<RawBlock> blocks;
+  final String? title;
+  final String? author;
+
+  /// Embedded cover image (EPUB), if present.
+  final Uint8List? coverBytes;
+}
+
+/// Thrown when a file cannot be imported at all (encrypted, scanned-only,
+/// malformed beyond recovery). The message is shown to the user verbatim.
+class ExtractionException implements Exception {
+  const ExtractionException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// One per supported format. Extractors run inside the ingestion isolate
+/// and must be pure Dart. Async because some parsers (EPUB) are.
+// ignore: one_member_abstracts
+abstract interface class Extractor {
+  Future<ExtractionResult> extract(Uint8List bytes, {required String fileName});
+}
