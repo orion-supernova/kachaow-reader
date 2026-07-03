@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
+            VALUE "CompanyName", "Walhallaa" "\0"
             VALUE "FileDescription", "kachaow_reader" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "kachaow_reader" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Walhallaa. All rights reserved." "\0"
             VALUE "OriginalFilename", "kachaow_reader.exe" "\0"
             VALUE "ProductName", "kachaow_reader" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
