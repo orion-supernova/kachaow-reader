@@ -137,13 +137,6 @@ class SettingsScreen extends ConsumerWidget {
                 value: s.crosshairs,
                 onChanged: (v) => set((x) => x.copyWith(crosshairs: v)),
               ),
-              SettingSegmented<int>(
-                label: 'Ghost context',
-                description: 'Dimmed lines of surrounding text.',
-                value: s.ghostLines,
-                options: const [(0, 'Off'), (1, '1 line'), (2, '2 lines')],
-                onChanged: (v) => set((x) => x.copyWith(ghostLines: v)),
-              ),
             ],
           ),
 

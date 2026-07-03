@@ -21,6 +21,14 @@ final importServiceProvider = Provider<ImportService>(
   (ref) => ImportService(ref),
 );
 
+/// A file the user chose but which hasn't been parsed yet.
+class PickedFile {
+  const PickedFile({required this.name, required this.bytes});
+
+  final String name;
+  final Uint8List bytes;
+}
+
 /// A parsed-but-not-yet-committed import, held while the user reviews the
 /// quality report. Keeps the raw bytes so a PDF cover can be rendered at
 /// commit time (on the main isolate).
@@ -42,9 +50,10 @@ class ImportService {
   final Ref _ref;
   static const _uuid = Uuid();
 
-  /// Opens the platform file picker and runs the ingestion pipeline.
-  /// Returns null if the user cancelled the picker.
-  Future<PendingImport?> pickAndIngest() async {
+  /// Opens the platform file picker and reads the chosen file's bytes.
+  /// Returns null if the user cancelled. Does no parsing — kept separate so
+  /// the "reading & repairing" progress UI only shows during actual work.
+  Future<PickedFile?> pickFile() async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: kSupportedExtensions.toList(),
@@ -61,17 +70,30 @@ class ImportService {
     } else {
       throw Exception('Could not read the selected file.');
     }
+    return PickedFile(name: file.name, bytes: bytes);
+  }
 
+  /// Runs the cleanup + tokenization pipeline on an already-picked file.
+  Future<PendingImport> ingest(PickedFile file) async {
     final result = await _ref
         .read(ingestionServiceProvider)
-        .ingest(fileName: file.name, bytes: bytes);
-    return PendingImport(fileName: file.name, bytes: bytes, result: result);
+        .ingest(fileName: file.name, bytes: file.bytes);
+    return PendingImport(
+      fileName: file.name,
+      bytes: file.bytes,
+      result: result,
+    );
   }
 
   /// Persists a reviewed import: token cache, cover file, library row.
-  Future<String> commit(PendingImport pending) async {
+  /// [titleOverride] lets the user rename the book in the preview sheet.
+  Future<String> commit(PendingImport pending, {String? titleOverride}) async {
     final id = _uuid.v4();
     final result = pending.result;
+    final override = titleOverride?.trim();
+    final title = (override != null && override.isNotEmpty)
+        ? override
+        : result.title;
     final format = _extension(pending.fileName);
     final cache = _ref.read(tokenCacheStoreProvider);
 
@@ -99,11 +121,11 @@ class ImportService {
         .insertBook(
           BooksCompanion.insert(
             id: id,
-            title: result.title,
+            title: title,
             author: Value(result.author),
             format: format,
             coverPath: Value(coverPath),
-            coverSeed: Value(result.title.hashCode),
+            coverSeed: Value(title.hashCode),
             tokenCount: book.tokenCount,
             sentenceCount: book.sentenceCount,
             paragraphCount: book.paragraphCount,

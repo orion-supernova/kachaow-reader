@@ -12,11 +12,32 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   final service = ref.read(importServiceProvider);
   final messenger = ScaffoldMessenger.of(context);
 
+  // 1. Pick a file. A brief modal covers the lag before the OS picker sheet
+  // appears; it auto-dismisses once the picker resolves (pick or cancel).
+  final pickFuture = service.pickFile();
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      pickFuture.whenComplete(() {
+        if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+      });
+      return const _ImportProgressDialog(label: 'Opening file browser…');
+    },
+  );
+  PickedFile? picked;
+  try {
+    picked = await pickFuture;
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Import failed: $e')));
+    return null;
+  }
+  if (picked == null || !context.mounted) return null;
+
+  // 2. Now that there's a file, show "reading & repairing" while it ingests.
   PendingImport? pending;
   try {
-    final future = service.pickAndIngest();
-    // Only show the blocking progress indicator once a file was chosen;
-    // the picker itself resolves the future on cancel too.
+    final future = service.ingest(picked);
     pending = await showDialog<PendingImport?>(
       context: context,
       barrierDismissible: false,
@@ -41,28 +62,53 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   }
   if (pending == null || !context.mounted) return null;
 
-  final confirmed = await showModalBottomSheet<bool>(
+  // The sheet returns the (possibly renamed) title on confirm, or null on
+  // discard.
+  final chosenTitle = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => _QualityReportSheet(pending: pending!),
   );
-  if (confirmed != true) return null;
+  if (chosenTitle == null || !context.mounted) return null;
 
-  final id = await service.commit(pending);
+  // 3. Committing writes the token cache and renders the cover (slow for
+  // PDFs) — show a loader so the tap has feedback.
+  final commitFuture = service.commit(pending, titleOverride: chosenTitle);
+  final id = await showDialog<String>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      commitFuture.then(
+        (value) {
+          if (dialogContext.mounted) Navigator.of(dialogContext).pop(value);
+        },
+        onError: (Object e) {
+          if (dialogContext.mounted) Navigator.of(dialogContext).pop(null);
+          messenger.showSnackBar(SnackBar(content: Text('$e')));
+        },
+      );
+      return const _ImportProgressDialog(label: 'Adding to library…');
+    },
+  );
+  if (id == null) return null;
+
   messenger.showSnackBar(
-    SnackBar(content: Text('“${pending.result.title}” added to library')),
+    SnackBar(content: Text('“$chosenTitle” added to library')),
   );
   return id;
 }
 
 class _ImportProgressDialog extends StatelessWidget {
-  const _ImportProgressDialog();
+  const _ImportProgressDialog({this.label = 'Reading & repairing…'});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return Dialog(
+      backgroundColor: ka.surface,
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Row(
@@ -77,7 +123,7 @@ class _ImportProgressDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 18),
-            Text('Reading & repairing…', style: ka.ui(size: 14.5)),
+            Text(label, style: ka.ui(size: 14.5)),
           ],
         ),
       ),
@@ -85,15 +131,72 @@ class _ImportProgressDialog extends StatelessWidget {
   }
 }
 
-class _QualityReportSheet extends StatelessWidget {
+class _QualityReportSheet extends StatefulWidget {
   const _QualityReportSheet({required this.pending});
 
   final PendingImport pending;
 
   @override
+  State<_QualityReportSheet> createState() => _QualityReportSheetState();
+}
+
+class _QualityReportSheetState extends State<_QualityReportSheet> {
+  late String _title = widget.pending.result.title;
+
+  Future<void> _editTitle() async {
+    final ka = KaTheme.of(context);
+    final controller = TextEditingController(text: _title);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: ka.surface,
+        title: Text('Rename book', style: ka.display(size: 19)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          style: ka.ui(size: 15),
+          decoration: InputDecoration(
+            hintText: 'Title',
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: ka.accent),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: ka.hairline),
+            ),
+          ),
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: ka.accent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+    );
+    final trimmed = result?.trim();
+    if (trimmed != null && trimmed.isNotEmpty && mounted) {
+      setState(() => _title = trimmed);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final result = pending.result;
+    final result = widget.pending.result;
     final quality = result.quality;
     final sample = _sampleParagraphs(result.tokens, 2);
 
@@ -115,7 +218,32 @@ class _QualityReportSheet extends StatelessWidget {
                   .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
             ),
             const SizedBox(height: 8),
-            Text(result.title, style: ka.display(size: 22)),
+            // Editable title — tap the row (or the pencil) to rename before
+            // adding to the library.
+            InkWell(
+              onTap: _editTitle,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(_title, style: ka.display(size: 22)),
+                    ),
+                    const SizedBox(width: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: ka.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             if (result.author.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
@@ -194,7 +322,7 @@ class _QualityReportSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(false),
+                    onPressed: () => Navigator.of(context).pop(),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: ka.inkMuted,
                       side: BorderSide(color: ka.hairline),
@@ -207,7 +335,7 @@ class _QualityReportSheet extends StatelessWidget {
                 Expanded(
                   flex: 2,
                   child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(true),
+                    onPressed: () => Navigator.of(context).pop(_title),
                     style: FilledButton.styleFrom(
                       backgroundColor: ka.accent,
                       foregroundColor: Colors.white,

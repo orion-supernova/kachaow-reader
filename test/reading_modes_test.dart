@@ -54,7 +54,9 @@ void main() {
     expect(plain, isNot(contains('One')));
   });
 
-  testWidgets('BookView renders paragraphs and a play control', (tester) async {
+  testWidgets('GuidedBookView renders paragraphs and follows the cursor', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final controller = RsvpController(
@@ -69,16 +71,19 @@ void main() {
         overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
         child: MaterialApp(
           theme: buildThemeData(KaTheme.obsidian),
-          home: BookView(controller: controller, title: 'Test Book'),
+          home: Scaffold(body: GuidedBookView(controller: controller)),
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.byType(BookView), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
-    // The active (first) paragraph renders per-token so it can be highlighted.
+    expect(find.byType(GuidedBookView), findsOneWidget);
+    // The active paragraph renders per-token (Text.rich) so it can highlight.
     expect(find.byType(RichText), findsWidgets);
+
+    // Moving the cursor updates the highlighted word without throwing.
+    controller.seekTo(5);
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 }

@@ -5,10 +5,11 @@ import '../../engine/rsvp_controller.dart';
 /// Translates touch gestures into RSVP controls:
 ///
 ///  * tap — play / pause
-///  * swipe up — WPM + step
-///  * swipe down — WPM − step (or open Book View when paused)
+///  * swipe down (while paused) — open Book view
 ///  * horizontal drag — scrub token-by-token   *(position gesture)*
 ///  * quick horizontal flick — previous / next sentence   *(position gesture)*
+///
+/// WPM is changed with the on-screen +/− buttons (and ↑/↓ keys), not swipes.
 ///
 /// Position gestures move the reading cursor, so they can lose your place by
 /// accident. They are disabled ([positionGesturesEnabled] false) while playing
@@ -99,18 +100,9 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
 
   void _onVDragEnd(DragEndDetails d) {
     final velocity = d.primaryVelocity ?? 0;
-    if (velocity.abs() < _verticalSwipeVelocity) return;
-    final step = widget.controller.settings.wpmStep;
-    if (velocity < 0) {
-      // Swipe up: faster.
-      widget.controller.adjustWpm(step);
-    } else {
-      // Swipe down: open Book View when paused, else slow down.
-      if (!widget.controller.isPlaying) {
-        widget.onOpenBook();
-      } else {
-        widget.controller.adjustWpm(-step);
-      }
+    // A downward swipe while paused opens the Book view. WPM is on buttons.
+    if (velocity > _verticalSwipeVelocity && !widget.controller.isPlaying) {
+      widget.onOpenBook();
     }
   }
 }

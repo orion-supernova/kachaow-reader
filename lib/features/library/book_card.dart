@@ -8,18 +8,20 @@ import 'cover_generator.dart';
 
 /// A single library tile: cover (embedded image or generated), a thin
 /// progress bar, and title/author beneath. Long-press (or right-click)
-/// opens a menu to delete.
+/// opens a sheet to rename or delete.
 class BookCard extends StatelessWidget {
   const BookCard({
     super.key,
     required this.book,
     required this.onOpen,
     required this.onDelete,
+    required this.onRename,
   });
 
   final Book book;
   final VoidCallback onOpen;
   final VoidCallback onDelete;
+  final ValueChanged<String> onRename;
 
   double get _progress =>
       book.tokenCount < 2 ? 0 : book.currentToken / (book.tokenCount - 1);
@@ -29,7 +31,7 @@ class BookCard extends StatelessWidget {
     final ka = KaTheme.of(context);
     return GestureDetector(
       onTap: onOpen,
-      onLongPress: () => _showMenu(context),
+      onLongPressStart: (d) => _showMenu(context, at: d.globalPosition),
       onSecondaryTapDown: (d) => _showMenu(context, at: d.globalPosition),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,23 +114,75 @@ class BookCard extends StatelessWidget {
   );
 
   Future<void> _showMenu(BuildContext context, {Offset? at}) async {
+    final ka = KaTheme.of(context);
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
-    final position = at ?? _cardCenter(context);
     if (overlay == null) return;
-    final selected = await showMenu<String>(
+    final position = at ?? _cardCenter(context);
+    final action = await showMenu<String>(
       context: context,
+      color: ka.surface,
+      elevation: 12,
+      shadowColor: Colors.black.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: ka.hairline),
+      ),
+      constraints: const BoxConstraints(minWidth: 208),
       position: RelativeRect.fromLTRB(
         position.dx,
         position.dy,
         overlay.size.width - position.dx,
         overlay.size.height - position.dy,
       ),
-      items: const [
-        PopupMenuItem(value: 'delete', child: Text('Delete from library')),
+      items: [
+        _menuItem(
+          ka,
+          value: 'rename',
+          icon: Icons.drive_file_rename_outline_rounded,
+          label: 'Rename',
+        ),
+        _menuItem(
+          ka,
+          value: 'delete',
+          icon: Icons.delete_outline_rounded,
+          label: 'Delete from library',
+          destructive: true,
+        ),
       ],
     );
-    if (selected == 'delete') onDelete();
+    if (action == 'delete') {
+      onDelete();
+    } else if (action == 'rename' && context.mounted) {
+      final name = await _promptRename(context);
+      if (name != null && name != book.title) onRename(name);
+    }
+  }
+
+  PopupMenuItem<String> _menuItem(
+    KaTheme ka, {
+    required String value,
+    required IconData icon,
+    required String label,
+    bool destructive = false,
+  }) {
+    final color = destructive ? ka.accent : ka.ink;
+    return PopupMenuItem<String>(
+      value: value,
+      height: 46,
+      child: Row(
+        children: [
+          Icon(icon, size: 19, color: color),
+          const SizedBox(width: 13),
+          Text(
+            label,
+            style: ka.ui(size: 14, weight: FontWeight.w500).copyWith(
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Offset _cardCenter(BuildContext context) {
@@ -136,4 +190,53 @@ class BookCard extends StatelessWidget {
     if (box == null) return Offset.zero;
     return box.localToGlobal(box.size.center(Offset.zero));
   }
+
+  Future<String?> _promptRename(BuildContext context) async {
+    final ka = KaTheme.of(context);
+    final controller = TextEditingController(text: book.title);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: ka.surface,
+        title: Text('Rename book', style: ka.display(size: 19)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          style: ka.ui(size: 15),
+          decoration: InputDecoration(
+            hintText: 'Title',
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: ka.accent),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: ka.hairline),
+            ),
+          ),
+          onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: ka.accent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    final trimmed = result?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
 }
+

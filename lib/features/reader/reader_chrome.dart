@@ -6,8 +6,15 @@ import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
 import 'wpm_gauge.dart';
 
-/// Top bar: back button, title, mode switch, scrub lock, book view, progress.
-/// Kept minimal so the reading surface stays the focus.
+/// Reading-mode labels + glyphs, shared by the top-bar pill and its menu.
+const _kModeLabels = <ReaderMode, (String, IconData)>{
+  ReaderMode.flashWord: ('Word', Icons.filter_center_focus_rounded),
+  ReaderMode.flashSentence: ('Sentence', Icons.notes_rounded),
+  ReaderMode.bookGuided: ('Book', Icons.menu_book_rounded),
+};
+
+/// Top bar: back, title, mode pill, scrub lock, progress. A single quiet
+/// chip vocabulary keeps it cohesive and out of the way of the reading.
 class ReaderTopBar extends StatelessWidget {
   const ReaderTopBar({
     super.key,
@@ -15,7 +22,6 @@ class ReaderTopBar extends StatelessWidget {
     required this.book,
     required this.positionLocked,
     required this.onToggleLock,
-    required this.onOpenBook,
     required this.readingMode,
     required this.onChangeMode,
   });
@@ -24,7 +30,6 @@ class ReaderTopBar extends StatelessWidget {
   final Book book;
   final bool positionLocked;
   final VoidCallback onToggleLock;
-  final VoidCallback onOpenBook;
   final ReaderMode readingMode;
   final ValueChanged<ReaderMode> onChangeMode;
 
@@ -32,14 +37,16 @@ class ReaderTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 6, 8, 2),
+      padding: const EdgeInsets.fromLTRB(8, 8, 12, 4),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: Icon(Icons.arrow_back_rounded, color: ka.inkMuted),
+          _RoundIconButton(
+            icon: Icons.arrow_back_rounded,
             tooltip: 'Library',
+            ka: ka,
+            onTap: () => Navigator.of(context).maybePop(),
           ),
+          const SizedBox(width: 4),
           Expanded(
             child: Text(
               book.title,
@@ -47,31 +54,35 @@ class ReaderTopBar extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: ka
                   .ui(size: 13.5, weight: FontWeight.w500)
-                  .copyWith(color: ka.inkMuted),
+                  .copyWith(color: ka.inkMuted, letterSpacing: 0.1),
             ),
           ),
+          const SizedBox(width: 8),
           _ModeMenu(value: readingMode, ka: ka, onChanged: onChangeMode),
-          IconButton(
-            onPressed: onToggleLock,
-            icon: Icon(
-              positionLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
-              color: positionLocked ? ka.accent : ka.inkMuted,
-              size: 20,
-            ),
+          const SizedBox(width: 6),
+          _ChipIconButton(
+            icon: positionLocked
+                ? Icons.lock_rounded
+                : Icons.lock_open_rounded,
+            active: positionLocked,
             tooltip: positionLocked ? 'Scrubbing locked' : 'Lock scrubbing',
+            ka: ka,
+            onTap: onToggleLock,
           ),
-          IconButton(
-            onPressed: onOpenBook,
-            icon: Icon(Icons.menu_book_rounded, color: ka.inkMuted, size: 20),
-            tooltip: 'Book view',
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 4, right: 8),
-            child: ValueListenableBuilder<int>(
-              valueListenable: controller.currentIndex,
-              builder: (context, index, child) => Text(
+          const SizedBox(width: 8),
+          ValueListenableBuilder<int>(
+            valueListenable: controller.currentIndex,
+            builder: (context, index, child) => SizedBox(
+              width: 38,
+              child: Text(
                 '${(controller.progress * 100).toStringAsFixed(0)}%',
-                style: ka.mono(size: 12),
+                textAlign: TextAlign.right,
+                style: ka
+                    .mono(size: 12)
+                    .copyWith(
+                      color: ka.inkMuted,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
               ),
             ),
           ),
@@ -81,7 +92,85 @@ class ReaderTopBar extends StatelessWidget {
   }
 }
 
-/// Popup that switches the reading mode (Word / Sentence / Book).
+/// A borderless, subtly-hoverable round icon button (back arrow).
+class _RoundIconButton extends StatelessWidget {
+  const _RoundIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.ka,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final KaTheme ka;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(icon, size: 22, color: ka.inkMuted),
+        ),
+      ),
+    );
+  }
+}
+
+/// A 34pt rounded-square chip button; tints toward the accent when [active].
+class _ChipIconButton extends StatelessWidget {
+  const _ChipIconButton({
+    required this.icon,
+    required this.active,
+    required this.tooltip,
+    required this.ka,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final bool active;
+  final String tooltip;
+  final KaTheme ka;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: active ? ka.accent.withValues(alpha: 0.12) : ka.surface,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: active ? ka.accent.withValues(alpha: 0.4) : ka.hairline,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: active ? ka.accent : ka.inkMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The reading-mode selector: a labelled pill that opens a refined menu.
 class _ModeMenu extends StatelessWidget {
   const _ModeMenu({
     required this.value,
@@ -93,52 +182,125 @@ class _ModeMenu extends StatelessWidget {
   final KaTheme ka;
   final ValueChanged<ReaderMode> onChanged;
 
-  static const _labels = {
-    ReaderMode.flashWord: ('Word', Icons.crop_16_9_rounded),
-    ReaderMode.flashSentence: ('Sentence', Icons.notes_rounded),
-    ReaderMode.bookGuided: ('Book', Icons.menu_book_rounded),
-  };
-
   @override
   Widget build(BuildContext context) {
+    final (label, icon) = _kModeLabels[value]!;
     return PopupMenuButton<ReaderMode>(
       tooltip: 'Reading mode',
       initialValue: value,
       onSelected: onChanged,
-      icon: Icon(_labels[value]!.$2, color: ka.inkMuted, size: 20),
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 8),
+      color: ka.surface,
+      elevation: 10,
+      shadowColor: Colors.black.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: ka.hairline),
+      ),
+      constraints: const BoxConstraints(minWidth: 184),
       itemBuilder: (context) => [
         for (final mode in ReaderMode.values)
           PopupMenuItem(
             value: mode,
-            child: Row(
-              children: [
-                Icon(
-                  _labels[mode]!.$2,
-                  size: 18,
-                  color: mode == value ? ka.accent : ka.inkMuted,
-                ),
-                const SizedBox(width: 10),
-                Text(_labels[mode]!.$1),
-              ],
+            height: 46,
+            child: _ModeMenuRow(
+              mode: mode,
+              selected: mode == value,
+              ka: ka,
             ),
           ),
+      ],
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: ka.surface,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: ka.hairline),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: ka.accent),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: ka.ui(size: 12.5, weight: FontWeight.w600),
+            ),
+            const SizedBox(width: 3),
+            Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 17,
+              color: ka.inkFaint,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeMenuRow extends StatelessWidget {
+  const _ModeMenuRow({
+    required this.mode,
+    required this.selected,
+    required this.ka,
+  });
+
+  final ReaderMode mode;
+  final bool selected;
+  final KaTheme ka;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon) = _kModeLabels[mode]!;
+    final color = selected ? ka.accent : ka.ink;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: selected ? ka.accent : ka.inkMuted),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: ka.ui(
+              size: 14,
+              weight: selected ? FontWeight.w600 : FontWeight.w500,
+            ).copyWith(color: color),
+          ),
+        ),
+        if (selected)
+          Icon(Icons.check_rounded, size: 17, color: ka.accent),
       ],
     );
   }
 }
 
-/// Bottom controls: WPM gauge + play/pause + step. Listens to the
-/// controller for playback state and to currentIndex for the live WPM.
-class ReaderControls extends StatelessWidget {
-  const ReaderControls({super.key, required this.controller});
+/// Bottom controls: progress scrubber, WPM gauge + step, play/pause. Listens
+/// to the controller for playback state and to currentIndex for live values.
+class ReaderControls extends StatefulWidget {
+  const ReaderControls({super.key, required this.controller, this.onScrubJump});
 
   final RsvpController controller;
+
+  /// Fired when a scrubber drag moved the cursor, with the pre-drag index,
+  /// so the reader can offer an undo.
+  final void Function(int previousIndex)? onScrubJump;
+
+  @override
+  State<ReaderControls> createState() => _ReaderControlsState();
+}
+
+class _ReaderControlsState extends State<ReaderControls> {
+  int? _scrubStart;
+
+  RsvpController get controller => widget.controller;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+      padding: const EdgeInsets.fromLTRB(24, 10, 24, 20),
       child: Column(
         children: [
           // Progress scrubber.
@@ -150,21 +312,33 @@ class ReaderControls extends StatelessWidget {
                 builder: (context, index, _) {
                   return SliderTheme(
                     data: SliderTheme.of(context).copyWith(
-                      trackHeight: 2,
+                      trackHeight: 3,
+                      activeTrackColor: ka.accent,
+                      inactiveTrackColor: ka.hairline,
+                      thumbColor: ka.accent,
+                      overlayColor: ka.accent.withValues(alpha: 0.14),
                       thumbShape: const RoundSliderThumbShape(
                         enabledThumbRadius: 6,
                       ),
                       overlayShape: const RoundSliderOverlayShape(
-                        overlayRadius: 14,
+                        overlayRadius: 15,
                       ),
                     ),
                     child: Slider(
                       value: controller.length < 2
                           ? 0
-                          : index / (controller.length - 1),
+                          : (index / (controller.length - 1)).clamp(0.0, 1.0),
+                      onChangeStart: (_) => _scrubStart = controller.index,
                       onChanged: (v) => controller.seekTo(
                         ((controller.length - 1) * v).round(),
                       ),
+                      onChangeEnd: (_) {
+                        final start = _scrubStart;
+                        if (start != null && controller.index != start) {
+                          widget.onScrubJump?.call(start);
+                        }
+                        _scrubStart = null;
+                      },
                     ),
                   );
                 },

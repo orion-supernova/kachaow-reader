@@ -54,6 +54,12 @@ class RsvpController extends ChangeNotifier {
   SpeedRamp? _ramp;
   double _rampElapsedSec = 0;
 
+  /// Invoked when the *user* changes settings through the controller (e.g. a
+  /// WPM +/- press), so the host can write the change back to the persistent
+  /// settings store. Not called for settings pushed in via [updateSettings]
+  /// (which already come from that store), avoiding a feedback loop.
+  void Function(AppSettings settings)? onUserSettingsChange;
+
   // ---- Public read surface -------------------------------------------
 
   /// The index of the currently displayed token. Listen to this for the
@@ -160,7 +166,12 @@ class RsvpController extends ChangeNotifier {
 
   void setTargetWpm(int wpm) {
     final clamped = wpm.clamp(50, 1500);
-    updateSettings(_settings.copyWith(targetWpm: clamped));
+    if (clamped == _settings.targetWpm) return;
+    final next = _settings.copyWith(targetWpm: clamped);
+    updateSettings(next);
+    // Write-through so the persisted settings stay the single source of truth
+    // (otherwise a later settings change would revert the WPM).
+    onUserSettingsChange?.call(next);
   }
 
   /// Applies new settings live; pacing recomputes without touching the

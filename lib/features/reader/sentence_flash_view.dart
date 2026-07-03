@@ -48,10 +48,9 @@ class SentenceFlashView extends StatelessWidget {
       weight: FontWeight.w400,
       height: 1.5,
     );
-    final active = base.copyWith(
-      color: ka.accent,
-      fontWeight: FontWeight.w600,
-    );
+    // Only the colour changes on the active word — never the weight — so the
+    // sentence never reflows or shifts words to a new line as it advances.
+    final active = base.copyWith(color: ka.accent);
 
     final spans = <TextSpan>[];
     for (var i = start; i <= end; i++) {

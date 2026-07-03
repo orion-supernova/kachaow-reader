@@ -60,19 +60,19 @@ void main() {
     c.dispose();
   });
 
-  testWidgets('swipe up increases WPM; swipe down while playing decreases', (
+  testWidgets('vertical swipes do not change WPM (that is on the buttons)', (
     tester,
   ) async {
     final c = buildController();
     await pump(tester, c);
     final center = tester.getCenter(find.byType(ReaderGestureLayer));
 
-    await tester.flingFrom(center, const Offset(0, -200), 1000);
+    await tester.flingFrom(center, const Offset(0, -200), 1000); // up
     await tester.pump();
-    expect(c.settings.targetWpm, 325);
+    expect(c.settings.targetWpm, 300);
 
-    c.play(); // now playing → swipe down slows instead of opening book view
-    await tester.flingFrom(center, const Offset(0, 200), 1000);
+    c.play();
+    await tester.flingFrom(center, const Offset(0, 200), 1000); // down
     await tester.pump();
     expect(c.settings.targetWpm, 300);
     c.dispose();
@@ -86,6 +86,20 @@ void main() {
     await tester.flingFrom(center, const Offset(0, 220), 1000);
     await tester.pump();
     expect(opened, isTrue);
+    c.dispose();
+  });
+
+  testWidgets('swipe down while playing does not open book view', (
+    tester,
+  ) async {
+    final c = buildController();
+    var opened = false;
+    await pump(tester, c, onBook: () => opened = true);
+    c.play();
+    final center = tester.getCenter(find.byType(ReaderGestureLayer));
+    await tester.flingFrom(center, const Offset(0, 220), 1000);
+    await tester.pump();
+    expect(opened, isFalse);
     c.dispose();
   });
 

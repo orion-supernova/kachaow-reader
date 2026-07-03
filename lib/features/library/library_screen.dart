@@ -57,6 +57,7 @@ class LibraryScreen extends ConsumerWidget {
         ),
       ),
       floatingActionButton: const _ImportButton(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }
@@ -158,8 +159,8 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// Import CTA. Wired to the ingestion flow once it exists; the callback
-/// lives in one place so later phases only change [_startImport].
+/// Import CTA. The pre-picker/ingestion loading feedback lives in
+/// [runImportFlow] as a modal dialog, so the button stays static.
 class _ImportButton extends ConsumerWidget {
   const _ImportButton({this.expanded = false});
 
@@ -179,7 +180,7 @@ class _ImportButton extends ConsumerWidget {
           style: FilledButton.styleFrom(
             backgroundColor: ka.accent,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -195,11 +196,43 @@ class _ImportButton extends ConsumerWidget {
         ),
       );
     }
-    return FloatingActionButton(
-      backgroundColor: ka.accent,
-      foregroundColor: Colors.white,
-      onPressed: () => _startImport(context, ref),
-      child: const Icon(Icons.add_rounded),
+    // A neat centered pill rather than a stock circular FAB — reads as
+    // "designed" and platform-neutral.
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _startImport(context, ref),
+        borderRadius: BorderRadius.circular(30),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: ka.accent,
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: ka.accent.withValues(alpha: 0.32),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 24, 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                const SizedBox(width: 9),
+                Text(
+                  'Add to library',
+                  style: ka
+                      .ui(size: 14.5, weight: FontWeight.w600)
+                      .copyWith(color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -265,6 +298,8 @@ class _BookGrid extends ConsumerWidget {
             context,
           ).push(MaterialPageRoute(builder: (_) => ReaderScreen(book: book))),
           onDelete: () => _confirmDelete(context, ref, book),
+          onRename: (title) =>
+              ref.read(libraryRepositoryProvider).renameBook(book.id, title),
         );
       },
     );

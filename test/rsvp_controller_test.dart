@@ -108,6 +108,23 @@ void main() {
       c.dispose();
     });
 
+    test('user WPM changes write through so they persist', () {
+      final c = build('one two three');
+      AppSettings? persisted;
+      c.onUserSettingsChange = (s) => persisted = s;
+
+      c.adjustWpm(50); // 300 → 350
+      expect(c.settings.targetWpm, 350);
+      expect(persisted?.targetWpm, 350, reason: 'host is told to persist it');
+
+      // A settings push from the store (not a user action) must NOT re-fire
+      // the write-through — that would loop.
+      persisted = null;
+      c.updateSettings(c.settings.copyWith(themeId: KaThemeId.velocity));
+      expect(persisted, isNull);
+      c.dispose();
+    });
+
     test('remainder carries across advances (no drift)', () {
       final c = build(
         'aa bb cc dd ee ff gg hh',

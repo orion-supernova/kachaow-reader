@@ -33,6 +33,12 @@ class LibraryRepository {
     );
   }
 
+  Future<void> renameBook(String id, String title) async {
+    await (_db.update(_db.books)..where((b) => b.id.equals(id))).write(
+      BooksCompanion(title: Value(title)),
+    );
+  }
+
   Future<void> touchOpened(String id) async {
     await (_db.update(_db.books)..where((b) => b.id.equals(id))).write(
       BooksCompanion(lastOpenedAt: Value(DateTime.now())),

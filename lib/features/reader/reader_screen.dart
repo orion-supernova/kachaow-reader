@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,13 +15,11 @@ import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import 'cruise_mode.dart';
-import 'ghost_context.dart';
 import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
 import 'reader_gesture_layer.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
-import 'sentence_meter.dart';
 
 /// Loads a book's cached tokens, then hands off to [_ReaderView] which
 /// owns the RSVP controller.
@@ -84,7 +84,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Manual scrub lock (position gestures also lock automatically while
   /// playing). When on, a stray swipe can't move the reading cursor.
   bool _positionLocked = false;
-  bool _bookAutoOpened = false;
+
+  /// Undo affordance for cursor jumps: the index to return to, if any.
+  int? _undoFrom;
+  Timer? _undoTimer;
+
+  /// Bridge to the Book view so the "jump to reading" button can live above
+  /// the reader chrome (out from under the controls).
+  final BookViewController _bookController = BookViewController();
 
   @override
   void initState() {
@@ -100,11 +107,17 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _controller.currentIndex.addListener(_onAdvance);
     // Rebuild chrome (Focus Mode, gesture lock) on play/pause.
     _controller.addListener(_onPlaybackChanged);
+    // Persist user WPM changes so they survive mode switches and restarts.
+    _controller.onUserSettingsChange = _persistUserSettings;
     _initAudio(settings);
   }
 
   void _onPlaybackChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _persistUserSettings(AppSettings s) {
+    if (mounted) ref.read(settingsProvider.notifier).update((_) => s);
   }
 
   Future<void> _initAudio(AppSettings settings) async {
@@ -130,6 +143,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   @override
   void dispose() {
+    _undoTimer?.cancel();
+    _bookController.dispose();
     _library.savePosition(widget.book.id, _controller.index);
     _controller.removeListener(_onPlaybackChanged);
     _controller.currentIndex.removeListener(_onAdvance);
@@ -150,24 +165,36 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final step = settings.wpmStep;
 
     final playing = _controller.isPlaying;
+    final isBook = settings.readingMode == ReaderMode.bookGuided;
+    // Focus Mode hides the chrome while playing — in flash modes it leaves
+    // just the word; in Book mode it leaves the page + moving highlight, and a
+    // tap anywhere on the page pauses and brings the chrome back.
     final focus = playing && settings.focusModeOnPlay;
     final chromeVisible = !focus;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
     // Position gestures lock while playing (Focus Mode) or when the manual
     // lock is on — a stray swipe then can't move the cursor.
     final positionGesturesEnabled = !playing && !_positionLocked;
 
-    // Book·Guided lives in its own top-down route; open it once on entry
-    // and whenever the user switches into it.
-    if (settings.readingMode == ReaderMode.bookGuided) {
-      if (!_bookAutoOpened) {
-        _bookAutoOpened = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _openBook();
-        });
-      }
-    } else {
-      _bookAutoOpened = false;
-    }
+    // The reading stage. Book·Guided renders inline (sharing the live ticker)
+    // and is NOT wrapped in the gesture layer, so the page can scroll freely.
+    final Widget base = isBook
+        ? SafeArea(
+            child: GuidedBookView(
+              controller: _controller,
+              bookController: _bookController,
+              playing: playing,
+              onSurfaceTap: _controller.toggle,
+              onJump: _showUndo,
+            ),
+          )
+        : ReaderGestureLayer(
+            controller: _controller,
+            onOpenBook: _openBook,
+            positionGesturesEnabled: positionGesturesEnabled,
+            onPositionJump: _showUndo,
+            child: SafeArea(child: _buildStage(settings, ka)),
+          );
 
     return CallbackShortcuts(
       bindings: {
@@ -193,15 +220,23 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           // (wellbeing) is zero-sized when idle.
           fit: StackFit.expand,
           children: [
-            // Base layer: the whole screen is the gesture surface, so tap /
-            // swipe works anywhere.
+            // Base layer: the reading stage fills the screen. Switching to /
+            // from Book slides the new surface down from the top.
             Positioned.fill(
-              child: ReaderGestureLayer(
-                controller: _controller,
-                onOpenBook: _openBook,
-                positionGesturesEnabled: positionGesturesEnabled,
-                onPositionJump: _showUndo,
-                child: SafeArea(child: _buildStage(settings, ka, focus)),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: (child, anim) => SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, -0.12),
+                    end: Offset.zero,
+                  ).animate(anim),
+                  child: FadeTransition(opacity: anim, child: child),
+                ),
+                child: SizedBox.expand(
+                  key: ValueKey(isBook),
+                  child: base,
+                ),
               ),
             ),
             // Top chrome — fades out in Focus Mode.
@@ -218,14 +253,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                     book: widget.book,
                     positionLocked: _positionLocked,
                     onToggleLock: _toggleLock,
-                    onOpenBook: _openBook,
                     readingMode: settings.readingMode,
                     onChangeMode: _setMode,
                   ),
                 ),
               ),
             ),
-            // Bottom chrome — swipe-down hint + controls, fades in Focus Mode.
+            // Bottom chrome — swipe-down hint (flash only) + controls.
             Positioned(
               bottom: 0,
               left: 0,
@@ -237,13 +271,45 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _BookHint(ka: ka, onTap: _openBook),
-                      ReaderControls(controller: _controller),
+                      if (!isBook) _BookHint(ka: ka, onTap: _openBook),
+                      ReaderControls(
+                        controller: _controller,
+                        onScrubJump: _showUndo,
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
+            // Undo pill for any cursor jump (scrub, sentence-flick, paragraph
+            // tap). Floats above the controls; auto-dismisses.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: chromeVisible ? 128 : 48,
+              child: _UndoPill(
+                visible: _undoFrom != null,
+                ka: ka,
+                onUndo: _applyUndo,
+              ),
+            ),
+            // "Jump to reading" — only in Book mode, when the read paragraph
+            // has scrolled off screen. Above the chrome so it stays tappable.
+            if (isBook)
+              Positioned(
+                right: 18,
+                // Sit above the controls when they're showing; drop low in
+                // Focus Mode. Rendered above the chrome so it stays tappable.
+                bottom: (chromeVisible ? 196 : 24) + safeBottom,
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _bookController.activeOnScreen,
+                  builder: (context, onScreen, _) => _JumpToReadingButton(
+                    visible: !onScreen,
+                    ka: ka,
+                    onTap: _bookController.scrollToReading,
+                  ),
+                ),
+              ),
             ReaderWellbeing(controller: _controller, settings: settings),
           ],
         ),
@@ -251,19 +317,17 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
   }
 
-  /// The reading canvas for the current mode. In Focus Mode only the word
-  /// (or sentence) remains — no meter, ghost lines, or hint.
-  Widget _buildStage(AppSettings settings, KaTheme ka, bool focus) {
-    if (settings.readingMode == ReaderMode.bookGuided) {
-      return _BookPlaceholder(ka: ka, onOpen: _openBook);
-    }
+  /// The flash reading canvas: just the word (or sentence), centered on the
+  /// focal axis. No surrounding context lines or progress dots — the reading
+  /// surface stays as quiet as possible. (Book·Guided is rendered inline at
+  /// the base layer, not here.)
+  Widget _buildStage(AppSettings settings, KaTheme ka) {
     return ValueListenableBuilder<int>(
       valueListenable: _controller.currentIndex,
       builder: (context, index, _) {
         final tokens = _controller.tokens;
         final token = tokens.isEmpty ? null : tokens[index];
-        final sentenceIndex = token?.sentenceIndex ?? 0;
-        final Widget center = settings.readingMode == ReaderMode.flashSentence
+        return settings.readingMode == ReaderMode.flashSentence
             ? SentenceFlashView(
                 tokens: tokens,
                 currentIndex: index,
@@ -280,29 +344,6 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   ),
                 ),
               );
-        if (focus) return center;
-        return Column(
-          children: [
-            GhostContext(
-              tokens: tokens,
-              sentenceIndex: sentenceIndex,
-              settings: settings,
-              above: true,
-            ),
-            Expanded(child: center),
-            SentenceMeter(
-              position: token?.indexInSentence ?? 0,
-              length: token?.sentenceLength ?? 1,
-            ),
-            GhostContext(
-              tokens: tokens,
-              sentenceIndex: sentenceIndex,
-              settings: settings,
-              above: false,
-            ),
-            const SizedBox(height: 8),
-          ],
-        );
       },
     );
   }
@@ -313,28 +354,22 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       .read(settingsProvider.notifier)
       .update((s) => s.copyWith(readingMode: mode));
 
-  void _openBook() {
-    if (_controller.isPlaying) _controller.pause();
-    Navigator.of(context).push(
-      openBookViewRoute(controller: _controller, title: widget.book.title),
-    );
-  }
+  void _openBook() => _setMode(ReaderMode.bookGuided);
 
   void _showUndo(int previousIndex) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Moved'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => _controller.seekTo(previousIndex),
-        ),
-      ),
-    );
+    setState(() => _undoFrom = previousIndex);
+    _undoTimer?.cancel();
+    _undoTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _undoFrom = null);
+    });
+  }
+
+  void _applyUndo() {
+    final from = _undoFrom;
+    if (from != null) _controller.seekTo(from);
+    _undoTimer?.cancel();
+    if (mounted) setState(() => _undoFrom = null);
   }
 }
 
@@ -392,24 +427,144 @@ class _BookHint extends StatelessWidget {
   }
 }
 
-/// Shown on the reading canvas while Book·Guided mode is selected (the guided
-/// view itself is a pushed route); lets the reader reopen it.
-class _BookPlaceholder extends StatelessWidget {
-  const _BookPlaceholder({required this.ka, required this.onOpen});
+/// A quiet, on-brand undo affordance that slides up when the cursor jumps.
+class _UndoPill extends StatelessWidget {
+  const _UndoPill({
+    required this.visible,
+    required this.ka,
+    required this.onUndo,
+  });
 
+  final bool visible;
   final KaTheme ka;
-  final VoidCallback onOpen;
+  final VoidCallback onUndo;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: TextButton.icon(
-        onPressed: onOpen,
-        icon: Icon(Icons.menu_book_rounded, color: ka.accent),
-        label: Text(
-          'Open Book view',
-          style: ka.ui(size: 15, weight: FontWeight.w500).copyWith(
-            color: ka.inkMuted,
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0, 0.6),
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 200),
+          child: Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                decoration: BoxDecoration(
+                  color: ka.surface,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: ka.hairline),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.22),
+                      blurRadius: 22,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.history_rounded, size: 16, color: ka.inkMuted),
+                    const SizedBox(width: 9),
+                    Text(
+                      'Jumped position',
+                      style: ka.ui(size: 13).copyWith(color: ka.ink),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(width: 1, height: 18, color: ka.hairline),
+                    InkWell(
+                      onTap: onUndo,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        child: Text(
+                          'Undo',
+                          style: ka.ui(size: 13, weight: FontWeight.w700)
+                              .copyWith(color: ka.accent),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floats in (Book mode) when you've scrolled away from the paragraph being
+/// read; tapping snaps the page back to it.
+class _JumpToReadingButton extends StatelessWidget {
+  const _JumpToReadingButton({
+    required this.visible,
+    required this.ka,
+    required this.onTap,
+  });
+
+  final bool visible;
+  final KaTheme ka;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0, 0.6),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 180),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(30),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(13, 9, 15, 9),
+                decoration: BoxDecoration(
+                  color: ka.accent,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: [
+                    BoxShadow(
+                      color: ka.accent.withValues(alpha: 0.3),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.my_location_rounded,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      'Now reading',
+                      style: ka
+                          .ui(size: 12.5, weight: FontWeight.w600)
+                          .copyWith(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
