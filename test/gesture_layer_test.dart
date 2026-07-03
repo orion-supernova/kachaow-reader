@@ -31,14 +31,18 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     RsvpController c, {
-    VoidCallback? onCruise,
+    VoidCallback? onBook,
+    bool positionGesturesEnabled = true,
+    void Function(int)? onPositionJump,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: ReaderGestureLayer(
             controller: c,
-            onOpenCruise: onCruise ?? () {},
+            onOpenBook: onBook ?? () {},
+            positionGesturesEnabled: positionGesturesEnabled,
+            onPositionJump: onPositionJump,
             child: const SizedBox.expand(),
           ),
         ),
@@ -67,17 +71,17 @@ void main() {
     await tester.pump();
     expect(c.settings.targetWpm, 325);
 
-    c.play(); // now playing → swipe down slows instead of opening cruise
+    c.play(); // now playing → swipe down slows instead of opening book view
     await tester.flingFrom(center, const Offset(0, 200), 1000);
     await tester.pump();
     expect(c.settings.targetWpm, 300);
     c.dispose();
   });
 
-  testWidgets('swipe down while paused opens cruise mode', (tester) async {
+  testWidgets('swipe down while paused opens book view', (tester) async {
     final c = buildController();
     var opened = false;
-    await pump(tester, c, onCruise: () => opened = true);
+    await pump(tester, c, onBook: () => opened = true);
     final center = tester.getCenter(find.byType(ReaderGestureLayer));
     await tester.flingFrom(center, const Offset(0, 220), 1000);
     await tester.pump();
@@ -96,6 +100,33 @@ void main() {
     await tester.pump();
     expect(c.currentToken!.indexInSentence, 0);
     expect(c.currentToken!.text, 'Eight');
+    c.dispose();
+  });
+
+  testWidgets('position gestures are ignored when locked', (tester) async {
+    final c = buildController();
+    c.seekTo(5);
+    await pump(tester, c, positionGesturesEnabled: false);
+    final center = tester.getCenter(find.byType(ReaderGestureLayer));
+
+    // A sentence-flick must not move the cursor while locked.
+    await tester.flingFrom(center, const Offset(-150, 0), 1200);
+    await tester.pump();
+    expect(c.index, 5);
+    c.dispose();
+  });
+
+  testWidgets('onPositionJump fires with the pre-jump index', (tester) async {
+    final c = buildController();
+    c.seekTo(5);
+    int? previous;
+    await pump(tester, c, onPositionJump: (p) => previous = p);
+    final center = tester.getCenter(find.byType(ReaderGestureLayer));
+
+    await tester.flingFrom(center, const Offset(-150, 0), 1200);
+    await tester.pump();
+    expect(previous, 5);
+    expect(c.index, isNot(5)); // it did move
     c.dispose();
   });
 }

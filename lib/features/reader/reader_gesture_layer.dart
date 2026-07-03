@@ -5,20 +5,37 @@ import '../../engine/rsvp_controller.dart';
 /// Translates touch gestures into RSVP controls:
 ///
 ///  * tap — play / pause
-///  * swipe up / down — WPM ± step (down while paused opens Cruise Mode)
-///  * horizontal drag — scrub token-by-token
-///  * quick horizontal flick — jump to previous / next sentence
+///  * swipe up — WPM + step
+///  * swipe down — WPM − step (or open Book View when paused)
+///  * horizontal drag — scrub token-by-token   *(position gesture)*
+///  * quick horizontal flick — previous / next sentence   *(position gesture)*
+///
+/// Position gestures move the reading cursor, so they can lose your place by
+/// accident. They are disabled ([positionGesturesEnabled] false) while playing
+/// (Focus Mode) or when the reader's scrub lock is on; when they do move the
+/// cursor, [onPositionJump] fires with the pre-gesture index so the caller can
+/// offer an undo.
 class ReaderGestureLayer extends StatefulWidget {
   const ReaderGestureLayer({
     super.key,
     required this.controller,
-    required this.onOpenCruise,
+    required this.onOpenBook,
     required this.child,
+    this.positionGesturesEnabled = true,
+    this.onPositionJump,
   });
 
   final RsvpController controller;
-  final VoidCallback onOpenCruise;
+  final VoidCallback onOpenBook;
   final Widget child;
+
+  /// When false, horizontal scrub / sentence-fling are ignored (tap and
+  /// vertical swipes still work — they never move position).
+  final bool positionGesturesEnabled;
+
+  /// Called after a gesture moved the cursor, with the index it was at before
+  /// the gesture, so the caller can present an "undo" affordance.
+  final void Function(int previousIndex)? onPositionJump;
 
   @override
   State<ReaderGestureLayer> createState() => _ReaderGestureLayerState();
@@ -35,12 +52,13 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
 
   @override
   Widget build(BuildContext context) {
+    final positionOn = widget.positionGesturesEnabled;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.controller.toggle,
-      onHorizontalDragStart: _onHDragStart,
-      onHorizontalDragUpdate: _onHDragUpdate,
-      onHorizontalDragEnd: _onHDragEnd,
+      onHorizontalDragStart: positionOn ? _onHDragStart : null,
+      onHorizontalDragUpdate: positionOn ? _onHDragUpdate : null,
+      onHorizontalDragEnd: positionOn ? _onHDragEnd : null,
       onVerticalDragEnd: _onVDragEnd,
       child: widget.child,
     );
@@ -72,6 +90,10 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
         widget.controller.skipSentence();
       }
     }
+    // Announce any net move so the reader can offer an undo.
+    if (widget.controller.index != _scrubStartIndex) {
+      widget.onPositionJump?.call(_scrubStartIndex);
+    }
     if (_wasPlaying) widget.controller.play();
   }
 
@@ -83,9 +105,9 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
       // Swipe up: faster.
       widget.controller.adjustWpm(step);
     } else {
-      // Swipe down: slower, or open Cruise Mode when paused.
+      // Swipe down: open Book View when paused, else slow down.
       if (!widget.controller.isPlaying) {
-        widget.onOpenCruise();
+        widget.onOpenBook();
       } else {
         widget.controller.adjustWpm(-step);
       }

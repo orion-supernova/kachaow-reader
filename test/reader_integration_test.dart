@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
+import 'package:kachaow_reader/features/reader/reader_chrome.dart';
+import 'package:kachaow_reader/features/reader/reader_gesture_layer.dart';
 import 'package:kachaow_reader/features/reader/reader_screen.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
@@ -84,15 +86,31 @@ void main() {
     expect(find.text('0%'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Tap the surface to start playback; advance the fake clock.
-    await tester.tap(find.byType(ReaderScreen));
-    await tester.pump();
-    for (var i = 0; i < 15; i++) {
-      await tester.pump(const Duration(milliseconds: 120));
-    }
+    // Paused: the top-bar chrome is fully visible.
+    double topBarOpacity() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byType(ReaderTopBar),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(topBarOpacity(), 1.0);
 
-    // Progress moved off zero — words are advancing on screen.
-    expect(find.text('0%'), findsNothing);
+    // Tapping the reading surface starts playback and drops into Focus Mode,
+    // fading the chrome out. (Per-word advancement timing is covered
+    // deterministically by rsvp_controller_test with a fake ticker.)
+    await tester.tap(find.byType(ReaderGestureLayer));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(topBarOpacity(), 0.0);
+    expect(tester.takeException(), isNull);
+
+    // Tapping again pauses and brings the chrome back.
+    await tester.tap(find.byType(ReaderGestureLayer));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(topBarOpacity(), 1.0);
     expect(tester.takeException(), isNull);
   });
 }

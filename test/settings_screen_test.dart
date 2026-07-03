@@ -56,6 +56,10 @@ void main() {
       of: row,
       matching: find.byType(Switch),
     );
+    // Bring the switch fully into the viewport so the tap can't land at a
+    // clipped edge and miss.
+    await tester.ensureVisible(bionicSwitch.first);
+    await tester.pumpAndSettle();
     final before = capturedRef.read(settingsProvider).bionicEnabled;
     await tester.tap(bionicSwitch.first);
     await tester.pump();

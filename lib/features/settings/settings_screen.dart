@@ -29,6 +29,44 @@ class SettingsScreen extends ConsumerWidget {
           const _OrpPreview(),
 
           SettingsSection(
+            title: 'Reading mode',
+            children: [
+              SettingSegmented<ReaderMode>(
+                label: 'Mode',
+                description:
+                    'Word flashes one word at a time; Sentence flashes a '
+                    'whole sentence; Book shows the page with a guided '
+                    'highlight.',
+                value: s.readingMode,
+                options: const [
+                  (ReaderMode.flashWord, 'Word'),
+                  (ReaderMode.flashSentence, 'Sentence'),
+                  (ReaderMode.bookGuided, 'Book'),
+                ],
+                onChanged: (v) => set((x) => x.copyWith(readingMode: v)),
+              ),
+              SettingSegmented<HighlightGranularity>(
+                label: 'Book highlight',
+                description: 'What the guide lights up in Book view.',
+                value: s.bookGranularity,
+                options: const [
+                  (HighlightGranularity.word, 'Word'),
+                  (HighlightGranularity.sentence, 'Sentence'),
+                ],
+                onChanged: (v) => set((x) => x.copyWith(bookGranularity: v)),
+              ),
+              SettingSwitch(
+                label: 'Focus mode on play',
+                description:
+                    'Hide everything but the word while reading; tap to '
+                    'pause and bring the controls back.',
+                value: s.focusModeOnPlay,
+                onChanged: (v) => set((x) => x.copyWith(focusModeOnPlay: v)),
+              ),
+            ],
+          ),
+
+          SettingsSection(
             title: 'Reading speed',
             children: [
               SettingSlider(

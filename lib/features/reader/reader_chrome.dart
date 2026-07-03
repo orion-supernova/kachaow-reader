@@ -3,21 +3,36 @@ import 'package:flutter/material.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
+import '../../models/app_settings.dart';
 import 'wpm_gauge.dart';
 
-/// Top bar: back button, title, progress. Kept minimal so the reading
-/// surface stays the focus.
+/// Top bar: back button, title, mode switch, scrub lock, book view, progress.
+/// Kept minimal so the reading surface stays the focus.
 class ReaderTopBar extends StatelessWidget {
-  const ReaderTopBar({super.key, required this.controller, required this.book});
+  const ReaderTopBar({
+    super.key,
+    required this.controller,
+    required this.book,
+    required this.positionLocked,
+    required this.onToggleLock,
+    required this.onOpenBook,
+    required this.readingMode,
+    required this.onChangeMode,
+  });
 
   final RsvpController controller;
   final Book book;
+  final bool positionLocked;
+  final VoidCallback onToggleLock;
+  final VoidCallback onOpenBook;
+  final ReaderMode readingMode;
+  final ValueChanged<ReaderMode> onChangeMode;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 6, 16, 2),
+      padding: const EdgeInsets.fromLTRB(6, 6, 8, 2),
       child: Row(
         children: [
           IconButton(
@@ -35,15 +50,79 @@ class ReaderTopBar extends StatelessWidget {
                   .copyWith(color: ka.inkMuted),
             ),
           ),
-          ValueListenableBuilder<int>(
-            valueListenable: controller.currentIndex,
-            builder: (context, index, child) => Text(
-              '${(controller.progress * 100).toStringAsFixed(0)}%',
-              style: ka.mono(size: 12),
+          _ModeMenu(value: readingMode, ka: ka, onChanged: onChangeMode),
+          IconButton(
+            onPressed: onToggleLock,
+            icon: Icon(
+              positionLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
+              color: positionLocked ? ka.accent : ka.inkMuted,
+              size: 20,
+            ),
+            tooltip: positionLocked ? 'Scrubbing locked' : 'Lock scrubbing',
+          ),
+          IconButton(
+            onPressed: onOpenBook,
+            icon: Icon(Icons.menu_book_rounded, color: ka.inkMuted, size: 20),
+            tooltip: 'Book view',
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 8),
+            child: ValueListenableBuilder<int>(
+              valueListenable: controller.currentIndex,
+              builder: (context, index, child) => Text(
+                '${(controller.progress * 100).toStringAsFixed(0)}%',
+                style: ka.mono(size: 12),
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Popup that switches the reading mode (Word / Sentence / Book).
+class _ModeMenu extends StatelessWidget {
+  const _ModeMenu({
+    required this.value,
+    required this.ka,
+    required this.onChanged,
+  });
+
+  final ReaderMode value;
+  final KaTheme ka;
+  final ValueChanged<ReaderMode> onChanged;
+
+  static const _labels = {
+    ReaderMode.flashWord: ('Word', Icons.crop_16_9_rounded),
+    ReaderMode.flashSentence: ('Sentence', Icons.notes_rounded),
+    ReaderMode.bookGuided: ('Book', Icons.menu_book_rounded),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<ReaderMode>(
+      tooltip: 'Reading mode',
+      initialValue: value,
+      onSelected: onChanged,
+      icon: Icon(_labels[value]!.$2, color: ka.inkMuted, size: 20),
+      itemBuilder: (context) => [
+        for (final mode in ReaderMode.values)
+          PopupMenuItem(
+            value: mode,
+            child: Row(
+              children: [
+                Icon(
+                  _labels[mode]!.$2,
+                  size: 18,
+                  color: mode == value ? ka.accent : ka.inkMuted,
+                ),
+                const SizedBox(width: 10),
+                Text(_labels[mode]!.$1),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

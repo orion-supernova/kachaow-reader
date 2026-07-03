@@ -13,6 +13,18 @@ enum ReadingFont { serif, sans, openDyslexic }
 /// Background noise loop options.
 enum NoiseType { off, white, pink, brown }
 
+/// How the reader presents text.
+///
+///  * [flashWord] — classic RSVP: one ORP-aligned word at a time.
+///  * [flashSentence] — a whole sentence flashed at once, held for its
+///    combined pace, for readers who prefer to absorb a phrase in one look.
+///  * [bookGuided] — the full book page with a moving highlight that follows
+///    the pace and auto-scrolls.
+enum ReaderMode { flashWord, flashSentence, bookGuided }
+
+/// Granularity of the moving highlight in the guided Book View.
+enum HighlightGranularity { word, sentence }
+
 /// Every user-tunable knob in the app. Immutable; persisted as one JSON
 /// blob in SharedPreferences. All pacing weights live here so they can be
 /// re-tuned without re-ingesting any book.
@@ -40,6 +52,10 @@ class AppSettings {
     this.readingFontSize = 42.0,
     this.themeId = KaThemeId.obsidian,
     this.irlenTint = IrlenTint.off,
+    // Reading mode
+    this.readingMode = ReaderMode.flashWord,
+    this.bookGranularity = HighlightGranularity.word,
+    this.focusModeOnPlay = true,
     // Audio
     this.clicksEnabled = false,
     this.clickPitch = 1.0,
@@ -76,6 +92,11 @@ class AppSettings {
   final KaThemeId themeId;
   final IrlenTint irlenTint;
 
+  // Reading mode
+  final ReaderMode readingMode;
+  final HighlightGranularity bookGranularity;
+  final bool focusModeOnPlay;
+
   // Audio
   final bool clicksEnabled;
   final double clickPitch;
@@ -109,6 +130,9 @@ class AppSettings {
     double? readingFontSize,
     KaThemeId? themeId,
     IrlenTint? irlenTint,
+    ReaderMode? readingMode,
+    HighlightGranularity? bookGranularity,
+    bool? focusModeOnPlay,
     bool? clicksEnabled,
     double? clickPitch,
     NoiseType? noiseType,
@@ -139,6 +163,9 @@ class AppSettings {
       readingFontSize: readingFontSize ?? this.readingFontSize,
       themeId: themeId ?? this.themeId,
       irlenTint: irlenTint ?? this.irlenTint,
+      readingMode: readingMode ?? this.readingMode,
+      bookGranularity: bookGranularity ?? this.bookGranularity,
+      focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
       clickPitch: clickPitch ?? this.clickPitch,
       noiseType: noiseType ?? this.noiseType,
@@ -171,6 +198,9 @@ class AppSettings {
     'readingFontSize': readingFontSize,
     'themeId': themeId.name,
     'irlenTint': irlenTint.name,
+    'readingMode': readingMode.name,
+    'bookGranularity': bookGranularity.name,
+    'focusModeOnPlay': focusModeOnPlay,
     'clicksEnabled': clicksEnabled,
     'clickPitch': clickPitch,
     'noiseType': noiseType.name,
@@ -218,6 +248,17 @@ class AppSettings {
         json['irlenTint'],
         defaults.irlenTint,
       ),
+      readingMode: enumFrom(
+        ReaderMode.values,
+        json['readingMode'],
+        defaults.readingMode,
+      ),
+      bookGranularity: enumFrom(
+        HighlightGranularity.values,
+        json['bookGranularity'],
+        defaults.bookGranularity,
+      ),
+      focusModeOnPlay: b(json['focusModeOnPlay'], defaults.focusModeOnPlay),
       clicksEnabled: b(json['clicksEnabled'], defaults.clicksEnabled),
       clickPitch: d(json['clickPitch'], defaults.clickPitch),
       noiseType: enumFrom(
