@@ -206,6 +206,18 @@ class SettingsScreen extends ConsumerWidget {
                 ],
                 onChanged: (v) => set((x) => x.copyWith(irlenTint: v)),
               ),
+              SettingSegmented<AppIconStyle>(
+                label: 'Icons',
+                description:
+                    'Phosphor is a neutral, platform-agnostic set; Material '
+                    'uses the built-in system glyphs.',
+                value: s.iconStyle,
+                options: const [
+                  (AppIconStyle.phosphor, 'Phosphor'),
+                  (AppIconStyle.material, 'Material'),
+                ],
+                onChanged: (v) => set((x) => x.copyWith(iconStyle: v)),
+              ),
             ],
           ),
 

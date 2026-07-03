@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
@@ -123,7 +124,7 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
             ),
             child: Row(
               children: [
-                Icon(Icons.self_improvement_rounded, color: ka.accent),
+                Icon(context.icons.wellbeing, color: ka.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -144,7 +145,7 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
                   ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close_rounded, color: ka.inkMuted),
+                  icon: Icon(context.icons.close, color: ka.inkMuted),
                   onPressed: () => setState(() => _nudge = null),
                 ),
               ],

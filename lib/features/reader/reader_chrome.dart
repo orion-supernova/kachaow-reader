@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
 import 'wpm_gauge.dart';
 
-/// Reading-mode labels + glyphs, shared by the top-bar pill and its menu.
-const _kModeLabels = <ReaderMode, (String, IconData)>{
-  ReaderMode.flashWord: ('Word', Icons.filter_center_focus_rounded),
-  ReaderMode.flashSentence: ('Sentence', Icons.notes_rounded),
-  ReaderMode.bookGuided: ('Book', Icons.menu_book_rounded),
+/// Reading-mode labels, shared by the top-bar pill and its menu.
+const _kModeLabels = <ReaderMode, String>{
+  ReaderMode.flashWord: 'Word',
+  ReaderMode.flashSentence: 'Sentence',
+  ReaderMode.bookGuided: 'Book',
 };
+
+/// The glyph for a reading mode, resolved to the active icon set.
+IconData _modeIcon(BuildContext context, ReaderMode mode) {
+  final icons = context.icons;
+  return switch (mode) {
+    ReaderMode.flashWord => icons.focusCrosshair,
+    ReaderMode.flashSentence => icons.notes,
+    ReaderMode.bookGuided => icons.book,
+  };
+}
 
 /// Top bar: back, title, mode pill, scrub lock, progress. A single quiet
 /// chip vocabulary keeps it cohesive and out of the way of the reading.
@@ -41,7 +52,7 @@ class ReaderTopBar extends StatelessWidget {
       child: Row(
         children: [
           _RoundIconButton(
-            icon: Icons.arrow_back_rounded,
+            icon: context.icons.back,
             tooltip: 'Library',
             ka: ka,
             onTap: () => Navigator.of(context).maybePop(),
@@ -62,8 +73,8 @@ class ReaderTopBar extends StatelessWidget {
           const SizedBox(width: 6),
           _ChipIconButton(
             icon: positionLocked
-                ? Icons.lock_rounded
-                : Icons.lock_open_rounded,
+                ? context.icons.lock
+                : context.icons.lockOpen,
             active: positionLocked,
             tooltip: positionLocked ? 'Scrubbing locked' : 'Lock scrubbing',
             ka: ka,
@@ -184,7 +195,8 @@ class _ModeMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, icon) = _kModeLabels[value]!;
+    final label = _kModeLabels[value]!;
+    final icon = _modeIcon(context, value);
     return PopupMenuButton<ReaderMode>(
       tooltip: 'Reading mode',
       initialValue: value,
@@ -230,7 +242,7 @@ class _ModeMenu extends StatelessWidget {
             ),
             const SizedBox(width: 3),
             Icon(
-              Icons.keyboard_arrow_down_rounded,
+              context.icons.chevronDown,
               size: 17,
               color: ka.inkFaint,
             ),
@@ -254,7 +266,8 @@ class _ModeMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, icon) = _kModeLabels[mode]!;
+    final label = _kModeLabels[mode]!;
+    final icon = _modeIcon(context, mode);
     final color = selected ? ka.accent : ka.ink;
     return Row(
       children: [
@@ -270,7 +283,7 @@ class _ModeMenuRow extends StatelessWidget {
           ),
         ),
         if (selected)
-          Icon(Icons.check_rounded, size: 17, color: ka.accent),
+          Icon(context.icons.check, size: 17, color: ka.accent),
       ],
     );
   }
@@ -350,12 +363,12 @@ class _ReaderControlsState extends State<ReaderControls> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _StepButton(
-                icon: Icons.remove_rounded,
+                icon: context.icons.minus,
                 onTap: () => controller.adjustWpm(-controller.settings.wpmStep),
               ),
               WpmGauge(controller: controller),
               _StepButton(
-                icon: Icons.add_rounded,
+                icon: context.icons.add,
                 onTap: () => controller.adjustWpm(controller.settings.wpmStep),
               ),
             ],
@@ -430,7 +443,7 @@ class _PlayButton extends StatelessWidget {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 150),
           child: Icon(
-            isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            isPlaying ? context.icons.pause : context.icons.play,
             key: ValueKey(isPlaying),
             color: Colors.white,
             size: 32,

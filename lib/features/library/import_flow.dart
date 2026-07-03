@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../models/import_quality.dart';
 import '../../models/token.dart';
@@ -235,7 +236,7 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Icon(
-                        Icons.edit_outlined,
+                        context.icons.edit,
                         size: 18,
                         color: ka.inkMuted,
                       ),
@@ -283,7 +284,7 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 16, color: ka.accent),
+                  Icon(context.icons.warning, size: 16, color: ka.accent),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(

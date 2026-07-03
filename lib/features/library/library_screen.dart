@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import '../../providers.dart';
@@ -96,7 +97,7 @@ class _LibraryHeader extends StatelessWidget {
               onPressed: () => Navigator.of(
                 context,
               ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              icon: Icon(Icons.tune_rounded, color: ka.inkMuted),
+              icon: Icon(context.icons.tune, color: ka.inkMuted),
             ),
           ],
         ],
@@ -146,7 +147,7 @@ class _Sidebar extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
-              leading: Icon(Icons.tune_rounded, color: ka.inkMuted, size: 20),
+              leading: Icon(context.icons.tune, color: ka.inkMuted, size: 20),
               title: Text('Settings', style: ka.ui(size: 13.5)),
               onTap: () => Navigator.of(
                 context,
@@ -186,7 +187,7 @@ class _ImportButton extends ConsumerWidget {
             ),
           ),
           onPressed: () => _startImport(context, ref),
-          icon: const Icon(Icons.add_rounded, size: 20),
+          icon: Icon(context.icons.add, size: 20),
           label: Text(
             'Import book',
             style: ka
@@ -220,7 +221,7 @@ class _ImportButton extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                Icon(context.icons.add, size: 20, color: Colors.white),
                 const SizedBox(width: 9),
                 Text(
                   'Add to library',

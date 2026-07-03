@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import 'cover_generator.dart';
@@ -139,13 +140,13 @@ class BookCard extends StatelessWidget {
         _menuItem(
           ka,
           value: 'rename',
-          icon: Icons.drive_file_rename_outline_rounded,
+          icon: context.icons.rename,
           label: 'Rename',
         ),
         _menuItem(
           ka,
           value: 'delete',
-          icon: Icons.delete_outline_rounded,
+          icon: context.icons.delete,
           label: 'Delete from library',
           destructive: true,
         ),

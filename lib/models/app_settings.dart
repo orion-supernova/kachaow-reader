@@ -10,6 +10,10 @@ enum IrlenTint { off, peach, mint, parchment }
 /// Reading font choices for the RSVP word display and cruise mode.
 enum ReadingFont { serif, sans, openDyslexic }
 
+/// App-wide icon vocabulary. [phosphor] is a neutral, platform-agnostic set;
+/// [material] falls back to the built-in Material icons.
+enum AppIconStyle { phosphor, material }
+
 /// Background noise loop options.
 enum NoiseType { off, white, pink, brown }
 
@@ -52,6 +56,7 @@ class AppSettings {
     this.readingFontSize = 42.0,
     this.themeId = KaThemeId.obsidian,
     this.irlenTint = IrlenTint.off,
+    this.iconStyle = AppIconStyle.phosphor,
     // Reading mode
     this.readingMode = ReaderMode.flashWord,
     this.bookGranularity = HighlightGranularity.word,
@@ -91,6 +96,7 @@ class AppSettings {
   final double readingFontSize;
   final KaThemeId themeId;
   final IrlenTint irlenTint;
+  final AppIconStyle iconStyle;
 
   // Reading mode
   final ReaderMode readingMode;
@@ -130,6 +136,7 @@ class AppSettings {
     double? readingFontSize,
     KaThemeId? themeId,
     IrlenTint? irlenTint,
+    AppIconStyle? iconStyle,
     ReaderMode? readingMode,
     HighlightGranularity? bookGranularity,
     bool? focusModeOnPlay,
@@ -163,6 +170,7 @@ class AppSettings {
       readingFontSize: readingFontSize ?? this.readingFontSize,
       themeId: themeId ?? this.themeId,
       irlenTint: irlenTint ?? this.irlenTint,
+      iconStyle: iconStyle ?? this.iconStyle,
       readingMode: readingMode ?? this.readingMode,
       bookGranularity: bookGranularity ?? this.bookGranularity,
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
@@ -198,6 +206,7 @@ class AppSettings {
     'readingFontSize': readingFontSize,
     'themeId': themeId.name,
     'irlenTint': irlenTint.name,
+    'iconStyle': iconStyle.name,
     'readingMode': readingMode.name,
     'bookGranularity': bookGranularity.name,
     'focusModeOnPlay': focusModeOnPlay,
@@ -247,6 +256,11 @@ class AppSettings {
         IrlenTint.values,
         json['irlenTint'],
         defaults.irlenTint,
+      ),
+      iconStyle: enumFrom(
+        AppIconStyle.values,
+        json['iconStyle'],
+        defaults.iconStyle,
       ),
       readingMode: enumFrom(
         ReaderMode.values,

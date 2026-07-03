@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/library_repository.dart';
@@ -412,7 +413,7 @@ class _BookHint extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.keyboard_arrow_down_rounded,
+              context.icons.chevronDown,
               size: 18,
               color: ka.inkFaint,
             ),
@@ -470,7 +471,7 @@ class _UndoPill extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.history_rounded, size: 16, color: ka.inkMuted),
+                    Icon(context.icons.history, size: 16, color: ka.inkMuted),
                     const SizedBox(width: 9),
                     Text(
                       'Jumped position',
@@ -549,8 +550,8 @@ class _JumpToReadingButton extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.my_location_rounded,
+                    Icon(
+                      context.icons.locate,
                       size: 16,
                       color: Colors.white,
                     ),
@@ -586,7 +587,7 @@ class _ReaderError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, color: ka.accent, size: 32),
+            Icon(context.icons.error, color: ka.accent, size: 32),
             const SizedBox(height: 14),
             Text(
               'This book could not be opened.',
