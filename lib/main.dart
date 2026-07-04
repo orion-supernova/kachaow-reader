@@ -30,7 +30,7 @@ Future<void> main() async {
   if (_isDesktop) {
     await windowManager.ensureInitialized();
     const options = WindowOptions(
-      title: 'KaChow Reader',
+      title: 'Ka-Chaow Reader',
       minimumSize: Size(420, 560),
       size: Size(1120, 760),
       center: true,

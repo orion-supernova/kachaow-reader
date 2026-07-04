@@ -112,6 +112,50 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _chapterCountMeta = const VerificationMeta(
+    'chapterCount',
+  );
+  @override
+  late final GeneratedColumn<int> chapterCount = GeneratedColumn<int>(
+    'chapter_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _publisherMeta = const VerificationMeta(
+    'publisher',
+  );
+  @override
+  late final GeneratedColumn<String> publisher = GeneratedColumn<String>(
+    'publisher',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _currentTokenMeta = const VerificationMeta(
     'currentToken',
   );
@@ -170,6 +214,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     sentenceCount,
     paragraphCount,
     pageCount,
+    chapterCount,
+    language,
+    publisher,
+    description,
     currentToken,
     importedAt,
     lastOpenedAt,
@@ -262,6 +310,36 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         pageCount.isAcceptableOrUnknown(data['page_count']!, _pageCountMeta),
       );
     }
+    if (data.containsKey('chapter_count')) {
+      context.handle(
+        _chapterCountMeta,
+        chapterCount.isAcceptableOrUnknown(
+          data['chapter_count']!,
+          _chapterCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
+      );
+    }
+    if (data.containsKey('publisher')) {
+      context.handle(
+        _publisherMeta,
+        publisher.isAcceptableOrUnknown(data['publisher']!, _publisherMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
     if (data.containsKey('current_token')) {
       context.handle(
         _currentTokenMeta,
@@ -346,6 +424,22 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.int,
         data['${effectivePrefix}page_count'],
       ),
+      chapterCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}chapter_count'],
+      ),
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
+      ),
+      publisher: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}publisher'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
       currentToken: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}current_token'],
@@ -392,6 +486,14 @@ class Book extends DataClass implements Insertable<Book> {
   /// which fall back to a word-count estimate at display time.
   final int? pageCount;
 
+  /// Heading-led sections found in the text; null when none were detected.
+  final int? chapterCount;
+
+  /// Declared source metadata (EPUB dc:*, PDF document info), if any.
+  final String? language;
+  final String? publisher;
+  final String? description;
+
   /// Resume position: index of the current token.
   final int currentToken;
   final DateTime importedAt;
@@ -410,6 +512,10 @@ class Book extends DataClass implements Insertable<Book> {
     required this.sentenceCount,
     required this.paragraphCount,
     this.pageCount,
+    this.chapterCount,
+    this.language,
+    this.publisher,
+    this.description,
     required this.currentToken,
     required this.importedAt,
     this.lastOpenedAt,
@@ -431,6 +537,18 @@ class Book extends DataClass implements Insertable<Book> {
     map['paragraph_count'] = Variable<int>(paragraphCount);
     if (!nullToAbsent || pageCount != null) {
       map['page_count'] = Variable<int>(pageCount);
+    }
+    if (!nullToAbsent || chapterCount != null) {
+      map['chapter_count'] = Variable<int>(chapterCount);
+    }
+    if (!nullToAbsent || language != null) {
+      map['language'] = Variable<String>(language);
+    }
+    if (!nullToAbsent || publisher != null) {
+      map['publisher'] = Variable<String>(publisher);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
     }
     map['current_token'] = Variable<int>(currentToken);
     map['imported_at'] = Variable<DateTime>(importedAt);
@@ -457,6 +575,18 @@ class Book extends DataClass implements Insertable<Book> {
       pageCount: pageCount == null && nullToAbsent
           ? const Value.absent()
           : Value(pageCount),
+      chapterCount: chapterCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chapterCount),
+      language: language == null && nullToAbsent
+          ? const Value.absent()
+          : Value(language),
+      publisher: publisher == null && nullToAbsent
+          ? const Value.absent()
+          : Value(publisher),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
       currentToken: Value(currentToken),
       importedAt: Value(importedAt),
       lastOpenedAt: lastOpenedAt == null && nullToAbsent
@@ -482,6 +612,10 @@ class Book extends DataClass implements Insertable<Book> {
       sentenceCount: serializer.fromJson<int>(json['sentenceCount']),
       paragraphCount: serializer.fromJson<int>(json['paragraphCount']),
       pageCount: serializer.fromJson<int?>(json['pageCount']),
+      chapterCount: serializer.fromJson<int?>(json['chapterCount']),
+      language: serializer.fromJson<String?>(json['language']),
+      publisher: serializer.fromJson<String?>(json['publisher']),
+      description: serializer.fromJson<String?>(json['description']),
       currentToken: serializer.fromJson<int>(json['currentToken']),
       importedAt: serializer.fromJson<DateTime>(json['importedAt']),
       lastOpenedAt: serializer.fromJson<DateTime?>(json['lastOpenedAt']),
@@ -502,6 +636,10 @@ class Book extends DataClass implements Insertable<Book> {
       'sentenceCount': serializer.toJson<int>(sentenceCount),
       'paragraphCount': serializer.toJson<int>(paragraphCount),
       'pageCount': serializer.toJson<int?>(pageCount),
+      'chapterCount': serializer.toJson<int?>(chapterCount),
+      'language': serializer.toJson<String?>(language),
+      'publisher': serializer.toJson<String?>(publisher),
+      'description': serializer.toJson<String?>(description),
       'currentToken': serializer.toJson<int>(currentToken),
       'importedAt': serializer.toJson<DateTime>(importedAt),
       'lastOpenedAt': serializer.toJson<DateTime?>(lastOpenedAt),
@@ -520,6 +658,10 @@ class Book extends DataClass implements Insertable<Book> {
     int? sentenceCount,
     int? paragraphCount,
     Value<int?> pageCount = const Value.absent(),
+    Value<int?> chapterCount = const Value.absent(),
+    Value<String?> language = const Value.absent(),
+    Value<String?> publisher = const Value.absent(),
+    Value<String?> description = const Value.absent(),
     int? currentToken,
     DateTime? importedAt,
     Value<DateTime?> lastOpenedAt = const Value.absent(),
@@ -535,6 +677,10 @@ class Book extends DataClass implements Insertable<Book> {
     sentenceCount: sentenceCount ?? this.sentenceCount,
     paragraphCount: paragraphCount ?? this.paragraphCount,
     pageCount: pageCount.present ? pageCount.value : this.pageCount,
+    chapterCount: chapterCount.present ? chapterCount.value : this.chapterCount,
+    language: language.present ? language.value : this.language,
+    publisher: publisher.present ? publisher.value : this.publisher,
+    description: description.present ? description.value : this.description,
     currentToken: currentToken ?? this.currentToken,
     importedAt: importedAt ?? this.importedAt,
     lastOpenedAt: lastOpenedAt.present ? lastOpenedAt.value : this.lastOpenedAt,
@@ -558,6 +704,14 @@ class Book extends DataClass implements Insertable<Book> {
           ? data.paragraphCount.value
           : this.paragraphCount,
       pageCount: data.pageCount.present ? data.pageCount.value : this.pageCount,
+      chapterCount: data.chapterCount.present
+          ? data.chapterCount.value
+          : this.chapterCount,
+      language: data.language.present ? data.language.value : this.language,
+      publisher: data.publisher.present ? data.publisher.value : this.publisher,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
       currentToken: data.currentToken.present
           ? data.currentToken.value
           : this.currentToken,
@@ -586,6 +740,10 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('sentenceCount: $sentenceCount, ')
           ..write('paragraphCount: $paragraphCount, ')
           ..write('pageCount: $pageCount, ')
+          ..write('chapterCount: $chapterCount, ')
+          ..write('language: $language, ')
+          ..write('publisher: $publisher, ')
+          ..write('description: $description, ')
           ..write('currentToken: $currentToken, ')
           ..write('importedAt: $importedAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
@@ -606,6 +764,10 @@ class Book extends DataClass implements Insertable<Book> {
     sentenceCount,
     paragraphCount,
     pageCount,
+    chapterCount,
+    language,
+    publisher,
+    description,
     currentToken,
     importedAt,
     lastOpenedAt,
@@ -625,6 +787,10 @@ class Book extends DataClass implements Insertable<Book> {
           other.sentenceCount == this.sentenceCount &&
           other.paragraphCount == this.paragraphCount &&
           other.pageCount == this.pageCount &&
+          other.chapterCount == this.chapterCount &&
+          other.language == this.language &&
+          other.publisher == this.publisher &&
+          other.description == this.description &&
           other.currentToken == this.currentToken &&
           other.importedAt == this.importedAt &&
           other.lastOpenedAt == this.lastOpenedAt &&
@@ -642,6 +808,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<int> sentenceCount;
   final Value<int> paragraphCount;
   final Value<int?> pageCount;
+  final Value<int?> chapterCount;
+  final Value<String?> language;
+  final Value<String?> publisher;
+  final Value<String?> description;
   final Value<int> currentToken;
   final Value<DateTime> importedAt;
   final Value<DateTime?> lastOpenedAt;
@@ -658,6 +828,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.sentenceCount = const Value.absent(),
     this.paragraphCount = const Value.absent(),
     this.pageCount = const Value.absent(),
+    this.chapterCount = const Value.absent(),
+    this.language = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.description = const Value.absent(),
     this.currentToken = const Value.absent(),
     this.importedAt = const Value.absent(),
     this.lastOpenedAt = const Value.absent(),
@@ -675,6 +849,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
     required int sentenceCount,
     required int paragraphCount,
     this.pageCount = const Value.absent(),
+    this.chapterCount = const Value.absent(),
+    this.language = const Value.absent(),
+    this.publisher = const Value.absent(),
+    this.description = const Value.absent(),
     this.currentToken = const Value.absent(),
     required DateTime importedAt,
     this.lastOpenedAt = const Value.absent(),
@@ -698,6 +876,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<int>? sentenceCount,
     Expression<int>? paragraphCount,
     Expression<int>? pageCount,
+    Expression<int>? chapterCount,
+    Expression<String>? language,
+    Expression<String>? publisher,
+    Expression<String>? description,
     Expression<int>? currentToken,
     Expression<DateTime>? importedAt,
     Expression<DateTime>? lastOpenedAt,
@@ -715,6 +897,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (sentenceCount != null) 'sentence_count': sentenceCount,
       if (paragraphCount != null) 'paragraph_count': paragraphCount,
       if (pageCount != null) 'page_count': pageCount,
+      if (chapterCount != null) 'chapter_count': chapterCount,
+      if (language != null) 'language': language,
+      if (publisher != null) 'publisher': publisher,
+      if (description != null) 'description': description,
       if (currentToken != null) 'current_token': currentToken,
       if (importedAt != null) 'imported_at': importedAt,
       if (lastOpenedAt != null) 'last_opened_at': lastOpenedAt,
@@ -734,6 +920,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<int>? sentenceCount,
     Value<int>? paragraphCount,
     Value<int?>? pageCount,
+    Value<int?>? chapterCount,
+    Value<String?>? language,
+    Value<String?>? publisher,
+    Value<String?>? description,
     Value<int>? currentToken,
     Value<DateTime>? importedAt,
     Value<DateTime?>? lastOpenedAt,
@@ -751,6 +941,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
       sentenceCount: sentenceCount ?? this.sentenceCount,
       paragraphCount: paragraphCount ?? this.paragraphCount,
       pageCount: pageCount ?? this.pageCount,
+      chapterCount: chapterCount ?? this.chapterCount,
+      language: language ?? this.language,
+      publisher: publisher ?? this.publisher,
+      description: description ?? this.description,
       currentToken: currentToken ?? this.currentToken,
       importedAt: importedAt ?? this.importedAt,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
@@ -792,6 +986,18 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (pageCount.present) {
       map['page_count'] = Variable<int>(pageCount.value);
     }
+    if (chapterCount.present) {
+      map['chapter_count'] = Variable<int>(chapterCount.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
+    }
+    if (publisher.present) {
+      map['publisher'] = Variable<String>(publisher.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
     if (currentToken.present) {
       map['current_token'] = Variable<int>(currentToken.value);
     }
@@ -823,6 +1029,10 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('sentenceCount: $sentenceCount, ')
           ..write('paragraphCount: $paragraphCount, ')
           ..write('pageCount: $pageCount, ')
+          ..write('chapterCount: $chapterCount, ')
+          ..write('language: $language, ')
+          ..write('publisher: $publisher, ')
+          ..write('description: $description, ')
           ..write('currentToken: $currentToken, ')
           ..write('importedAt: $importedAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
@@ -1211,6 +1421,10 @@ typedef $$BooksTableCreateCompanionBuilder =
       required int sentenceCount,
       required int paragraphCount,
       Value<int?> pageCount,
+      Value<int?> chapterCount,
+      Value<String?> language,
+      Value<String?> publisher,
+      Value<String?> description,
       Value<int> currentToken,
       required DateTime importedAt,
       Value<DateTime?> lastOpenedAt,
@@ -1229,6 +1443,10 @@ typedef $$BooksTableUpdateCompanionBuilder =
       Value<int> sentenceCount,
       Value<int> paragraphCount,
       Value<int?> pageCount,
+      Value<int?> chapterCount,
+      Value<String?> language,
+      Value<String?> publisher,
+      Value<String?> description,
       Value<int> currentToken,
       Value<DateTime> importedAt,
       Value<DateTime?> lastOpenedAt,
@@ -1291,6 +1509,26 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<int> get pageCount => $composableBuilder(
     column: $table.pageCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get chapterCount => $composableBuilder(
+    column: $table.chapterCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publisher => $composableBuilder(
+    column: $table.publisher,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1374,6 +1612,26 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get chapterCount => $composableBuilder(
+    column: $table.chapterCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publisher => $composableBuilder(
+    column: $table.publisher,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get currentToken => $composableBuilder(
     column: $table.currentToken,
     builder: (column) => ColumnOrderings(column),
@@ -1440,6 +1698,22 @@ class $$BooksTableAnnotationComposer
   GeneratedColumn<int> get pageCount =>
       $composableBuilder(column: $table.pageCount, builder: (column) => column);
 
+  GeneratedColumn<int> get chapterCount => $composableBuilder(
+    column: $table.chapterCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
+
+  GeneratedColumn<String> get publisher =>
+      $composableBuilder(column: $table.publisher, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get currentToken => $composableBuilder(
     column: $table.currentToken,
     builder: (column) => column,
@@ -1499,6 +1773,10 @@ class $$BooksTableTableManager
                 Value<int> sentenceCount = const Value.absent(),
                 Value<int> paragraphCount = const Value.absent(),
                 Value<int?> pageCount = const Value.absent(),
+                Value<int?> chapterCount = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> publisher = const Value.absent(),
+                Value<String?> description = const Value.absent(),
                 Value<int> currentToken = const Value.absent(),
                 Value<DateTime> importedAt = const Value.absent(),
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
@@ -1515,6 +1793,10 @@ class $$BooksTableTableManager
                 sentenceCount: sentenceCount,
                 paragraphCount: paragraphCount,
                 pageCount: pageCount,
+                chapterCount: chapterCount,
+                language: language,
+                publisher: publisher,
+                description: description,
                 currentToken: currentToken,
                 importedAt: importedAt,
                 lastOpenedAt: lastOpenedAt,
@@ -1533,6 +1815,10 @@ class $$BooksTableTableManager
                 required int sentenceCount,
                 required int paragraphCount,
                 Value<int?> pageCount = const Value.absent(),
+                Value<int?> chapterCount = const Value.absent(),
+                Value<String?> language = const Value.absent(),
+                Value<String?> publisher = const Value.absent(),
+                Value<String?> description = const Value.absent(),
                 Value<int> currentToken = const Value.absent(),
                 required DateTime importedAt,
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
@@ -1549,6 +1835,10 @@ class $$BooksTableTableManager
                 sentenceCount: sentenceCount,
                 paragraphCount: paragraphCount,
                 pageCount: pageCount,
+                chapterCount: chapterCount,
+                language: language,
+                publisher: publisher,
+                description: description,
                 currentToken: currentToken,
                 importedAt: importedAt,
                 lastOpenedAt: lastOpenedAt,

@@ -31,6 +31,14 @@ enum ReaderMode { flashWord, flashSentence, bookGuided, normal }
 /// Granularity of the moving highlight in the guided Book View.
 enum HighlightGranularity { word, sentence }
 
+/// What the reader's top-bar progress chip shows. Tapping the chip cycles
+/// through these (Kindle-style).
+///
+///  * [percent] — position through the book as a percentage.
+///  * [bookTimeLeft] — minutes left in the book at the current pace.
+///  * [chapterTimeLeft] — minutes left until the next chapter heading.
+enum ProgressDisplay { percent, bookTimeLeft, chapterTimeLeft }
+
 /// Every user-tunable knob in the app. Immutable; persisted as one JSON
 /// blob in SharedPreferences. All pacing weights live here so they can be
 /// re-tuned without re-ingesting any book.
@@ -63,6 +71,7 @@ class AppSettings {
     this.readingMode = ReaderMode.flashWord,
     this.bookGranularity = HighlightGranularity.word,
     this.focusModeOnPlay = true,
+    this.progressDisplay = ProgressDisplay.percent,
     // Audio
     this.clicksEnabled = false,
     this.clickPitch = 1.0,
@@ -104,6 +113,7 @@ class AppSettings {
   final ReaderMode readingMode;
   final HighlightGranularity bookGranularity;
   final bool focusModeOnPlay;
+  final ProgressDisplay progressDisplay;
 
   // Audio
   final bool clicksEnabled;
@@ -142,6 +152,7 @@ class AppSettings {
     ReaderMode? readingMode,
     HighlightGranularity? bookGranularity,
     bool? focusModeOnPlay,
+    ProgressDisplay? progressDisplay,
     bool? clicksEnabled,
     double? clickPitch,
     NoiseType? noiseType,
@@ -176,6 +187,7 @@ class AppSettings {
       readingMode: readingMode ?? this.readingMode,
       bookGranularity: bookGranularity ?? this.bookGranularity,
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
+      progressDisplay: progressDisplay ?? this.progressDisplay,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
       clickPitch: clickPitch ?? this.clickPitch,
       noiseType: noiseType ?? this.noiseType,
@@ -212,6 +224,7 @@ class AppSettings {
     'readingMode': readingMode.name,
     'bookGranularity': bookGranularity.name,
     'focusModeOnPlay': focusModeOnPlay,
+    'progressDisplay': progressDisplay.name,
     'clicksEnabled': clicksEnabled,
     'clickPitch': clickPitch,
     'noiseType': noiseType.name,
@@ -275,6 +288,11 @@ class AppSettings {
         defaults.bookGranularity,
       ),
       focusModeOnPlay: b(json['focusModeOnPlay'], defaults.focusModeOnPlay),
+      progressDisplay: enumFrom(
+        ProgressDisplay.values,
+        json['progressDisplay'],
+        defaults.progressDisplay,
+      ),
       clicksEnabled: b(json['clicksEnabled'], defaults.clicksEnabled),
       clickPitch: d(json['clickPitch'], defaults.clickPitch),
       noiseType: enumFrom(

@@ -26,6 +26,10 @@ class IngestionResult {
     required this.author,
     this.coverBytes,
     this.pageCount,
+    this.chapterCount,
+    this.language,
+    this.publisher,
+    this.description,
   });
 
   final List<Token> tokens;
@@ -36,6 +40,15 @@ class IngestionResult {
 
   /// True page count from the source (PDF); null for reflowable formats.
   final int? pageCount;
+
+  /// Number of heading-led sections found in the text; null when the source
+  /// has no recognizable headings.
+  final int? chapterCount;
+
+  /// Declared source metadata (EPUB dc:*, PDF document info), if any.
+  final String? language;
+  final String? publisher;
+  final String? description;
 
   TokenizedBook get book => TokenizedBook(tokens: tokens);
 }
@@ -132,6 +145,15 @@ Future<IngestionResult> runIngestionPipeline({
     );
   }
 
+  // Chapters = heading-led sections, recognizable in any format that
+  // survives tokenization with heading flags intact.
+  var chapters = 0;
+  for (var i = 0; i < tokens.length; i++) {
+    if (tokens[i].isHeading && (i == 0 || !tokens[i - 1].isHeading)) {
+      chapters++;
+    }
+  }
+
   return IngestionResult(
     tokens: tokens,
     quality: stats.toQuality(wordsRecovered: tokens.length),
@@ -139,5 +161,9 @@ Future<IngestionResult> runIngestionPipeline({
     author: extraction.author ?? '',
     coverBytes: extraction.coverBytes,
     pageCount: extraction.pageCount,
+    chapterCount: chapters > 0 ? chapters : null,
+    language: extraction.language,
+    publisher: extraction.publisher,
+    description: extraction.description,
   );
 }

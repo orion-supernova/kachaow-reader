@@ -19,7 +19,7 @@ class KaChowApp extends ConsumerWidget {
     final tint = irlenOverlayColor(irlenTint);
 
     return MaterialApp(
-      title: 'KaChow Reader',
+      title: 'Ka-Chaow Reader',
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
       home: const LibraryScreen(),

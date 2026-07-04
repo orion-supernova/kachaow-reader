@@ -88,6 +88,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// playing). When on, a stray swipe can't move the reading cursor.
   bool _positionLocked = false;
 
+  /// Normal mode's distraction-free state: a tap on the page hides the
+  /// chrome, another brings it back.
+  bool _normalFocus = false;
+
   /// Undo affordance for cursor jumps: the index to return to, if any.
   int? _undoFrom;
   Timer? _undoTimer;
@@ -176,8 +180,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // Focus Mode hides the chrome while playing — in flash modes it leaves
     // just the word; in Book mode it leaves the page + moving highlight, and a
     // tap anywhere on the page pauses and brings the chrome back. Normal mode
-    // never plays, so it never enters Focus Mode.
-    final focus = playing && settings.focusModeOnPlay && !isNormal;
+    // never plays; there a tap toggles the chrome directly.
+    final focus = isNormal
+        ? _normalFocus
+        : playing && settings.focusModeOnPlay;
     final chromeVisible = !focus;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // Position gestures lock while playing (Focus Mode) or when the manual
@@ -193,6 +199,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               book: widget.book,
               controller: _controller,
               normalController: _normalController,
+              onSurfaceTap: () {
+                Haptics.tap();
+                setState(() => _normalFocus = !_normalFocus);
+              },
             ),
           )
         : isBook
@@ -384,6 +394,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // Normal mode has no visible playback — stop the engine so it doesn't
     // keep advancing the cursor under a self-paced page.
     if (mode == ReaderMode.normal) _controller.pause();
+    // Entering or leaving Normal always starts with the chrome shown.
+    _normalFocus = false;
     ref
         .read(settingsProvider.notifier)
         .update((s) => s.copyWith(readingMode: mode));
@@ -644,7 +656,10 @@ class _ReaderError extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             TextButton(
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: () {
+                Haptics.tap();
+                Navigator.of(context).maybePop();
+              },
               child: const Text('Back to library'),
             ),
           ],

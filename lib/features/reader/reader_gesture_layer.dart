@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
@@ -6,7 +8,8 @@ import '../../engine/rsvp_controller.dart';
 /// Translates touch gestures into RSVP controls:
 ///
 ///  * tap — play / pause
-///  * swipe down (while paused) — open Book view
+///  * swipe down (while paused) — open Book view; the stage follows the
+///    finger with a rubber-band drop and commits past a threshold
 ///  * horizontal drag — scrub token-by-token   *(position gesture)*
 ///  * quick horizontal flick — previous / next sentence   *(position gesture)*
 ///
@@ -43,18 +46,56 @@ class ReaderGestureLayer extends StatefulWidget {
   State<ReaderGestureLayer> createState() => _ReaderGestureLayerState();
 }
 
-class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
+class _ReaderGestureLayerState extends State<ReaderGestureLayer>
+    with SingleTickerProviderStateMixin {
   static const double _scrubPixelsPerToken = 7;
   static const double _flingVelocity = 700;
   static const double _verticalSwipeVelocity = 300;
+
+  /// Finger travel (raw px) past which releasing opens the Book view.
+  static const double _openThreshold = 110;
 
   int _scrubStartIndex = 0;
   double _dragDx = 0;
   bool _wasPlaying = false;
 
+  /// Raw downward finger travel of the current pull; 0 when idle.
+  double _pull = 0;
+
+  /// Whether the pull has crossed the commit threshold (for the one-shot
+  /// haptic as the finger arms/disarms it).
+  bool _armed = false;
+
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+  );
+  Animatable<double>? _settleTween;
+
+  @override
+  void initState() {
+    super.initState();
+    _settle.addListener(() {
+      final tween = _settleTween;
+      if (tween != null) {
+        setState(() => _pull = tween.evaluate(_settle));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final positionOn = widget.positionGesturesEnabled;
+    // Rubber-band: the stage trails the finger and eases off as it travels,
+    // fading slightly so the gesture reads as "peeling away to the book".
+    final drop = 44 * (1 - math.exp(-_pull / 160));
+    final fade = (1 - _pull / 600).clamp(0.6, 1.0);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -64,8 +105,13 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
       onHorizontalDragStart: positionOn ? _onHDragStart : null,
       onHorizontalDragUpdate: positionOn ? _onHDragUpdate : null,
       onHorizontalDragEnd: positionOn ? _onHDragEnd : null,
+      onVerticalDragStart: _onVDragStart,
+      onVerticalDragUpdate: _onVDragUpdate,
       onVerticalDragEnd: _onVDragEnd,
-      child: widget.child,
+      child: Transform.translate(
+        offset: Offset(0, drop),
+        child: Opacity(opacity: fade, child: widget.child),
+      ),
     );
   }
 
@@ -103,11 +149,46 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
     if (_wasPlaying) widget.controller.play();
   }
 
+  // ---- Swipe down → Book view -----------------------------------------
+
+  bool get _pullEnabled => !widget.controller.isPlaying;
+
+  void _onVDragStart(DragStartDetails d) {
+    if (!_pullEnabled) return;
+    _settle.stop();
+    _settleTween = null;
+    _armed = false;
+  }
+
+  void _onVDragUpdate(DragUpdateDetails d) {
+    if (!_pullEnabled) return;
+    final next = math.max(0.0, _pull + d.delta.dy);
+    final nowArmed = next >= _openThreshold;
+    if (nowArmed != _armed) {
+      _armed = nowArmed;
+      Haptics.tick(); // detent as the pull arms (or slides back under)
+    }
+    setState(() => _pull = next);
+  }
+
   void _onVDragEnd(DragEndDetails d) {
     final velocity = d.primaryVelocity ?? 0;
-    // A downward swipe while paused opens the Book view. WPM is on buttons.
-    if (velocity > _verticalSwipeVelocity && !widget.controller.isPlaying) {
-      widget.onOpenBook();
+    if (_pullEnabled &&
+        (_pull >= _openThreshold || velocity > _verticalSwipeVelocity)) {
+      Haptics.press();
+      setState(() => _pull = 0);
+      _armed = false;
+      widget.onOpenBook(); // the mode switcher animates the book in
+      return;
     }
+    _springBack();
+  }
+
+  void _springBack() {
+    if (_pull == 0) return;
+    _armed = false;
+    _settleTween = Tween(begin: _pull, end: 0.0)
+        .chain(CurveTween(curve: Curves.easeOutCubic));
+    _settle.forward(from: 0);
   }
 }

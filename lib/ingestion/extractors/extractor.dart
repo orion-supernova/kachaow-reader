@@ -10,6 +10,9 @@ class ExtractionResult {
     this.author,
     this.coverBytes,
     this.pageCount,
+    this.language,
+    this.publisher,
+    this.description,
   });
 
   final List<RawBlock> blocks;
@@ -22,6 +25,11 @@ class ExtractionResult {
   /// The source's true page count when the format has one (PDF). Null for
   /// reflowable formats (EPUB/TXT/MD/DOCX), which have no fixed pages.
   final int? pageCount;
+
+  /// Declared metadata where the format carries it (EPUB dc:*, PDF info).
+  final String? language;
+  final String? publisher;
+  final String? description;
 }
 
 /// Thrown when a file cannot be imported at all (encrypted, scanned-only,

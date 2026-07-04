@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
+import '../../core/widgets/ka_back_button.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
@@ -76,7 +77,10 @@ class SettingsScreen extends StatelessWidget {
     const categories = SettingsCategory.values;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(
+        leading: Navigator.of(context).canPop() ? const KaBackButton() : null,
+        title: const Text('Settings'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
@@ -288,7 +292,10 @@ class _SettingsCategoryScreenState
         widget.category == SettingsCategory.focusPoint;
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.category.title)),
+      appBar: AppBar(
+        leading: const KaBackButton(),
+        title: Text(widget.category.title),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
         children: [

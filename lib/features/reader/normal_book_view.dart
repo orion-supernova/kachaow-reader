@@ -33,6 +33,7 @@ class NormalBookView extends ConsumerStatefulWidget {
     required this.book,
     required this.controller,
     this.normalController,
+    this.onSurfaceTap,
   });
 
   final Book book;
@@ -42,6 +43,10 @@ class NormalBookView extends ConsumerStatefulWidget {
   final RsvpController controller;
 
   final NormalBookController? normalController;
+
+  /// A plain tap on the page (not a scroll, not a bookmark long-press) —
+  /// the host uses it to toggle the chrome for distraction-free reading.
+  final VoidCallback? onSurfaceTap;
 
   @override
   ConsumerState<NormalBookView> createState() => _NormalBookViewState();
@@ -197,19 +202,25 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
         _trackPosition();
         return false;
       },
-      child: ListView.builder(
-        controller: _scroll,
-        cacheExtent: 800,
-        padding: const EdgeInsets.fromLTRB(24, 56, 24, 48),
-        itemCount: _paragraphs.length,
-        itemBuilder: (context, i) => _NormalParagraphTile(
-          index: i,
-          slice: _paragraphs[i],
-          bookmarked: marked.containsKey(i),
-          settings: settings,
-          ka: ka,
-          registry: _tiles,
-          onToggleBookmark: () => _toggleBookmark(i, marked[i]),
+      // Translucent tap layer under the list: toggles the chrome without
+      // blocking scroll drags or the paragraphs' bookmark long-press.
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: widget.onSurfaceTap,
+        child: ListView.builder(
+          controller: _scroll,
+          cacheExtent: 800,
+          padding: const EdgeInsets.fromLTRB(24, 56, 24, 48),
+          itemCount: _paragraphs.length,
+          itemBuilder: (context, i) => _NormalParagraphTile(
+            index: i,
+            slice: _paragraphs[i],
+            bookmarked: marked.containsKey(i),
+            settings: settings,
+            ka: ka,
+            registry: _tiles,
+            onToggleBookmark: () => _toggleBookmark(i, marked[i]),
+          ),
         ),
       ),
     );

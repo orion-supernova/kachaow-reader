@@ -257,14 +257,44 @@ class BookCard extends StatelessWidget {
                     : '≈ ${_grouped(estimatePages(book.tokenCount))}',
                 ka: ka,
               ),
+              if (book.chapterCount != null)
+                _DetailRow(label: 'Chapters', value: _grouped(book.chapterCount!), ka: ka),
               _DetailRow(label: 'Words', value: _grouped(book.tokenCount), ka: ka),
               _DetailRow(label: 'Sentences', value: _grouped(book.sentenceCount), ka: ka),
+              _DetailRow(label: 'Reading time', value: _readingTime(book.tokenCount), ka: ka),
+              if (book.language != null && book.language!.isNotEmpty)
+                _DetailRow(label: 'Language', value: book.language!.toUpperCase(), ka: ka),
+              if (book.publisher != null && book.publisher!.isNotEmpty)
+                _DetailRow(label: 'Publisher', value: book.publisher!, ka: ka),
               _DetailRow(label: 'Paragraphs', value: _grouped(book.paragraphCount), ka: ka, last: true),
+              if (book.description != null && book.description!.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'ABOUT',
+                  style: ka
+                      .ui(size: 10.5, weight: FontWeight.w700)
+                      .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  book.description!,
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
+                  style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted, height: 1.5),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Rough total reading time at a typical 250 wpm pace.
+  static String _readingTime(int words) {
+    final mins = (words / 250).ceil();
+    if (mins < 60) return '≈ $mins min';
+    return '≈ ${mins ~/ 60}h ${mins % 60}m';
   }
 
   static String _grouped(int n) {

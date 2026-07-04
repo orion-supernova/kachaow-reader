@@ -25,6 +25,14 @@ class Books extends Table {
   /// which fall back to a word-count estimate at display time.
   IntColumn get pageCount => integer().nullable()();
 
+  /// Heading-led sections found in the text; null when none were detected.
+  IntColumn get chapterCount => integer().nullable()();
+
+  /// Declared source metadata (EPUB dc:*, PDF document info), if any.
+  TextColumn get language => text().nullable()();
+  TextColumn get publisher => text().nullable()();
+  TextColumn get description => text().nullable()();
+
   /// Resume position: index of the current token.
   IntColumn get currentToken => integer().withDefault(const Constant(0))();
 
@@ -59,13 +67,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(books, books.pageCount);
       if (from < 3) await m.createTable(bookmarks);
+      if (from < 4) {
+        await m.addColumn(books, books.chapterCount);
+        await m.addColumn(books, books.language);
+        await m.addColumn(books, books.publisher);
+        await m.addColumn(books, books.description);
+      }
     },
   );
 }

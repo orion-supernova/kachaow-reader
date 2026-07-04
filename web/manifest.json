@@ -1,6 +1,6 @@
 {
-    "name": "kachaow_reader",
-    "short_name": "kachaow_reader",
+    "name": "Ka-Chaow Reader",
+    "short_name": "Ka-Chaow",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#101014",

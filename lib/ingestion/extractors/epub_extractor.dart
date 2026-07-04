@@ -38,6 +38,7 @@ class EpubExtractor implements Extractor {
     if (book != null) {
       final blocks = _extractInSpineOrder(book);
       if (blocks.isNotEmpty) {
+        final meta = book.schema?.package?.metadata;
         return ExtractionResult(
           blocks: blocks,
           title: (book.title?.trim().isNotEmpty ?? false)
@@ -45,6 +46,9 @@ class EpubExtractor implements Extractor {
               : titleFromFileName(fileName),
           author: book.author?.trim() ?? _joinAuthors(book.authors),
           coverBytes: _coverBytes(book),
+          language: _firstOrNull(meta?.languages),
+          publisher: _firstOrNull(meta?.publishers),
+          description: _clean(meta?.description),
         );
       }
     }
@@ -108,6 +112,11 @@ class EpubExtractor implements Extractor {
         .map((e) => e.innerText.trim())
         .where((t) => t.isNotEmpty)
         .join(', ');
+    String? dc(String tag) => opfDoc
+        .findAllElements('dc:$tag')
+        .map((e) => e.innerText.trim())
+        .where((t) => t.isNotEmpty)
+        .firstOrNull;
 
     // 3. Read each spine item's XHTML in order.
     final blocks = <RawBlock>[];
@@ -126,7 +135,24 @@ class EpubExtractor implements Extractor {
       blocks: blocks,
       title: title.isNotEmpty ? title : titleFromFileName(fileName),
       author: author,
+      language: dc('language'),
+      publisher: dc('publisher'),
+      description: _clean(dc('description')),
     );
+  }
+
+  static String? _firstOrNull(List<String>? values) =>
+      values?.map((v) => v.trim()).where((v) => v.isNotEmpty).firstOrNull;
+
+  /// Descriptions in the wild often arrive as raw (X)HTML — strip tags and
+  /// collapse whitespace so the details sheet gets plain prose.
+  static String? _clean(String? raw) {
+    if (raw == null) return null;
+    final text = raw
+        .replaceAll(RegExp(r'<[^>]+>'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return text.isEmpty ? null : text;
   }
 
   /// Walks the OPF spine, resolving each linear item to its HTML content.

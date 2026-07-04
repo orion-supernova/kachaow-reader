@@ -65,11 +65,13 @@ class PdfExtractor implements Extractor {
 
       _guardScanned(blocks, totalChars, pageCount);
 
+      final subject = document.documentInformation.subject.trim();
       return ExtractionResult(
         blocks: blocks,
         title: _title(document, fileName),
         author: _docAuthor(document),
         pageCount: pageCount,
+        description: subject.isNotEmpty ? subject : null,
       );
     } finally {
       document.dispose();

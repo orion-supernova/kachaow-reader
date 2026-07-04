@@ -145,7 +145,7 @@ class _LibraryHeader extends StatelessWidget {
                       .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
                 ),
                 const SizedBox(height: 4),
-                Text('KaChow Reader', style: ka.display(size: dense ? 24 : 30)),
+                Text('Ka-Chaow Reader', style: ka.display(size: dense ? 24 : 30)),
               ],
             ),
           ),
@@ -153,9 +153,12 @@ class _LibraryHeader extends StatelessWidget {
           if (!dense) ...[
             IconButton(
               tooltip: 'Settings',
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+              onPressed: () {
+                Haptics.tap();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                );
+              },
               icon: Icon(context.icons.tune, color: ka.inkMuted),
             ),
           ],
@@ -176,7 +179,10 @@ class _SortButton extends ConsumerWidget {
     return IconButton(
       tooltip: 'Sort library',
       icon: Icon(context.icons.sort, color: ka.inkMuted),
-      onPressed: () => _open(context, ref, ka),
+      onPressed: () {
+        Haptics.tap();
+        _open(context, ref, ka);
+      },
     );
   }
 
@@ -283,7 +289,7 @@ class _Sidebar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text('KaChow', style: ka.display(size: 19)),
+                Text('Ka-Chaow', style: ka.display(size: 19)),
               ],
             ),
           ),
@@ -298,9 +304,12 @@ class _Sidebar extends StatelessWidget {
               ),
               leading: Icon(context.icons.tune, color: ka.inkMuted, size: 20),
               title: Text('Settings', style: ka.ui(size: 13.5)),
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+              onTap: () {
+                Haptics.tap();
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                );
+              },
             ),
           ),
         ],

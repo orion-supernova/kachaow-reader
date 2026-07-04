@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
@@ -6,6 +7,7 @@ import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
+import '../../providers.dart';
 import 'wpm_gauge.dart';
 
 /// Reading-mode labels, shared by the top-bar pill and its menu.
@@ -62,7 +64,10 @@ class ReaderTopBar extends StatelessWidget {
             icon: context.icons.back,
             tooltip: 'Library',
             ka: ka,
-            onTap: () => Navigator.of(context).maybePop(),
+            onTap: () {
+              Haptics.tap();
+              Navigator.of(context).maybePop();
+            },
           ),
           const SizedBox(width: 4),
           Expanded(
@@ -105,23 +110,125 @@ class ReaderTopBar extends StatelessWidget {
               },
             ),
           const SizedBox(width: 8),
-          ValueListenableBuilder<int>(
-            valueListenable: controller.currentIndex,
-            builder: (context, index, child) => SizedBox(
-              width: 38,
-              child: Text(
-                '${(controller.progress * 100).toStringAsFixed(0)}%',
-                textAlign: TextAlign.right,
-                style: ka
-                    .mono(size: 12)
-                    .copyWith(
-                      color: ka.inkMuted,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-              ),
+          _ProgressChip(controller: controller, ka: ka),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kindle-style progress readout: tap to cycle percentage → time left in
+/// book → time left in chapter (skipped when the book has no headings).
+/// The choice persists in settings.
+class _ProgressChip extends ConsumerStatefulWidget {
+  const _ProgressChip({required this.controller, required this.ka});
+
+  final RsvpController controller;
+  final KaTheme ka;
+
+  @override
+  ConsumerState<_ProgressChip> createState() => _ProgressChipState();
+}
+
+class _ProgressChipState extends ConsumerState<_ProgressChip> {
+  /// Token index where each chapter (heading paragraph) starts, ascending.
+  late final List<int> _chapterStarts;
+
+  @override
+  void initState() {
+    super.initState();
+    final tokens = widget.controller.tokens;
+    _chapterStarts = <int>[
+      for (var i = 0; i < tokens.length; i++)
+        if (tokens[i].isHeading && (i == 0 || !tokens[i - 1].isHeading)) i,
+    ];
+  }
+
+  void _cycle() {
+    Haptics.tick();
+    final current = ref.read(settingsProvider).progressDisplay;
+    var next = ProgressDisplay
+        .values[(current.index + 1) % ProgressDisplay.values.length];
+    // No headings → no chapters to time; skip that stop on the dial.
+    if (next == ProgressDisplay.chapterTimeLeft && _chapterStarts.isEmpty) {
+      next = ProgressDisplay.percent;
+    }
+    ref
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(progressDisplay: next));
+  }
+
+  /// Minutes to read [words] at the current target pace, as a compact label.
+  String _minutes(int words) {
+    final wpm = widget.controller.settings.targetWpm;
+    final mins = (words / (wpm <= 0 ? 250 : wpm)).ceil();
+    if (mins < 1) return '<1m';
+    if (mins < 60) return '${mins}m';
+    return '${mins ~/ 60}h ${(mins % 60).toString().padLeft(2, '0')}m';
+  }
+
+  String _label(ProgressDisplay display, int index) {
+    final c = widget.controller;
+    switch (display) {
+      case ProgressDisplay.percent:
+        return '${(c.progress * 100).toStringAsFixed(0)}%';
+      case ProgressDisplay.bookTimeLeft:
+        return '${_minutes(c.length - 1 - index)} left';
+      case ProgressDisplay.chapterTimeLeft:
+        // First chapter start strictly after the current position.
+        var lo = 0, hi = _chapterStarts.length;
+        while (lo < hi) {
+          final mid = (lo + hi) >> 1;
+          if (_chapterStarts[mid] <= index) {
+            lo = mid + 1;
+          } else {
+            hi = mid;
+          }
+        }
+        final end = lo < _chapterStarts.length
+            ? _chapterStarts[lo]
+            : c.length - 1;
+        return '${_minutes(end - index)} in ch';
+    }
+  }
+
+  static const _tooltips = <ProgressDisplay, String>{
+    ProgressDisplay.percent: 'Progress · tap to change',
+    ProgressDisplay.bookTimeLeft: 'Time left in book · tap to change',
+    ProgressDisplay.chapterTimeLeft: 'Time left in chapter · tap to change',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = widget.ka;
+    var display = ref.watch(
+      settingsProvider.select((s) => s.progressDisplay),
+    );
+    if (display == ProgressDisplay.chapterTimeLeft && _chapterStarts.isEmpty) {
+      display = ProgressDisplay.bookTimeLeft;
+    }
+    return Tooltip(
+      message: _tooltips[display]!,
+      child: GestureDetector(
+        onTap: _cycle,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          // Generous hit target for what is visually just a label.
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: ValueListenableBuilder<int>(
+            valueListenable: widget.controller.currentIndex,
+            builder: (context, index, _) => Text(
+              _label(display, index),
+              textAlign: TextAlign.right,
+              style: ka
+                  .mono(size: 12)
+                  .copyWith(
+                    color: ka.inkMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -224,6 +331,7 @@ class _ModeMenu extends StatelessWidget {
     return PopupMenuButton<ReaderMode>(
       tooltip: 'Reading mode',
       initialValue: value,
+      onOpened: Haptics.tap,
       onSelected: (mode) {
         Haptics.tick();
         onChanged(mode);
