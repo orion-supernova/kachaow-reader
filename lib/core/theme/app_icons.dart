@@ -47,6 +47,10 @@ class AppIconSet {
       _pick(PhosphorIconsRegular.lockSimple, Icons.lock_rounded);
   IconData get book =>
       _pick(PhosphorIconsRegular.bookOpen, Icons.menu_book_rounded);
+  IconData get bookmark =>
+      _pick(PhosphorIconsRegular.bookmarkSimple, Icons.bookmark_outline_rounded);
+  IconData get bookmarkFilled =>
+      _pick(PhosphorIconsFill.bookmarkSimple, Icons.bookmark_rounded);
   IconData get locate =>
       _pick(PhosphorIconsRegular.navigationArrow, Icons.my_location_rounded);
   IconData get notes => _pick(PhosphorIconsRegular.note, Icons.notes_rounded);

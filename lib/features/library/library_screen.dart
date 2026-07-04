@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
@@ -201,6 +202,8 @@ class _SortButton extends ConsumerWidget {
       color: ka.surface,
       elevation: 12,
       shadowColor: Colors.black.withValues(alpha: 0.3),
+      // Clip item highlights to the rounded shape.
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: ka.hairline),
@@ -314,6 +317,7 @@ class _ImportButton extends ConsumerWidget {
   final bool expanded;
 
   Future<void> _startImport(BuildContext context, WidgetRef ref) async {
+    Haptics.tap();
     await runImportFlow(context, ref);
   }
 

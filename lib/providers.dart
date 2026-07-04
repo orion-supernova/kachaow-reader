@@ -37,6 +37,11 @@ final booksProvider = StreamProvider<List<Book>>(
   (ref) => ref.watch(libraryRepositoryProvider).watchBooks(),
 );
 
+/// Live bookmark list for one book (Normal reading mode).
+final bookmarksProvider = StreamProvider.family<List<Bookmark>, String>(
+  (ref, bookId) => ref.watch(libraryRepositoryProvider).watchBookmarks(bookId),
+);
+
 class SettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.read(settingsRepositoryProvider).load();

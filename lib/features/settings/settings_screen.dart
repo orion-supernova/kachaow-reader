@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
@@ -40,7 +41,7 @@ extension on SettingsCategory {
   };
 
   String get blurb => switch (this) {
-    SettingsCategory.readingModes => 'Word, sentence or guided book · focus mode',
+    SettingsCategory.readingModes => 'Word, sentence, guided or normal · focus mode',
     SettingsCategory.speed => 'Target pace, step size, resume ramp',
     SettingsCategory.focusPoint => 'Pivot letter, position, crosshairs',
     SettingsCategory.readability => 'Font, size, bionic reading',
@@ -79,23 +80,28 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
+          // The clip + inner Material keep tile tap highlights rounded at the
+          // card's corners instead of flashing square edges.
           Container(
             decoration: BoxDecoration(
-              color: ka.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: ka.hairline),
             ),
-            child: Column(
-              children: [
-                for (var i = 0; i < categories.length; i++) ...[
-                  if (i > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 66),
-                      child: Divider(height: 1, color: ka.hairline),
-                    ),
-                  _CategoryTile(category: categories[i]),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: ka.surface,
+              child: Column(
+                children: [
+                  for (var i = 0; i < categories.length; i++) ...[
+                    if (i > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 66),
+                        child: Divider(height: 1, color: ka.hairline),
+                      ),
+                    _CategoryTile(category: categories[i]),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ],
@@ -113,11 +119,14 @@ class _CategoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return InkWell(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => SettingsCategoryScreen(category: category),
-        ),
-      ),
+      onTap: () {
+        Haptics.tap();
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => SettingsCategoryScreen(category: category),
+          ),
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Row(
@@ -160,9 +169,10 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-/// A single category's controls. Every change captures a snapshot so an
-/// accidental tap (especially on a slider) can be undone from a refined
-/// toast, matching the reader's undo affordance.
+/// A single category's controls. Every committed change pushes an undo
+/// entry with its own lifetime: three quick changes give three undo steps,
+/// and each step silently expires on its own timer — so after a pause only
+/// the recent changes remain undoable.
 class SettingsCategoryScreen extends ConsumerStatefulWidget {
   const SettingsCategoryScreen({super.key, required this.category});
 
@@ -173,52 +183,99 @@ class SettingsCategoryScreen extends ConsumerStatefulWidget {
       _SettingsCategoryScreenState();
 }
 
+/// One undoable change: the settings as they were *before* it, and the
+/// moment it stops being undoable.
+class _UndoEntry {
+  _UndoEntry(this.snapshot, this.deadline);
+
+  final AppSettings snapshot;
+  final DateTime deadline;
+  Timer? timer;
+}
+
 class _SettingsCategoryScreenState
     extends ConsumerState<SettingsCategoryScreen> {
-  AppSettings? _undoSnapshot;
-  bool _burstActive = false;
+  static const _undoLife = Duration(seconds: 6);
+
+  /// Undo history, oldest first. Undo pops the newest entry; entries also
+  /// drop off individually when their own [_undoLife] elapses.
+  final List<_UndoEntry> _undoStack = [];
+
+  /// Open slider burst: snapshot from before the drag started.
+  AppSettings? _burstSnapshot;
   Timer? _burstTimer;
-  Timer? _toastTimer;
 
   @override
   void dispose() {
     _burstTimer?.cancel();
-    _toastTimer?.cancel();
+    for (final e in _undoStack) {
+      e.timer?.cancel();
+    }
     super.dispose();
   }
 
-  /// Applies a change and arms the undo toast. Rapid changes (a slider drag)
-  /// are treated as one burst: the snapshot is taken at the burst's leading
-  /// edge, and the toast is debounced so it appears once when movement stops.
-  void _set(AppSettings Function(AppSettings) f) {
-    if (!_burstActive) _undoSnapshot = ref.read(settingsProvider);
-    _burstActive = true;
-    _burstTimer?.cancel();
-    _burstTimer = Timer(
-      const Duration(milliseconds: 450),
-      () => _burstActive = false,
-    );
-
-    ref.read(settingsProvider.notifier).update(f);
-
-    _toastTimer?.cancel();
-    _toastTimer = Timer(const Duration(milliseconds: 400), _armUndo);
+  /// Applies a change and records an undo step. Discrete controls commit
+  /// immediately — each toggle is its own step. Slider drags ([burst]) emit
+  /// a stream of values, so they commit once when movement stops, with the
+  /// snapshot taken at the drag's leading edge.
+  void _set(AppSettings Function(AppSettings) f, {bool burst = false}) {
+    if (burst) {
+      _burstSnapshot ??= ref.read(settingsProvider);
+      _burstTimer?.cancel();
+      _burstTimer = Timer(const Duration(milliseconds: 450), _commitBurst);
+      ref.read(settingsProvider.notifier).update(f);
+    } else {
+      _commitBurst(); // an open drag ends before a discrete change
+      final snap = ref.read(settingsProvider);
+      ref.read(settingsProvider.notifier).update(f);
+      _push(snap);
+    }
   }
 
-  void _armUndo() {
-    final snap = _undoSnapshot;
-    if (snap == null || !mounted) return;
+  void _commitBurst() {
+    _burstTimer?.cancel();
+    final snap = _burstSnapshot;
+    if (snap == null) return;
+    _burstSnapshot = null;
+    _push(snap);
+  }
+
+  void _push(AppSettings snapshot) {
+    if (!mounted) return;
+    final entry = _UndoEntry(snapshot, DateTime.now().add(_undoLife));
+    entry.timer = Timer(_undoLife, () => _expire(entry));
+    _undoStack.add(entry);
+    _showUndoToast(_undoLife);
+  }
+
+  void _expire(_UndoEntry entry) {
+    _undoStack.remove(entry);
+    // The visible toast times out on its own alongside the newest entry;
+    // older entries just leave the stack quietly.
+  }
+
+  void _undoOne() {
+    if (_undoStack.isEmpty) return;
+    final entry = _undoStack.removeLast();
+    entry.timer?.cancel();
+    Haptics.tick();
+    ref.read(settingsProvider.notifier).update((_) => entry.snapshot);
+    // Keep offering the remaining steps for whatever life they have left.
+    if (_undoStack.isNotEmpty && mounted) {
+      final remaining = _undoStack.last.deadline.difference(DateTime.now());
+      if (remaining > Duration.zero) _showUndoToast(remaining);
+    }
+  }
+
+  void _showUndoToast(Duration duration) {
+    final n = _undoStack.length;
     KaToast.show(
       context,
-      message: 'Setting changed',
+      message: n == 1 ? 'Setting changed' : '$n changes',
       icon: context.icons.history,
       actionLabel: 'Undo',
-      duration: const Duration(seconds: 6),
-      onAction: () {
-        ref.read(settingsProvider.notifier).update((_) => snap);
-        _undoSnapshot = null;
-        _burstActive = false;
-      },
+      duration: duration,
+      onAction: _undoOne,
     );
   }
 
@@ -276,12 +333,14 @@ class _SettingsCategoryScreenState
           label: 'Mode',
           description:
               'Word flashes one word at a time; Sentence flashes a whole '
-              'sentence; Book shows the page with a guided highlight.',
+              'sentence; Book shows the page with a guided highlight; '
+              'Normal is plain self-paced reading with bookmarks.',
           value: s.readingMode,
           options: const [
             (ReaderMode.flashWord, 'Word'),
             (ReaderMode.flashSentence, 'Sentence'),
             (ReaderMode.bookGuided, 'Book'),
+            (ReaderMode.normal, 'Normal'),
           ],
           onChanged: (v) => _set((x) => x.copyWith(readingMode: v)),
         ),
@@ -314,7 +373,7 @@ class _SettingsCategoryScreenState
           divisions: 36,
           valueLabel: '${s.targetWpm} wpm',
           onChanged: (v) =>
-              _set((x) => x.copyWith(targetWpm: (v / 25).round() * 25)),
+              _set((x) => x.copyWith(targetWpm: (v / 25).round() * 25), burst: true),
         ),
         SettingSegmented<int>(
           label: 'Speed step',
@@ -331,7 +390,7 @@ class _SettingsCategoryScreenState
           max: 5,
           divisions: 10,
           valueLabel: '${s.rampSeconds.toStringAsFixed(1)} s',
-          onChanged: (v) => _set((x) => x.copyWith(rampSeconds: v)),
+          onChanged: (v) => _set((x) => x.copyWith(rampSeconds: v), burst: true),
         ),
         SettingSlider(
           label: 'Rewind on resume',
@@ -341,7 +400,7 @@ class _SettingsCategoryScreenState
           max: 8,
           divisions: 8,
           valueLabel: '${s.lookbackWords}',
-          onChanged: (v) => _set((x) => x.copyWith(lookbackWords: v.round())),
+          onChanged: (v) => _set((x) => x.copyWith(lookbackWords: v.round()), burst: true),
         ),
       ],
       SettingsCategory.focusPoint => [
@@ -359,7 +418,7 @@ class _SettingsCategoryScreenState
           max: 0.5,
           divisions: 6,
           valueLabel: '${(s.orpOffsetPct * 100).round()}%',
-          onChanged: (v) => _set((x) => x.copyWith(orpOffsetPct: v)),
+          onChanged: (v) => _set((x) => x.copyWith(orpOffsetPct: v), burst: true),
         ),
         SettingSwitch(
           label: 'Crosshairs',
@@ -386,7 +445,7 @@ class _SettingsCategoryScreenState
           max: 80,
           divisions: 26,
           valueLabel: '${s.readingFontSize.round()} pt',
-          onChanged: (v) => _set((x) => x.copyWith(readingFontSize: v)),
+          onChanged: (v) => _set((x) => x.copyWith(readingFontSize: v), burst: true),
         ),
         SettingSwitch(
           label: 'Bionic reading',
@@ -402,7 +461,7 @@ class _SettingsCategoryScreenState
             max: 0.7,
             divisions: 8,
             valueLabel: '${(s.bionicIntensity * 100).round()}%',
-            onChanged: (v) => _set((x) => x.copyWith(bionicIntensity: v)),
+            onChanged: (v) => _set((x) => x.copyWith(bionicIntensity: v), burst: true),
           ),
       ],
       SettingsCategory.appearance => [
@@ -450,7 +509,7 @@ class _SettingsCategoryScreenState
           max: 3,
           divisions: 20,
           valueLabel: '${s.punctEndMul.toStringAsFixed(2)}×',
-          onChanged: (v) => _set((x) => x.copyWith(punctEndMul: v)),
+          onChanged: (v) => _set((x) => x.copyWith(punctEndMul: v), burst: true),
         ),
         SettingSlider(
           label: 'Clause pause',
@@ -460,7 +519,7 @@ class _SettingsCategoryScreenState
           max: 2.5,
           divisions: 15,
           valueLabel: '${s.punctClauseMul.toStringAsFixed(2)}×',
-          onChanged: (v) => _set((x) => x.copyWith(punctClauseMul: v)),
+          onChanged: (v) => _set((x) => x.copyWith(punctClauseMul: v), burst: true),
         ),
         SettingSlider(
           label: 'Long-word slowdown',
@@ -470,7 +529,7 @@ class _SettingsCategoryScreenState
           max: 2.5,
           divisions: 15,
           valueLabel: '${s.lengthMulLong.toStringAsFixed(2)}×',
-          onChanged: (v) => _set((x) => x.copyWith(lengthMulLong: v)),
+          onChanged: (v) => _set((x) => x.copyWith(lengthMulLong: v), burst: true),
         ),
         SettingSlider(
           label: 'Common-word speedup',
@@ -480,7 +539,7 @@ class _SettingsCategoryScreenState
           max: 1,
           divisions: 10,
           valueLabel: '${s.freqMul.toStringAsFixed(2)}×',
-          onChanged: (v) => _set((x) => x.copyWith(freqMul: v)),
+          onChanged: (v) => _set((x) => x.copyWith(freqMul: v), burst: true),
         ),
         SettingSlider(
           label: 'Name & number care',
@@ -490,7 +549,7 @@ class _SettingsCategoryScreenState
           max: 2,
           divisions: 10,
           valueLabel: '${s.complexityMul.toStringAsFixed(2)}×',
-          onChanged: (v) => _set((x) => x.copyWith(complexityMul: v)),
+          onChanged: (v) => _set((x) => x.copyWith(complexityMul: v), burst: true),
         ),
       ],
       SettingsCategory.sound => [
@@ -508,7 +567,7 @@ class _SettingsCategoryScreenState
             max: 2,
             divisions: 15,
             valueLabel: '${s.clickPitch.toStringAsFixed(2)}×',
-            onChanged: (v) => _set((x) => x.copyWith(clickPitch: v)),
+            onChanged: (v) => _set((x) => x.copyWith(clickPitch: v), burst: true),
           ),
         SettingSegmented<NoiseType>(
           label: 'Background noise',
@@ -529,7 +588,7 @@ class _SettingsCategoryScreenState
             max: 1,
             divisions: 10,
             valueLabel: '${(s.noiseVolume * 100).round()}%',
-            onChanged: (v) => _set((x) => x.copyWith(noiseVolume: v)),
+            onChanged: (v) => _set((x) => x.copyWith(noiseVolume: v), burst: true),
           ),
       ],
       SettingsCategory.wellbeing => [
@@ -554,7 +613,7 @@ class _SettingsCategoryScreenState
             divisions: 10,
             valueLabel: '${s.pomodoroWorkMinutes} min',
             onChanged: (v) =>
-                _set((x) => x.copyWith(pomodoroWorkMinutes: v.round())),
+                _set((x) => x.copyWith(pomodoroWorkMinutes: v.round()), burst: true),
           ),
           SettingSlider(
             label: 'Break interval',
@@ -564,7 +623,7 @@ class _SettingsCategoryScreenState
             divisions: 17,
             valueLabel: '${s.pomodoroBreakMinutes} min',
             onChanged: (v) =>
-                _set((x) => x.copyWith(pomodoroBreakMinutes: v.round())),
+                _set((x) => x.copyWith(pomodoroBreakMinutes: v.round()), burst: true),
           ),
         ],
       ],

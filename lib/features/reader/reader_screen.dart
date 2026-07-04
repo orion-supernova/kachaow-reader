@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
@@ -16,6 +17,7 @@ import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import 'cruise_mode.dart';
+import 'normal_book_view.dart';
 import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
 import 'reader_gesture_layer.dart';
@@ -94,6 +96,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// the reader chrome (out from under the controls).
   final BookViewController _bookController = BookViewController();
 
+  /// Bridge to the Normal view so the bookmark sheet can jump the page.
+  final NormalBookController _normalController = NormalBookController();
+
   @override
   void initState() {
     super.initState();
@@ -167,25 +172,39 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
     final playing = _controller.isPlaying;
     final isBook = settings.readingMode == ReaderMode.bookGuided;
+    final isNormal = settings.readingMode == ReaderMode.normal;
     // Focus Mode hides the chrome while playing — in flash modes it leaves
     // just the word; in Book mode it leaves the page + moving highlight, and a
-    // tap anywhere on the page pauses and brings the chrome back.
-    final focus = playing && settings.focusModeOnPlay;
+    // tap anywhere on the page pauses and brings the chrome back. Normal mode
+    // never plays, so it never enters Focus Mode.
+    final focus = playing && settings.focusModeOnPlay && !isNormal;
     final chromeVisible = !focus;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // Position gestures lock while playing (Focus Mode) or when the manual
     // lock is on — a stray swipe then can't move the cursor.
     final positionGesturesEnabled = !playing && !_positionLocked;
 
-    // The reading stage. Book·Guided renders inline (sharing the live ticker)
-    // and is NOT wrapped in the gesture layer, so the page can scroll freely.
-    final Widget base = isBook
+    // The reading stage. The book surfaces render inline (sharing the live
+    // ticker) and are NOT wrapped in the gesture layer, so the page can
+    // scroll freely.
+    final Widget base = isNormal
+        ? SafeArea(
+            child: NormalBookView(
+              book: widget.book,
+              controller: _controller,
+              normalController: _normalController,
+            ),
+          )
+        : isBook
         ? SafeArea(
             child: GuidedBookView(
               controller: _controller,
               bookController: _bookController,
               playing: playing,
-              onSurfaceTap: _controller.toggle,
+              onSurfaceTap: () {
+                Haptics.press();
+                _controller.toggle();
+              },
               onJump: _showUndo,
             ),
           )
@@ -199,17 +218,22 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.space): _controller.toggle,
-        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-            _controller.adjustWpm(step),
-        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-            _controller.adjustWpm(-step),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft):
-            _controller.rewindSentence,
-        const SingleActivator(LogicalKeyboardKey.arrowRight):
-            _controller.skipSentence,
-        const SingleActivator(LogicalKeyboardKey.keyL): _toggleLock,
-        const SingleActivator(LogicalKeyboardKey.keyB): _openBook,
+        // Playback keys are meaningless in Normal mode (nothing plays) —
+        // an invisible engine kicking off under a static page would be
+        // thoroughly confusing.
+        if (!isNormal) ...{
+          const SingleActivator(LogicalKeyboardKey.space): _controller.toggle,
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+              _controller.adjustWpm(step),
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+              _controller.adjustWpm(-step),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft):
+              _controller.rewindSentence,
+          const SingleActivator(LogicalKeyboardKey.arrowRight):
+              _controller.skipSentence,
+          const SingleActivator(LogicalKeyboardKey.keyL): _toggleLock,
+          const SingleActivator(LogicalKeyboardKey.keyB): _openBook,
+        },
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).maybePop(),
       },
@@ -235,7 +259,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   child: FadeTransition(opacity: anim, child: child),
                 ),
                 child: SizedBox.expand(
-                  key: ValueKey(isBook),
+                  // One key per surface type; the two flash modes share a
+                  // stage and shouldn't animate between each other.
+                  key: ValueKey(isNormal ? 'normal' : (isBook ? 'book' : 'flash')),
                   child: base,
                 ),
               ),
@@ -256,32 +282,35 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                     onToggleLock: _toggleLock,
                     readingMode: settings.readingMode,
                     onChangeMode: _setMode,
+                    onShowBookmarks: isNormal ? _showBookmarks : null,
                   ),
                 ),
               ),
             ),
             // Bottom chrome — swipe-down hint (flash only) + controls.
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: _ChromeOverlay(
-                visible: chromeVisible,
-                child: SafeArea(
-                  top: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!isBook) _BookHint(ka: ka, onTap: _openBook),
-                      ReaderControls(
-                        controller: _controller,
-                        onScrubJump: _showUndo,
-                      ),
-                    ],
+            // Normal mode is self-paced: no play/scrub/WPM controls at all.
+            if (!isNormal)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: _ChromeOverlay(
+                  visible: chromeVisible,
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!isBook) _BookHint(ka: ka, onTap: _openBook),
+                        ReaderControls(
+                          controller: _controller,
+                          onScrubJump: _showUndo,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             // Undo pill for any cursor jump (scrub, sentence-flick, paragraph
             // tap). Floats above the controls; auto-dismisses.
             Positioned(
@@ -351,9 +380,20 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   void _toggleLock() => setState(() => _positionLocked = !_positionLocked);
 
-  void _setMode(ReaderMode mode) => ref
-      .read(settingsProvider.notifier)
-      .update((s) => s.copyWith(readingMode: mode));
+  void _setMode(ReaderMode mode) {
+    // Normal mode has no visible playback — stop the engine so it doesn't
+    // keep advancing the cursor under a self-paced page.
+    if (mode == ReaderMode.normal) _controller.pause();
+    ref
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(readingMode: mode));
+  }
+
+  void _showBookmarks() => showBookmarksSheet(
+    context,
+    bookId: widget.book.id,
+    onJump: _normalController.revealToken,
+  );
 
   void _openBook() => _setMode(ReaderMode.bookGuided);
 
@@ -368,7 +408,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   void _applyUndo() {
     final from = _undoFrom;
-    if (from != null) _controller.seekTo(from);
+    if (from != null) {
+      Haptics.tick();
+      _controller.seekTo(from);
+    }
     _undoTimer?.cancel();
     if (mounted) setState(() => _undoFrom = null);
   }

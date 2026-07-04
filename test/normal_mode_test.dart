@@ -1,0 +1,121 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/data/db/app_database.dart';
+import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
+import 'package:kachaow_reader/features/reader/reader_chrome.dart';
+import 'package:kachaow_reader/features/reader/normal_book_view.dart';
+import 'package:kachaow_reader/features/reader/reader_screen.dart';
+import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
+import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
+import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
+import 'package:kachaow_reader/models/app_settings.dart';
+import 'package:kachaow_reader/models/token.dart';
+import 'package:kachaow_reader/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// In-memory token cache so the reader's FutureBuilder resolves without
+/// touching the disk (real File I/O deadlocks under the widget-test clock).
+class _MemoryTokenCache extends TokenCacheStore {
+  _MemoryTokenCache(this.tokens);
+  final List<Token> tokens;
+  @override
+  Future<List<Token>> read(String bookId) async => tokens;
+  @override
+  Future<void> write(String bookId, List<Token> t) async {}
+}
+
+void main() {
+  testWidgets(
+    'normal mode shows the plain page, hides playback, and bookmarks on long-press',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final tokens = Tokenizer(FrequencySet(const ['the', 'a', 'of', 'and']))
+          .tokenize([
+            RawBlock('A quiet first paragraph to read at leisure.'),
+            RawBlock('Then a second paragraph worth bookmarking today.'),
+          ]);
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenCacheStoreProvider.overrideWithValue(_MemoryTokenCache(tokens)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+          .read(settingsProvider.notifier)
+          .update((s) => s.copyWith(readingMode: ReaderMode.normal));
+
+      await container
+          .read(libraryRepositoryProvider)
+          .insertBook(
+            BooksCompanion.insert(
+              id: 'b1',
+              title: 'Seeded Book',
+              format: 'txt',
+              tokenCount: tokens.length,
+              sentenceCount: 2,
+              paragraphCount: 2,
+              importedAt: DateTime(2026),
+            ),
+          );
+      final book = (await container
+          .read(libraryRepositoryProvider)
+          .getBook('b1'))!;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: buildThemeData(KaTheme.obsidian),
+            home: ReaderScreen(book: book),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // The plain page is up: both paragraphs visible, no playback controls.
+      expect(find.byType(NormalBookView), findsOneWidget);
+      expect(
+        find.textContaining('quiet first paragraph'),
+        findsOneWidget,
+      );
+      expect(find.byType(ReaderControls), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      // Long-press the second paragraph to bookmark it.
+      await tester.longPress(
+        find.textContaining('second paragraph'),
+      );
+      await tester.pump();
+
+      final marks = await db.select(db.bookmarks).get();
+      expect(marks, hasLength(1));
+      expect(marks.single.bookId, 'b1');
+      expect(marks.single.preview, contains('second paragraph'));
+
+      // The stream rebuild marks the paragraph; long-press again removes it.
+      await tester.pump();
+      await tester.pump();
+      await tester.longPress(
+        find.textContaining('second paragraph'),
+      );
+      await tester.pump();
+      expect(await db.select(db.bookmarks).get(), isEmpty);
+
+      // Let the bookmark toasts time out before the tree is torn down.
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

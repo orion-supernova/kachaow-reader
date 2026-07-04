@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
+import 'cover_paths.dart';
 import 'token_cache_store.dart';
 
 /// CRUD + reactive streams over the books table.
@@ -45,10 +46,40 @@ class LibraryRepository {
     );
   }
 
+  // ---- Bookmarks (Normal reading mode) --------------------------------
+
+  Stream<List<Bookmark>> watchBookmarks(String bookId) {
+    final query = _db.select(_db.bookmarks)
+      ..where((b) => b.bookId.equals(bookId))
+      ..orderBy([(b) => OrderingTerm.asc(b.tokenIndex)]);
+    return query.watch();
+  }
+
+  Future<void> addBookmark({
+    required String bookId,
+    required int tokenIndex,
+    required String preview,
+  }) => _db
+      .into(_db.bookmarks)
+      .insert(
+        BookmarksCompanion.insert(
+          bookId: bookId,
+          tokenIndex: tokenIndex,
+          preview: Value(preview),
+          createdAt: DateTime.now(),
+        ),
+      );
+
+  Future<void> removeBookmark(int id) =>
+      (_db.delete(_db.bookmarks)..where((b) => b.id.equals(id))).go();
+
   Future<void> deleteBook(Book book) async {
     await (_db.delete(_db.books)..where((b) => b.id.equals(book.id))).go();
+    await (_db.delete(_db.bookmarks)
+          ..where((b) => b.bookId.equals(book.id)))
+        .go();
     await _cache.delete(book.id);
-    final cover = book.coverPath;
+    final cover = CoverPaths.resolve(book.coverPath);
     if (cover != null) {
       final file = File(cover);
       if (await file.exists()) await file.delete();

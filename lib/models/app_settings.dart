@@ -24,7 +24,9 @@ enum NoiseType { off, white, pink, brown }
 ///    combined pace, for readers who prefer to absorb a phrase in one look.
 ///  * [bookGuided] — the full book page with a moving highlight that follows
 ///    the pace and auto-scrolls.
-enum ReaderMode { flashWord, flashSentence, bookGuided }
+///  * [normal] — plain, self-paced book reading: no engine, no highlight,
+///    just the page — with bookmarks.
+enum ReaderMode { flashWord, flashSentence, bookGuided, normal }
 
 /// Granularity of the moving highlight in the guided Book View.
 enum HighlightGranularity { word, sentence }

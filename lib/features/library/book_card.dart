@@ -1,10 +1,14 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/constants.dart';
+import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repositories/cover_paths.dart';
 import 'cover_generator.dart';
 
 /// Rough page estimate for a book — a standard printed page is ~275 words.
@@ -23,7 +27,12 @@ class BookCard extends StatelessWidget {
 
   double get _progress => book.tokenCount < 2 ? 0 : book.currentToken / (book.tokenCount - 1);
 
-  bool get _hasCover => book.coverPath != null && File(book.coverPath!).existsSync();
+  String? get _coverFile => CoverPaths.resolve(book.coverPath);
+
+  bool get _hasCover {
+    final path = _coverFile;
+    return path != null && File(path).existsSync();
+  }
 
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -32,10 +41,31 @@ class BookCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return GestureDetector(
-      onTap: onOpen,
-      onLongPressStart: (d) => _showMenu(context, at: d.globalPosition),
-      onSecondaryTapDown: (d) => _showMenu(context, at: d.globalPosition),
+    // RawGestureDetector because GestureDetector can't shorten the 500 ms
+    // long-press default — the context menu should come up quickly.
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        TapGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              () => TapGestureRecognizer(),
+              (t) => t
+                ..onTap = () {
+                  Haptics.tap();
+                  onOpen();
+                }
+                ..onSecondaryTapDown =
+                    (d) => _showMenu(context, at: d.globalPosition),
+            ),
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () => LongPressGestureRecognizer(duration: kQuickLongPress),
+              (l) => l.onLongPressStart = (d) {
+                Haptics.press();
+                _showMenu(context, at: d.globalPosition);
+              },
+            ),
+      },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -53,7 +83,7 @@ class BookCard extends StatelessWidget {
                   _generated(),
                   if (_hasCover)
                     Image.file(
-                      File(book.coverPath!),
+                      File(_coverFile!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
@@ -127,7 +157,7 @@ class BookCard extends StatelessWidget {
   }
 
   Widget _cover(KaTheme ka) {
-    final path = book.coverPath;
+    final path = _coverFile;
     if (path != null && File(path).existsSync()) {
       return Image.file(File(path), fit: BoxFit.cover, errorBuilder: (context, error, stack) => _generated());
     }
@@ -147,6 +177,9 @@ class BookCard extends StatelessWidget {
       color: ka.surface,
       elevation: 12,
       shadowColor: Colors.black.withValues(alpha: 0.3),
+      // Clip item highlights to the rounded shape — without this the first
+      // and last items flash square corners.
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: ka.hairline),

@@ -38,19 +38,34 @@ class Books extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [Books])
+/// A reader-placed bookmark in Normal (self-paced) reading mode.
+class Bookmarks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get bookId => text()();
+
+  /// First token of the bookmarked paragraph.
+  IntColumn get tokenIndex => integer()();
+
+  /// Short text excerpt shown in the bookmark list.
+  TextColumn get preview => text().withDefault(const Constant(''))();
+
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+@DriftDatabase(tables: [Books, Bookmarks])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'kachow_reader'));
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(books, books.pageCount);
+      if (from < 3) await m.createTable(bookmarks);
     },
   );
 }

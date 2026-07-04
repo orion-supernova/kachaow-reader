@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'data/repositories/cover_paths.dart';
 import 'providers.dart';
 
 bool get _isDesktop =>
@@ -43,6 +44,7 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  await CoverPaths.init();
 
   runApp(
     ProviderScope(

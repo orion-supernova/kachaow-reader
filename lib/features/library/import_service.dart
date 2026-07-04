@@ -112,7 +112,9 @@ class ImportService {
       final dir = await cache.coversDir();
       final file = File('${dir.path}${Platform.pathSeparator}$id.img');
       await file.writeAsBytes(coverBytes, flush: true);
-      coverPath = file.path;
+      // Store only the file name: the containing directory's absolute path
+      // changes across iOS app updates. See [CoverPaths].
+      coverPath = '$id.img';
     }
 
     final book = result.book;

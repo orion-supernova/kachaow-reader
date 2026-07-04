@@ -15,3 +15,8 @@ const double kOrpAxisFraction = 0.42;
 
 /// Supported import formats, keyed by lowercase file extension.
 const Set<String> kSupportedExtensions = {'epub', 'pdf', 'docx', 'txt', 'md'};
+
+/// Long-press delay for in-app context menus — noticeably quicker than the
+/// framework's 500 ms default, so a held finger gets the menu fast without
+/// colliding with taps or scroll drags.
+const Duration kQuickLongPress = Duration(milliseconds: 280);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
@@ -186,7 +187,10 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   void _seekTo(int index) {
     final from = _c.index;
     _c.seekTo(index);
-    if (from != index) widget.onJump?.call(from);
+    if (from != index) {
+      Haptics.tick();
+      widget.onJump?.call(from);
+    }
   }
 
   @override

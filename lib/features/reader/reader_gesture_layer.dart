@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/haptics.dart';
 import '../../engine/rsvp_controller.dart';
 
 /// Translates touch gestures into RSVP controls:
@@ -56,7 +57,10 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
     final positionOn = widget.positionGesturesEnabled;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: widget.controller.toggle,
+      onTap: () {
+        Haptics.press();
+        widget.controller.toggle();
+      },
       onHorizontalDragStart: positionOn ? _onHDragStart : null,
       onHorizontalDragUpdate: positionOn ? _onHDragUpdate : null,
       onHorizontalDragEnd: positionOn ? _onHDragEnd : null,
@@ -84,6 +88,7 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer> {
     // distance covered. A slow, controlled drag keeps its scrubbed
     // position. This is the standard scrub-vs-swipe disambiguation.
     if (velocity.abs() > _flingVelocity) {
+      Haptics.tick();
       widget.controller.seekTo(_scrubStartIndex); // undo the live scrub
       if (velocity > 0) {
         widget.controller.rewindSentence();

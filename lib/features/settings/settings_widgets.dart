@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 
 /// Titled group of settings rows with a hairline divider header.
@@ -118,7 +119,13 @@ class SettingSwitch extends StatelessWidget {
     return SettingRow(
       label: label,
       description: description,
-      child: Switch(value: value, onChanged: onChanged),
+      child: Switch(
+        value: value,
+        onChanged: (v) {
+          Haptics.tick();
+          onChanged(v);
+        },
+      ),
     );
   }
 }
@@ -160,7 +167,12 @@ class SettingSlider extends StatelessWidget {
               min: min,
               max: max,
               divisions: divisions,
-              onChanged: onChanged,
+              // Tick only when the snapped value actually moves, so a drag
+              // feels like detents rather than a continuous buzz.
+              onChanged: (v) {
+                if (v != value) Haptics.tick();
+                onChanged(v);
+              },
             ),
           ),
           const SizedBox(width: 8),
@@ -206,7 +218,10 @@ class SettingSegmented<T> extends StatelessWidget {
           for (final (v, l) in options) ButtonSegment(value: v, label: Text(l)),
         ],
         selected: {value},
-        onSelectionChanged: (s) => onChanged(s.first),
+        onSelectionChanged: (s) {
+          Haptics.tick();
+          onChanged(s.first);
+        },
       ),
     );
   }
