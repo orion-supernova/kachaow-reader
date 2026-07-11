@@ -60,14 +60,57 @@ class Bookmarks extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
-@DriftDatabase(tables: [Books, Bookmarks])
+/// One contiguous stretch of actual reading, appended by the reader's
+/// SessionRecorder and aggregated for streaks/goals. Rows outlive their
+/// book so history survives deletion.
+class ReadingSessions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get bookId => text()();
+
+  /// Local calendar day the time was credited to, as yyyyMMdd (e.g.
+  /// 20260711) — stamped at flush time so aggregation is a plain GROUP BY.
+  IntColumn get dayKey => integer()();
+
+  DateTimeColumn get startedAt => dateTime()();
+  IntColumn get seconds => integer().withDefault(const Constant(0))();
+  IntColumn get wordsRead => integer().withDefault(const Constant(0))();
+}
+
+/// A user-named shelf. Books relate many-to-many via [CollectionBooks].
+class Collections extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+
+  /// Seed for the collection's small identity dot/tint (stable per name).
+  IntColumn get colorSeed => integer().withDefault(const Constant(0))();
+
+  IntColumn get sortIndex => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class CollectionBooks extends Table {
+  TextColumn get collectionId => text()();
+  TextColumn get bookId => text()();
+  IntColumn get sortIndex => integer().withDefault(const Constant(0))();
+  DateTimeColumn get addedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {collectionId, bookId};
+}
+
+@DriftDatabase(
+  tables: [Books, Bookmarks, ReadingSessions, Collections, CollectionBooks],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'kachow_reader'));
 
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +122,15 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(books, books.language);
         await m.addColumn(books, books.publisher);
         await m.addColumn(books, books.description);
+      }
+      if (from < 5) {
+        await m.createTable(readingSessions);
+        await m.createTable(collections);
+        await m.createTable(collectionBooks);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_sessions_day '
+          'ON reading_sessions (day_key)',
+        );
       }
     },
   );

@@ -82,6 +82,7 @@ class AppSettings {
     this.pomodoroEnabled = false,
     this.pomodoroWorkMinutes = 25,
     this.pomodoroBreakMinutes = 5,
+    this.dailyGoalMinutes = 15,
   });
 
   // Pacing
@@ -127,6 +128,9 @@ class AppSettings {
   final int pomodoroWorkMinutes;
   final int pomodoroBreakMinutes;
 
+  /// Reading-minutes goal per day, shown as the stats progress ring.
+  final int dailyGoalMinutes;
+
   AppSettings copyWith({
     int? targetWpm,
     int? wpmStep,
@@ -161,6 +165,7 @@ class AppSettings {
     bool? pomodoroEnabled,
     int? pomodoroWorkMinutes,
     int? pomodoroBreakMinutes,
+    int? dailyGoalMinutes,
   }) {
     return AppSettings(
       targetWpm: targetWpm ?? this.targetWpm,
@@ -196,6 +201,7 @@ class AppSettings {
       pomodoroEnabled: pomodoroEnabled ?? this.pomodoroEnabled,
       pomodoroWorkMinutes: pomodoroWorkMinutes ?? this.pomodoroWorkMinutes,
       pomodoroBreakMinutes: pomodoroBreakMinutes ?? this.pomodoroBreakMinutes,
+      dailyGoalMinutes: dailyGoalMinutes ?? this.dailyGoalMinutes,
     );
   }
 
@@ -233,6 +239,7 @@ class AppSettings {
     'pomodoroEnabled': pomodoroEnabled,
     'pomodoroWorkMinutes': pomodoroWorkMinutes,
     'pomodoroBreakMinutes': pomodoroBreakMinutes,
+    'dailyGoalMinutes': dailyGoalMinutes,
   };
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -314,6 +321,7 @@ class AppSettings {
         json['pomodoroBreakMinutes'],
         defaults.pomodoroBreakMinutes,
       ),
+      dailyGoalMinutes: i(json['dailyGoalMinutes'], defaults.dailyGoalMinutes),
     );
   }
 

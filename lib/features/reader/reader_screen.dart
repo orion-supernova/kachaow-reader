@@ -24,6 +24,7 @@ import 'reader_chrome.dart';
 import 'reader_gesture_layer.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
+import 'session_recorder.dart';
 
 /// Loads a book's cached tokens, then hands off to [_ReaderView] which
 /// owns the RSVP controller.
@@ -84,6 +85,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
+  late final SessionRecorder _recorder;
 
   /// Manual scrub lock (position gestures also lock automatically while
   /// playing). When on, a stray swipe can't move the reading cursor.
@@ -108,7 +110,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   void initState() {
     super.initState();
     _library = ref.read(libraryRepositoryProvider);
+    _recorder = SessionRecorder(
+      stats: ref.read(statsRepositoryProvider),
+      bookId: widget.book.id,
+    );
     final settings = ref.read(settingsProvider);
+    // Normal mode is self-paced; opening straight into it starts the clock.
+    if (settings.readingMode == ReaderMode.normal) _recorder.touch();
     _controller = RsvpController(
       tokens: widget.tokens,
       settings: settings,
@@ -133,10 +141,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _controller.pause();
       _lastPersisted = _controller.index;
       _library.savePosition(widget.book.id, _controller.index);
+      _recorder.flush();
     }
   }
 
   void _onPlaybackChanged() {
+    _recorder.onPlayingChanged(_controller.isPlaying);
     if (mounted) setState(() {});
   }
 
@@ -155,8 +165,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final i = _controller.index;
     // A transition click on each played word (not on scrubbing).
     final settings = ref.read(settingsProvider);
-    if (settings.clicksEnabled && _controller.isPlaying) {
-      _sonic.click(settings.clickPitch);
+    if (_controller.isPlaying) {
+      // Engine advances (not scrubs) count as words read.
+      _recorder.onWordAdvanced();
+      if (settings.clicksEnabled) _sonic.click(settings.clickPitch);
     }
     // Persist every ~40 tokens (and always on dispose) to limit writes.
     if ((i - _lastPersisted).abs() >= 40) {
@@ -170,6 +182,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     WidgetsBinding.instance.removeObserver(this);
     _undoTimer?.cancel();
     _bookController.dispose();
+    _recorder.dispose();
     _library.savePosition(widget.book.id, _controller.index);
     _controller.removeListener(_onPlaybackChanged);
     _controller.currentIndex.removeListener(_onAdvance);
@@ -210,14 +223,23 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // scroll freely.
     final Widget base = isNormal
         ? SafeArea(
-            child: NormalBookView(
-              book: widget.book,
-              controller: _controller,
-              normalController: _normalController,
-              onSurfaceTap: () {
-                Haptics.tap();
-                setState(() => _normalFocus = !_normalFocus);
+            // Taps and scrolls are the only signal that self-paced reading
+            // is still happening — each one keeps the session clock alive.
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) {
+                if (n is ScrollUpdateNotification) _recorder.touch();
+                return false;
               },
+              child: NormalBookView(
+                book: widget.book,
+                controller: _controller,
+                normalController: _normalController,
+                onSurfaceTap: () {
+                  Haptics.tap();
+                  _recorder.touch();
+                  setState(() => _normalFocus = !_normalFocus);
+                },
+              ),
             ),
           )
         : isBook
@@ -408,7 +430,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   void _setMode(ReaderMode mode) {
     // Normal mode has no visible playback — stop the engine so it doesn't
     // keep advancing the cursor under a self-paced page.
-    if (mode == ReaderMode.normal) _controller.pause();
+    if (mode == ReaderMode.normal) {
+      _controller.pause();
+      _recorder.touch();
+    }
     // Entering or leaving Normal always starts with the chrome shown.
     _normalFocus = false;
     ref

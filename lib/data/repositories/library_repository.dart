@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../db/app_database.dart';
 import 'cover_paths.dart';
@@ -93,11 +94,15 @@ class LibraryRepository {
 
   Future<void> deleteBook(Book book) async {
     // DB rows go atomically; file cleanup is best-effort afterwards so a
-    // locked file can't leave a half-deleted row behind.
+    // locked file can't leave a half-deleted row behind. Reading sessions
+    // are deliberately kept — streaks and history survive deletion.
     await _db.transaction(() async {
       await (_db.delete(_db.books)..where((b) => b.id.equals(book.id))).go();
       await (_db.delete(_db.bookmarks)
             ..where((b) => b.bookId.equals(book.id)))
+          .go();
+      await (_db.delete(_db.collectionBooks)
+            ..where((c) => c.bookId.equals(book.id)))
           .go();
     });
     try {
@@ -110,5 +115,88 @@ class LibraryRepository {
     } catch (_) {
       // Orphaned cache/cover files are harmless; never fail the delete.
     }
+  }
+
+  // ---- Collections ------------------------------------------------------
+
+  static const _uuid = Uuid();
+
+  Stream<List<Collection>> watchCollections() {
+    final query = _db.select(_db.collections)
+      ..orderBy([
+        (c) => OrderingTerm.asc(c.sortIndex),
+        (c) => OrderingTerm.asc(c.createdAt),
+      ]);
+    return query.watch();
+  }
+
+  Future<String> createCollection(String name) async {
+    final id = _uuid.v4();
+    final maxSort = await _db
+        .customSelect(
+          'SELECT COALESCE(MAX(sort_index), -1) AS m FROM collections',
+          readsFrom: {_db.collections},
+        )
+        .getSingle();
+    await _db
+        .into(_db.collections)
+        .insert(
+          CollectionsCompanion.insert(
+            id: id,
+            name: name,
+            colorSeed: Value(name.hashCode),
+            sortIndex: Value(maxSort.read<int>('m') + 1),
+            createdAt: DateTime.now(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> renameCollection(String id, String name) async {
+    await (_db.update(_db.collections)..where((c) => c.id.equals(id))).write(
+      CollectionsCompanion(name: Value(name), colorSeed: Value(name.hashCode)),
+    );
+  }
+
+  /// Removes the collection and its links; the books themselves stay.
+  Future<void> deleteCollection(String id) async {
+    await _db.transaction(() async {
+      await (_db.delete(_db.collections)..where((c) => c.id.equals(id))).go();
+      await (_db.delete(_db.collectionBooks)
+            ..where((c) => c.collectionId.equals(id)))
+          .go();
+    });
+  }
+
+  Future<void> addToCollection(String collectionId, String bookId) => _db
+      .into(_db.collectionBooks)
+      .insert(
+        CollectionBooksCompanion.insert(
+          collectionId: collectionId,
+          bookId: bookId,
+          addedAt: DateTime.now(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+
+  Future<void> removeFromCollection(String collectionId, String bookId) =>
+      (_db.delete(_db.collectionBooks)..where(
+            (c) =>
+                c.collectionId.equals(collectionId) & c.bookId.equals(bookId),
+          ))
+          .go();
+
+  Stream<Set<String>> watchBookIdsInCollection(String collectionId) {
+    final query = _db.select(_db.collectionBooks)
+      ..where((c) => c.collectionId.equals(collectionId));
+    return query.watch().map((rows) => rows.map((r) => r.bookId).toSet());
+  }
+
+  Stream<Set<String>> watchCollectionIdsForBook(String bookId) {
+    final query = _db.select(_db.collectionBooks)
+      ..where((c) => c.bookId.equals(bookId));
+    return query.watch().map(
+      (rows) => rows.map((r) => r.collectionId).toSet(),
+    );
   }
 }

@@ -4,8 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/repositories/settings_repository.dart';
+import 'data/repositories/stats_repository.dart';
 import 'data/repositories/token_cache_store.dart';
 import 'models/app_settings.dart';
+import 'models/reading_stats.dart';
 
 /// Overridden with the real instance in main().
 final sharedPrefsProvider = Provider<SharedPreferences>(
@@ -55,3 +57,62 @@ class SettingsNotifier extends Notifier<AppSettings> {
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
   SettingsNotifier.new,
 );
+
+// ---- Reading stats ------------------------------------------------------
+
+final statsRepositoryProvider = Provider<StatsRepository>(
+  (ref) => StatsRepository(ref.watch(appDatabaseProvider)),
+);
+
+final dayTotalsProvider = StreamProvider<List<DayTotal>>(
+  (ref) => ref.watch(statsRepositoryProvider).watchDayTotals(),
+);
+
+/// Derived streak/goal math over the raw day totals.
+final readingStatsProvider = Provider<AsyncValue<ReadingStats>>(
+  (ref) => ref
+      .watch(dayTotalsProvider)
+      .whenData((t) => ReadingStats.fromDayTotals(t, now: DateTime.now())),
+);
+
+/// Lifetime totals for one book (time, words, session count).
+final bookStatsProvider = StreamProvider.family<BookTotal, String>(
+  (ref, bookId) => ref.watch(statsRepositoryProvider).watchBookTotals(bookId),
+);
+
+final timePerBookProvider = StreamProvider<List<BookTime>>(
+  (ref) => ref.watch(statsRepositoryProvider).watchTimePerBook(),
+);
+
+final booksFinishedProvider = StreamProvider<int>(
+  (ref) => ref.watch(statsRepositoryProvider).watchBooksFinished(),
+);
+
+// ---- Collections --------------------------------------------------------
+
+final collectionsProvider = StreamProvider<List<Collection>>(
+  (ref) => ref.watch(libraryRepositoryProvider).watchCollections(),
+);
+
+final collectionBookIdsProvider = StreamProvider.family<Set<String>, String>(
+  (ref, collectionId) =>
+      ref.watch(libraryRepositoryProvider).watchBookIdsInCollection(collectionId),
+);
+
+final bookCollectionsProvider = StreamProvider.family<Set<String>, String>(
+  (ref, bookId) =>
+      ref.watch(libraryRepositoryProvider).watchCollectionIdsForBook(bookId),
+);
+
+/// The collection filtering the library grid; null shows all books.
+class SelectedCollectionNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void select(String? id) => state = id;
+}
+
+final selectedCollectionProvider =
+    NotifierProvider<SelectedCollectionNotifier, String?>(
+      SelectedCollectionNotifier.new,
+    );
