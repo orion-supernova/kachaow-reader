@@ -7,6 +7,7 @@ import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/cover_paths.dart';
 import 'cover_generator.dart';
@@ -28,11 +29,6 @@ class BookCard extends StatelessWidget {
   double get _progress => book.tokenCount < 2 ? 0 : book.currentToken / (book.tokenCount - 1);
 
   String? get _coverFile => CoverPaths.resolve(book.coverPath);
-
-  bool get _hasCover {
-    final path = _coverFile;
-    return path != null && File(path).existsSync();
-  }
 
   static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -81,7 +77,9 @@ class BookCard extends StatelessWidget {
                   // for books with no art, AND the bed that shows through any
                   // transparency or during load — so a cover never leaks white.
                   _generated(),
-                  if (_hasCover)
+                  // No existsSync gate — that's blocking I/O on every grid
+                  // frame; a missing file just falls through to the bed.
+                  if (_coverFile != null)
                     Image.file(
                       File(_coverFile!),
                       fit: BoxFit.cover,
@@ -158,7 +156,7 @@ class BookCard extends StatelessWidget {
 
   Widget _cover(KaTheme ka) {
     final path = _coverFile;
-    if (path != null && File(path).existsSync()) {
+    if (path != null) {
       return Image.file(File(path), fit: BoxFit.cover, errorBuilder: (context, error, stack) => _generated());
     }
     return _generated();
@@ -337,49 +335,13 @@ class BookCard extends StatelessWidget {
     return box.localToGlobal(box.size.center(Offset.zero));
   }
 
-  Future<String?> _promptRename(BuildContext context) async {
-    final ka = KaTheme.of(context);
-    final controller = TextEditingController(text: book.title);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: ka.surface,
-        title: Text('Rename book', style: ka.display(size: 19)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          style: ka.ui(size: 15),
-          decoration: InputDecoration(
-            hintText: 'Title',
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: ka.accent),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: ka.hairline),
-            ),
-          ),
-          onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: ka.accent, foregroundColor: Colors.white),
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Rename'),
-          ),
-        ],
-      ),
-    );
-    final trimmed = result?.trim();
-    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
-  }
+  Future<String?> _promptRename(BuildContext context) => showKaInputDialog(
+    context,
+    title: 'Rename book',
+    initial: book.title,
+    hint: 'Title',
+    confirmLabel: 'Rename',
+  );
 }
 
 /// A label/value line in the book details sheet.

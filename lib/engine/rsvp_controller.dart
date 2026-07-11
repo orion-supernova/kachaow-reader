@@ -185,6 +185,9 @@ class RsvpController extends ChangeNotifier {
         targetWpm: settings.targetWpm.toDouble(),
         rampSeconds: settings.rampSeconds,
       );
+      // The new ramp eases from its own start; carrying the old elapsed
+      // time over would skip part (or all) of the ease.
+      _rampElapsedSec = 0;
     }
     if (_tokens.isNotEmpty) {
       _currentDurationMs = _pacing.durationMillis(

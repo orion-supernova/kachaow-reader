@@ -8,6 +8,7 @@ import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/widgets/ka_dialog.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../engine/audio/sonic_engine.dart';
@@ -55,7 +56,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         future: _tokensFuture,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return _ReaderError(message: '${snapshot.error}');
+            return _ReaderError(book: widget.book, message: '${snapshot.error}');
           }
           if (!snapshot.hasData) {
             return Center(child: CircularProgressIndicator(color: ka.accent));
@@ -78,7 +79,7 @@ class _ReaderView extends ConsumerStatefulWidget {
 }
 
 class _ReaderViewState extends ConsumerState<_ReaderView>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final RsvpController _controller;
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
@@ -120,6 +121,19 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // Persist user WPM changes so they survive mode switches and restarts.
     _controller.onUserSettingsChange = _persistUserSettings;
     _initAudio(settings);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      // A hard kill from the background would otherwise lose up to ~40
+      // words of position. RSVP can't be followed in the background anyway.
+      _controller.pause();
+      _lastPersisted = _controller.index;
+      _library.savePosition(widget.book.id, _controller.index);
+    }
   }
 
   void _onPlaybackChanged() {
@@ -153,6 +167,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _undoTimer?.cancel();
     _bookController.dispose();
     _library.savePosition(widget.book.id, _controller.index);
@@ -628,13 +643,29 @@ class _JumpToReadingButton extends StatelessWidget {
   }
 }
 
-class _ReaderError extends StatelessWidget {
-  const _ReaderError({required this.message});
+class _ReaderError extends ConsumerWidget {
+  const _ReaderError({required this.book, required this.message});
 
+  final Book book;
   final String message;
 
+  Future<void> _removeFromLibrary(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showKaDialog(
+      context,
+      title: 'Remove book?',
+      message:
+          '“${book.title}” will be removed from your library. '
+          'You can import the file again at any time.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    await ref.read(libraryRepositoryProvider).deleteBook(book);
+    if (context.mounted) Navigator.of(context).maybePop();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
     return Center(
       child: Padding(
@@ -645,21 +676,34 @@ class _ReaderError extends StatelessWidget {
             Icon(context.icons.error, color: ka.accent, size: 32),
             const SizedBox(height: 14),
             Text(
-              'This book could not be opened.',
+              'The reading data for this book is missing.',
               style: ka.ui(size: 15, weight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Text(
-              message,
+              'Re-import the file to read it again.\n$message',
               textAlign: TextAlign.center,
               style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
             ),
             const SizedBox(height: 20),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: ka.accent,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Haptics.tap();
+                _removeFromLibrary(context, ref);
+              },
+              child: const Text('Remove from library'),
+            ),
+            const SizedBox(height: 4),
             TextButton(
               onPressed: () {
                 Haptics.tap();
                 Navigator.of(context).maybePop();
               },
+              style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
               child: const Text('Back to library'),
             ),
           ],

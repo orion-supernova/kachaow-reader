@@ -87,14 +87,23 @@ class OrpWordPainter extends CustomPainter {
     );
   }
 
+  /// Bionic split recomputed live so the strength slider applies without
+  /// re-ingesting (the baked [Token.bionicBoldEnd] only holds the default).
+  int _liveBoldEnd(Token t) => bionicBoldEndFor(
+    t.text,
+    intensity: settings.bionicIntensity,
+    isFrequent: t.isFrequent,
+  );
+
   TextPainter _buildPainter(Token t) {
     final text = t.text;
     final size = settings.readingFontSize;
     final baseColor = ka.readerInk;
     final fontStyle = t.isItalic ? FontStyle.italic : FontStyle.normal;
+    final boldEnd = _liveBoldEnd(t);
 
     TextStyle styleAt(int index) {
-      final bold = settings.bionicEnabled && index < t.bionicBoldEnd;
+      final bold = settings.bionicEnabled && index < boldEnd;
       return readingTextStyle(
         settings.readingFont,
         size: size,
@@ -151,10 +160,11 @@ class OrpWordPainter extends CustomPainter {
   }
 
   TextSpan _spanWithBionic(Token t, TextStyle Function(int) styleAt) {
-    if (!settings.bionicEnabled || t.bionicBoldEnd <= 0) {
+    final boldEnd = _liveBoldEnd(t);
+    if (!settings.bionicEnabled || boldEnd <= 0) {
       return TextSpan(text: t.text, style: styleAt(0));
     }
-    final split = t.bionicBoldEnd.clamp(0, t.text.length);
+    final split = boldEnd.clamp(0, t.text.length);
     return TextSpan(
       children: [
         TextSpan(text: t.text.substring(0, split), style: styleAt(0)),

@@ -211,6 +211,9 @@ class _SettingsCategoryScreenState
 
   @override
   void dispose() {
+    // The undo toast lives in the root overlay and would outlive this
+    // screen; its onAction would then touch a disposed ref.
+    KaToast.dismiss();
     _burstTimer?.cancel();
     for (final e in _undoStack) {
       e.timer?.cancel();
@@ -259,6 +262,7 @@ class _SettingsCategoryScreenState
   }
 
   void _undoOne() {
+    if (!mounted) return;
     if (_undoStack.isEmpty) return;
     final entry = _undoStack.removeLast();
     entry.timer?.cancel();

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
+import '../../core/widgets/ka_dialog.dart';
+import '../../core/widgets/ka_input_dialog.dart';
 import '../../models/import_quality.dart';
 import '../../models/token.dart';
 import 'book_card.dart';
@@ -78,6 +80,25 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
     builder: (_) => _QualityReportSheet(pending: pending!),
   );
   if (chosenTitle == null || !context.mounted) return null;
+
+  // A book with the same title, format and length is almost certainly the
+  // same file — check before writing anything.
+  final duplicate = await service.checkDuplicate(
+    pending,
+    titleOverride: chosenTitle,
+  );
+  if (!context.mounted) return null;
+  if (duplicate != null) {
+    final proceed = await showKaDialog(
+      context,
+      title: 'Already in your library',
+      message:
+          '“${duplicate.title}” looks like the same book. '
+          'Import it again anyway?',
+      confirmLabel: 'Import anyway',
+    );
+    if (!proceed || !context.mounted) return null;
+  }
 
   // 3. Committing writes the token cache and renders the cover (slow for
   // PDFs) — show a loader so the tap has feedback.
@@ -155,52 +176,15 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
   late String _title = widget.pending.result.title;
 
   Future<void> _editTitle() async {
-    final ka = KaTheme.of(context);
-    final controller = TextEditingController(text: _title);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: ka.surface,
-        title: Text('Rename book', style: ka.display(size: 19)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          style: ka.ui(size: 15),
-          decoration: InputDecoration(
-            hintText: 'Title',
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: ka.accent),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: ka.hairline),
-            ),
-          ),
-          onSubmitted: (v) => Navigator.of(dialogContext).pop(v.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: ka.accent,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Done'),
-          ),
-        ],
-      ),
+    final result = await showKaInputDialog(
+      context,
+      title: 'Rename book',
+      initial: _title,
+      hint: 'Title',
+      confirmLabel: 'Done',
     );
-    final trimmed = result?.trim();
-    if (trimmed != null && trimmed.isNotEmpty && mounted) {
-      setState(() => _title = trimmed);
+    if (result != null && mounted) {
+      setState(() => _title = result);
     }
   }
 

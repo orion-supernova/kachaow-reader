@@ -26,13 +26,20 @@ class KaChowApp extends ConsumerWidget {
       builder: (context, child) {
         return AppIconScope(
           icons: AppIconSet(iconStyle),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ?child,
-              GrainOverlay(opacity: ka.grainOpacity),
-              if (tint != null) IgnorePointer(child: ColoredBox(color: tint)),
-            ],
+          // Fixed-height captions and gauges tolerate at most ~1.3× system
+          // text scale; beyond that they'd overflow their boxes.
+          child: MediaQuery.withClampedTextScaling(
+            minScaleFactor: 1.0,
+            maxScaleFactor: 1.3,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ?child,
+                GrainOverlay(opacity: ka.grainOpacity),
+                if (tint != null)
+                  IgnorePointer(child: ColoredBox(color: tint)),
+              ],
+            ),
           ),
         );
       },

@@ -41,8 +41,18 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
   @override
   void didUpdateWidget(ReaderWellbeing old) {
     super.didUpdateWidget(old);
-    // If both features were turned off, stop ticking.
-    _restart();
+    // Restart only when the wellbeing knobs themselves change — the parent
+    // rebuilds on every play/pause and settings tweak, and recreating the
+    // periodic timer each time would discard the in-flight tick period, so
+    // time would never accumulate.
+    final s = widget.settings;
+    final o = old.settings;
+    if (s.restRemindersEnabled != o.restRemindersEnabled ||
+        s.pomodoroEnabled != o.pomodoroEnabled ||
+        s.pomodoroWorkMinutes != o.pomodoroWorkMinutes ||
+        s.pomodoroBreakMinutes != o.pomodoroBreakMinutes) {
+      _restart();
+    }
   }
 
   void _restart() {

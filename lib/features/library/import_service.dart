@@ -85,6 +85,25 @@ class ImportService {
     );
   }
 
+  /// A library book that looks like the same import (same title/format/
+  /// length), or null. Checked before commit so the user can bail out.
+  Future<Book?> checkDuplicate(
+    PendingImport pending, {
+    String? titleOverride,
+  }) {
+    final override = titleOverride?.trim();
+    final title = (override != null && override.isNotEmpty)
+        ? override
+        : pending.result.title;
+    return _ref
+        .read(libraryRepositoryProvider)
+        .findDuplicate(
+          title: title,
+          format: _extension(pending.fileName),
+          tokenCount: pending.result.book.tokenCount,
+        );
+  }
+
   /// Persists a reviewed import: token cache, cover file, library row.
   /// [titleOverride] lets the user rename the book in the preview sheet.
   Future<String> commit(PendingImport pending, {String? titleOverride}) async {
