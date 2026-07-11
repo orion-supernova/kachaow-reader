@@ -9,6 +9,7 @@ import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/widgets/ka_dialog.dart';
+import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../engine/audio/sonic_engine.dart';
@@ -60,7 +61,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             return _ReaderError(book: widget.book, message: '${snapshot.error}');
           }
           if (!snapshot.hasData) {
-            return Center(child: CircularProgressIndicator(color: ka.accent));
+            return const Center(child: KaLoader());
           }
           return _ReaderView(book: widget.book, tokens: snapshot.data!);
         },

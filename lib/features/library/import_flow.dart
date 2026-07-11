@@ -6,6 +6,7 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_input_dialog.dart';
+import '../../core/widgets/ka_loader.dart';
 import '../../models/import_quality.dart';
 import '../../models/token.dart';
 import 'book_card.dart';
@@ -146,14 +147,7 @@ class _ImportProgressDialog extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: ka.accent,
-              ),
-            ),
+            const KaLoader(size: 7),
             const SizedBox(width: 18),
             Text(label, style: ka.ui(size: 14.5)),
           ],

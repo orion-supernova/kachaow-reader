@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/haptics.dart';
+import '../../core/theme/app_icons.dart';
+import '../../core/theme/ka_theme.dart';
+import '../../core/widgets/ka_dialog.dart';
+import '../../core/widgets/ka_input_dialog.dart';
+import '../../data/db/app_database.dart';
+import '../../providers.dart';
+
+/// Deterministic identity tint for a collection dot, derived from its
+/// colorSeed the same way generated covers derive their gradients.
+Color collectionColor(int seed, KaTheme ka) {
+  final hue = (seed % 360).abs().toDouble();
+  return HSLColor.fromAHSL(
+    1,
+    hue,
+    0.45,
+    ka.brightness == Brightness.dark ? 0.62 : 0.45,
+  ).toColor();
+}
+
+/// Horizontal filter row under the library header:
+/// [ All · <collections…> · + New ]. Long-press a chip to rename/delete.
+/// Hidden entirely until the first collection exists — no empty chrome.
+class CollectionChips extends ConsumerWidget {
+  const CollectionChips({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final collections = ref.watch(collectionsProvider).value ?? const [];
+    final selected = ref.watch(selectedCollectionProvider);
+    if (collections.isEmpty) return const SizedBox.shrink();
+
+    final ka = KaTheme.of(context);
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        children: [
+          _Chip(
+            label: 'All',
+            selected: selected == null,
+            onTap: () => _select(ref, null),
+          ),
+          for (final c in collections) ...[
+            const SizedBox(width: 8),
+            _Chip(
+              label: c.name,
+              dotColor: collectionColor(c.colorSeed, ka),
+              selected: selected == c.id,
+              onTap: () => _select(ref, selected == c.id ? null : c.id),
+              onLongPress: () => showCollectionMenu(context, ref, c),
+            ),
+          ],
+          const SizedBox(width: 8),
+          _Chip(
+            label: 'New',
+            leadingIcon: context.icons.add,
+            selected: false,
+            onTap: () => createCollectionFlow(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _select(WidgetRef ref, String? id) {
+    Haptics.tap();
+    ref.read(selectedCollectionProvider.notifier).select(id);
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.onLongPress,
+    this.dotColor,
+    this.leadingIcon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final Color? dotColor;
+  final IconData? leadingIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        borderRadius: BorderRadius.circular(30),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? ka.accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: selected ? ka.accent : ka.hairline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leadingIcon != null) ...[
+                Icon(
+                  leadingIcon,
+                  size: 14,
+                  color: selected ? Colors.white : ka.inkMuted,
+                ),
+                const SizedBox(width: 5),
+              ] else if (dotColor != null) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: selected ? Colors.white : dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+              ],
+              Text(
+                label,
+                style: ka
+                    .ui(
+                      size: 12.5,
+                      weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    )
+                    .copyWith(color: selected ? Colors.white : ka.ink),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared create flow (chips row, sidebar, picker sheet all funnel here).
+Future<String?> createCollectionFlow(BuildContext context, WidgetRef ref) async {
+  Haptics.tap();
+  final name = await showKaInputDialog(
+    context,
+    title: 'New collection',
+    hint: 'Name',
+    confirmLabel: 'Create',
+  );
+  if (name == null) return null;
+  final id = await ref.read(libraryRepositoryProvider).createCollection(name);
+  ref.read(selectedCollectionProvider.notifier).select(id);
+  return id;
+}
+
+/// Rename/delete menu for a collection chip or sidebar row.
+Future<void> showCollectionMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Collection collection,
+) async {
+  Haptics.press();
+  final ka = KaTheme.of(context);
+  final box = context.findRenderObject() as RenderBox?;
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+  if (box == null || overlay == null) return;
+  final origin = box.localToGlobal(
+    box.size.bottomLeft(Offset.zero),
+    ancestor: overlay,
+  );
+
+  final action = await showMenu<String>(
+    context: context,
+    color: ka.surface,
+    elevation: 12,
+    shadowColor: Colors.black.withValues(alpha: 0.3),
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: ka.hairline),
+    ),
+    constraints: const BoxConstraints(minWidth: 190),
+    position: RelativeRect.fromLTRB(
+      origin.dx,
+      origin.dy + 4,
+      overlay.size.width - origin.dx,
+      0,
+    ),
+    items: [
+      PopupMenuItem(
+        value: 'rename',
+        height: 44,
+        child: Text('Rename', style: ka.ui(size: 14, weight: FontWeight.w500)),
+      ),
+      PopupMenuItem(
+        value: 'delete',
+        height: 44,
+        child: Text(
+          'Delete collection',
+          style: ka
+              .ui(size: 14, weight: FontWeight.w500)
+              .copyWith(color: ka.accent),
+        ),
+      ),
+    ],
+  );
+  if (!context.mounted) return;
+
+  final repo = ref.read(libraryRepositoryProvider);
+  if (action == 'rename') {
+    final name = await showKaInputDialog(
+      context,
+      title: 'Rename collection',
+      initial: collection.name,
+      hint: 'Name',
+      confirmLabel: 'Rename',
+    );
+    if (name != null) await repo.renameCollection(collection.id, name);
+  } else if (action == 'delete') {
+    final confirmed = await showKaDialog(
+      context,
+      title: 'Delete “${collection.name}”?',
+      message: 'The books stay in your library — only the collection goes.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (confirmed) {
+      if (ref.read(selectedCollectionProvider) == collection.id) {
+        ref.read(selectedCollectionProvider.notifier).select(null);
+      }
+      await repo.deleteCollection(collection.id);
+    }
+  }
+}

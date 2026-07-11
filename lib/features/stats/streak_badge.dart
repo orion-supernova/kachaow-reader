@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/haptics.dart';
+import '../../core/nav/ka_route.dart';
+import '../../core/theme/ka_theme.dart';
+import '../../providers.dart';
+import 'stats_painters.dart';
+import 'stats_screen.dart';
+
+/// Compact stats entry point for the library header: today's goal ring
+/// wrapped around a streak flame, with the streak count beside it. Stays
+/// quiet (hairline outline, no count) until there's anything to show.
+class StreakBadge extends ConsumerWidget {
+  const StreakBadge({super.key, this.expanded = false});
+
+  /// Sidebar variant: adds a label and stretches to the row.
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ka = KaTheme.of(context);
+    final stats = ref.watch(readingStatsProvider).value;
+    final goal = ref.watch(settingsProvider.select((s) => s.dailyGoalMinutes));
+
+    final streak = stats?.currentStreak ?? 0;
+    final minutes = stats?.minutesToday ?? 0;
+    final progress = goal <= 0 ? 0.0 : minutes / goal;
+    final lit = streak > 0;
+
+    final ring = SizedBox(
+      width: 34,
+      height: 34,
+      child: CustomPaint(
+        painter: GoalRingPainter(
+          progress: progress,
+          track: ka.hairline,
+          accent: ka.accent,
+          strokeWidth: 2.6,
+        ),
+        child: Center(
+          child: SizedBox(
+            width: 12,
+            height: 15,
+            child: CustomPaint(
+              painter: StreakFlamePainter(
+                color: lit ? ka.accent : ka.inkFaint,
+                lit: lit,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final child = expanded
+        ? Row(
+            children: [
+              ring,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  lit ? '$streak-day streak' : 'Your reading',
+                  style: ka.ui(size: 13.5).copyWith(
+                    color: lit ? ka.ink : ka.inkMuted,
+                  ),
+                ),
+              ),
+              Text(
+                '${minutes}m',
+                style: ka.mono(size: 11.5, color: ka.inkFaint),
+              ),
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ring,
+              if (lit) ...[
+                const SizedBox(width: 7),
+                Text(
+                  '$streak',
+                  style: ka
+                      .ui(size: 15, weight: FontWeight.w700)
+                      .copyWith(
+                        color: ka.accent,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                ),
+              ],
+            ],
+          );
+
+    return Semantics(
+      button: true,
+      label: 'Reading stats: $streak-day streak, $minutes minutes today',
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          Navigator.of(context).push(
+            KaPageRoute(builder: (_) => const StatsScreen()),
+          );
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: expanded
+              ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
+              : const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: child,
+        ),
+      ),
+    );
+  }
+}

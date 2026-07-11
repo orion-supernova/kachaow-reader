@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
+import '../../core/nav/ka_route.dart';
 import '../../core/widgets/ka_back_button.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -49,7 +50,7 @@ extension on SettingsCategory {
     SettingsCategory.appearance => 'Theme, colour overlay, icons',
     SettingsCategory.pacing => 'Fine-tune how the clock breathes',
     SettingsCategory.sound => 'Transition clicks, background noise',
-    SettingsCategory.wellbeing => 'Rest reminders, Pomodoro cycles',
+    SettingsCategory.wellbeing => 'Daily goal, rest reminders, Pomodoro',
   };
 
   IconData icon(BuildContext context) {
@@ -126,7 +127,7 @@ class _CategoryTile extends StatelessWidget {
       onTap: () {
         Haptics.tap();
         Navigator.of(context).push(
-          MaterialPageRoute(
+          KaPageRoute(
             builder: (_) => SettingsCategoryScreen(category: category),
           ),
         );
@@ -603,6 +604,16 @@ class _SettingsCategoryScreenState
           ),
       ],
       SettingsCategory.wellbeing => [
+        SettingSlider(
+          label: 'Daily reading goal',
+          value: s.dailyGoalMinutes.toDouble(),
+          min: 5,
+          max: 120,
+          divisions: 23,
+          valueLabel: '${s.dailyGoalMinutes} min',
+          onChanged: (v) =>
+              _set((x) => x.copyWith(dailyGoalMinutes: v.round()), burst: true),
+        ),
         SettingSwitch(
           label: '20-20-20 rest reminders',
           description: 'Every 20 min, a nudge to look 20 ft away for 20 s.',

@@ -128,6 +128,11 @@ class KaTheme extends ThemeExtension<KaTheme> {
     velocityChrome: true,
   );
 
+  /// Corner-radius scale. Consts (not extension fields) — they never lerp.
+  static const double radiusCard = 12;
+  static const double radiusSheet = 20;
+  static const double radiusPill = 30;
+
   static KaTheme of(BuildContext context) =>
       Theme.of(context).extension<KaTheme>()!;
 
