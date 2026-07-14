@@ -97,6 +97,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   StreamSubscription? _ttsInterruptSub;
   SpokenSentence? _currentSpokenSentence;
   bool _speakingSentence = false;
+  int _ttsGeneration = 0;  // Generation counter to prevent stale onFinish callbacks
+  int _expectedTtsGeneration = 0;  // Expected generation for current speak() call
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
@@ -273,6 +275,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _speakingSentence = false;
       _currentSpokenSentence = null;
 
+      // Only advance if this callback is from the latest speak() call
+      if (_expectedTtsGeneration != _ttsGeneration) return;
+
       // Advance to next sentence!
       final currentToken = _controller.currentToken;
       if (currentToken != null) {
@@ -330,6 +335,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final token = _controller.currentToken;
     if (token == null) return;
 
+    // Increment generation to invalidate any previous in-flight onFinish callbacks
+    _ttsGeneration++;
+    _expectedTtsGeneration = _ttsGeneration;
+
     _speakingSentence = true;
     final sentenceIndex = token.sentenceIndex;
     final spoken = SpokenSentence.build(_controller.tokens, sentenceIndex);
@@ -347,6 +356,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       language: locale,
       rate: rate.clamp(0.1, 2.5),
     );
+
+    // Note: onFinish callback checks _ttsGeneration == thisGen before advancing
   }
 
   void _stopTtsSpeech() {

@@ -110,43 +110,51 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     }
     
     private func speak(call: FlutterMethodCall, result: @escaping FlutterResult) {
+        // Guard: Prevent reentrant speak() calls that would queue multiple utterances
+        guard !isSpeaking else {
+            result(FlutterError(code: "ALREADY_SPEAKING",
+                               message: "TTS already speaking, ignoring duplicate speak call",
+                               details: nil))
+            return
+        }
+
         guard let args = call.arguments as? [String: Any],
               let text = args["text"] as? String else {
             result(FlutterError(code: "INVALID_ARGS", message: "Missing text parameter", details: nil))
             return
         }
-        
+
         let utterance = AVSpeechUtterance(string: text)
         currentUtterance = utterance
-        
+
         // Language
         if let language = args["language"] as? String {
             utterance.voice = AVSpeechSynthesisVoice(language: language)
         }
-        
+
         // Voice
         if let voiceId = args["voiceId"] as? String,
            let voice = availableVoices.first(where: { $0.identifier == voiceId }) {
             utterance.voice = voice
         }
-        
+
         // Rate (0.0 to 1.0, AVSpeechUtterance uses 0.0 to AVSpeechUtteranceMaximumSpeechRate)
         if let rate = args["rate"] as? Double {
             let maxRate = AVSpeechUtteranceMaximumSpeechRate
             let minRate = AVSpeechUtteranceMinimumSpeechRate
             utterance.rate = minRate + (maxRate - minRate) * Float(rate)
         }
-        
+
         // Pitch (0.5 to 2.0)
         if let pitch = args["pitch"] as? Double {
             utterance.pitchMultiplier = Float(pitch)
         }
-        
+
         // Volume (0.0 to 1.0)
         if let volume = args["volume"] as? Double {
             utterance.volume = Float(volume)
         }
-        
+
         isSpeaking = true
         try? AVAudioSession.sharedInstance().setActive(true)
         synthesizer?.speak(utterance)

@@ -11,6 +11,7 @@ class TtsService {
   
   bool _isInitialized = false;
   bool _isSpeaking = false;
+  bool _speakLock = false;  // Reentrancy guard for speak()
   double _speechRate = 1.0;
   double _pitch = 1.0;
   double _volume = 1.0;
@@ -157,8 +158,15 @@ class TtsService {
       await initialize();
     }
     if (!_isInitialized) return false;
-    
+
+    // Reentrancy guard: prevent concurrent speak() calls
+    if (_speakLock) {
+      debugPrint('TTS speak called while already speaking, ignoring');
+      return false;
+    }
+
     try {
+      _speakLock = true;
       final result = await _channel.invokeMethod<bool>('speak', {
         'text': text,
         'language': language ?? _currentLanguage,
@@ -167,7 +175,7 @@ class TtsService {
         'pitch': pitch ?? _pitch,
         'volume': volume ?? _volume,
       });
-      
+
       if (result == true) {
         _isSpeaking = true;
         if (language != null) _currentLanguage = language;
@@ -180,6 +188,8 @@ class TtsService {
     } catch (e) {
       debugPrint('TTS speak failed: $e');
       return false;
+    } finally {
+      _speakLock = false;
     }
   }
   
