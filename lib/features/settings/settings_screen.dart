@@ -117,6 +117,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 20),
+          _LanguageCard(ka: ka, l10n: l10n),
         ],
       ),
     );
@@ -354,24 +356,36 @@ class _SettingsCategoryScreenState
           label: l10n.mode,
           description: l10n.focusModeOnPlayDesc,
           value: s.readingMode,
-          options: const [
-            (ReaderMode.flashWord, 'Word'),
-            (ReaderMode.flashSentence, 'Sentence'),
-            (ReaderMode.bookGuided, 'Book'),
-            (ReaderMode.normal, 'Normal'),
+          options: [
+            (ReaderMode.kaChaow, l10n.readingModeKaChaow),
+            (ReaderMode.bookGuided, l10n.readingModeBook),
+            (ReaderMode.normal, l10n.readingModeNormal),
+            (ReaderMode.audio, l10n.readingModeAudio),
           ],
           onChanged: (v) => _set((x) => x.copyWith(readingMode: v)),
         ),
-        SettingSegmented<HighlightGranularity>(
-          label: l10n.bookHighlight,
-          description: l10n.focusModeOnPlayDesc,
-          value: s.bookGranularity,
-          options: const [
-            (HighlightGranularity.word, 'Word'),
-            (HighlightGranularity.sentence, 'Sentence'),
-          ],
-          onChanged: (v) => _set((x) => x.copyWith(bookGranularity: v)),
-        ),
+        if (s.readingMode == ReaderMode.kaChaow)
+          SettingSegmented<HighlightGranularity>(
+            label: l10n.kaChaowGranularity,
+            description: l10n.focusModeOnPlayDesc,
+            value: s.kaChaowGranularity,
+            options: [
+              (HighlightGranularity.word, l10n.readingModeWord),
+              (HighlightGranularity.sentence, l10n.readingModeSentence),
+            ],
+            onChanged: (v) => _set((x) => x.copyWith(kaChaowGranularity: v)),
+          ),
+        if (s.readingMode == ReaderMode.bookGuided)
+          SettingSegmented<HighlightGranularity>(
+            label: l10n.bookHighlight,
+            description: l10n.focusModeOnPlayDesc,
+            value: s.bookGranularity,
+            options: [
+              (HighlightGranularity.word, l10n.readingModeWord),
+              (HighlightGranularity.sentence, l10n.readingModeSentence),
+            ],
+            onChanged: (v) => _set((x) => x.copyWith(bookGranularity: v)),
+          ),
         SettingSwitch(
           label: l10n.focusModeOnPlay,
           description: l10n.focusModeOnPlayDesc,
@@ -690,6 +704,57 @@ class _OrpPreview extends ConsumerWidget {
           ka: ka,
           axisFraction: 0.5,
         ),
+      ),
+    );
+  }
+}
+
+class _LanguageCard extends ConsumerWidget {
+  const _LanguageCard({required this.ka, required this.l10n});
+  final KaTheme ka;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    return Container(
+      decoration: BoxDecoration(
+        color: ka.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ka.hairline),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Icon(context.icons.globe, size: 20, color: ka.inkMuted),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.language,
+                  style: ka.ui(size: 14, weight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'en', label: Text(l10n.english)),
+              ButtonSegment(value: 'tr', label: Text(l10n.turkish)),
+            ],
+            selected: {settings.localeCode},
+            onSelectionChanged: (s) {
+              Haptics.tick();
+              ref.read(settingsProvider.notifier).update(
+                    (settings) => settings.copyWith(localeCode: s.first),
+                  );
+            },
+          ),
+        ],
       ),
     );
   }

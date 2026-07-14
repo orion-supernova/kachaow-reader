@@ -427,4 +427,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get breakIntervalDesc => '';
+
+  @override
+  String get readingModeKaChaow => 'Ka-Chow';
+
+  @override
+  String get readingModeAudio => 'Sesli';
+
+  @override
+  String get kaChaowGranularity => 'Ka-Chow seçimi';
 }

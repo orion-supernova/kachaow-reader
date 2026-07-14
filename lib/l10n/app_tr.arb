@@ -135,13 +135,13 @@
   "transitionClicksDesc": "Her kelime ilerlemesinde yumuşak bir tik.",
   "clickPitchDesc": "",
   "backgroundNoiseDesc": "",
-  "white": "Beyaz",
-  "pink": "Pembe",
-  "brown": "Kahverengi",
   "noiseVolumeDesc": "",
   "dailyGoalDesc": "",
   "restRemindersDesc": "Her 20 dk'da bir, 20 fit uzağa 20 sn bakma hatırlatması.",
   "pomodoroDesc": "Yapılandırılmış çalışma ve mola aralıkları.",
   "workIntervalDesc": "",
-  "breakIntervalDesc": ""
+  "breakIntervalDesc": "",
+  "readingModeKaChaow": "Ka-Chow",
+  "readingModeAudio": "Sesli",
+  "kaChaowGranularity": "Ka-Chow seçimi"
 }

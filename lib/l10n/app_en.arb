@@ -135,13 +135,13 @@
   "transitionClicksDesc": "A soft tick as each word advances.",
   "clickPitchDesc": "",
   "backgroundNoiseDesc": "",
-  "white": "White",
-  "pink": "Pink",
-  "brown": "Brown",
   "noiseVolumeDesc": "",
   "dailyGoalDesc": "",
   "restRemindersDesc": "Every 20 min, a nudge to look 20 ft away for 20 s.",
   "pomodoroDesc": "Structured work and break intervals.",
   "workIntervalDesc": "",
-  "breakIntervalDesc": ""
+  "breakIntervalDesc": "",
+  "readingModeKaChaow": "Ka-Chow",
+  "readingModeAudio": "Audio",
+  "kaChaowGranularity": "Ka-Chow selection"
 }

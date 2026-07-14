@@ -8,24 +8,28 @@ import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import '../../l10n/app_localizations.dart';
 import 'wpm_gauge.dart';
-
-/// Reading-mode labels, shared by the top-bar pill and its menu.
-const _kModeLabels = <ReaderMode, String>{
-  ReaderMode.flashWord: 'Word',
-  ReaderMode.flashSentence: 'Sentence',
-  ReaderMode.bookGuided: 'Book',
-  ReaderMode.normal: 'Normal',
-};
 
 /// The glyph for a reading mode, resolved to the active icon set.
 IconData _modeIcon(BuildContext context, ReaderMode mode) {
   final icons = context.icons;
   return switch (mode) {
-    ReaderMode.flashWord => icons.focusCrosshair,
-    ReaderMode.flashSentence => icons.notes,
+    ReaderMode.kaChaow => icons.focusCrosshair,
     ReaderMode.bookGuided => icons.book,
     ReaderMode.normal => icons.bookmark,
+    ReaderMode.audio => icons.catSound,
+  };
+}
+
+/// Reading-mode labels, shared by the top-bar pill and its menu.
+String _modeLabel(BuildContext context, ReaderMode mode) {
+  final l10n = AppLocalizations.of(context)!;
+  return switch (mode) {
+    ReaderMode.kaChaow => l10n.readingModeKaChaow,
+    ReaderMode.bookGuided => l10n.readingModeBook,
+    ReaderMode.normal => l10n.readingModeNormal,
+    ReaderMode.audio => l10n.readingModeAudio,
   };
 }
 
@@ -326,7 +330,7 @@ class _ModeMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = _kModeLabels[value]!;
+    final label = _modeLabel(context, value);
     final icon = _modeIcon(context, value);
     return PopupMenuButton<ReaderMode>(
       tooltip: 'Reading mode',
@@ -405,7 +409,7 @@ class _ModeMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = _kModeLabels[mode]!;
+    final label = _modeLabel(context, mode);
     final icon = _modeIcon(context, mode);
     final color = selected ? ka.accent : ka.ink;
     return Row(

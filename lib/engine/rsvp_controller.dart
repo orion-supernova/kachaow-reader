@@ -97,8 +97,15 @@ class RsvpController extends ChangeNotifier {
     if (_finished) {
       _finished = false;
     } else {
-      _index = (_index - _settings.lookbackWords).clamp(0, _tokens.length - 1);
-      _currentIndex.value = _index;
+      if (_settings.readingMode != ReaderMode.audio) {
+        _index = (_index - _settings.lookbackWords).clamp(0, _tokens.length - 1);
+        _currentIndex.value = _index;
+      }
+    }
+    if (_settings.readingMode == ReaderMode.audio) {
+      _playing = true;
+      notifyListeners();
+      return;
     }
     _ramp = SpeedRamp(
       targetWpm: _settings.targetWpm.toDouble(),
@@ -201,6 +208,7 @@ class RsvpController extends ChangeNotifier {
   // ---- Frame loop -----------------------------------------------------
 
   void _onTick(Duration elapsed) {
+    if (_settings.readingMode == ReaderMode.audio) return;
     final dt = elapsed - _lastElapsed;
     _lastElapsed = elapsed;
     if (dt <= Duration.zero) return;

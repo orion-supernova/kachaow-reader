@@ -934,6 +934,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **''**
   String get breakIntervalDesc;
+
+  /// No description provided for @readingModeKaChaow.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chow'**
+  String get readingModeKaChaow;
+
+  /// No description provided for @readingModeAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get readingModeAudio;
+
+  /// No description provided for @kaChaowGranularity.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chow selection'**
+  String get kaChaowGranularity;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

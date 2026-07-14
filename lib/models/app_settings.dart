@@ -26,7 +26,7 @@ enum NoiseType { off, white, pink, brown }
 ///    the pace and auto-scrolls.
 ///  * [normal] — plain, self-paced book reading: no engine, no highlight,
 ///    just the page — with bookmarks.
-enum ReaderMode { flashWord, flashSentence, bookGuided, normal }
+enum ReaderMode { kaChaow, bookGuided, normal, audio }
 
 /// Granularity of the moving highlight in the guided Book View.
 enum HighlightGranularity { word, sentence }
@@ -68,8 +68,9 @@ class AppSettings {
     this.irlenTint = IrlenTint.off,
     this.iconStyle = AppIconStyle.phosphor,
     // Reading mode
-    this.readingMode = ReaderMode.flashWord,
+    this.readingMode = ReaderMode.kaChaow,
     this.bookGranularity = HighlightGranularity.word,
+    this.kaChaowGranularity = HighlightGranularity.word,
     this.focusModeOnPlay = true,
     this.progressDisplay = ProgressDisplay.percent,
     // Audio
@@ -83,6 +84,7 @@ class AppSettings {
     this.pomodoroWorkMinutes = 25,
     this.pomodoroBreakMinutes = 5,
     this.dailyGoalMinutes = 15,
+    this.localeCode = 'en',
   });
 
   // Pacing
@@ -113,6 +115,7 @@ class AppSettings {
   // Reading mode
   final ReaderMode readingMode;
   final HighlightGranularity bookGranularity;
+  final HighlightGranularity kaChaowGranularity;
   final bool focusModeOnPlay;
   final ProgressDisplay progressDisplay;
 
@@ -130,6 +133,8 @@ class AppSettings {
 
   /// Reading-minutes goal per day, shown as the stats progress ring.
   final int dailyGoalMinutes;
+
+  final String localeCode;
 
   AppSettings copyWith({
     int? targetWpm,
@@ -155,6 +160,7 @@ class AppSettings {
     AppIconStyle? iconStyle,
     ReaderMode? readingMode,
     HighlightGranularity? bookGranularity,
+    HighlightGranularity? kaChaowGranularity,
     bool? focusModeOnPlay,
     ProgressDisplay? progressDisplay,
     bool? clicksEnabled,
@@ -166,6 +172,7 @@ class AppSettings {
     int? pomodoroWorkMinutes,
     int? pomodoroBreakMinutes,
     int? dailyGoalMinutes,
+    String? localeCode,
   }) {
     return AppSettings(
       targetWpm: targetWpm ?? this.targetWpm,
@@ -191,6 +198,7 @@ class AppSettings {
       iconStyle: iconStyle ?? this.iconStyle,
       readingMode: readingMode ?? this.readingMode,
       bookGranularity: bookGranularity ?? this.bookGranularity,
+      kaChaowGranularity: kaChaowGranularity ?? this.kaChaowGranularity,
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
       progressDisplay: progressDisplay ?? this.progressDisplay,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
@@ -202,6 +210,7 @@ class AppSettings {
       pomodoroWorkMinutes: pomodoroWorkMinutes ?? this.pomodoroWorkMinutes,
       pomodoroBreakMinutes: pomodoroBreakMinutes ?? this.pomodoroBreakMinutes,
       dailyGoalMinutes: dailyGoalMinutes ?? this.dailyGoalMinutes,
+      localeCode: localeCode ?? this.localeCode,
     );
   }
 
@@ -229,6 +238,7 @@ class AppSettings {
     'iconStyle': iconStyle.name,
     'readingMode': readingMode.name,
     'bookGranularity': bookGranularity.name,
+    'kaChaowGranularity': kaChaowGranularity.name,
     'focusModeOnPlay': focusModeOnPlay,
     'progressDisplay': progressDisplay.name,
     'clicksEnabled': clicksEnabled,
@@ -240,6 +250,7 @@ class AppSettings {
     'pomodoroWorkMinutes': pomodoroWorkMinutes,
     'pomodoroBreakMinutes': pomodoroBreakMinutes,
     'dailyGoalMinutes': dailyGoalMinutes,
+    'localeCode': localeCode,
   };
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -249,6 +260,12 @@ class AppSettings {
     double d(Object? v, double fallback) => v is num ? v.toDouble() : fallback;
     int i(Object? v, int fallback) => v is num ? v.toInt() : fallback;
     bool b(Object? v, bool fallback) => v is bool ? v : fallback;
+
+    final legacyMode = json['readingMode'] as String?;
+    String? resolvedMode = legacyMode;
+    if (legacyMode == 'flashWord' || legacyMode == 'flashSentence') {
+      resolvedMode = 'kaChaow';
+    }
 
     return AppSettings(
       targetWpm: i(json['targetWpm'], defaults.targetWpm),
@@ -286,13 +303,18 @@ class AppSettings {
       ),
       readingMode: enumFrom(
         ReaderMode.values,
-        json['readingMode'],
+        resolvedMode,
         defaults.readingMode,
       ),
       bookGranularity: enumFrom(
         HighlightGranularity.values,
         json['bookGranularity'],
         defaults.bookGranularity,
+      ),
+      kaChaowGranularity: enumFrom(
+        HighlightGranularity.values,
+        json['kaChaowGranularity'] ?? (legacyMode == 'flashSentence' ? 'sentence' : 'word'),
+        defaults.kaChaowGranularity,
       ),
       focusModeOnPlay: b(json['focusModeOnPlay'], defaults.focusModeOnPlay),
       progressDisplay: enumFrom(
@@ -322,6 +344,7 @@ class AppSettings {
         defaults.pomodoroBreakMinutes,
       ),
       dailyGoalMinutes: i(json['dailyGoalMinutes'], defaults.dailyGoalMinutes),
+      localeCode: json['localeCode'] as String? ?? defaults.localeCode,
     );
   }
 

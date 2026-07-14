@@ -26,6 +26,7 @@ import 'reader_gesture_layer.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
 import 'session_recorder.dart';
+import 'tts_service.dart';
 
 /// Loads a book's cached tokens, then hands off to [_ReaderView] which
 /// owns the RSVP controller.
@@ -83,6 +84,12 @@ class _ReaderView extends ConsumerStatefulWidget {
 class _ReaderViewState extends ConsumerState<_ReaderView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final RsvpController _controller;
+  // For TTS audio mode:
+  StreamSubscription? _ttsWordSub;
+  StreamSubscription? _ttsFinishSub;
+  StreamSubscription? _ttsErrorSub;
+  SpokenSentence? _currentSpokenSentence;
+  bool _speakingSentence = false;
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
@@ -129,6 +136,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _controller.addListener(_onPlaybackChanged);
     // Persist user WPM changes so they survive mode switches and restarts.
     _controller.onUserSettingsChange = _persistUserSettings;
+    _setupTtsListeners();
     _initAudio(settings);
     WidgetsBinding.instance.addObserver(this);
   }
@@ -148,7 +156,88 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   void _onPlaybackChanged() {
     _recorder.onPlayingChanged(_controller.isPlaying);
+    final settings = ref.read(settingsProvider);
+    if (settings.readingMode == ReaderMode.audio) {
+      if (_controller.isPlaying) {
+        _startTtsSpeech();
+      } else {
+        _stopTtsSpeech();
+      }
+    }
     if (mounted) setState(() {});
+  }
+
+  void _setupTtsListeners() {
+    final service = ref.read(ttsServiceProvider);
+
+    _ttsWordSub = service.onWordBoundary.listen((wb) {
+      final settings = ref.read(settingsProvider);
+      if (settings.readingMode != ReaderMode.audio || !_controller.isPlaying) return;
+      final spoken = _currentSpokenSentence;
+      if (spoken != null) {
+        final globalIndex = spoken.findTokenIndexForCharOffset(wb.start);
+        _controller.seekTo(globalIndex);
+      }
+    });
+
+    _ttsFinishSub = service.onFinish.listen((_) {
+      final settings = ref.read(settingsProvider);
+      if (settings.readingMode != ReaderMode.audio || !_controller.isPlaying) return;
+      _speakingSentence = false;
+      _currentSpokenSentence = null;
+
+      // Advance to next sentence!
+      final currentToken = _controller.currentToken;
+      if (currentToken != null) {
+        final nextIndex = _controller.index + (currentToken.sentenceLength - currentToken.indexInSentence);
+        if (nextIndex < _controller.length) {
+          _controller.seekTo(nextIndex);
+          _startTtsSpeech();
+        } else {
+          // Finished the book!
+          _controller.pause();
+          setState(() {
+            _controller.seekTo(_controller.length - 1);
+          });
+        }
+      }
+    });
+
+    _ttsErrorSub = service.onError.listen((err) {
+      _speakingSentence = false;
+      _currentSpokenSentence = null;
+      _controller.pause();
+    });
+  }
+
+  void _startTtsSpeech() async {
+    if (_speakingSentence) return;
+    final token = _controller.currentToken;
+    if (token == null) return;
+
+    _speakingSentence = true;
+    final sentenceIndex = token.sentenceIndex;
+    final spoken = SpokenSentence.build(_controller.tokens, sentenceIndex);
+    _currentSpokenSentence = spoken;
+
+    final settings = ref.read(settingsProvider);
+    final rate = settings.targetWpm / 350.0;
+    final tts = ref.read(ttsNotifierProvider.notifier);
+
+    final locale = settings.localeCode;
+    await tts.setLanguage(locale);
+
+    await tts.speak(
+      text: spoken.text,
+      language: locale,
+      rate: rate.clamp(0.1, 2.5),
+    );
+  }
+
+  void _stopTtsSpeech() {
+    ref.read(ttsNotifierProvider.notifier).stop();
+    _speakingSentence = false;
+    _currentSpokenSentence = null;
   }
 
   void _persistUserSettings(AppSettings s) {
@@ -176,6 +265,19 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _lastPersisted = i;
       _library.savePosition(widget.book.id, i);
     }
+
+    if (settings.readingMode == ReaderMode.audio) {
+      final token = _controller.currentToken;
+      if (token != null && _controller.isPlaying) {
+        final currentSentenceIndex = _currentSpokenSentence?.tokenIndices.isEmpty == false
+            ? _controller.tokens[_currentSpokenSentence!.tokenIndices.first].sentenceIndex
+            : -1;
+        if (token.sentenceIndex != currentSentenceIndex) {
+          _stopTtsSpeech();
+          _startTtsSpeech();
+        }
+      }
+    }
   }
 
   @override
@@ -189,6 +291,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _controller.currentIndex.removeListener(_onAdvance);
     _sonic.dispose();
     _controller.dispose();
+    _ttsWordSub?.cancel();
+    _ttsFinishSub?.cancel();
+    _ttsErrorSub?.cancel();
+    ref.read(ttsNotifierProvider.notifier).stop();
     super.dispose();
   }
 
@@ -198,6 +304,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     ref.listen(settingsProvider, (_, next) {
       _controller.updateSettings(next);
       _sonic.setNoise(next.noiseType, next.noiseVolume);
+      if (next.readingMode == ReaderMode.audio) {
+        ref.read(ttsNotifierProvider.notifier).setSpeechRate(next.targetWpm / 350.0);
+      }
     });
     final settings = ref.watch(settingsProvider);
     final ka = KaTheme.of(context);
@@ -206,6 +315,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final playing = _controller.isPlaying;
     final isBook = settings.readingMode == ReaderMode.bookGuided;
     final isNormal = settings.readingMode == ReaderMode.normal;
+    final isAudio = settings.readingMode == ReaderMode.audio;
     // Focus Mode hides the chrome while playing — in flash modes it leaves
     // just the word; in Book mode it leaves the page + moving highlight, and a
     // tap anywhere on the page pauses and brings the chrome back. Normal mode
@@ -254,6 +364,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 _controller.toggle();
               },
               onJump: _showUndo,
+            ),
+          )
+        : isAudio
+        ? SafeArea(
+            child: AudioReaderView(
+              controller: _controller,
+              book: widget.book,
             ),
           )
         : ReaderGestureLayer(
@@ -309,7 +426,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 child: SizedBox.expand(
                   // One key per surface type; the two flash modes share a
                   // stage and shouldn't animate between each other.
-                  key: ValueKey(isNormal ? 'normal' : (isBook ? 'book' : 'flash')),
+                  key: ValueKey(isNormal ? 'normal' : (isBook ? 'book' : (isAudio ? 'audio' : 'flash'))),
                   child: base,
                 ),
               ),
@@ -405,7 +522,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       builder: (context, index, _) {
         final tokens = _controller.tokens;
         final token = tokens.isEmpty ? null : tokens[index];
-        return settings.readingMode == ReaderMode.flashSentence
+        return settings.kaChaowGranularity == HighlightGranularity.sentence
             ? SentenceFlashView(
                 tokens: tokens,
                 currentIndex: index,
@@ -734,6 +851,183 @@ class _ReaderError extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class SpokenSentence {
+  final String text;
+  final List<int> tokenIndices;
+  final List<int> charStartOffsets;
+  final List<int> charEndOffsets;
+
+  SpokenSentence({
+    required this.text,
+    required this.tokenIndices,
+    required this.charStartOffsets,
+    required this.charEndOffsets,
+  });
+
+  factory SpokenSentence.build(List<Token> allTokens, int sentenceIndex) {
+    final sentenceTokens = <Token>[];
+    final sentenceGlobalIndices = <int>[];
+    for (int i = 0; i < allTokens.length; i++) {
+      if (allTokens[i].sentenceIndex == sentenceIndex) {
+        sentenceTokens.add(allTokens[i]);
+        sentenceGlobalIndices.add(i);
+      }
+    }
+
+    final buffer = StringBuffer();
+    final starts = <int>[];
+    final ends = <int>[];
+
+    for (int i = 0; i < sentenceTokens.length; i++) {
+      if (i > 0) buffer.write(' ');
+      final start = buffer.length;
+      buffer.write(sentenceTokens[i].text);
+      final end = buffer.length;
+      starts.add(start);
+      ends.add(end);
+    }
+
+    return SpokenSentence(
+      text: buffer.toString(),
+      tokenIndices: sentenceGlobalIndices,
+      charStartOffsets: starts,
+      charEndOffsets: ends,
+    );
+  }
+
+  int findTokenIndexForCharOffset(int offset) {
+    for (int i = 0; i < charStartOffsets.length; i++) {
+      if (offset >= charStartOffsets[i] && offset <= charEndOffsets[i]) {
+        return tokenIndices[i];
+      }
+    }
+    if (tokenIndices.isEmpty) return 0;
+    for (int i = 0; i < charStartOffsets.length; i++) {
+      if (offset < charStartOffsets[i]) {
+        return tokenIndices[i];
+      }
+    }
+    return tokenIndices.last;
+  }
+}
+
+class AudioReaderView extends StatelessWidget {
+  const AudioReaderView({
+    super.key,
+    required this.controller,
+    required this.book,
+  });
+
+  final RsvpController controller;
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Center(
+              child: Container(
+                width: 200,
+                height: 280,
+                decoration: BoxDecoration(
+                  color: ka.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: ka.hairline, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(color: ka.accent.withValues(alpha: 0.05)),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            context.icons.catSound,
+                            size: 64,
+                            color: ka.accent,
+                          ),
+                          const SizedBox(height: 20),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              book.title,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: ka.ui(size: 16, weight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+          ValueListenableBuilder<int>(
+            valueListenable: controller.currentIndex,
+            builder: (context, index, _) {
+              if (controller.tokens.isEmpty) return const SizedBox.shrink();
+              final currentToken = controller.tokens[index.clamp(0, controller.tokens.length - 1)];
+              final sentenceIndex = currentToken.sentenceIndex;
+              final sentenceTokens = controller.tokens
+                  .where((t) => t.sentenceIndex == sentenceIndex)
+                  .toList();
+
+              return Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: ka.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: ka.hairline),
+                ),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final t in sentenceTokens)
+                      Text(
+                        t.text,
+                        style: ka.ui(
+                          size: 16,
+                          weight: t == currentToken
+                              ? FontWeight.w700
+                              : FontWeight.w400,
+                        ).copyWith(
+                          color: t == currentToken
+                              ? ka.accent
+                              : ka.inkMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 20),
+        ],
       ),
     );
   }

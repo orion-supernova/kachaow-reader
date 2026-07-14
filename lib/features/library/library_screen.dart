@@ -518,26 +518,23 @@ class _ImportButton extends ConsumerWidget {
     }
     // A neat centered pill rather than a stock circular FAB — reads as
     // "designed" and platform-neutral.
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => _startImport(context, ref),
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        // Clip the ripple/splash to the pill shape.
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: Ink(
-            decoration: BoxDecoration(
-              color: ka.accent,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(
-                    color: ka.accent.withValues(alpha: 0.32),
-                    blurRadius: 22,
-                    offset: const Offset(0, 8),
-                ),
-              ],
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: ka.accent.withValues(alpha: 0.32),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Material(
+          color: ka.accent,
+          child: InkWell(
+            onTap: () => _startImport(context, ref),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 24, 14),
               child: Row(

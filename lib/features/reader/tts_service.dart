@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:developer' show debugPrint;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -397,22 +397,31 @@ class TtsState {
 }
 
 /// Notifier for TTS state
-class TtsNotifier extends StateNotifier<TtsState> {
-  final TtsService _service;
+class TtsNotifier extends Notifier<TtsState> {
+  late final TtsService _service;
   StreamSubscription? _speakingSub;
   StreamSubscription? _finishSub;
   StreamSubscription? _errorSub;
   
-  TtsNotifier(this._service) : super(TtsState(
-    isInitialized: false,
-    isSpeaking: false,
-    speechRate: 1.0,
-    pitch: 1.0,
-    volume: 1.0,
-    availableVoices: [],
-    availableLanguages: [],
-  )) {
-    _initialize();
+  @override
+  TtsState build() {
+    _service = ref.watch(ttsServiceProvider);
+    ref.onDispose(() {
+      _speakingSub?.cancel();
+      _finishSub?.cancel();
+      _errorSub?.cancel();
+      _service.dispose();
+    });
+    Future.microtask(_initialize);
+    return TtsState(
+      isInitialized: false,
+      isSpeaking: false,
+      speechRate: 1.0,
+      pitch: 1.0,
+      volume: 1.0,
+      availableVoices: [],
+      availableLanguages: [],
+    );
   }
   
   Future<void> _initialize() async {
@@ -525,19 +534,7 @@ class TtsNotifier extends StateNotifier<TtsState> {
     await _service.getAvailableLanguages();
     state = state.copyWith(availableLanguages: _service.availableLanguages);
   }
-  
-  @override
-  void dispose() {
-    _speakingSub?.cancel();
-    _finishSub?.cancel();
-    _errorSub?.cancel();
-    _service.dispose();
-    super.dispose();
-  }
 }
 
 /// Riverpod provider for TTS state
-final ttsNotifierProvider = StateNotifierProvider<TtsNotifier, TtsState>((ref) {
-  final service = ref.watch(ttsServiceProvider);
-  return TtsNotifier(service);
-});
+final ttsNotifierProvider = NotifierProvider<TtsNotifier, TtsState>(TtsNotifier.new);

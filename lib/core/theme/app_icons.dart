@@ -64,6 +64,8 @@ class AppIconSet {
       _pick(PhosphorIconsRegular.slidersHorizontal, Icons.tune_rounded);
   IconData get warning =>
       _pick(PhosphorIconsRegular.warning, Icons.warning_amber_rounded);
+  IconData get globe =>
+      _pick(PhosphorIconsRegular.globe, Icons.language_rounded);
 
   // Settings category glyphs.
   IconData get chevronRight =>

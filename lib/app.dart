@@ -17,6 +17,7 @@ class KaChowApp extends ConsumerWidget {
     final themeId = ref.watch(settingsProvider.select((s) => s.themeId));
     final irlenTint = ref.watch(settingsProvider.select((s) => s.irlenTint));
     final iconStyle = ref.watch(settingsProvider.select((s) => s.iconStyle));
+    final localeCode = ref.watch(settingsProvider.select((s) => s.localeCode));
     final ka = KaTheme.forId(themeId);
     final tint = irlenOverlayColor(irlenTint);
 
@@ -24,6 +25,7 @@ class KaChowApp extends ConsumerWidget {
       title: 'Ka-Chaow Reader',
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
+      locale: Locale(localeCode),
       home: const LibraryScreen(),
       localizationsDelegates: const [
         AppLocalizations.delegate,
