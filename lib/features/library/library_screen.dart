@@ -12,6 +12,7 @@ import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../ingestion/enrichment/orp_calculator.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../settings/settings_screen.dart';
 import '../stats/streak_badge.dart';
@@ -24,13 +25,16 @@ import 'import_flow.dart';
 enum LibrarySort { lastAdded, lastRead, titleAZ, byType, byProgress }
 
 extension on LibrarySort {
-  String get label => switch (this) {
-    LibrarySort.lastAdded => 'Last added',
-    LibrarySort.lastRead => 'Last read',
-    LibrarySort.titleAZ => 'Title A–Z',
-    LibrarySort.byType => 'File type',
-    LibrarySort.byProgress => 'Progress',
-  };
+  String label(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (this) {
+      LibrarySort.lastAdded => l10n.lastAdded,
+      LibrarySort.lastRead => l10n.lastRead,
+      LibrarySort.titleAZ => l10n.titleAZ,
+      LibrarySort.byType => l10n.byType,
+      LibrarySort.byProgress => l10n.byProgress,
+    };
+  }
 }
 
 class LibrarySortNotifier extends Notifier<LibrarySort> {
@@ -153,6 +157,7 @@ class _LibraryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(24, dense ? 20 : 28, 24, 16),
       child: Row(
@@ -163,13 +168,13 @@ class _LibraryHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'LIBRARY',
+                  l10n.library,
                   style: ka
                       .ui(size: 11, weight: FontWeight.w600)
                       .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
                 ),
                 const SizedBox(height: 4),
-                Text('Ka-Chaow Reader', style: ka.display(size: dense ? 24 : 30)),
+                Text(l10n.appTitle, style: ka.display(size: dense ? 24 : 30)),
               ],
             ),
           ),
@@ -178,7 +183,7 @@ class _LibraryHeader extends StatelessWidget {
           const _SortButton(),
           if (!dense) ...[
             IconButton(
-              tooltip: 'Settings',
+              tooltip: l10n.settings,
               onPressed: () {
                 Haptics.tap();
                 Navigator.of(context).push(
@@ -202,8 +207,9 @@ class _SortButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return IconButton(
-      tooltip: 'Sort library',
+      tooltip: l10n.sortLibrary,
       icon: Icon(context.icons.sort, color: ka.inkMuted),
       onPressed: () {
         Haptics.tap();
@@ -213,48 +219,48 @@ class _SortButton extends ConsumerWidget {
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref, KaTheme ka) async {
-    final current = ref.read(librarySortProvider);
-    final button = context.findRenderObject() as RenderBox?;
-    final overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (button == null || overlay == null) return;
-    final origin = button.localToGlobal(
-      button.size.bottomRight(Offset.zero),
-      ancestor: overlay,
-    );
-    final position = RelativeRect.fromLTRB(
-      origin.dx - 220,
-      origin.dy + 4,
-      overlay.size.width - origin.dx,
-      0,
-    );
-    final selected = await showMenu<LibrarySort>(
-      context: context,
-      position: position,
-      color: ka.surface,
-      elevation: 12,
-      shadowColor: Colors.black.withValues(alpha: 0.3),
-      // Clip item highlights to the rounded shape.
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: ka.hairline),
-      ),
-      constraints: const BoxConstraints(minWidth: 216),
-      items: [
-        for (final s in LibrarySort.values)
-          PopupMenuItem<LibrarySort>(
-            value: s,
-            height: 44,
-            child: _SortRow(label: s.label, selected: s == current, ka: ka),
-          ),
-      ],
-    );
-    if (selected != null) {
-      ref.read(librarySortProvider.notifier).set(selected);
+      final current = ref.read(librarySortProvider);
+      final button = context.findRenderObject() as RenderBox?;
+      final overlay =
+          Overlay.of(context).context.findRenderObject() as RenderBox?;
+      if (button == null || overlay == null) return;
+      final origin = button.localToGlobal(
+        button.size.bottomRight(Offset.zero),
+        ancestor: overlay,
+      );
+      final position = RelativeRect.fromLTRB(
+        origin.dx - 220,
+        origin.dy + 4,
+        overlay.size.width - origin.dx,
+        0,
+      );
+      final selected = await showMenu<LibrarySort>(
+        context: context,
+        position: position,
+        color: ka.surface,
+        elevation: 12,
+        shadowColor: Colors.black.withValues(alpha: 0.3),
+        // Clip item highlights to the rounded shape.
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: ka.hairline),
+        ),
+        constraints: const BoxConstraints(minWidth: 216),
+        items: [
+          for (final s in LibrarySort.values)
+            PopupMenuItem<LibrarySort>(
+              value: s,
+              height: 44,
+              child: _SortRow(label: s.label(context), selected: s == current, ka: ka),
+            ),
+        ],
+      );
+      if (selected != null) {
+        ref.read(librarySortProvider.notifier).set(selected);
+      }
     }
   }
-}
 
 class _SortRow extends StatelessWidget {
   const _SortRow({
@@ -358,6 +364,7 @@ class _SidebarCollections extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final collections = ref.watch(collectionsProvider).value ?? const [];
     final selected = ref.watch(selectedCollectionProvider);
 
@@ -372,14 +379,14 @@ class _SidebarCollections extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
           child: Text(
-            'COLLECTIONS',
+            l10n.collections,
             style: ka
                 .ui(size: 10, weight: FontWeight.w700)
                 .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
           ),
         ),
         _SidebarRow(
-          label: 'All books',
+          label: l10n.allBooks,
           selected: selected == null,
           onTap: () => select(null),
         ),
@@ -392,7 +399,7 @@ class _SidebarCollections extends ConsumerWidget {
             onLongPress: () => showCollectionMenu(context, ref, c),
           ),
         _SidebarRow(
-          label: 'New collection',
+          label: l10n.newCollection,
           leadingIcon: context.icons.add,
           selected: false,
           onTap: () => createCollectionFlow(context, ref),
@@ -485,6 +492,7 @@ class _ImportButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     if (expanded) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -500,7 +508,7 @@ class _ImportButton extends ConsumerWidget {
           onPressed: () => _startImport(context, ref),
           icon: Icon(context.icons.add, size: 20),
           label: Text(
-            'Import book',
+            l10n.importBook,
             style: ka
                 .ui(size: 14, weight: FontWeight.w600)
                 .copyWith(color: Colors.white),
@@ -515,32 +523,36 @@ class _ImportButton extends ConsumerWidget {
       child: InkWell(
         onTap: () => _startImport(context, ref),
         borderRadius: BorderRadius.circular(30),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: ka.accent,
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: [
-              BoxShadow(
-                color: ka.accent.withValues(alpha: 0.32),
-                blurRadius: 22,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 24, 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(context.icons.add, size: 20, color: Colors.white),
-                const SizedBox(width: 9),
-                Text(
-                  'Add to library',
-                  style: ka
-                      .ui(size: 14.5, weight: FontWeight.w600)
-                      .copyWith(color: Colors.white),
+        // Clip the ripple/splash to the pill shape.
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: Ink(
+            decoration: BoxDecoration(
+              color: ka.accent,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                    color: ka.accent.withValues(alpha: 0.32),
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
                 ),
               ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 24, 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(context.icons.add, size: 20, color: Colors.white),
+                  const SizedBox(width: 9),
+                  Text(
+                    l10n.addToLibrary,
+                    style: ka
+                        .ui(size: 14.5, weight: FontWeight.w600)
+                        .copyWith(color: Colors.white),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -581,6 +593,7 @@ class _EmptyLibraryState extends State<_EmptyLibrary> {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final word = _words[_index];
     final orp = orpIndexFor(word);
     return Center(
@@ -611,7 +624,7 @@ class _EmptyLibraryState extends State<_EmptyLibrary> {
           ),
           const SizedBox(height: 14),
           Text(
-            'Your library is empty.\nImport an EPUB, PDF, DOCX, TXT or MD to begin.',
+            l10n.emptyLibrarySubtitle,
             textAlign: TextAlign.center,
             style: ka.ui(size: 14).copyWith(color: ka.inkMuted, height: 1.6),
           ),
@@ -628,11 +641,12 @@ class _EmptyCollection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Text(
-          'Nothing here yet.\nLong-press a book to add it to this collection.',
+          l10n.emptyCollectionSubtitle,
           textAlign: TextAlign.center,
           style: ka.ui(size: 14).copyWith(color: ka.inkMuted, height: 1.6),
         ),

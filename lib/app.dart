@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_icons.dart';
 import 'core/theme/grain_overlay.dart';
 import 'core/theme/ka_theme.dart';
 import 'features/library/library_screen.dart';
+import 'l10n/app_localizations.dart';
 import 'providers.dart';
 
 class KaChowApp extends ConsumerWidget {
@@ -23,6 +25,16 @@ class KaChowApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
       home: const LibraryScreen(),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('en'),
+        Locale('tr'),
+      ],
       builder: (context, child) {
         return AppIconScope(
           icons: AppIconSet(iconStyle),

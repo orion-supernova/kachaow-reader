@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_localizations.dart';
 
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
@@ -31,27 +32,33 @@ enum SettingsCategory {
 }
 
 extension on SettingsCategory {
-  String get title => switch (this) {
-    SettingsCategory.readingModes => 'Reading modes',
-    SettingsCategory.speed => 'Speed & resume',
-    SettingsCategory.focusPoint => 'Focus point',
-    SettingsCategory.readability => 'Readability',
-    SettingsCategory.appearance => 'Appearance',
-    SettingsCategory.pacing => 'Pacing weights',
-    SettingsCategory.sound => 'Sound',
-    SettingsCategory.wellbeing => 'Wellbeing',
-  };
+  String title(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (this) {
+      SettingsCategory.readingModes => l10n.readingModes,
+      SettingsCategory.speed => l10n.speed,
+      SettingsCategory.focusPoint => l10n.focusPoint,
+      SettingsCategory.readability => l10n.readability,
+      SettingsCategory.appearance => l10n.appearance,
+      SettingsCategory.pacing => l10n.pacing,
+      SettingsCategory.sound => l10n.sound,
+      SettingsCategory.wellbeing => l10n.wellbeing,
+    };
+  }
 
-  String get blurb => switch (this) {
-    SettingsCategory.readingModes => 'Word, sentence, guided or normal · focus mode',
-    SettingsCategory.speed => 'Target pace, step size, resume ramp',
-    SettingsCategory.focusPoint => 'Pivot letter, position, crosshairs',
-    SettingsCategory.readability => 'Font, size, bionic reading',
-    SettingsCategory.appearance => 'Theme, colour overlay, icons',
-    SettingsCategory.pacing => 'Fine-tune how the clock breathes',
-    SettingsCategory.sound => 'Transition clicks, background noise',
-    SettingsCategory.wellbeing => 'Daily goal, rest reminders, Pomodoro',
-  };
+  String blurb(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (this) {
+      SettingsCategory.readingModes => l10n.focusModeOnPlayDesc,
+      SettingsCategory.speed => 'Target pace, step size, resume ramp',
+      SettingsCategory.focusPoint => 'Pivot letter, position, crosshairs',
+      SettingsCategory.readability => 'Font, size, bionic reading',
+      SettingsCategory.appearance => 'Theme, colour overlay, icons',
+      SettingsCategory.pacing => 'Fine-tune how the clock breathes',
+      SettingsCategory.sound => 'Transition clicks, background noise',
+      SettingsCategory.wellbeing => 'Daily goal, rest reminders, Pomodoro',
+    };
+  }
 
   IconData icon(BuildContext context) {
     final icons = context.icons;
@@ -75,12 +82,13 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     const categories = SettingsCategory.values;
 
     return Scaffold(
       appBar: AppBar(
         leading: Navigator.of(context).canPop() ? const KaBackButton() : null,
-        title: const Text('Settings'),
+        title: Text(l10n.settings),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
@@ -152,12 +160,12 @@ class _CategoryTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    category.title,
+                    category.title(context),
                     style: ka.ui(size: 14.5, weight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    category.blurb,
+                    category.blurb(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: ka.ui(size: 11.5).copyWith(color: ka.inkMuted),
@@ -299,7 +307,7 @@ class _SettingsCategoryScreenState
     return Scaffold(
       appBar: AppBar(
         leading: const KaBackButton(),
-        title: Text(widget.category.title),
+        title: Text(widget.category.title(context)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
@@ -339,14 +347,12 @@ class _SettingsCategoryScreenState
   }
 
   List<Widget> _controls(AppSettings s) {
+    final l10n = AppLocalizations.of(context)!;
     return switch (widget.category) {
       SettingsCategory.readingModes => [
         SettingSegmented<ReaderMode>(
-          label: 'Mode',
-          description:
-              'Word flashes one word at a time; Sentence flashes a whole '
-              'sentence; Book shows the page with a guided highlight; '
-              'Normal is plain self-paced reading with bookmarks.',
+          label: l10n.mode,
+          description: l10n.focusModeOnPlayDesc,
           value: s.readingMode,
           options: const [
             (ReaderMode.flashWord, 'Word'),
@@ -357,8 +363,8 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(readingMode: v)),
         ),
         SettingSegmented<HighlightGranularity>(
-          label: 'Book highlight',
-          description: 'What the guide lights up in Book view.',
+          label: l10n.bookHighlight,
+          description: l10n.focusModeOnPlayDesc,
           value: s.bookGranularity,
           options: const [
             (HighlightGranularity.word, 'Word'),
@@ -367,46 +373,44 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(bookGranularity: v)),
         ),
         SettingSwitch(
-          label: 'Focus mode on play',
-          description:
-              'Hide everything but the word while reading; tap to pause and '
-              'bring the controls back.',
+          label: l10n.focusModeOnPlay,
+          description: l10n.focusModeOnPlayDesc,
           value: s.focusModeOnPlay,
           onChanged: (v) => _set((x) => x.copyWith(focusModeOnPlay: v)),
         ),
       ],
       SettingsCategory.speed => [
         SettingSlider(
-          label: 'Target speed',
-          description: 'Words per minute at full pace.',
+          label: l10n.targetSpeed,
+          description: l10n.targetSpeedDesc,
           value: s.targetWpm.toDouble(),
           min: 100,
           max: 1000,
           divisions: 36,
-          valueLabel: '${s.targetWpm} wpm',
+          valueLabel: '${s.targetWpm} ${l10n.wpm}',
           onChanged: (v) =>
               _set((x) => x.copyWith(targetWpm: (v / 25).round() * 25), burst: true),
         ),
         SettingSegmented<int>(
-          label: 'Speed step',
-          description: 'How much a swipe changes the pace.',
+          label: l10n.speedStep,
+          description: l10n.speedStepDesc,
           value: s.wpmStep,
           options: const [(10, '10'), (25, '25'), (50, '50')],
           onChanged: (v) => _set((x) => x.copyWith(wpmStep: v)),
         ),
         SettingSlider(
-          label: 'Resume ramp',
-          description: 'Ease back up to speed after a pause.',
+          label: l10n.resumeRamp,
+          description: l10n.resumeRampDesc,
           value: s.rampSeconds,
           min: 0,
           max: 5,
           divisions: 10,
-          valueLabel: '${s.rampSeconds.toStringAsFixed(1)} s',
+          valueLabel: '${s.rampSeconds.toStringAsFixed(1)} ${l10n.min}',
           onChanged: (v) => _set((x) => x.copyWith(rampSeconds: v), burst: true),
         ),
         SettingSlider(
-          label: 'Rewind on resume',
-          description: 'Words to replay when you continue.',
+          label: l10n.rewindOnResume,
+          description: l10n.rewindOnResumeDesc,
           value: s.lookbackWords.toDouble(),
           min: 0,
           max: 8,
@@ -417,14 +421,14 @@ class _SettingsCategoryScreenState
       ],
       SettingsCategory.focusPoint => [
         SettingSwitch(
-          label: 'Highlight pivot letter',
-          description: 'Anchor each word on its optimal recognition point.',
+          label: l10n.highlightPivot,
+          description: l10n.highlightPivotDesc,
           value: s.orpEnabled,
           onChanged: (v) => _set((x) => x.copyWith(orpEnabled: v)),
         ),
         SettingSlider(
-          label: 'Pivot position',
-          description: 'How far into each word the anchor sits.',
+          label: l10n.pivotPosition,
+          description: l10n.pivotPositionDesc,
           value: s.orpOffsetPct,
           min: 0.2,
           max: 0.5,
@@ -433,15 +437,15 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(orpOffsetPct: v), burst: true),
         ),
         SettingSwitch(
-          label: 'Crosshairs',
-          description: 'Vertical guides on the focus axis.',
+          label: l10n.crosshairs,
+          description: l10n.crosshairsDesc,
           value: s.crosshairs,
           onChanged: (v) => _set((x) => x.copyWith(crosshairs: v)),
         ),
       ],
       SettingsCategory.readability => [
         SettingSegmented<ReadingFont>(
-          label: 'Reading font',
+          label: l10n.readingFont,
           value: s.readingFont,
           options: const [
             (ReadingFont.serif, 'Serif'),
@@ -451,7 +455,7 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(readingFont: v)),
         ),
         SettingSlider(
-          label: 'Word size',
+          label: l10n.wordSize,
           value: s.readingFontSize,
           min: 28,
           max: 80,
@@ -460,14 +464,14 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(readingFontSize: v), burst: true),
         ),
         SettingSwitch(
-          label: 'Bionic reading',
-          description: 'Bold the leading part of each word.',
+          label: l10n.bionicReading,
+          description: l10n.bionicReadingDesc,
           value: s.bionicEnabled,
           onChanged: (v) => _set((x) => x.copyWith(bionicEnabled: v)),
         ),
         if (s.bionicEnabled)
           SettingSlider(
-            label: 'Bionic strength',
+            label: l10n.bionicStrength,
             value: s.bionicIntensity,
             min: 0.3,
             max: 0.7,
@@ -478,7 +482,7 @@ class _SettingsCategoryScreenState
       ],
       SettingsCategory.appearance => [
         SettingSegmented<KaThemeId>(
-          label: 'Theme',
+          label: l10n.theme,
           value: s.themeId,
           options: const [
             (KaThemeId.obsidian, 'Obsidian'),
@@ -488,7 +492,7 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(themeId: v)),
         ),
         SettingSegmented<IrlenTint>(
-          label: 'Colour overlay',
+          label: l10n.colourOverlay,
           description: 'A tint over the whole app to ease visual stress.',
           value: s.irlenTint,
           options: const [
@@ -500,7 +504,7 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(irlenTint: v)),
         ),
         SettingSegmented<AppIconStyle>(
-          label: 'Icons',
+          label: l10n.icons,
           description:
               'Phosphor is a neutral, platform-agnostic set; Material uses '
               'the built-in system glyphs.',
@@ -514,8 +518,8 @@ class _SettingsCategoryScreenState
       ],
       SettingsCategory.pacing => [
         SettingSlider(
-          label: 'Sentence-end pause',
-          description: 'Extra dwell on . ! ?',
+          label: l10n.sentenceEndPause,
+          description: l10n.sentenceEndPauseDesc,
           value: s.punctEndMul,
           min: 1,
           max: 3,
@@ -524,8 +528,8 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(punctEndMul: v), burst: true),
         ),
         SettingSlider(
-          label: 'Clause pause',
-          description: 'Extra dwell on , ; :',
+          label: l10n.clausePause,
+          description: l10n.clausePauseDesc,
           value: s.punctClauseMul,
           min: 1,
           max: 2.5,
@@ -534,8 +538,8 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(punctClauseMul: v), burst: true),
         ),
         SettingSlider(
-          label: 'Long-word slowdown',
-          description: 'Dwell for words of 12+ letters.',
+          label: l10n.longWordSlowdown,
+          description: l10n.longWordSlowdownDesc,
           value: s.lengthMulLong,
           min: 1,
           max: 2.5,
@@ -544,8 +548,8 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(lengthMulLong: v), burst: true),
         ),
         SettingSlider(
-          label: 'Common-word speedup',
-          description: 'Race through the 2000 most frequent words.',
+          label: l10n.commonWordSpeedup,
+          description: l10n.commonWordSpeedupDesc,
           value: s.freqMul,
           min: 0.5,
           max: 1,
@@ -554,8 +558,8 @@ class _SettingsCategoryScreenState
           onChanged: (v) => _set((x) => x.copyWith(freqMul: v), burst: true),
         ),
         SettingSlider(
-          label: 'Name & number care',
-          description: 'Slow for proper nouns and figures.',
+          label: l10n.nameNumberCare,
+          description: l10n.nameNumberCareDesc,
           value: s.complexityMul,
           min: 1,
           max: 2,
@@ -566,14 +570,15 @@ class _SettingsCategoryScreenState
       ],
       SettingsCategory.sound => [
         SettingSwitch(
-          label: 'Transition clicks',
-          description: 'A soft tick as each word advances.',
+          label: l10n.transitionClicks,
+          description: l10n.transitionClicksDesc,
           value: s.clicksEnabled,
           onChanged: (v) => _set((x) => x.copyWith(clicksEnabled: v)),
         ),
         if (s.clicksEnabled)
           SettingSlider(
-            label: 'Click pitch',
+            label: l10n.clickPitch,
+            description: l10n.clickPitchDesc,
             value: s.clickPitch,
             min: 0.5,
             max: 2,
@@ -582,7 +587,8 @@ class _SettingsCategoryScreenState
             onChanged: (v) => _set((x) => x.copyWith(clickPitch: v), burst: true),
           ),
         SettingSegmented<NoiseType>(
-          label: 'Background noise',
+          label: l10n.backgroundNoise,
+          description: l10n.backgroundNoiseDesc,
           value: s.noiseType,
           options: const [
             (NoiseType.off, 'Off'),
@@ -594,7 +600,8 @@ class _SettingsCategoryScreenState
         ),
         if (s.noiseType != NoiseType.off)
           SettingSlider(
-            label: 'Noise volume',
+            label: l10n.noiseVolume,
+            description: l10n.noiseVolumeDesc,
             value: s.noiseVolume,
             min: 0,
             max: 1,
@@ -605,45 +612,48 @@ class _SettingsCategoryScreenState
       ],
       SettingsCategory.wellbeing => [
         SettingSlider(
-          label: 'Daily reading goal',
+          label: l10n.dailyGoal,
+          description: l10n.dailyGoalDesc,
           value: s.dailyGoalMinutes.toDouble(),
           min: 5,
           max: 120,
           divisions: 23,
-          valueLabel: '${s.dailyGoalMinutes} min',
+          valueLabel: '${s.dailyGoalMinutes} ${l10n.min}',
           onChanged: (v) =>
               _set((x) => x.copyWith(dailyGoalMinutes: v.round()), burst: true),
         ),
         SettingSwitch(
-          label: '20-20-20 rest reminders',
-          description: 'Every 20 min, a nudge to look 20 ft away for 20 s.',
+          label: l10n.restReminders,
+          description: l10n.restRemindersDesc,
           value: s.restRemindersEnabled,
           onChanged: (v) => _set((x) => x.copyWith(restRemindersEnabled: v)),
         ),
         SettingSwitch(
-          label: 'Pomodoro cycles',
-          description: 'Structured work and break intervals.',
+          label: l10n.pomodoro,
+          description: l10n.pomodoroDesc,
           value: s.pomodoroEnabled,
           onChanged: (v) => _set((x) => x.copyWith(pomodoroEnabled: v)),
         ),
         if (s.pomodoroEnabled) ...[
           SettingSlider(
-            label: 'Work interval',
+            label: l10n.workInterval,
+            description: l10n.workIntervalDesc,
             value: s.pomodoroWorkMinutes.toDouble(),
             min: 10,
             max: 60,
             divisions: 10,
-            valueLabel: '${s.pomodoroWorkMinutes} min',
+            valueLabel: '${s.pomodoroWorkMinutes} ${l10n.min}',
             onChanged: (v) =>
                 _set((x) => x.copyWith(pomodoroWorkMinutes: v.round()), burst: true),
           ),
           SettingSlider(
-            label: 'Break interval',
+            label: l10n.breakInterval,
+            description: l10n.breakIntervalDesc,
             value: s.pomodoroBreakMinutes.toDouble(),
             min: 3,
             max: 20,
             divisions: 17,
-            valueLabel: '${s.pomodoroBreakMinutes} min',
+            valueLabel: '${s.pomodoroBreakMinutes} ${l10n.min}',
             onChanged: (v) =>
                 _set((x) => x.copyWith(pomodoroBreakMinutes: v.round()), burst: true),
           ),

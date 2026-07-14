@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/app_localizations.dart';
 
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -16,6 +17,7 @@ import 'import_service.dart';
 /// commit or discard. Returns the new book id, or null.
 Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   final service = ref.read(importServiceProvider);
+  final l10n = AppLocalizations.of(context)!;
   void fail(String message) {
     if (context.mounted) {
       KaToast.show(context, message: message, icon: context.icons.warning);
@@ -32,7 +34,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
       pickFuture.whenComplete(() {
         if (dialogContext.mounted) Navigator.of(dialogContext).pop();
       });
-      return const _ImportProgressDialog(label: 'Opening file browser…');
+      return _ImportProgressDialog(label: l10n.openingFileBrowser);
     },
   );
   PickedFile? picked;
@@ -63,7 +65,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
             fail('$e');
           },
         );
-        return const _ImportProgressDialog();
+        return _ImportProgressDialog(label: l10n.readingRepairing);
       },
     );
   } catch (e) {
@@ -92,11 +94,11 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   if (duplicate != null) {
     final proceed = await showKaDialog(
       context,
-      title: 'Already in your library',
+      title: l10n.alreadyInLibrary,
       message:
-          '“${duplicate.title}” looks like the same book. '
-          'Import it again anyway?',
-      confirmLabel: 'Import anyway',
+          '“${duplicate.title}” ${l10n.looksLikeSameBook} '
+          '${l10n.importAnyway}?',
+      confirmLabel: l10n.importAnyway,
     );
     if (!proceed || !context.mounted) return null;
   }
@@ -117,7 +119,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
           fail('$e');
         },
       );
-      return const _ImportProgressDialog(label: 'Adding to library…');
+      return _ImportProgressDialog(label: l10n.addingToLibrary);
     },
   );
   if (id == null) return null;
@@ -125,7 +127,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   if (context.mounted) {
     KaToast.show(
       context,
-      message: '“$chosenTitle” added to library',
+      message: l10n.addedToLibrary.replaceAll('%s', chosenTitle),
       icon: context.icons.check,
     );
   }
@@ -133,7 +135,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
 }
 
 class _ImportProgressDialog extends StatelessWidget {
-  const _ImportProgressDialog({this.label = 'Reading & repairing…'});
+  const _ImportProgressDialog({required this.label});
 
   final String label;
 
@@ -170,12 +172,13 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
   late String _title = widget.pending.result.title;
 
   Future<void> _editTitle() async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await showKaInputDialog(
       context,
-      title: 'Rename book',
+      title: l10n.renameBook,
       initial: _title,
-      hint: 'Title',
-      confirmLabel: 'Done',
+      hint: l10n.title,
+      confirmLabel: l10n.done,
     );
     if (result != null && mounted) {
       setState(() => _title = result);
@@ -185,6 +188,7 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final result = widget.pending.result;
     final quality = result.quality;
     final sample = _sampleParagraphs(result.tokens, 2);
@@ -201,7 +205,7 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'IMPORT PREVIEW',
+              l10n.importPreview,
               style: ka
                   .ui(size: 11, weight: FontWeight.w600)
                   .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
@@ -246,22 +250,22 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
               runSpacing: 10,
               children: [
                 _Stat(
-                  label: 'pages',
+                  label: l10n.pages,
                   value: result.pageCount != null
                       ? '${result.pageCount}'
                       : '≈ ${estimatePages(result.book.tokenCount)}',
                 ),
-                _Stat(label: 'words', value: '${quality.wordsRecovered}'),
+                _Stat(label: l10n.words, value: '${quality.wordsRecovered}'),
                 _Stat(
-                  label: 'sentences',
+                  label: l10n.sentences,
                   value: '${result.book.sentenceCount}',
                 ),
                 _Stat(
-                  label: 'paragraphs',
+                  label: l10n.paragraphs,
                   value: '${result.book.paragraphCount}',
                 ),
                 if (quality.totalRepairs > 0)
-                  _Stat(label: 'repairs', value: '${quality.totalRepairs}'),
+                  _Stat(label: l10n.repairs, value: '${quality.totalRepairs}'),
               ],
             ),
             if (quality.totalRepairs > 0) ...[
@@ -323,7 +327,7 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
                       side: BorderSide(color: ka.hairline),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: const Text('Discard'),
+                    child: Text(l10n.discard),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -336,7 +340,7 @@ class _QualityReportSheetState extends State<_QualityReportSheet> {
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: const Text('Add to library'),
+                    child: Text(l10n.addToLibrary),
                   ),
                 ),
               ],
