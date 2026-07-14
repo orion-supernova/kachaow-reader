@@ -382,19 +382,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     }
 
     if (settings.readingMode == ReaderMode.audio) {
-      final token = _controller.currentToken;
-      if (token != null && _controller.isPlaying) {
-        final currentSentenceIndex = _currentSpokenSentence?.tokenIndices.isEmpty == false
-            ? _controller.tokens[_currentSpokenSentence!.tokenIndices.first].sentenceIndex
-            : -1;
-        if (token.sentenceIndex != currentSentenceIndex) {
-          _stopTtsSpeech();
-          _startTtsSpeech();
-          // Sentence boundaries are frequent enough for a live lock-screen
-          // position without spamming the channel every word.
-          _updateNowPlaying();
-        }
-      }
+      // Audio mode: sentence advancement is handled by TTS onFinish callback
+      // (_startTtsSpeech is called there). We only update nowPlaying for the
+      // lock-screen position readout.
+      _updateNowPlaying();
     }
   }
 
