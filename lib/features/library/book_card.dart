@@ -2,11 +2,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
+import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
+import '../../l10n/app_localizations.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
 
@@ -42,14 +44,6 @@ class _BookCardState extends State<BookCard> {
 
   double get _progress =>
       book.tokenCount < 2 ? 0 : book.currentToken / (book.tokenCount - 1);
-
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  static String _formatDate(DateTime d) =>
-      '${d.day} ${_months[d.month - 1]} ${d.year}';
 
   void _setPressed(bool value) {
     if (_pressed != value && mounted) setState(() => _pressed = value);
@@ -147,7 +141,7 @@ class _BookCardState extends State<BookCard> {
           style: ka.mono(size: 9.5).copyWith(color: ka.inkFaint),
         ),
         Text(
-          _formatDate(book.importedAt),
+          formatShortDate(context, book.importedAt),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: ka.ui(size: 9.5).copyWith(color: ka.inkFaint),
@@ -158,6 +152,7 @@ class _BookCardState extends State<BookCard> {
 
   Future<void> _showMenu(BuildContext context, {Offset? at}) async {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
     final position = at ?? _cardCenter(context);
@@ -181,9 +176,9 @@ class _BookCardState extends State<BookCard> {
         overlay.size.height - position.dy,
       ),
       items: [
-        _menuItem(ka, value: 'collection', icon: context.icons.add, label: 'Add to collection'),
-        _menuItem(ka, value: 'rename', icon: context.icons.rename, label: 'Rename'),
-        _menuItem(ka, value: 'delete', icon: context.icons.delete, label: 'Delete from library', destructive: true),
+        _menuItem(ka, value: 'collection', icon: context.icons.add, label: l10n.addToCollection),
+        _menuItem(ka, value: 'rename', icon: context.icons.rename, label: l10n.rename),
+        _menuItem(ka, value: 'delete', icon: context.icons.delete, label: l10n.deleteFromLibrary, destructive: true),
       ],
     );
     if (action == 'delete') {
@@ -226,11 +221,14 @@ class _BookCardState extends State<BookCard> {
     return box.localToGlobal(box.size.center(Offset.zero));
   }
 
-  Future<String?> _promptRename(BuildContext context) => showKaInputDialog(
-    context,
-    title: 'Rename book',
-    initial: book.title,
-    hint: 'Title',
-    confirmLabel: 'Rename',
-  );
+  Future<String?> _promptRename(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return showKaInputDialog(
+      context,
+      title: l10n.renameBook,
+      initial: book.title,
+      hint: l10n.title,
+      confirmLabel: l10n.rename,
+    );
+  }
 }

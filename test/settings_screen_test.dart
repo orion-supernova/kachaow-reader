@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/features/settings/settings_screen.dart';
+import 'package:kachaow_reader/l10n/app_localizations.dart';
 import 'package:kachaow_reader/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,6 +23,8 @@ void main() {
       ProviderScope(
         overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: buildThemeData(KaTheme.obsidian),
           home: Consumer(
             builder: (context, ref, _) {
@@ -37,12 +40,16 @@ void main() {
     // The surface is a short index of categories, not one long form.
     expect(tester.takeException(), isNull);
     expect(find.text('Reading modes'), findsOneWidget);
-    expect(find.text('Readability'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Wellbeing'), findsOneWidget);
 
-    // Open Readability and toggle bionic reading via its actual Switch,
-    // verifying the write reaches the settings notifier.
-    await tester.tap(find.text('Readability'));
+    // Open Appearance (readability now lives there as a labelled group) and
+    // toggle bionic reading via its actual Switch, verifying the write
+    // reaches the settings notifier.
+    await tester.tap(find.text('Appearance'));
+    await tester.pumpAndSettle();
+    expect(find.text('READABILITY'), findsOneWidget);
+    await tester.ensureVisible(find.text('Bionic reading'));
     await tester.pumpAndSettle();
     expect(find.text('Bionic reading'), findsOneWidget);
 
@@ -68,5 +75,29 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('renders in Turkish when the locale is tr', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: buildThemeData(KaTheme.obsidian),
+          home: const SettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ayarlar'), findsOneWidget);
+    // The wellbeing category uses the user-approved natural translation.
+    expect(find.text('Denge'), findsOneWidget);
+    expect(find.text('İyilik hali'), findsNothing);
   });
 }

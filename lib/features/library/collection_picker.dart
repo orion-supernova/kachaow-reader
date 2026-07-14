@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import 'collection_chips.dart';
 
@@ -46,7 +47,7 @@ class _CollectionPickerSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'COLLECTIONS',
+              AppLocalizations.of(context)!.collections,
               style: ka
                   .ui(size: 11, weight: FontWeight.w600)
                   .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
@@ -56,7 +57,7 @@ class _CollectionPickerSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text(
-                  'No collections yet — create one below.',
+                  AppLocalizations.of(context)!.noCollectionsYet,
                   style: ka.ui(size: 13).copyWith(color: ka.inkMuted),
                 ),
               ),
@@ -98,7 +99,7 @@ class _CollectionPickerSheet extends ConsumerWidget {
                     Icon(context.icons.add, size: 19, color: ka.accent),
                     const SizedBox(width: 13),
                     Text(
-                      'New collection…',
+                      AppLocalizations.of(context)!.newCollectionEllipsis,
                       style: ka
                           .ui(size: 14, weight: FontWeight.w600)
                           .copyWith(color: ka.accent),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import 'stats_painters.dart';
 import 'stats_screen.dart';
@@ -20,6 +21,7 @@ class StreakBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final stats = ref.watch(readingStatsProvider).value;
     final goal = ref.watch(settingsProvider.select((s) => s.dailyGoalMinutes));
 
@@ -60,14 +62,14 @@ class StreakBadge extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  lit ? '$streak-day streak' : 'Your reading',
+                  lit ? l10n.statsStreakDays(streak) : l10n.statsYourReading,
                   style: ka.ui(size: 13.5).copyWith(
                     color: lit ? ka.ink : ka.inkMuted,
                   ),
                 ),
               ),
               Text(
-                '${minutes}m',
+                '$minutes${l10n.unitMinuteShort}',
                 style: ka.mono(size: 11.5, color: ka.inkFaint),
               ),
             ],
@@ -93,7 +95,7 @@ class StreakBadge extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: 'Reading stats: $streak-day streak, $minutes minutes today',
+      label: l10n.streakBadgeSemantics(streak, minutes),
       child: InkWell(
         onTap: () {
           Haptics.tap();

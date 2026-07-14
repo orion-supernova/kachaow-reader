@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
@@ -9,6 +10,7 @@ import '../../core/widgets/ka_back_button.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../reader/reader_screen.dart';
 import '../stats/stats_screen.dart' show formatMinutes, formatCount;
@@ -47,12 +49,12 @@ class BookDetailScreen extends ConsumerWidget {
         leading: const KaBackButton(),
         actions: [
           IconButton(
-            tooltip: 'Rename',
+            tooltip: AppLocalizations.of(context)!.rename,
             icon: Icon(context.icons.rename, color: ka.inkMuted, size: 21),
             onPressed: () => _rename(context, ref, book),
           ),
           IconButton(
-            tooltip: 'Delete from library',
+            tooltip: AppLocalizations.of(context)!.deleteFromLibrary,
             icon: Icon(context.icons.delete, color: ka.inkMuted, size: 21),
             onPressed: () => _delete(context, ref, book),
           ),
@@ -81,7 +83,7 @@ class BookDetailScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 7),
           Text(
-            _eyebrow(book),
+            _eyebrow(context, book),
             textAlign: TextAlign.center,
             style: ka.mono(size: 10.5, color: ka.inkFaint).copyWith(
               letterSpacing: 1.6,
@@ -102,24 +104,26 @@ class BookDetailScreen extends ConsumerWidget {
     );
   }
 
-  String _eyebrow(Book book) {
+  String _eyebrow(BuildContext context, Book book) {
+    final l10n = AppLocalizations.of(context)!;
     final pages = book.pageCount ?? estimatePages(book.tokenCount);
     final parts = [
       book.format.toUpperCase(),
-      '$pages PAGES',
-      if (book.chapterCount != null) '${book.chapterCount} CHAPTERS',
+      l10n.pagesEyebrow(pages),
+      if (book.chapterCount case final c?) l10n.chaptersEyebrow(c),
     ];
     return parts.join(' · ');
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref, Book book) async {
     Haptics.tap();
+    final l10n = AppLocalizations.of(context)!;
     final name = await showKaInputDialog(
       context,
-      title: 'Rename book',
+      title: l10n.renameBook,
       initial: book.title,
-      hint: 'Title',
-      confirmLabel: 'Rename',
+      hint: l10n.title,
+      confirmLabel: l10n.rename,
     );
     if (name != null && name != book.title) {
       await ref.read(libraryRepositoryProvider).renameBook(book.id, name);
@@ -128,13 +132,12 @@ class BookDetailScreen extends ConsumerWidget {
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Book book) async {
     Haptics.tap();
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showKaDialog(
       context,
-      title: 'Delete book?',
-      message:
-          '“${book.title}” and its reading progress will be removed. '
-          'Your reading history and streaks stay.',
-      confirmLabel: 'Delete',
+      title: l10n.deleteBookTitle,
+      message: l10n.deleteBookMessage(book.title),
+      confirmLabel: l10n.delete,
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
@@ -227,10 +230,15 @@ class _ProgressViz extends ConsumerWidget {
         const SizedBox(height: 9),
         Text(
           finished
-              ? 'Finished — nicely done'
+              ? AppLocalizations.of(context)!.finishedNicelyDone
               : progress > 0.001
-              ? '${(progress * 100).round()}% · about ${formatMinutes(minutesLeft)} left at your pace'
-              : 'Not started · about ${formatMinutes(minutesLeft)} at your pace',
+              ? AppLocalizations.of(context)!.percentAboutLeft(
+                  (progress * 100).round(),
+                  formatMinutes(context, minutesLeft),
+                )
+              : AppLocalizations.of(context)!.notStartedAbout(
+                  formatMinutes(context, minutesLeft),
+                ),
           style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
         ),
       ],
@@ -264,7 +272,9 @@ class _ContinueButton extends StatelessWidget {
       },
       icon: Icon(context.icons.play, size: 20),
       label: Text(
-        started ? 'Continue reading' : 'Start reading',
+        started
+            ? AppLocalizations.of(context)!.continueReading
+            : AppLocalizations.of(context)!.startReading,
         style: ka
             .ui(size: 15, weight: FontWeight.w600)
             .copyWith(color: Colors.white),
@@ -297,6 +307,9 @@ class _BookStatsStrip extends ConsumerWidget {
           const SizedBox(height: 2),
           Text(
             label,
+            // Long (Turkish) captions wrap to two lines — center the wrap so
+            // it doesn't read as a ragged accident under the centered value.
+            textAlign: TextAlign.center,
             style: ka
                 .ui(size: 9, weight: FontWeight.w600)
                 .copyWith(color: ka.inkFaint, letterSpacing: 1.8),
@@ -314,9 +327,18 @@ class _BookStatsStrip extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          cell(formatMinutes(totals.seconds ~/ 60), 'TIME IN BOOK'),
-          cell(formatCount(totals.words), 'WORDS READ'),
-          cell('${totals.sessions}', 'SESSIONS'),
+          cell(
+            formatMinutes(context, totals.seconds ~/ 60),
+            AppLocalizations.of(context)!.timeInBook,
+          ),
+          cell(
+            formatCount(totals.words),
+            AppLocalizations.of(context)!.statsWordsRead,
+          ),
+          cell(
+            '${totals.sessions}',
+            AppLocalizations.of(context)!.sessionsLabel,
+          ),
         ],
       ),
     );
@@ -383,7 +405,9 @@ class _CollectionsRow extends ConsumerWidget {
                 Icon(context.icons.add, size: 13, color: ka.inkMuted),
                 const SizedBox(width: 5),
                 Text(
-                  mine.isEmpty ? 'Add to collection' : 'Edit',
+                  mine.isEmpty
+                      ? AppLocalizations.of(context)!.addToCollection
+                      : AppLocalizations.of(context)!.edit,
                   style: ka.ui(size: 12).copyWith(color: ka.inkMuted),
                 ),
               ],
@@ -400,14 +424,6 @@ class _MetadataCard extends StatelessWidget {
 
   final Book book;
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  static String _date(DateTime d) =>
-      '${d.day} ${_months[d.month - 1]} ${d.year}';
-
   static String _grouped(int n) {
     final s = n.toString();
     final buf = StringBuffer();
@@ -421,16 +437,20 @@ class _MetadataCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final lastRead = book.lastOpenedAt;
     final rows = <(String, String)>[
-      ('Added', _date(book.importedAt)),
-      ('Last read', lastRead != null ? _date(lastRead) : 'Not yet'),
-      ('Words', _grouped(book.tokenCount)),
-      ('Sentences', _grouped(book.sentenceCount)),
-      ('Paragraphs', _grouped(book.paragraphCount)),
+      (l10n.metaAdded, formatShortDate(context, book.importedAt)),
+      (
+        l10n.lastRead,
+        lastRead != null ? formatShortDate(context, lastRead) : l10n.metaNotYet,
+      ),
+      (l10n.metaWords, _grouped(book.tokenCount)),
+      (l10n.metaSentences, _grouped(book.sentenceCount)),
+      (l10n.metaParagraphs, _grouped(book.paragraphCount)),
       if (book.language case final l? when l.isNotEmpty)
-        ('Language', l.toUpperCase()),
-      if (book.publisher case final p? when p.isNotEmpty) ('Publisher', p),
+        (l10n.language, l.toUpperCase()),
+      if (book.publisher case final p? when p.isNotEmpty) (l10n.metaPublisher, p),
     ];
 
     return Container(
@@ -466,7 +486,7 @@ class _MetadataCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'ABOUT',
+                    l10n.aboutHeader,
                     style: ka
                         .ui(size: 10.5, weight: FontWeight.w700)
                         .copyWith(color: ka.inkFaint, letterSpacing: 2.2),

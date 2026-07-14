@@ -110,7 +110,9 @@ class LibraryScreen extends ConsumerWidget {
           isDesktop: isDesktop,
         );
       },
-      error: (e, _) => Center(child: Text('Library failed to load: $e')),
+      error: (e, _) => Center(
+        child: Text(AppLocalizations.of(context)!.libraryFailedToLoad('$e')),
+      ),
       loading: () => const Center(child: KaLoader()),
     );
 
@@ -341,7 +343,10 @@ class _Sidebar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               leading: Icon(context.icons.tune, color: ka.inkMuted, size: 20),
-              title: Text('Settings', style: ka.ui(size: 13.5)),
+              title: Text(
+                AppLocalizations.of(context)!.settings,
+                style: ka.ui(size: 13.5),
+              ),
               onTap: () {
                 Haptics.tap();
                 Navigator.of(context).push(
@@ -746,13 +751,12 @@ class _BookGridState extends ConsumerState<_BookGrid>
     WidgetRef ref,
     Book book,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showKaDialog(
       context,
-      title: 'Delete book?',
-      message:
-          '“${book.title}” and its reading progress will be removed. '
-          'Your reading history and streaks stay.',
-      confirmLabel: 'Delete',
+      title: l10n.deleteBookTitle,
+      message: l10n.deleteBookMessage(book.title),
+      confirmLabel: l10n.delete,
       destructive: true,
     );
     if (confirmed) {

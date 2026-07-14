@@ -3,23 +3,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import 'reader_context.dart';
 
 /// Bridges the Normal book view and its host, so the top bar's bookmark
-/// sheet can ask the list to scroll to a bookmarked spot.
+/// sheet can ask the list to scroll to a bookmarked spot, and a mode switch
+/// can flush the scrolled-to position into the cursor before the view goes.
 class NormalBookController {
   void Function(int tokenIndex)? _revealToken;
+  VoidCallback? _flushPosition;
 
   void revealToken(int tokenIndex) => _revealToken?.call(tokenIndex);
+
+  /// Syncs the cursor to the current scroll spot immediately (position
+  /// tracking otherwise only runs when a scroll settles).
+  void flushPosition() => _flushPosition?.call();
 }
 
 /// Plain, self-paced reading: the whole book as scrollable paragraphs with
@@ -33,6 +41,9 @@ class NormalBookView extends ConsumerStatefulWidget {
     required this.book,
     required this.controller,
     this.normalController,
+    this.paragraphs,
+    this.initialOffset,
+    this.onScrollState,
     this.onSurfaceTap,
   });
 
@@ -43,6 +54,18 @@ class NormalBookView extends ConsumerStatefulWidget {
   final RsvpController controller;
 
   final NormalBookController? normalController;
+
+  /// Pre-computed paragraph slices, shared across mode switches so entering
+  /// this view never re-derives the whole book. Null → computed locally.
+  final List<ParagraphSlice>? paragraphs;
+
+  /// A scroll offset to open at, carried over from the other book surface
+  /// (their layouts are pixel-identical). Null → reveal the cursor instead.
+  final double? initialOffset;
+
+  /// Reports the live scroll offset and the cursor it belongs to, so the
+  /// host can hand the spot to the next book surface on a mode switch.
+  final void Function(double pixels, int index)? onScrollState;
 
   /// A plain tap on the page (not a scroll, not a bookmark long-press) —
   /// the host uses it to toggle the chrome for distraction-free reading.
@@ -62,14 +85,36 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
 
   List<Token> get _tokens => widget.controller.tokens;
 
+  /// False while the cold-entry reveal loop is still converging; the list is
+  /// kept invisible until then so its jumps never show.
+  bool _settled = false;
+
   @override
   void initState() {
     super.initState();
-    _paragraphs = ReaderContext.paragraphs(_tokens);
-    _scroll = ScrollController();
+    _paragraphs = widget.paragraphs ?? ReaderContext.paragraphs(_tokens);
+    // keepScrollOffset: false — the route's PageStorage would otherwise
+    // override the seeded offset with a stale one on repeat mode entries.
+    _scroll = ScrollController(
+      initialScrollOffset: widget.initialOffset ?? 0,
+      keepScrollOffset: false,
+    )..addListener(_reportScroll);
+    _settled = widget.initialOffset != null;
     widget.normalController?._revealToken = _revealTokenIndex;
+    widget.normalController?._flushPosition = _trackPosition;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _revealPara(_paraIndexFor(widget.controller.index), animate: false);
+      if (!mounted || !_scroll.hasClients) return;
+      if (widget.initialOffset != null) {
+        // The other surface's bottom padding differs, so an offset from the
+        // very end of the book can exceed this list's extent — clamp before
+        // the bouncing physics turn it into a visible settle.
+        final pos = _scroll.position;
+        if (pos.pixels > pos.maxScrollExtent) {
+          _scroll.jumpTo(pos.maxScrollExtent);
+        }
+      } else {
+        _revealPara(_paraIndexFor(widget.controller.index), animate: false);
+      }
     });
   }
 
@@ -78,14 +123,28 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
     super.didUpdateWidget(old);
     if (widget.normalController != old.normalController) {
       widget.normalController?._revealToken = _revealTokenIndex;
+      widget.normalController?._flushPosition = _trackPosition;
     }
   }
 
   @override
   void dispose() {
     widget.normalController?._revealToken = null;
+    widget.normalController?._flushPosition = null;
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _reportScroll() {
+    if (!_scroll.hasClients) return;
+    widget.onScrollState?.call(
+      _scroll.position.pixels,
+      widget.controller.index,
+    );
+  }
+
+  void _finishSettling() {
+    if (!_settled && mounted) setState(() => _settled = true);
   }
 
   int _paraIndexFor(int tokenIndex) {
@@ -99,8 +158,17 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
   /// Scrolls paragraph [index] into view. Far targets aren't built yet, so
   /// this estimates by list fraction and retries frame-by-frame until the
   /// paragraph lays out — the same converging approach as the guided view.
-  void _revealPara(int index, {bool animate = true, int attempts = 14}) {
-    if (!mounted || !_scroll.hasClients || _paragraphs.isEmpty) return;
+  void _revealPara(
+    int index, {
+    bool animate = true,
+    int attempts = 40,
+    double stallStride = 1,
+  }) {
+    if (!mounted) return;
+    if (!_scroll.hasClients || _paragraphs.isEmpty) {
+      _finishSettling();
+      return;
+    }
     final ctx = _tiles[index];
     if (ctx != null && (ctx as Element).mounted) {
       Scrollable.ensureVisible(
@@ -109,47 +177,85 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
         duration: animate ? const Duration(milliseconds: 260) : Duration.zero,
         curve: Curves.easeOut,
       );
+      _finishSettling();
       return;
     }
-    if (attempts <= 0) return;
+    if (attempts <= 0) {
+      _finishSettling();
+      return;
+    }
 
     final pos = _scroll.position;
     final max = pos.maxScrollExtent;
     final count = _paragraphs.length;
     var target = ((index / count) * max).clamp(0.0, max);
+    var nextStride = 1.0;
+    // Stalled fraction estimate + unbuilt target = the estimate is wrong
+    // (paragraph heights vary) — stride toward it in growing viewport leaps
+    // so one pass always converges (mirrors the guided view's loop).
     if ((target - pos.pixels).abs() < 2) {
       final avgExtent = count > 0 ? max / count : 0;
       final approxIndex = avgExtent > 0 ? pos.pixels / avgExtent : 0;
       final dir = index >= approxIndex ? 1 : -1;
-      target = (pos.pixels + dir * pos.viewportDimension).clamp(0.0, max);
+      target = (pos.pixels + dir * pos.viewportDimension * stallStride).clamp(
+        0.0,
+        max,
+      );
+      nextStride = stallStride >= 16 ? 16.0 : stallStride * 2;
     }
     _scroll.jumpTo(target);
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _revealPara(index, animate: animate, attempts: attempts - 1),
+      (_) => _revealPara(
+        index,
+        animate: animate,
+        attempts: attempts - 1,
+        stallStride: nextStride,
+      ),
     );
   }
 
-  /// Writes the topmost visible paragraph back to the shared cursor. Called
-  /// when a scroll settles; the host persists the position as usual.
+  /// Writes the paragraph being read back to the shared cursor. Called when
+  /// a scroll settles and when the host flushes on a mode switch.
+  ///
+  /// "Being read" = the paragraph under the SAME 18% reference line that
+  /// [_revealPara] restores to (alignment 0.18). Picking the topmost
+  /// *partially* visible paragraph instead was systematically one early —
+  /// at the 18% restore placement the previous paragraph still peeks out on
+  /// top, so every normal → ka-chaow switch started a paragraph back.
   void _trackPosition() {
     final selfBox = context.findRenderObject() as RenderBox?;
     if (selfBox == null || !selfBox.attached) return;
-    int? topmost;
-    var topmostDy = double.infinity;
+    final line = selfBox.size.height * 0.18 + 1;
+    int? reading;
+    var readingTop = double.negativeInfinity;
+    int? below;
+    var belowTop = double.infinity;
     for (final entry in _tiles.entries) {
       final element = entry.value as Element;
       if (!element.mounted) continue;
       final box = element.findRenderObject() as RenderBox?;
       if (box == null || !box.attached) continue;
       final top = box.localToGlobal(Offset.zero, ancestor: selfBox).dy;
-      if (top + box.size.height < 64) continue; // scrolled fully past
-      if (top < topmostDy) {
-        topmostDy = top;
-        topmost = entry.key;
+      if (top + box.size.height <= 0) continue; // fully above the viewport
+      if (top <= line) {
+        // Starts at/above the line: the lowest such start is the paragraph
+        // the line passes through.
+        if (top > readingTop) {
+          readingTop = top;
+          reading = entry.key;
+        }
+      } else if (top < belowTop) {
+        // Fallback when nothing crosses the line (very top of the book).
+        belowTop = top;
+        below = entry.key;
       }
     }
-    if (topmost != null) {
-      widget.controller.seekTo(_paragraphs[topmost].startToken);
+    final tracked = reading ?? below;
+    if (tracked != null) {
+      widget.controller.seekTo(_paragraphs[tracked].startToken);
+      // The seek changed the cursor — re-report so the saved offset stays
+      // paired with the index it was captured at.
+      _reportScroll();
     }
   }
 
@@ -161,7 +267,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
       if (mounted) {
         KaToast.show(
           context,
-          message: 'Bookmark removed',
+          message: AppLocalizations.of(context)!.bookmarkRemoved,
           icon: context.icons.bookmark,
         );
       }
@@ -178,7 +284,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
       if (mounted) {
         KaToast.show(
           context,
-          message: 'Bookmarked',
+          message: AppLocalizations.of(context)!.bookmarkAdded,
           icon: context.icons.bookmarkFilled,
         );
       }
@@ -207,19 +313,25 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         onTap: widget.onSurfaceTap,
-        child: ListView.builder(
-          controller: _scroll,
-          cacheExtent: 800,
-          padding: const EdgeInsets.fromLTRB(24, 56, 24, 48),
-          itemCount: _paragraphs.length,
-          itemBuilder: (context, i) => _NormalParagraphTile(
-            index: i,
-            slice: _paragraphs[i],
-            bookmarked: marked.containsKey(i),
-            settings: settings,
-            ka: ka,
-            registry: _tiles,
-            onToggleBookmark: () => _toggleBookmark(i, marked[i]),
+        // Opacity (not Visibility): the reveal loop needs the list laid out
+        // while it converges; it just must not be seen jumping.
+        child: AnimatedOpacity(
+          opacity: _settled ? 1 : 0,
+          duration: const Duration(milliseconds: 140),
+          child: ListView.builder(
+            controller: _scroll,
+            cacheExtent: 800,
+            padding: const EdgeInsets.fromLTRB(24, 56, 24, 48),
+            itemCount: _paragraphs.length,
+            itemBuilder: (context, i) => _NormalParagraphTile(
+              index: i,
+              slice: _paragraphs[i],
+              bookmarked: marked.containsKey(i),
+              settings: settings,
+              ka: ka,
+              registry: _tiles,
+              onToggleBookmark: () => _toggleBookmark(i, marked[i]),
+            ),
           ),
         ),
       ),
@@ -347,6 +459,7 @@ Future<void> showBookmarksSheet(
   required void Function(int tokenIndex) onJump,
 }) {
   final ka = KaTheme.of(context);
+  final l10n = AppLocalizations.of(context)!;
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: ka.surface,
@@ -372,7 +485,7 @@ Future<void> showBookmarksSheet(
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(
-                    'BOOKMARKS',
+                    l10n.bookmarksHeader,
                     style: ka
                         .ui(size: 11, weight: FontWeight.w600)
                         .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
@@ -382,7 +495,7 @@ Future<void> showBookmarksSheet(
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                     child: Text(
-                      'No bookmarks yet.\nLong-press a paragraph to keep your place.',
+                      l10n.noBookmarksYet,
                       style: ka
                           .ui(size: 13.5)
                           .copyWith(color: ka.inkMuted, height: 1.5),
@@ -437,14 +550,8 @@ class _BookmarkRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final d = bookmark.createdAt;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -473,14 +580,14 @@ class _BookmarkRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${d.day} ${_months[d.month - 1]} ${d.year}',
+                    formatShortDate(context, bookmark.createdAt),
                     style: ka.ui(size: 11).copyWith(color: ka.inkFaint),
                   ),
                 ],
               ),
             ),
             IconButton(
-              tooltip: 'Delete bookmark',
+              tooltip: AppLocalizations.of(context)!.deleteBookmark,
               onPressed: onDelete,
               icon: Icon(context.icons.delete, size: 18, color: ka.inkMuted),
             ),

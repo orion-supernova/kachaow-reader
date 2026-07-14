@@ -33,6 +33,7 @@ void main() {
     RsvpController c, {
     VoidCallback? onBook,
     bool positionGesturesEnabled = true,
+    bool positionLocked = false,
     void Function(int)? onPositionJump,
   }) async {
     await tester.pumpWidget(
@@ -42,6 +43,7 @@ void main() {
             controller: c,
             onOpenBook: onBook ?? () {},
             positionGesturesEnabled: positionGesturesEnabled,
+            positionLocked: positionLocked,
             onPositionJump: onPositionJump,
             child: const SizedBox.expand(),
           ),
@@ -127,6 +129,43 @@ void main() {
     await tester.flingFrom(center, const Offset(-150, 0), 1200);
     await tester.pump();
     expect(c.index, 5);
+    c.dispose();
+  });
+
+  testWidgets('locked: a tap cannot START playback', (tester) async {
+    final c = buildController();
+    await pump(tester, c, positionGesturesEnabled: false, positionLocked: true);
+    expect(c.isPlaying, isFalse);
+    await tester.tap(find.byType(ReaderGestureLayer));
+    await tester.pump();
+    expect(c.isPlaying, isFalse); // play is the button's job while locked
+    c.dispose();
+  });
+
+  testWidgets('locked: a tap still PAUSES playback', (tester) async {
+    final c = buildController();
+    await pump(tester, c, positionGesturesEnabled: false, positionLocked: true);
+    c.play();
+    await tester.tap(find.byType(ReaderGestureLayer));
+    await tester.pump();
+    expect(c.isPlaying, isFalse);
+    c.dispose();
+  });
+
+  testWidgets('locked: swipe down does not open book view', (tester) async {
+    final c = buildController();
+    var opened = false;
+    await pump(
+      tester,
+      c,
+      onBook: () => opened = true,
+      positionGesturesEnabled: false,
+      positionLocked: true,
+    );
+    final center = tester.getCenter(find.byType(ReaderGestureLayer));
+    await tester.flingFrom(center, const Offset(0, 220), 1000);
+    await tester.pump();
+    expect(opened, isFalse);
     c.dispose();
   });
 

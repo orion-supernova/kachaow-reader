@@ -436,4 +436,342 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kaChaowGranularity => 'Ka-Chow selection';
+
+  @override
+  String get sleepTimer => 'Sleep timer';
+
+  @override
+  String get sleepTimerOff => 'Off';
+
+  @override
+  String sleepTimerMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get sleepTimerEndOfChapter => 'End of chapter';
+
+  @override
+  String get sleepTimerChapterChip => 'Ch. end';
+
+  @override
+  String get settingsReadingBlurb => 'Mode, focus point, highlights';
+
+  @override
+  String get settingsSpeedBlurb => 'Target pace, resume, fine-tuning';
+
+  @override
+  String get settingsAppearanceBlurb => 'Theme, font, size, overlays';
+
+  @override
+  String get settingsSoundBlurb => 'Transition clicks, background noise';
+
+  @override
+  String get settingsWellbeingBlurb => 'Daily goal, rest reminders, Pomodoro';
+
+  @override
+  String get statsYourReading => 'Your reading';
+
+  @override
+  String statsFailedToLoad(String error) {
+    return 'Stats failed to load: $error';
+  }
+
+  @override
+  String get statsLast14Days => 'LAST 14 DAYS';
+
+  @override
+  String get statsDailyGoalTitle => 'Daily goal (minutes)';
+
+  @override
+  String get statsSetGoal => 'Set goal';
+
+  @override
+  String get statsMinToday => 'MIN TODAY';
+
+  @override
+  String statsGoalMet(int minutes) {
+    return 'Goal met — $minutes min · edit';
+  }
+
+  @override
+  String statsOfGoal(int minutes) {
+    return 'of a $minutes min goal · edit';
+  }
+
+  @override
+  String statsStreakDays(int days) {
+    return '$days-day streak';
+  }
+
+  @override
+  String get statsNoStreak => 'No streak yet';
+
+  @override
+  String get statsStreakKeepAlive => 'Read a minute each day to keep it alive.';
+
+  @override
+  String get statsStreakLight => 'Read for a minute today to light the flame.';
+
+  @override
+  String get statsBest => 'BEST';
+
+  @override
+  String get statsTotalTime => 'TOTAL TIME';
+
+  @override
+  String get statsWordsRead => 'WORDS READ';
+
+  @override
+  String get statsAvgWpm => 'AVG WPM';
+
+  @override
+  String get statsBooksFinished => 'BOOKS FINISHED';
+
+  @override
+  String statsLastWeeks(int weeks) {
+    return 'LAST $weeks WEEKS';
+  }
+
+  @override
+  String get statsTimePerBook => 'TIME PER BOOK';
+
+  @override
+  String get statsRemovedBooks => 'Removed books';
+
+  @override
+  String get statsWeekdayLetters => 'M,T,W,T,F,S,S';
+
+  @override
+  String streakBadgeSemantics(int days, int minutes) {
+    return 'Reading stats: $days-day streak, $minutes minutes today';
+  }
+
+  @override
+  String get unitHourShort => 'h';
+
+  @override
+  String get unitMinuteShort => 'm';
+
+  @override
+  String get swipeDownBook => 'Swipe down · Book';
+
+  @override
+  String get jumpedPosition => 'Jumped position';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get nowReading => 'Now reading';
+
+  @override
+  String get removeBookTitle => 'Remove book?';
+
+  @override
+  String removeBookMessage(String title) {
+    return '“$title” will be removed from your library. You can import the file again at any time.';
+  }
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get readerDataMissing => 'The reading data for this book is missing.';
+
+  @override
+  String get readerReimport => 'Re-import the file to read it again.';
+
+  @override
+  String get removeFromLibrary => 'Remove from library';
+
+  @override
+  String get backToLibrary => 'Back to library';
+
+  @override
+  String get tooltipLibrary => 'Library';
+
+  @override
+  String get tooltipBookmarks => 'Bookmarks';
+
+  @override
+  String get tooltipScrubLocked => 'Scrubbing locked';
+
+  @override
+  String get tooltipLockScrub => 'Lock scrubbing';
+
+  @override
+  String get tooltipReadingMode => 'Reading mode';
+
+  @override
+  String get progressTapToChange => 'Progress · tap to change';
+
+  @override
+  String get bookTimeLeftTapToChange => 'Time left in book · tap to change';
+
+  @override
+  String get chapterTimeLeftTapToChange => 'Time left in chapter · tap to change';
+
+  @override
+  String timeLeftLabel(String time) {
+    return '$time left';
+  }
+
+  @override
+  String timeInChapterLabel(String time) {
+    return '$time in ch';
+  }
+
+  @override
+  String get bookmarksHeader => 'BOOKMARKS';
+
+  @override
+  String get noBookmarksYet => 'No bookmarks yet.\nLong-press a paragraph to keep your place.';
+
+  @override
+  String get bookmarkAdded => 'Bookmarked';
+
+  @override
+  String get bookmarkRemoved => 'Bookmark removed';
+
+  @override
+  String get deleteBookmark => 'Delete bookmark';
+
+  @override
+  String get restYourEyes => 'Rest your eyes';
+
+  @override
+  String get restYourEyesBody => 'Look at something 20 feet away for 20 seconds.';
+
+  @override
+  String get takeABreak => 'Take a break';
+
+  @override
+  String takeABreakBody(int work, int rest) {
+    return 'You have read for $work minutes. Rest for $rest.';
+  }
+
+  @override
+  String get colourOverlayDesc => 'A tint over the whole app to ease visual stress.';
+
+  @override
+  String get settingChanged => 'Setting changed';
+
+  @override
+  String settingsChangedCount(int count) {
+    return '$count changes';
+  }
+
+  @override
+  String libraryFailedToLoad(String error) {
+    return 'Library failed to load: $error';
+  }
+
+  @override
+  String get deleteBookTitle => 'Delete book?';
+
+  @override
+  String deleteBookMessage(String title) {
+    return '“$title” and its reading progress will be removed. Your reading history and streaks stay.';
+  }
+
+  @override
+  String get addToCollection => 'Add to collection';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get deleteFromLibrary => 'Delete from library';
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get newLabel => 'New';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get renameCollection => 'Rename collection';
+
+  @override
+  String deleteCollectionTitle(String name) {
+    return 'Delete “$name”?';
+  }
+
+  @override
+  String get deleteCollectionMessage => 'The books stay in your library — only the collection goes.';
+
+  @override
+  String get noCollectionsYet => 'No collections yet — create one below.';
+
+  @override
+  String get newCollectionEllipsis => 'New collection…';
+
+  @override
+  String get continueReading => 'Continue reading';
+
+  @override
+  String get startReading => 'Start reading';
+
+  @override
+  String get finishedNicelyDone => 'Finished — nicely done';
+
+  @override
+  String percentAboutLeft(int percent, String time) {
+    return '$percent% · about $time left at your pace';
+  }
+
+  @override
+  String notStartedAbout(String time) {
+    return 'Not started · about $time at your pace';
+  }
+
+  @override
+  String get timeInBook => 'TIME IN BOOK';
+
+  @override
+  String get sessionsLabel => 'SESSIONS';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get metaAdded => 'Added';
+
+  @override
+  String get metaNotYet => 'Not yet';
+
+  @override
+  String get metaWords => 'Words';
+
+  @override
+  String get metaSentences => 'Sentences';
+
+  @override
+  String get metaParagraphs => 'Paragraphs';
+
+  @override
+  String get metaPublisher => 'Publisher';
+
+  @override
+  String get aboutHeader => 'ABOUT';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String pagesEyebrow(int pages) {
+    return '$pages PAGES';
+  }
+
+  @override
+  String chaptersEyebrow(int count) {
+    return '$count CHAPTERS';
+  }
 }

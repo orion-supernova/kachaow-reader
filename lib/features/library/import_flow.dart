@@ -41,7 +41,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   try {
     picked = await pickFuture;
   } catch (e) {
-    fail('Import failed: $e');
+    fail(l10n.importFailed.replaceAll('%s', '$e'));
     return null;
   }
   if (picked == null || !context.mounted) return null;
@@ -69,7 +69,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
       },
     );
   } catch (e) {
-    fail('Import failed: $e');
+    fail(l10n.importFailed.replaceAll('%s', '$e'));
     return null;
   }
   if (pending == null || !context.mounted) return null;

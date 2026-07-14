@@ -19,14 +19,21 @@ enum NoiseType { off, white, pink, brown }
 
 /// How the reader presents text.
 ///
-///  * [flashWord] — classic RSVP: one ORP-aligned word at a time.
-///  * [flashSentence] — a whole sentence flashed at once, held for its
-///    combined pace, for readers who prefer to absorb a phrase in one look.
-///  * [bookGuided] — the full book page with a moving highlight that follows
-///    the pace and auto-scrolls.
+///  * [kaChaow] — the paced engine, in one of three [KaChaowStyle]s: flashed
+///    word, flashed sentence, or the guided book page.
 ///  * [normal] — plain, self-paced book reading: no engine, no highlight,
 ///    just the page — with bookmarks.
-enum ReaderMode { kaChaow, bookGuided, normal, audio }
+///  * [audio] — text-to-speech playback with a followed highlight.
+enum ReaderMode { kaChaow, normal, audio }
+
+/// The Ka-Chaow presentation surface.
+///
+///  * [word] — classic RSVP: one ORP-aligned word at a time.
+///  * [sentence] — a whole sentence flashed at once, held for its combined
+///    pace, for readers who prefer to absorb a phrase in one look.
+///  * [book] — the full book page with a moving highlight that follows the
+///    pace and auto-scrolls.
+enum KaChaowStyle { word, sentence, book }
 
 /// Granularity of the moving highlight in the guided Book View.
 enum HighlightGranularity { word, sentence }
@@ -69,8 +76,8 @@ class AppSettings {
     this.iconStyle = AppIconStyle.phosphor,
     // Reading mode
     this.readingMode = ReaderMode.kaChaow,
+    this.kaChaowStyle = KaChaowStyle.word,
     this.bookGranularity = HighlightGranularity.word,
-    this.kaChaowGranularity = HighlightGranularity.word,
     this.focusModeOnPlay = true,
     this.progressDisplay = ProgressDisplay.percent,
     // Audio
@@ -114,10 +121,14 @@ class AppSettings {
 
   // Reading mode
   final ReaderMode readingMode;
+  final KaChaowStyle kaChaowStyle;
   final HighlightGranularity bookGranularity;
-  final HighlightGranularity kaChaowGranularity;
   final bool focusModeOnPlay;
   final ProgressDisplay progressDisplay;
+
+  /// True when the reader shows the guided book page (Ka-Chaow · Book).
+  bool get isGuidedBook =>
+      readingMode == ReaderMode.kaChaow && kaChaowStyle == KaChaowStyle.book;
 
   // Audio
   final bool clicksEnabled;
@@ -159,8 +170,8 @@ class AppSettings {
     IrlenTint? irlenTint,
     AppIconStyle? iconStyle,
     ReaderMode? readingMode,
+    KaChaowStyle? kaChaowStyle,
     HighlightGranularity? bookGranularity,
-    HighlightGranularity? kaChaowGranularity,
     bool? focusModeOnPlay,
     ProgressDisplay? progressDisplay,
     bool? clicksEnabled,
@@ -197,8 +208,8 @@ class AppSettings {
       irlenTint: irlenTint ?? this.irlenTint,
       iconStyle: iconStyle ?? this.iconStyle,
       readingMode: readingMode ?? this.readingMode,
+      kaChaowStyle: kaChaowStyle ?? this.kaChaowStyle,
       bookGranularity: bookGranularity ?? this.bookGranularity,
-      kaChaowGranularity: kaChaowGranularity ?? this.kaChaowGranularity,
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
       progressDisplay: progressDisplay ?? this.progressDisplay,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
@@ -237,8 +248,8 @@ class AppSettings {
     'irlenTint': irlenTint.name,
     'iconStyle': iconStyle.name,
     'readingMode': readingMode.name,
+    'kaChaowStyle': kaChaowStyle.name,
     'bookGranularity': bookGranularity.name,
-    'kaChaowGranularity': kaChaowGranularity.name,
     'focusModeOnPlay': focusModeOnPlay,
     'progressDisplay': progressDisplay.name,
     'clicksEnabled': clicksEnabled,
@@ -261,10 +272,22 @@ class AppSettings {
     int i(Object? v, int fallback) => v is num ? v.toInt() : fallback;
     bool b(Object? v, bool fallback) => v is bool ? v : fallback;
 
+    // Legacy migrations: flashWord/flashSentence were collapsed into kaChaow
+    // with a style; bookGuided later became kaChaow · book. Old blobs may
+    // also carry the style under the former kaChaowGranularity key (its
+    // names — word/sentence — are a subset of KaChaowStyle's).
     final legacyMode = json['readingMode'] as String?;
     String? resolvedMode = legacyMode;
-    if (legacyMode == 'flashWord' || legacyMode == 'flashSentence') {
+    Object? resolvedStyle = json['kaChaowStyle'] ?? json['kaChaowGranularity'];
+    if (legacyMode == 'flashWord') {
       resolvedMode = 'kaChaow';
+      resolvedStyle ??= 'word';
+    } else if (legacyMode == 'flashSentence') {
+      resolvedMode = 'kaChaow';
+      resolvedStyle ??= 'sentence';
+    } else if (legacyMode == 'bookGuided') {
+      resolvedMode = 'kaChaow';
+      resolvedStyle = 'book';
     }
 
     return AppSettings(
@@ -306,15 +329,15 @@ class AppSettings {
         resolvedMode,
         defaults.readingMode,
       ),
+      kaChaowStyle: enumFrom(
+        KaChaowStyle.values,
+        resolvedStyle,
+        defaults.kaChaowStyle,
+      ),
       bookGranularity: enumFrom(
         HighlightGranularity.values,
         json['bookGranularity'],
         defaults.bookGranularity,
-      ),
-      kaChaowGranularity: enumFrom(
-        HighlightGranularity.values,
-        json['kaChaowGranularity'] ?? (legacyMode == 'flashSentence' ? 'sentence' : 'word'),
-        defaults.kaChaowGranularity,
       ),
       focusModeOnPlay: b(json['focusModeOnPlay'], defaults.focusModeOnPlay),
       progressDisplay: enumFrom(

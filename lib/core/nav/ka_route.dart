@@ -1,28 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 
-/// The app's page transition: a fade-through where the incoming screen
-/// fades in while settling from a slight 0.98 scale, and the outgoing
-/// screen fades away under it. Heroes fly across as usual.
-class KaPageRoute<T> extends PageRouteBuilder<T> {
-  KaPageRoute({required WidgetBuilder builder, super.settings})
-    : super(
-        transitionDuration: const Duration(milliseconds: 320),
-        reverseTransitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            builder(context),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final curved = CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
-          );
-          return FadeTransition(
-            opacity: curved,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.98, end: 1.0).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      );
+/// The app's page transition: the native Cupertino slide. One motion model
+/// everywhere — Heroes (the book cover) fly naturally over the slide instead
+/// of fighting a fade/scale — and the mixin brings the interactive
+/// left-edge swipe-back gesture on every screen for free.
+class KaPageRoute<T> extends PageRoute<T>
+    with CupertinoRouteTransitionMixin<T> {
+  KaPageRoute({required this.builder, super.settings});
+
+  final WidgetBuilder builder;
+
+  @override
+  Widget buildContent(BuildContext context) => builder(context);
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  String? get title => null;
 }

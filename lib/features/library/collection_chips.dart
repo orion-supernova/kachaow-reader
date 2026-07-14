@@ -7,6 +7,7 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 
 /// Deterministic identity tint for a collection dot, derived from its
@@ -41,7 +42,7 @@ class CollectionChips extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         children: [
           _Chip(
-            label: 'All',
+            label: AppLocalizations.of(context)!.all,
             selected: selected == null,
             onTap: () => _select(ref, null),
           ),
@@ -57,7 +58,7 @@ class CollectionChips extends ConsumerWidget {
           ],
           const SizedBox(width: 8),
           _Chip(
-            label: 'New',
+            label: AppLocalizations.of(context)!.newLabel,
             leadingIcon: context.icons.add,
             selected: false,
             onTap: () => createCollectionFlow(context, ref),
@@ -149,11 +150,12 @@ class _Chip extends StatelessWidget {
 /// Shared create flow (chips row, sidebar, picker sheet all funnel here).
 Future<String?> createCollectionFlow(BuildContext context, WidgetRef ref) async {
   Haptics.tap();
+  final l10n = AppLocalizations.of(context)!;
   final name = await showKaInputDialog(
     context,
-    title: 'New collection',
-    hint: 'Name',
-    confirmLabel: 'Create',
+    title: l10n.newCollection,
+    hint: l10n.collectionName,
+    confirmLabel: l10n.create,
   );
   if (name == null) return null;
   final id = await ref.read(libraryRepositoryProvider).createCollection(name);
@@ -169,6 +171,7 @@ Future<void> showCollectionMenu(
 ) async {
   Haptics.press();
   final ka = KaTheme.of(context);
+  final l10n = AppLocalizations.of(context)!;
   final box = context.findRenderObject() as RenderBox?;
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
   if (box == null || overlay == null) return;
@@ -198,13 +201,16 @@ Future<void> showCollectionMenu(
       PopupMenuItem(
         value: 'rename',
         height: 44,
-        child: Text('Rename', style: ka.ui(size: 14, weight: FontWeight.w500)),
+        child: Text(
+          l10n.rename,
+          style: ka.ui(size: 14, weight: FontWeight.w500),
+        ),
       ),
       PopupMenuItem(
         value: 'delete',
         height: 44,
         child: Text(
-          'Delete collection',
+          l10n.deleteCollection,
           style: ka
               .ui(size: 14, weight: FontWeight.w500)
               .copyWith(color: ka.accent),
@@ -218,18 +224,18 @@ Future<void> showCollectionMenu(
   if (action == 'rename') {
     final name = await showKaInputDialog(
       context,
-      title: 'Rename collection',
+      title: l10n.renameCollection,
       initial: collection.name,
-      hint: 'Name',
-      confirmLabel: 'Rename',
+      hint: l10n.collectionName,
+      confirmLabel: l10n.rename,
     );
     if (name != null) await repo.renameCollection(collection.id, name);
   } else if (action == 'delete') {
     final confirmed = await showKaDialog(
       context,
-      title: 'Delete “${collection.name}”?',
-      message: 'The books stay in your library — only the collection goes.',
-      confirmLabel: 'Delete',
+      title: l10n.deleteCollectionTitle(collection.name),
+      message: l10n.deleteCollectionMessage,
+      confirmLabel: l10n.delete,
       destructive: true,
     );
     if (confirmed) {

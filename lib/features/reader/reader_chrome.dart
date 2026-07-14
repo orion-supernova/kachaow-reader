@@ -9,6 +9,7 @@ import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../../l10n/app_localizations.dart';
+import 'sleep_timer.dart';
 import 'wpm_gauge.dart';
 
 /// The glyph for a reading mode, resolved to the active icon set.
@@ -16,7 +17,6 @@ IconData _modeIcon(BuildContext context, ReaderMode mode) {
   final icons = context.icons;
   return switch (mode) {
     ReaderMode.kaChaow => icons.focusCrosshair,
-    ReaderMode.bookGuided => icons.book,
     ReaderMode.normal => icons.bookmark,
     ReaderMode.audio => icons.catSound,
   };
@@ -27,9 +27,18 @@ String _modeLabel(BuildContext context, ReaderMode mode) {
   final l10n = AppLocalizations.of(context)!;
   return switch (mode) {
     ReaderMode.kaChaow => l10n.readingModeKaChaow,
-    ReaderMode.bookGuided => l10n.readingModeBook,
     ReaderMode.normal => l10n.readingModeNormal,
     ReaderMode.audio => l10n.readingModeAudio,
+  };
+}
+
+/// Labels for the Ka-Chaow sub-modes (word / sentence / book).
+String _styleLabel(BuildContext context, KaChaowStyle style) {
+  final l10n = AppLocalizations.of(context)!;
+  return switch (style) {
+    KaChaowStyle.word => l10n.readingModeWord,
+    KaChaowStyle.sentence => l10n.readingModeSentence,
+    KaChaowStyle.book => l10n.readingModeBook,
   };
 }
 
@@ -43,6 +52,7 @@ class ReaderTopBar extends StatelessWidget {
     required this.positionLocked,
     required this.onToggleLock,
     required this.readingMode,
+    required this.kaChaowStyle,
     required this.onChangeMode,
     this.onShowBookmarks,
   });
@@ -52,7 +62,8 @@ class ReaderTopBar extends StatelessWidget {
   final bool positionLocked;
   final VoidCallback onToggleLock;
   final ReaderMode readingMode;
-  final ValueChanged<ReaderMode> onChangeMode;
+  final KaChaowStyle kaChaowStyle;
+  final void Function(ReaderMode mode, {KaChaowStyle? style}) onChangeMode;
 
   /// When set (Normal mode), shows a bookmark chip that opens the list.
   final VoidCallback? onShowBookmarks;
@@ -60,13 +71,14 @@ class ReaderTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 12, 4),
       child: Row(
         children: [
           _RoundIconButton(
             icon: context.icons.back,
-            tooltip: 'Library',
+            tooltip: l10n.tooltipLibrary,
             ka: ka,
             onTap: () {
               Haptics.tap();
@@ -85,7 +97,12 @@ class ReaderTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          _ModeMenu(value: readingMode, ka: ka, onChanged: onChangeMode),
+          _ModeMenu(
+            value: readingMode,
+            style: kaChaowStyle,
+            ka: ka,
+            onChanged: onChangeMode,
+          ),
           const SizedBox(width: 6),
           if (onShowBookmarks != null)
             // Normal mode: bookmarks instead of the scrub lock (there is no
@@ -93,7 +110,7 @@ class ReaderTopBar extends StatelessWidget {
             _ChipIconButton(
               icon: context.icons.bookmark,
               active: false,
-              tooltip: 'Bookmarks',
+              tooltip: l10n.tooltipBookmarks,
               ka: ka,
               onTap: () {
                 Haptics.tap();
@@ -106,7 +123,9 @@ class ReaderTopBar extends StatelessWidget {
                   ? context.icons.lock
                   : context.icons.lockOpen,
               active: positionLocked,
-              tooltip: positionLocked ? 'Scrubbing locked' : 'Lock scrubbing',
+              tooltip: positionLocked
+                  ? l10n.tooltipScrubLocked
+                  : l10n.tooltipLockScrub,
               ka: ka,
               onTap: () {
                 Haptics.tick();
@@ -164,20 +183,23 @@ class _ProgressChipState extends ConsumerState<_ProgressChip> {
 
   /// Minutes to read [words] at the current target pace, as a compact label.
   String _minutes(int words) {
+    final l10n = AppLocalizations.of(context)!;
     final wpm = widget.controller.settings.targetWpm;
     final mins = (words / (wpm <= 0 ? 250 : wpm)).ceil();
-    if (mins < 1) return '<1m';
-    if (mins < 60) return '${mins}m';
-    return '${mins ~/ 60}h ${(mins % 60).toString().padLeft(2, '0')}m';
+    if (mins < 1) return '<1${l10n.unitMinuteShort}';
+    if (mins < 60) return '$mins${l10n.unitMinuteShort}';
+    return '${mins ~/ 60}${l10n.unitHourShort} '
+        '${(mins % 60).toString().padLeft(2, '0')}${l10n.unitMinuteShort}';
   }
 
   String _label(ProgressDisplay display, int index) {
     final c = widget.controller;
+    final l10n = AppLocalizations.of(context)!;
     switch (display) {
       case ProgressDisplay.percent:
         return '${(c.progress * 100).toStringAsFixed(0)}%';
       case ProgressDisplay.bookTimeLeft:
-        return '${_minutes(c.length - 1 - index)} left';
+        return l10n.timeLeftLabel(_minutes(c.length - 1 - index));
       case ProgressDisplay.chapterTimeLeft:
         // First chapter start strictly after the current position.
         var lo = 0, hi = _chapterStarts.length;
@@ -192,15 +214,18 @@ class _ProgressChipState extends ConsumerState<_ProgressChip> {
         final end = lo < _chapterStarts.length
             ? _chapterStarts[lo]
             : c.length - 1;
-        return '${_minutes(end - index)} in ch';
+        return l10n.timeInChapterLabel(_minutes(end - index));
     }
   }
 
-  static const _tooltips = <ProgressDisplay, String>{
-    ProgressDisplay.percent: 'Progress · tap to change',
-    ProgressDisplay.bookTimeLeft: 'Time left in book · tap to change',
-    ProgressDisplay.chapterTimeLeft: 'Time left in chapter · tap to change',
-  };
+  String _tooltip(ProgressDisplay display) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (display) {
+      ProgressDisplay.percent => l10n.progressTapToChange,
+      ProgressDisplay.bookTimeLeft => l10n.bookTimeLeftTapToChange,
+      ProgressDisplay.chapterTimeLeft => l10n.chapterTimeLeftTapToChange,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +237,7 @@ class _ProgressChipState extends ConsumerState<_ProgressChip> {
       display = ProgressDisplay.bookTimeLeft;
     }
     return Tooltip(
-      message: _tooltips[display]!,
+      message: _tooltip(display),
       child: GestureDetector(
         onTap: _cycle,
         behavior: HitTestBehavior.opaque,
@@ -316,29 +341,46 @@ class _ChipIconButton extends StatelessWidget {
   }
 }
 
+/// A mode selection carried through the popup: the mode plus, for Ka-Chaow,
+/// which of its three surfaces (word / sentence / book) to show.
+class _ModeChoice {
+  const _ModeChoice(this.mode, [this.style]);
+
+  final ReaderMode mode;
+  final KaChaowStyle? style;
+}
+
 /// The reading-mode selector: a labelled pill that opens a refined menu.
+/// Ka-Chaow leads with an indented word / sentence / book sub-choice row.
 class _ModeMenu extends StatelessWidget {
   const _ModeMenu({
     required this.value,
+    required this.style,
     required this.ka,
     required this.onChanged,
   });
 
   final ReaderMode value;
+  final KaChaowStyle style;
   final KaTheme ka;
-  final ValueChanged<ReaderMode> onChanged;
+  final void Function(ReaderMode mode, {KaChaowStyle? style}) onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final label = _modeLabel(context, value);
-    final icon = _modeIcon(context, value);
-    return PopupMenuButton<ReaderMode>(
-      tooltip: 'Reading mode',
-      initialValue: value,
+    final isKaChaow = value == ReaderMode.kaChaow;
+    // The pill spells out the active Ka-Chaow surface: "Ka-Chow · Word".
+    final label = isKaChaow
+        ? '${_modeLabel(context, value)} · ${_styleLabel(context, style)}'
+        : _modeLabel(context, value);
+    final icon = isKaChaow && style == KaChaowStyle.book
+        ? context.icons.book
+        : _modeIcon(context, value);
+    return PopupMenuButton<_ModeChoice>(
+      tooltip: AppLocalizations.of(context)!.tooltipReadingMode,
       onOpened: Haptics.tap,
-      onSelected: (mode) {
+      onSelected: (choice) {
         Haptics.tick();
-        onChanged(mode);
+        onChanged(choice.mode, style: choice.style);
       },
       position: PopupMenuPosition.under,
       offset: const Offset(0, 8),
@@ -355,9 +397,43 @@ class _ModeMenu extends StatelessWidget {
       ),
       constraints: const BoxConstraints(minWidth: 184),
       itemBuilder: (context) => [
-        for (final mode in ReaderMode.values)
+        PopupMenuItem(
+          value: const _ModeChoice(ReaderMode.kaChaow),
+          height: 46,
+          child: _ModeMenuRow(
+            mode: ReaderMode.kaChaow,
+            selected: isKaChaow,
+            ka: ka,
+          ),
+        ),
+        // The sub-choice row isn't itself a menu item — each chip pops the
+        // menu with its own mode+style choice.
+        PopupMenuItem(
+          enabled: false,
+          height: 40,
+          padding: const EdgeInsets.only(left: 16, right: 12),
+          child: Row(
+            children: [
+              const SizedBox(width: 30),
+              for (final s in KaChaowStyle.values) ...[
+                _StyleChip(
+                  label: _styleLabel(context, s),
+                  active: isKaChaow && s == style,
+                  ka: ka,
+                  onTap: () => Navigator.pop(
+                    context,
+                    _ModeChoice(ReaderMode.kaChaow, s),
+                  ),
+                ),
+                if (s != KaChaowStyle.values.last) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+        ),
+        const PopupMenuDivider(height: 8),
+        for (final mode in const [ReaderMode.normal, ReaderMode.audio])
           PopupMenuItem(
-            value: mode,
+            value: _ModeChoice(mode),
             height: 46,
             child: _ModeMenuRow(
               mode: mode,
@@ -390,6 +466,51 @@ class _ModeMenu extends StatelessWidget {
               color: ka.inkFaint,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small selectable chip for the Ka-Chaow word / sentence / book choice.
+class _StyleChip extends StatelessWidget {
+  const _StyleChip({
+    required this.label,
+    required this.active,
+    required this.ka,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final KaTheme ka;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? ka.accent.withValues(alpha: 0.12) : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: () {
+          Haptics.tick();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: active ? ka.accent.withValues(alpha: 0.4) : ka.hairline,
+            ),
+          ),
+          child: Text(
+            label,
+            style: ka
+                .ui(size: 12, weight: active ? FontWeight.w600 : FontWeight.w500)
+                .copyWith(color: active ? ka.accent : ka.inkMuted),
+          ),
         ),
       ),
     );
@@ -434,14 +555,31 @@ class _ModeMenuRow extends StatelessWidget {
 
 /// Bottom controls: progress scrubber, WPM gauge + step, play/pause. Listens
 /// to the controller for playback state and to currentIndex for live values.
+/// In audio mode the play button gains sentence rewind/forward companions and
+/// a sleep-timer chip.
 class ReaderControls extends StatefulWidget {
-  const ReaderControls({super.key, required this.controller, this.onScrubJump});
+  const ReaderControls({
+    super.key,
+    required this.controller,
+    this.onScrubJump,
+    this.audioMode = false,
+    this.positionLocked = false,
+    this.sleepTimer,
+  });
 
   final RsvpController controller;
 
   /// Fired when a scrubber drag moved the cursor, with the pre-drag index,
   /// so the reader can offer an undo.
   final void Function(int previousIndex)? onScrubJump;
+
+  /// The reader's scrub lock: disables the progress slider so a stray drag
+  /// can't move the reading position.
+  final bool positionLocked;
+
+  /// Audio mode: podcast-style transport (rewind / play / forward + sleep).
+  final bool audioMode;
+  final SleepTimerController? sleepTimer;
 
   @override
   State<ReaderControls> createState() => _ReaderControlsState();
@@ -473,6 +611,13 @@ class _ReaderControlsState extends State<ReaderControls> {
                       inactiveTrackColor: ka.hairline,
                       thumbColor: ka.accent,
                       overlayColor: ka.accent.withValues(alpha: 0.14),
+                      // Locked: same shape, quieter colours — the position
+                      // readout stays legible, the thumb just won't move.
+                      disabledActiveTrackColor: ka.accent.withValues(
+                        alpha: 0.35,
+                      ),
+                      disabledInactiveTrackColor: ka.hairline,
+                      disabledThumbColor: ka.accent.withValues(alpha: 0.5),
                       thumbShape: const RoundSliderThumbShape(
                         enabledThumbRadius: 6,
                       ),
@@ -484,18 +629,24 @@ class _ReaderControlsState extends State<ReaderControls> {
                       value: controller.length < 2
                           ? 0
                           : (index / (controller.length - 1)).clamp(0.0, 1.0),
-                      onChangeStart: (_) => _scrubStart = controller.index,
-                      onChanged: (v) => controller.seekTo(
-                        ((controller.length - 1) * v).round(),
-                      ),
-                      onChangeEnd: (_) {
-                        final start = _scrubStart;
-                        if (start != null && controller.index != start) {
-                          Haptics.tick();
-                          widget.onScrubJump?.call(start);
-                        }
-                        _scrubStart = null;
-                      },
+                      onChangeStart: widget.positionLocked
+                          ? null
+                          : (_) => _scrubStart = controller.index,
+                      onChanged: widget.positionLocked
+                          ? null
+                          : (v) => controller.seekTo(
+                              ((controller.length - 1) * v).round(),
+                            ),
+                      onChangeEnd: widget.positionLocked
+                          ? null
+                          : (_) {
+                              final start = _scrubStart;
+                              if (start != null && controller.index != start) {
+                                Haptics.tick();
+                                widget.onScrubJump?.call(start);
+                              }
+                              _scrubStart = null;
+                            },
                     ),
                   );
                 },
@@ -526,19 +677,250 @@ class _ReaderControlsState extends State<ReaderControls> {
           const SizedBox(height: 16),
           AnimatedBuilder(
             animation: controller,
-            builder: (context, _) => _PlayButton(
-              isPlaying: controller.isPlaying,
-              accent: ka.accent,
-              onTap: () {
-                Haptics.press();
-                controller.toggle();
-              },
-            ),
+            builder: (context, _) {
+              final play = _PlayButton(
+                isPlaying: controller.isPlaying,
+                accent: ka.accent,
+                onTap: () {
+                  Haptics.press();
+                  controller.toggle();
+                },
+              );
+              if (!widget.audioMode) return play;
+              return SizedBox(
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _TransportButton(
+                          icon: context.icons.skipBack,
+                          onTap: () {
+                            Haptics.tick();
+                            controller.rewindSentence();
+                          },
+                        ),
+                        const SizedBox(width: 26),
+                        play,
+                        const SizedBox(width: 26),
+                        _TransportButton(
+                          icon: context.icons.skipForward,
+                          onTap: () {
+                            Haptics.tick();
+                            controller.skipSentence();
+                          },
+                        ),
+                      ],
+                    ),
+                    if (widget.sleepTimer != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _SleepChip(
+                          timer: widget.sleepTimer!,
+                          ka: ka,
+                          onTap: () => showSleepTimerSheet(
+                            context,
+                            timer: widget.sleepTimer!,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
     );
   }
+}
+
+/// A round sentence-skip button flanking the audio-mode play control.
+class _TransportButton extends StatelessWidget {
+  const _TransportButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Material(
+      color: ka.surface,
+      shape: CircleBorder(side: BorderSide(color: ka.hairline)),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 46,
+          height: 46,
+          child: Icon(icon, size: 20, color: ka.inkMuted),
+        ),
+      ),
+    );
+  }
+}
+
+/// The sleep-timer chip: quiet moon when off; accent-tinted with the
+/// remaining time (or the chapter marker) while armed.
+class _SleepChip extends StatelessWidget {
+  const _SleepChip({required this.timer, required this.ka, required this.onTap});
+
+  final SleepTimerController timer;
+  final KaTheme ka;
+  final VoidCallback onTap;
+
+  String _countdown(Duration d) {
+    final mins = d.inMinutes;
+    final secs = d.inSeconds % 60;
+    return '$mins:${secs.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ValueListenableBuilder<SleepPreset>(
+      valueListenable: timer.preset,
+      builder: (context, preset, _) => ValueListenableBuilder<Duration?>(
+        valueListenable: timer.remaining,
+        builder: (context, left, _) {
+          final armed = preset != SleepPreset.off;
+          final label = preset == SleepPreset.endOfChapter
+              ? l10n.sleepTimerChapterChip
+              : left != null
+              ? _countdown(left)
+              : null;
+          return Tooltip(
+            message: l10n.sleepTimer,
+            child: Material(
+              color: armed ? ka.accent.withValues(alpha: 0.12) : ka.surface,
+              borderRadius: BorderRadius.circular(11),
+              child: InkWell(
+                onTap: () {
+                  Haptics.tap();
+                  onTap();
+                },
+                borderRadius: BorderRadius.circular(11),
+                child: Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(
+                      color: armed
+                          ? ka.accent.withValues(alpha: 0.4)
+                          : ka.hairline,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        context.icons.sleep,
+                        size: 16,
+                        color: armed ? ka.accent : ka.inkMuted,
+                      ),
+                      if (label != null) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          label,
+                          style: ka
+                              .mono(size: 11.5)
+                              .copyWith(
+                                color: ka.accent,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The sleep-timer preset picker, styled after the bookmarks sheet.
+Future<void> showSleepTimerSheet(
+  BuildContext context, {
+  required SleepTimerController timer,
+}) {
+  final ka = KaTheme.of(context);
+  final l10n = AppLocalizations.of(context)!;
+  String presetLabel(SleepPreset p) => switch (p) {
+    SleepPreset.off => l10n.sleepTimerOff,
+    SleepPreset.m5 => l10n.sleepTimerMinutes(5),
+    SleepPreset.m15 => l10n.sleepTimerMinutes(15),
+    SleepPreset.m30 => l10n.sleepTimerMinutes(30),
+    SleepPreset.m60 => l10n.sleepTimerMinutes(60),
+    SleepPreset.endOfChapter => l10n.sleepTimerEndOfChapter,
+  };
+  return showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: ka.surface,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              l10n.sleepTimer.toUpperCase(),
+              style: ka
+                  .ui(size: 11, weight: FontWeight.w600)
+                  .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
+            ),
+          ),
+          for (final p in SleepPreset.values)
+            ListTile(
+              dense: true,
+              leading: Icon(
+                p == SleepPreset.off
+                    ? sheetContext.icons.close
+                    : sheetContext.icons.sleep,
+                size: 18,
+                color: p == timer.preset.value ? ka.accent : ka.inkMuted,
+              ),
+              title: Text(
+                presetLabel(p),
+                style: ka
+                    .ui(
+                      size: 14,
+                      weight: p == timer.preset.value
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                    )
+                    .copyWith(
+                      color: p == timer.preset.value ? ka.accent : ka.ink,
+                    ),
+              ),
+              trailing: p == timer.preset.value
+                  ? Icon(sheetContext.icons.check, size: 17, color: ka.accent)
+                  : null,
+              onTap: () {
+                Haptics.tick();
+                timer.start(p);
+                Navigator.pop(sheetContext);
+              },
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 }
 
 class _StepButton extends StatelessWidget {

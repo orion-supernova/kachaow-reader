@@ -1,9 +1,25 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
 import '../../engine/rsvp_controller.dart';
+
+/// The route's swipe-back gesture owns the left screen edge: drags starting
+/// there are never claimed by the scrubber, so going back stays possible from
+/// inside the reader — and an edge swipe can't accidentally move the reading
+/// position either.
+class _EdgeAwareHorizontalDragGestureRecognizer
+    extends HorizontalDragGestureRecognizer {
+  static const double _backGestureEdge = 32;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) {
+    if (event.position.dx <= _backGestureEdge) return false;
+    return super.isPointerAllowed(event);
+  }
+}
 
 /// Translates touch gestures into RSVP controls:
 ///
@@ -27,6 +43,7 @@ class ReaderGestureLayer extends StatefulWidget {
     required this.onOpenBook,
     required this.child,
     this.positionGesturesEnabled = true,
+    this.positionLocked = false,
     this.onPositionJump,
   });
 
@@ -37,6 +54,12 @@ class ReaderGestureLayer extends StatefulWidget {
   /// When false, horizontal scrub / sentence-fling are ignored (tap and
   /// vertical swipes still work — they never move position).
   final bool positionGesturesEnabled;
+
+  /// The manual scrub lock. Stricter than [positionGesturesEnabled]: while
+  /// locked the ONLY gesture that works is tap-to-pause — taps can't start
+  /// playback (that's the play button's job) and the swipe-down-to-Book
+  /// pull is off too.
+  final bool positionLocked;
 
   /// Called after a gesture moved the cursor, with the index it was at before
   /// the gesture, so the caller can present an "undo" affordance.
@@ -96,21 +119,39 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer>
     // fading slightly so the gesture reads as "peeling away to the book".
     final drop = 44 * (1 - math.exp(-_pull / 160));
     final fade = (1 - _pull / 600).clamp(0.6, 1.0);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        Haptics.press();
-        widget.controller.toggle();
+    // The horizontal scrubber uses a raw, edge-aware recognizer so left-edge
+    // drags fall through to the route's swipe-back gesture instead of being
+    // claimed in the arena and silently eaten.
+    return RawGestureDetector(
+      gestures: {
+        if (positionOn)
+          _EdgeAwareHorizontalDragGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<
+                _EdgeAwareHorizontalDragGestureRecognizer
+              >(
+                _EdgeAwareHorizontalDragGestureRecognizer.new,
+                (recognizer) => recognizer
+                  ..onStart = _onHDragStart
+                  ..onUpdate = _onHDragUpdate
+                  ..onEnd = _onHDragEnd,
+              ),
       },
-      onHorizontalDragStart: positionOn ? _onHDragStart : null,
-      onHorizontalDragUpdate: positionOn ? _onHDragUpdate : null,
-      onHorizontalDragEnd: positionOn ? _onHDragEnd : null,
-      onVerticalDragStart: _onVDragStart,
-      onVerticalDragUpdate: _onVDragUpdate,
-      onVerticalDragEnd: _onVDragEnd,
-      child: Transform.translate(
-        offset: Offset(0, drop),
-        child: Opacity(opacity: fade, child: widget.child),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          // Locked: a tap may only pause. Starting playback is reserved for
+          // the explicit play button.
+          if (widget.positionLocked && !widget.controller.isPlaying) return;
+          Haptics.press();
+          widget.controller.toggle();
+        },
+        onVerticalDragStart: _onVDragStart,
+        onVerticalDragUpdate: _onVDragUpdate,
+        onVerticalDragEnd: _onVDragEnd,
+        child: Transform.translate(
+          offset: Offset(0, drop),
+          child: Opacity(opacity: fade, child: widget.child),
+        ),
       ),
     );
   }
@@ -151,7 +192,8 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer>
 
   // ---- Swipe down → Book view -----------------------------------------
 
-  bool get _pullEnabled => !widget.controller.isPlaying;
+  bool get _pullEnabled =>
+      !widget.controller.isPlaying && !widget.positionLocked;
 
   void _onVDragStart(DragStartDetails d) {
     if (!_pullEnabled) return;

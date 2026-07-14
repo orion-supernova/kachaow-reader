@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../engine/rsvp_controller.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 
 /// Tracks *reading* time (accumulated only while playing) and surfaces
@@ -68,15 +69,16 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
   void _onTick() {
     if (!widget.controller.isPlaying) return;
     final s = widget.settings;
+    final l10n = AppLocalizations.of(context)!;
     _restSeconds += _tick.inSeconds;
     _pomodoroSeconds += _tick.inSeconds;
 
     if (s.restRemindersEnabled && _restSeconds >= 20 * 60) {
       _restSeconds = 0;
       _show(
-        const _Nudge(
-          title: 'Rest your eyes',
-          message: 'Look at something 20 feet away for 20 seconds.',
+        _Nudge(
+          title: l10n.restYourEyes,
+          message: l10n.restYourEyesBody,
           pausePlayback: false,
         ),
       );
@@ -85,10 +87,11 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
       _pomodoroSeconds = 0;
       _show(
         _Nudge(
-          title: 'Take a break',
-          message:
-              'You have read for ${s.pomodoroWorkMinutes} minutes. '
-              'Rest for ${s.pomodoroBreakMinutes}.',
+          title: l10n.takeABreak,
+          message: l10n.takeABreakBody(
+            s.pomodoroWorkMinutes,
+            s.pomodoroBreakMinutes,
+          ),
           pausePlayback: true,
         ),
       );

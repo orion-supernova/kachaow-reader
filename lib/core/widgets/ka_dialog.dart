@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../theme/ka_theme.dart';
 
 /// A confirm dialog in the app's bordered-card language (surface fill,
@@ -9,11 +10,12 @@ Future<bool> showKaDialog(
   BuildContext context, {
   required String title,
   required String message,
-  String confirmLabel = 'OK',
-  String cancelLabel = 'Cancel',
+  String? confirmLabel,
+  String? cancelLabel,
   bool destructive = false,
 }) async {
   final ka = KaTheme.of(context);
+  final l10n = AppLocalizations.of(context)!;
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => Dialog(
@@ -46,7 +48,7 @@ Future<bool> showKaDialog(
                   TextButton(
                     onPressed: () => Navigator.of(dialogContext).pop(false),
                     style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-                    child: Text(cancelLabel),
+                    child: Text(cancelLabel ?? l10n.cancel),
                   ),
                   const SizedBox(width: 6),
                   FilledButton(
@@ -55,7 +57,7 @@ Future<bool> showKaDialog(
                       foregroundColor: Colors.white,
                     ),
                     onPressed: () => Navigator.of(dialogContext).pop(true),
-                    child: Text(confirmLabel),
+                    child: Text(confirmLabel ?? l10n.ok),
                   ),
                 ],
               ),

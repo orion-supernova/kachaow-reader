@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,13 +26,23 @@ class TtsService {
   final _onResumeController = StreamController<void>.broadcast();
   final _onWordBoundaryController = StreamController<TtsWordBoundary>.broadcast();
   final _onErrorController = StreamController<String>.broadcast();
-  
+  final _onRemoteCommandController = StreamController<String>.broadcast();
+  final _onInterruptionController = StreamController<TtsInterruption>.broadcast();
+
   Stream<void> get onStart => _onStartController.stream;
   Stream<void> get onFinish => _onFinishController.stream;
   Stream<void> get onPause => _onPauseController.stream;
   Stream<void> get onResume => _onResumeController.stream;
   Stream<TtsWordBoundary> get onWordBoundary => _onWordBoundaryController.stream;
   Stream<String> get onError => _onErrorController.stream;
+
+  /// Lock-screen / headset transport commands: play, pause, toggle, next,
+  /// previous (iOS Now Playing).
+  Stream<String> get onRemoteCommand => _onRemoteCommandController.stream;
+
+  /// Audio session interruptions (calls, Siri). Playback should pause on
+  /// `began` and may resume when `ended` carries `shouldResume`.
+  Stream<TtsInterruption> get onInterruption => _onInterruptionController.stream;
   
   bool get isInitialized => _isInitialized;
   bool get isSpeaking => _isSpeaking;
@@ -92,6 +104,21 @@ class TtsService {
         case 'onError':
           _isSpeaking = false;
           _onErrorController.add(call.arguments as String? ?? 'Unknown error');
+          break;
+        case 'onRemoteCommand':
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          final command = args?['command'] as String?;
+          if (command != null) _onRemoteCommandController.add(command);
+          break;
+        case 'onInterruption':
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          if (args != null) {
+            _isSpeaking = false;
+            _onInterruptionController.add(TtsInterruption(
+              began: args['type'] == 'began',
+              shouldResume: args['shouldResume'] as bool? ?? false,
+            ));
+          }
           break;
       }
     });
@@ -273,6 +300,60 @@ class TtsService {
     return _availableVoices;
   }
   
+  /// iOS only: Now Playing methods are silent no-ops elsewhere (the Android
+  /// plugin answers notImplemented; media-session support can come later).
+  bool get _supportsNowPlaying => !kIsWeb && Platform.isIOS;
+
+  /// Publish lock-screen metadata and take the remote transport commands.
+  Future<void> configureNowPlaying({
+    required String title,
+    required String author,
+    String? coverPath,
+    required double durationSec,
+    required double positionSec,
+  }) async {
+    if (!_supportsNowPlaying) return;
+    try {
+      await _channel.invokeMethod('configureNowPlaying', {
+        'title': title,
+        'author': author,
+        'coverPath': coverPath,
+        'durationSec': durationSec,
+        'positionSec': positionSec,
+      });
+    } catch (e) {
+      debugPrint('TTS configureNowPlaying failed: $e');
+    }
+  }
+
+  /// Refresh the lock-screen position/state readout.
+  Future<void> updateNowPlaying({
+    double? positionSec,
+    double? durationSec,
+    bool? isPlaying,
+  }) async {
+    if (!_supportsNowPlaying) return;
+    try {
+      await _channel.invokeMethod('updateNowPlaying', {
+        'positionSec': positionSec,
+        'durationSec': durationSec,
+        'isPlaying': isPlaying,
+      });
+    } catch (e) {
+      debugPrint('TTS updateNowPlaying failed: $e');
+    }
+  }
+
+  /// Drop the lock-screen card and release the transport commands.
+  Future<void> clearNowPlaying() async {
+    if (!_supportsNowPlaying) return;
+    try {
+      await _channel.invokeMethod('clearNowPlaying');
+    } catch (e) {
+      debugPrint('TTS clearNowPlaying failed: $e');
+    }
+  }
+
   /// Shutdown TTS engine
   Future<void> shutdown() async {
     await _channel.invokeMethod('shutdown');
@@ -287,6 +368,8 @@ class TtsService {
     _onResumeController.close();
     _onWordBoundaryController.close();
     _onErrorController.close();
+    _onRemoteCommandController.close();
+    _onInterruptionController.close();
     shutdown();
   }
 }
@@ -322,6 +405,17 @@ class TtsVoice {
   
   @override
   String toString() => '$name ($language)';
+}
+
+/// An audio-session interruption (phone call, Siri, another app's audio).
+class TtsInterruption {
+  const TtsInterruption({required this.began, this.shouldResume = false});
+
+  /// True when the interruption started; false when it ended.
+  final bool began;
+
+  /// Only meaningful on end: iOS's hint that playback may resume.
+  final bool shouldResume;
 }
 
 /// Word boundary event for highlighting

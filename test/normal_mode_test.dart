@@ -9,6 +9,7 @@ import 'package:kachaow_reader/features/reader/reader_chrome.dart';
 import 'package:kachaow_reader/features/reader/normal_book_view.dart';
 import 'package:kachaow_reader/features/reader/reader_screen.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
+import 'package:kachaow_reader/l10n/app_localizations.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
 import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
@@ -76,6 +77,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: buildThemeData(KaTheme.obsidian),
             home: ReaderScreen(book: book),
           ),

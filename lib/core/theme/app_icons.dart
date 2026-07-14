@@ -58,6 +58,11 @@ class AppIconSet {
   IconData get play =>
       _pick(PhosphorIconsRegular.play, Icons.play_arrow_rounded);
   IconData get minus => _pick(PhosphorIconsRegular.minus, Icons.remove_rounded);
+  IconData get skipBack =>
+      _pick(PhosphorIconsRegular.skipBack, Icons.skip_previous_rounded);
+  IconData get skipForward =>
+      _pick(PhosphorIconsRegular.skipForward, Icons.skip_next_rounded);
+  IconData get sleep => _pick(PhosphorIconsRegular.moon, Icons.bedtime_outlined);
   IconData get wellbeing =>
       _pick(PhosphorIconsRegular.person, Icons.self_improvement_rounded);
   IconData get tune =>

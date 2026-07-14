@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../haptics.dart';
 import '../theme/app_icons.dart';
 
@@ -11,7 +12,7 @@ class KaBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'Back',
+      tooltip: AppLocalizations.of(context)!.back,
       icon: Icon(context.icons.back),
       onPressed: () {
         Haptics.tap();

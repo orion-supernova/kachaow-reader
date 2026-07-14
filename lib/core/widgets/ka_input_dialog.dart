@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../theme/ka_theme.dart';
 
 /// A single-field text input dialog in the app's bordered-card language.
@@ -10,7 +12,7 @@ Future<String?> showKaInputDialog(
   required String title,
   String initial = '',
   String hint = '',
-  String confirmLabel = 'Save',
+  String? confirmLabel,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -36,7 +38,7 @@ class _KaInputDialog extends StatefulWidget {
   final String title;
   final String initial;
   final String hint;
-  final String confirmLabel;
+  final String? confirmLabel;
 
   @override
   State<_KaInputDialog> createState() => _KaInputDialogState();
@@ -58,6 +60,7 @@ class _KaInputDialogState extends State<_KaInputDialog> {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Dialog(
       backgroundColor: ka.surfaceRaised,
       shape: RoundedRectangleBorder(
@@ -78,6 +81,16 @@ class _KaInputDialogState extends State<_KaInputDialog> {
                 controller: _controller,
                 autofocus: true,
                 textCapitalization: TextCapitalization.sentences,
+                // Long book titles wrap instead of crawling in a one-line
+                // slot. Values are still single-line names: the keyboard's
+                // Return stays "done" and literal newlines are filtered out.
+                minLines: 1,
+                maxLines: 3,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [
+                  FilteringTextInputFormatter.deny(RegExp(r'\n')),
+                ],
                 style: ka.ui(size: 15),
                 decoration: InputDecoration(
                   hintText: widget.hint,
@@ -100,7 +113,7 @@ class _KaInputDialogState extends State<_KaInputDialog> {
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-                    child: const Text('Cancel'),
+                    child: Text(l10n.cancel),
                   ),
                   const SizedBox(width: 6),
                   FilledButton(
@@ -109,7 +122,7 @@ class _KaInputDialogState extends State<_KaInputDialog> {
                       foregroundColor: Colors.white,
                     ),
                     onPressed: _submit,
-                    child: Text(widget.confirmLabel),
+                    child: Text(widget.confirmLabel ?? l10n.save),
                   ),
                 ],
               ),

@@ -35,8 +35,12 @@ class GuidedBookView extends ConsumerStatefulWidget {
     required this.controller,
     this.bookController,
     this.playing = false,
+    this.positionLocked = false,
+    this.paragraphs,
     this.onSurfaceTap,
     this.onJump,
+    this.initialOffset,
+    this.onScrollState,
   });
 
   final RsvpController controller;
@@ -47,7 +51,23 @@ class GuidedBookView extends ConsumerStatefulWidget {
   /// While playing (Focus Mode), a tap anywhere on the page pauses instead of
   /// seeking, so the reader can stop without hunting for a hidden control.
   final bool playing;
+
+  /// The reader's scrub lock: when on, paragraph taps must not move the
+  /// cursor (the lock protects position, not transport).
+  final bool positionLocked;
+
+  /// Pre-computed paragraph slices, shared across mode switches so entering
+  /// this view never re-derives the whole book. Null → computed locally.
+  final List<ParagraphSlice>? paragraphs;
   final VoidCallback? onSurfaceTap;
+
+  /// A scroll offset to open at, carried over from the other book surface
+  /// (their layouts are pixel-identical). Null → reveal the cursor instead.
+  final double? initialOffset;
+
+  /// Reports the live scroll offset and the cursor it belongs to, so the
+  /// host can hand the spot to the next book surface on a mode switch.
+  final void Function(double pixels, int index)? onScrollState;
 
   /// Fired with the pre-seek index when a paragraph tap moves the cursor, so
   /// the host can offer an undo.
@@ -66,18 +86,55 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   RsvpController get _c => widget.controller;
   List<Token> get _tokens => _c.tokens;
 
+  /// False while the cold-entry reveal loop is still converging; the list is
+  /// kept invisible until then so its jumps never show.
+  bool _settled = false;
+
   @override
   void initState() {
     super.initState();
-    _paragraphs = ReaderContext.paragraphs(_tokens);
-    _scroll = ScrollController()..addListener(_updateVisibility);
+    _paragraphs = widget.paragraphs ?? ReaderContext.paragraphs(_tokens);
+    // keepScrollOffset: false — the route's PageStorage would otherwise
+    // override the seeded offset with a stale one on repeat mode entries.
+    _scroll = ScrollController(
+      initialScrollOffset: widget.initialOffset ?? 0,
+      keepScrollOffset: false,
+    )..addListener(_updateVisibility)..addListener(_reportScroll);
+    _settled = widget.initialOffset != null;
     _c.currentIndex.addListener(_onAdvance);
     _lastActivePara = _activeParaIndex();
     widget.bookController?._scrollToReading = () => _scrollToActive();
+    // A stale off-screen value from a previous Book session would flash the
+    // "jump to reading" button before the post-frame recompute below runs.
+    widget.bookController?.activeOnScreen.value = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scrollToActive(animate: false);
-      _updateVisibility();
+      if (!mounted || !_scroll.hasClients) return;
+      if (widget.initialOffset != null) {
+        // The other surface's bottom padding differs, so an offset from the
+        // very end of the book can exceed this list's extent — clamp before
+        // the bouncing physics turn it into a visible settle.
+        final pos = _scroll.position;
+        if (pos.pixels > pos.maxScrollExtent) {
+          _scroll.jumpTo(pos.maxScrollExtent);
+        }
+        _updateVisibility();
+      } else {
+        _scrollToActive(animate: false);
+      }
     });
+  }
+
+  void _reportScroll() {
+    if (!_scroll.hasClients) return;
+    widget.onScrollState?.call(_scroll.position.pixels, _c.index);
+  }
+
+  void _finishSettling() {
+    if (!_settled && mounted) {
+      setState(() => _settled = true);
+      // Recompute the jump-button state once, now that the reveal is done.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _updateVisibility());
+    }
   }
 
   @override
@@ -94,6 +151,9 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   }
 
   void _updateVisibility() {
+    // Mid-reveal geometry is transient — don't let it flash the jump button;
+    // _finishSettling runs one recompute when the reveal lands.
+    if (!_settled) return;
     widget.bookController?.activeOnScreen.value = _computeActiveOnScreen();
   }
 
@@ -120,6 +180,9 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
 
   void _onAdvance() {
     if (!mounted) return;
+    // Keep the saved scroll spot paired with the cursor it belongs to —
+    // playback advances and paused scrubs both move the index.
+    _reportScroll();
     final para = _activeParaIndex();
     if (para == _lastActivePara) return;
     _lastActivePara = para;
@@ -133,7 +196,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   }
 
   void _scrollToActive({bool animate = true}) =>
-      _revealActive(animate: animate, attempts: 14);
+      _revealActive(animate: animate, attempts: 40);
 
   /// Scrolls the active paragraph into view. When it's far outside the built
   /// range, a single fraction estimate can miss (paragraphs vary in height),
@@ -141,8 +204,16 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   /// full page in the right direction if the estimate stalls — until the
   /// paragraph lays out, then eases it to its resting spot. Converges even
   /// from the very end of a long book.
-  void _revealActive({required bool animate, required int attempts}) {
-    if (!mounted || !_scroll.hasClients || _paragraphs.isEmpty) return;
+  void _revealActive({
+    required bool animate,
+    required int attempts,
+    double stallStride = 1,
+  }) {
+    if (!mounted) return;
+    if (!_scroll.hasClients || _paragraphs.isEmpty) {
+      _finishSettling();
+      return;
+    }
     final ctx = _activeKey.currentContext;
     if (ctx != null) {
       Scrollable.ensureVisible(
@@ -151,27 +222,42 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
         duration: animate ? const Duration(milliseconds: 260) : Duration.zero,
         curve: Curves.easeOut,
       );
+      _finishSettling();
       return;
     }
-    if (attempts <= 0) return;
+    if (attempts <= 0) {
+      _finishSettling();
+      return;
+    }
 
     final pos = _scroll.position;
     final max = pos.maxScrollExtent;
     final count = _paragraphs.length;
     final targetIndex = _activeParaIndex();
     var target = ((targetIndex / count) * max).clamp(0.0, max);
-    // If the fraction estimate isn't moving us (a stalled fixed point), step a
-    // page toward the target based on our estimated current index — this
-    // guarantees progress regardless of height variance.
+    var nextStride = 1.0;
+    // If the fraction estimate isn't moving us but the paragraph still isn't
+    // built, the estimate is systematically wrong (paragraph heights vary) —
+    // stride toward the target in GROWING viewport leaps so one pass always
+    // converges, however far off the estimate was. A fixed one-page step
+    // used to run out of attempts and strand the reveal short.
     if ((target - pos.pixels).abs() < 2) {
       final avgExtent = count > 0 ? max / count : 0;
       final approxIndex = avgExtent > 0 ? pos.pixels / avgExtent : 0;
       final dir = targetIndex >= approxIndex ? 1 : -1;
-      target = (pos.pixels + dir * pos.viewportDimension).clamp(0.0, max);
+      target = (pos.pixels + dir * pos.viewportDimension * stallStride).clamp(
+        0.0,
+        max,
+      );
+      nextStride = stallStride >= 16 ? 16.0 : stallStride * 2;
     }
     _scroll.jumpTo(target);
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _revealActive(animate: animate, attempts: attempts - 1),
+      (_) => _revealActive(
+        animate: animate,
+        attempts: attempts - 1,
+        stallStride: nextStride,
+      ),
     );
   }
 
@@ -180,6 +266,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
     _c.currentIndex.removeListener(_onAdvance);
     widget.bookController?._scrollToReading = null;
     _scroll.removeListener(_updateVisibility);
+    _scroll.removeListener(_reportScroll);
     _scroll.dispose();
     super.dispose();
   }
@@ -223,18 +310,27 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
               isActive: isActive,
               ka: ka,
               // While playing, taps pause (handled by the surface below);
-              // paragraph seeking is a paused-only action.
-              onTap: widget.playing ? null : () => _seekTo(para.startToken),
+              // paragraph seeking is a paused-only action — and the scrub
+              // lock freezes it entirely.
+              onTap: widget.playing || widget.positionLocked
+                  ? null
+                  : () => _seekTo(para.startToken),
             );
           },
         );
         // A translucent tap layer under the list toggles play/pause without
         // blocking scroll drags or paused paragraph taps. The "jump to
         // reading" button is rendered by the host above its chrome.
+        // Opacity (not Visibility): the reveal loop needs the list laid out
+        // while it converges; it just must not be seen jumping.
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTap: widget.onSurfaceTap,
-          child: list,
+          child: AnimatedOpacity(
+            opacity: _settled ? 1 : 0,
+            duration: const Duration(milliseconds: 140),
+            child: list,
+          ),
         );
       },
     );

@@ -8,6 +8,7 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/widgets/ka_back_button.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/repositories/stats_repository.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/reading_stats.dart';
 import '../../providers.dart';
 import 'stats_painters.dart';
@@ -21,6 +22,7 @@ class StatsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final stats = ref.watch(readingStatsProvider);
     final goalMinutes = ref.watch(
       settingsProvider.select((s) => s.dailyGoalMinutes),
@@ -30,12 +32,12 @@ class StatsScreen extends ConsumerWidget {
       backgroundColor: ka.canvas,
       appBar: AppBar(
         leading: const KaBackButton(),
-        title: const Text('Your reading'),
+        title: Text(l10n.statsYourReading),
       ),
       body: stats.when(
         error: (e, _) => Center(
           child: Text(
-            'Stats failed to load: $e',
+            l10n.statsFailedToLoad('$e'),
             style: ka.ui(size: 13).copyWith(color: ka.inkMuted),
           ),
         ),
@@ -48,7 +50,7 @@ class StatsScreen extends ConsumerWidget {
             _StreakRow(stats: s),
             const SizedBox(height: 14),
             _Card(
-              title: 'LAST 14 DAYS',
+              title: l10n.statsLast14Days,
               child: SizedBox(
                 height: 132,
                 child: _BarChart(stats: s, goalMinutes: goalMinutes),
@@ -77,12 +79,13 @@ class _TodayRing extends ConsumerWidget {
 
   Future<void> _editGoal(BuildContext context, WidgetRef ref) async {
     Haptics.tap();
+    final l10n = AppLocalizations.of(context)!;
     final result = await showKaInputDialog(
       context,
-      title: 'Daily goal (minutes)',
+      title: l10n.statsDailyGoalTitle,
       initial: '$goalMinutes',
       hint: '5–120',
-      confirmLabel: 'Set goal',
+      confirmLabel: l10n.statsSetGoal,
     );
     final minutes = int.tryParse(result ?? '');
     if (minutes == null) return;
@@ -94,6 +97,7 @@ class _TodayRing extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final progress = goalMinutes <= 0
         ? 0.0
         : stats.minutesToday / goalMinutes;
@@ -124,7 +128,7 @@ class _TodayRing extends ConsumerWidget {
                           ),
                     ),
                     Text(
-                      'MIN TODAY',
+                      l10n.statsMinToday,
                       style: ka
                           .ui(size: 9.5, weight: FontWeight.w600)
                           .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
@@ -139,8 +143,8 @@ class _TodayRing extends ConsumerWidget {
             onTap: () => _editGoal(context, ref),
             child: Text(
               met
-                  ? 'Goal met — $goalMinutes min · edit'
-                  : 'of a $goalMinutes min goal · edit',
+                  ? l10n.statsGoalMet(goalMinutes)
+                  : l10n.statsOfGoal(goalMinutes),
               style: ka
                   .ui(size: 12.5)
                   .copyWith(color: met ? ka.accent : ka.inkMuted),
@@ -162,6 +166,7 @@ class _StreakRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final lit = stats.currentStreak > 0;
     return _Card(
       child: Row(
@@ -183,15 +188,13 @@ class _StreakRow extends StatelessWidget {
               children: [
                 Text(
                   lit
-                      ? '${stats.currentStreak}-day streak'
-                      : 'No streak yet',
+                      ? l10n.statsStreakDays(stats.currentStreak)
+                      : l10n.statsNoStreak,
                   style: ka.ui(size: 16, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  lit
-                      ? 'Read a minute each day to keep it alive.'
-                      : 'Read for a minute today to light the flame.',
+                  lit ? l10n.statsStreakKeepAlive : l10n.statsStreakLight,
                   style: ka.ui(size: 12).copyWith(color: ka.inkMuted),
                 ),
               ],
@@ -209,7 +212,7 @@ class _StreakRow extends StatelessWidget {
                     ),
               ),
               Text(
-                'BEST',
+                l10n.statsBest,
                 style: ka
                     .ui(size: 9, weight: FontWeight.w600)
                     .copyWith(color: ka.inkFaint, letterSpacing: 2),
@@ -230,13 +233,13 @@ class _BarChart extends StatelessWidget {
   final ReadingStats stats;
   final int goalMinutes;
 
-  static const _weekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final weekdayLetters =
+        AppLocalizations.of(context)!.statsWeekdayLetters.split(',');
     final labels = stats.last14Days
-        .map((d) => _weekdayLetters[_weekdayOf(d.dayKey) - 1])
+        .map((d) => weekdayLetters[_weekdayOf(d.dayKey) - 1])
         .toList();
     return CustomPaint(
       size: Size.infinite,
@@ -264,6 +267,7 @@ class _StatTiles extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final finished = ref.watch(booksFinishedProvider).value ?? 0;
     Widget tile(String value, String label) =>
         Expanded(child: _StatTile(value: value, label: label));
@@ -271,9 +275,12 @@ class _StatTiles extends ConsumerWidget {
       children: [
         Row(
           children: [
-            tile(formatMinutes(stats.totalMinutes), 'TOTAL TIME'),
+            tile(
+              formatMinutes(context, stats.totalMinutes),
+              l10n.statsTotalTime,
+            ),
             const SizedBox(width: 12),
-            tile(formatCount(stats.totalWords), 'WORDS READ'),
+            tile(formatCount(stats.totalWords), l10n.statsWordsRead),
           ],
         ),
         const SizedBox(height: 12),
@@ -281,10 +288,10 @@ class _StatTiles extends ConsumerWidget {
           children: [
             tile(
               stats.avgWpm > 0 ? '${stats.avgWpm.round()}' : '—',
-              'AVG WPM',
+              l10n.statsAvgWpm,
             ),
             const SizedBox(width: 12),
-            tile('$finished', 'BOOKS FINISHED'),
+            tile('$finished', l10n.statsBooksFinished),
           ],
         ),
       ],
@@ -309,7 +316,9 @@ class _StatTile extends StatelessWidget {
         border: Border.all(color: ka.hairline),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        // Centered: the Turkish captions run long enough to wrap, and a
+        // ragged left-aligned second line reads as a layout accident.
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             value,
@@ -320,6 +329,7 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             label,
+            textAlign: TextAlign.center,
             style: ka
                 .ui(size: 9, weight: FontWeight.w600)
                 .copyWith(color: ka.inkFaint, letterSpacing: 1.8),
@@ -361,7 +371,7 @@ class _HeatmapCard extends ConsumerWidget {
     ];
 
     return _Card(
-      title: 'LAST $_weeksShown WEEKS',
+      title: AppLocalizations.of(context)!.statsLastWeeks(_weeksShown),
       child: AspectRatio(
         aspectRatio: _weeksShown / 7.6,
         child: CustomPaint(
@@ -385,6 +395,7 @@ class _PerBookCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final books = ref.watch(timePerBookProvider).value ?? const [];
     if (books.isEmpty) return const SizedBox.shrink();
 
@@ -396,7 +407,7 @@ class _PerBookCard extends ConsumerWidget {
     final maxSeconds = books.first.seconds;
 
     return _Card(
-      title: 'TIME PER BOOK',
+      title: l10n.statsTimePerBook,
       child: Column(
         children: [
           for (final (i, b) in living.take(8).indexed) ...[
@@ -410,7 +421,7 @@ class _PerBookCard extends ConsumerWidget {
           if (removedSeconds > 0) ...[
             if (living.isNotEmpty) const SizedBox(height: 12),
             _BookTimeRow(
-              title: 'Removed books',
+              title: l10n.statsRemovedBooks,
               seconds: removedSeconds,
               fraction: maxSeconds > 0 ? removedSeconds / maxSeconds : 0,
               muted: true,
@@ -455,7 +466,7 @@ class _BookTimeRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text(
-              formatMinutes(seconds ~/ 60),
+              formatMinutes(context, seconds ~/ 60),
               style: ka.mono(size: 11.5, color: ka.inkMuted),
             ),
           ],
@@ -523,11 +534,14 @@ class _Card extends StatelessWidget {
   }
 }
 
-String formatMinutes(int minutes) {
-  if (minutes < 60) return '${minutes}m';
+String formatMinutes(BuildContext context, int minutes) {
+  final l10n = AppLocalizations.of(context)!;
+  if (minutes < 60) return '$minutes${l10n.unitMinuteShort}';
   final h = minutes ~/ 60;
   final m = minutes % 60;
-  return m == 0 ? '${h}h' : '${h}h ${m}m';
+  return m == 0
+      ? '$h${l10n.unitHourShort}'
+      : '$h${l10n.unitHourShort} $m${l10n.unitMinuteShort}';
 }
 
 String formatCount(int n) {

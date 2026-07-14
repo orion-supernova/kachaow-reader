@@ -1,8 +1,11 @@
 import Foundation
 import AVFoundation
 import Flutter
+import MediaPlayer
+import UIKit
 
-/// iOS implementation of TTS using AVSpeechSynthesizer
+/// iOS implementation of TTS using AVSpeechSynthesizer, plus lock-screen
+/// Now Playing metadata and remote transport commands.
 public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     private var synthesizer: AVSpeechSynthesizer?
     private var channel: FlutterMethodChannel?
@@ -10,7 +13,8 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     private var currentUtterance: AVSpeechUtterance?
     private var isSpeaking = false
     private var availableVoices: [AVSpeechSynthesisVoice] = []
-    
+    private var remoteCommandsRegistered = false
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "ka_chow_reader/tts", binaryMessenger: registrar.messenger())
         let instance = TtsPlugin()
@@ -18,6 +22,40 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         instance.synthesizer = AVSpeechSynthesizer()
         instance.synthesizer?.delegate = instance
         registrar.addMethodCallDelegate(instance, channel: channel)
+        NotificationCenter.default.addObserver(
+            instance,
+            selector: #selector(handleInterruption(_:)),
+            name: AVAudioSession.interruptionNotification,
+            object: AVAudioSession.sharedInstance()
+        )
+    }
+
+    @objc private func handleInterruption(_ notification: Notification) {
+        guard let info = notification.userInfo,
+              let typeValue = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: typeValue) else {
+            return
+        }
+        switch type {
+        case .began:
+            // A call/Siri took the output; stop mid-utterance so the Dart
+            // side can restart the sentence cleanly on resume.
+            synthesizer?.stopSpeaking(at: .word)
+            isSpeaking = false
+            channel?.invokeMethod("onInterruption", arguments: ["type": "began"])
+        case .ended:
+            var shouldResume = false
+            if let optionsValue = info[AVAudioSessionInterruptionOptionKey] as? UInt {
+                shouldResume = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
+                    .contains(.shouldResume)
+            }
+            channel?.invokeMethod(
+                "onInterruption",
+                arguments: ["type": "ended", "shouldResume": shouldResume]
+            )
+        @unknown default:
+            break
+        }
     }
     
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -48,6 +86,14 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             setVolume(call: call, result: result)
         case "shutdown":
             shutdown(result: result)
+        case "deactivateSession":
+            deactivateSession(result: result)
+        case "configureNowPlaying":
+            configureNowPlaying(call: call, result: result)
+        case "updateNowPlaying":
+            updateNowPlaying(call: call, result: result)
+        case "clearNowPlaying":
+            clearNowPlaying(result: result)
         case "isSpeaking":
             result(isSpeaking)
         default:
@@ -57,6 +103,9 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     
     private func initialize(result: @escaping FlutterResult) {
         availableVoices = AVSpeechSynthesisVoice.speechVoices()
+        // .playback keeps speech audible with the silent switch on and is
+        // required for background audio.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         result(true)
     }
     
@@ -85,7 +134,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         if let rate = args["rate"] as? Double {
             let maxRate = AVSpeechUtteranceMaximumSpeechRate
             let minRate = AVSpeechUtteranceMinimumSpeechRate
-            utterance.rate = Float(minRate + (maxRate - minRate) * rate)
+            utterance.rate = minRate + (maxRate - minRate) * Float(rate)
         }
         
         // Pitch (0.5 to 2.0)
@@ -99,6 +148,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         }
         
         isSpeaking = true
+        try? AVAudioSession.sharedInstance().setActive(true)
         synthesizer?.speak(utterance)
         result(true)
     }
@@ -209,9 +259,111 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         synthesizer?.stopSpeaking(at: .immediate)
         isSpeaking = false
         currentUtterance = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        result(true)
+    }
+
+    /// Releases the audio session without tearing the plugin down. NOT called
+    /// per sentence — `stop` fires on every sentence transition and toggling
+    /// the session there would stutter and drop background eligibility.
+    private func deactivateSession(result: @escaping FlutterResult) {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         result(true)
     }
     
+    // MARK: - Now Playing / remote commands
+
+    private func configureNowPlaying(call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let args = call.arguments as? [String: Any],
+              let title = args["title"] as? String else {
+            result(FlutterError(code: "INVALID_ARGS", message: "Missing title parameter", details: nil))
+            return
+        }
+        let author = args["author"] as? String ?? ""
+        let durationSec = args["durationSec"] as? Double ?? 0
+        let positionSec = args["positionSec"] as? Double ?? 0
+
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: author,
+            MPMediaItemPropertyPlaybackDuration: durationSec,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: positionSec,
+            MPNowPlayingInfoPropertyPlaybackRate: 0.0,
+        ]
+        if let coverPath = args["coverPath"] as? String,
+           let image = UIImage(contentsOfFile: coverPath) {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        registerRemoteCommands()
+        result(true)
+    }
+
+    private func updateNowPlaying(call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard var info = MPNowPlayingInfoCenter.default().nowPlayingInfo,
+              let args = call.arguments as? [String: Any] else {
+            result(false)
+            return
+        }
+        if let positionSec = args["positionSec"] as? Double {
+            info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = positionSec
+        }
+        if let durationSec = args["durationSec"] as? Double {
+            info[MPMediaItemPropertyPlaybackDuration] = durationSec
+        }
+        if let isPlaying = args["isPlaying"] as? Bool {
+            info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        result(true)
+    }
+
+    private func clearNowPlaying(result: @escaping FlutterResult) {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        unregisterRemoteCommands()
+        result(true)
+    }
+
+    private func registerRemoteCommands() {
+        guard !remoteCommandsRegistered else { return }
+        remoteCommandsRegistered = true
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "play"])
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "pause"])
+            return .success
+        }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "toggle"])
+            return .success
+        }
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "next"])
+            return .success
+        }
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "previous"])
+            return .success
+        }
+        center.skipForwardCommand.isEnabled = false
+        center.skipBackwardCommand.isEnabled = false
+        center.changePlaybackPositionCommand.isEnabled = false
+    }
+
+    private func unregisterRemoteCommands() {
+        guard remoteCommandsRegistered else { return }
+        remoteCommandsRegistered = false
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.removeTarget(nil)
+        center.pauseCommand.removeTarget(nil)
+        center.togglePlayPauseCommand.removeTarget(nil)
+        center.nextTrackCommand.removeTarget(nil)
+        center.previousTrackCommand.removeTarget(nil)
+    }
+
     // MARK: - AVSpeechSynthesizerDelegate
     
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
@@ -225,6 +377,13 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         channel?.invokeMethod("onStart", arguments: nil)
     }
     
+    public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        // Cancellation is Dart-initiated (stop between sentences) — reset
+        // state but send no event; the Dart side treats it as its own stop.
+        isSpeaking = false
+        currentUtterance = nil
+    }
+
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
         channel?.invokeMethod("onPause", arguments: nil)
     }

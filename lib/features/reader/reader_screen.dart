@@ -11,21 +11,26 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repositories/cover_paths.dart';
 import '../../data/repositories/library_repository.dart';
 import '../../engine/audio/sonic_engine.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../engine/rsvp_ticker.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import '../library/cover_art.dart';
 import 'cruise_mode.dart';
 import 'normal_book_view.dart';
 import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
+import 'reader_context.dart';
 import 'reader_gesture_layer.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
 import 'session_recorder.dart';
+import 'sleep_timer.dart';
 import 'tts_service.dart';
 
 /// Loads a book's cached tokens, then hands off to [_ReaderView] which
@@ -88,12 +93,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   StreamSubscription? _ttsWordSub;
   StreamSubscription? _ttsFinishSub;
   StreamSubscription? _ttsErrorSub;
+  StreamSubscription? _ttsRemoteSub;
+  StreamSubscription? _ttsInterruptSub;
   SpokenSentence? _currentSpokenSentence;
   bool _speakingSentence = false;
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
   late final SessionRecorder _recorder;
+  late final TtsService _tts;
 
   /// Manual scrub lock (position gestures also lock automatically while
   /// playing). When on, a stray swipe can't move the reading cursor.
@@ -114,10 +122,51 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Bridge to the Normal view so the bookmark sheet can jump the page.
   final NormalBookController _normalController = NormalBookController();
 
+  /// Audio mode's sleep timer; pauses playback when it fires.
+  late final SleepTimerController _sleepTimer;
+
+  /// Paragraph slices are pure derivations of the immutable token list —
+  /// built once per reader session and shared by both book surfaces.
+  /// Rebuilding every paragraph string on each mode switch was a visible
+  /// CPU spike on real-size books.
+  late final List<ParagraphSlice> _paragraphs = ReaderContext.paragraphs(
+    widget.tokens,
+  );
+
+  /// Last known book-surface scroll spot, shared by the Normal and Guided
+  /// views (their paragraph layout is pixel-identical) so a mode switch
+  /// stays visually put instead of re-deriving the position from the cursor.
+  _BookScroll? _bookScroll;
+
+  void _saveBookScroll(double pixels, int index) {
+    final s = ref.read(settingsProvider);
+    _bookScroll = _BookScroll(
+      pixels: pixels,
+      index: index,
+      fontSize: s.readingFontSize,
+      font: s.readingFont,
+      width: MediaQuery.sizeOf(context).width,
+    );
+  }
+
+  /// The saved offset, when it still describes the current cursor and
+  /// layout; null means "reveal the cursor" (entered from flash/audio, or
+  /// the position moved through a non-book surface).
+  double? _seedOffset(AppSettings s) {
+    final b = _bookScroll;
+    if (b == null || b.index != _controller.index) return null;
+    if (b.fontSize != s.readingFontSize || b.font != s.readingFont) {
+      return null;
+    }
+    if (b.width != MediaQuery.sizeOf(context).width) return null;
+    return b.pixels;
+  }
+
   @override
   void initState() {
     super.initState();
     _library = ref.read(libraryRepositoryProvider);
+    _tts = ref.read(ttsServiceProvider);
     _recorder = SessionRecorder(
       stats: ref.read(statsRepositoryProvider),
       bookId: widget.book.id,
@@ -132,12 +181,20 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       tickerFactory: (onTick) => FlutterRsvpTicker(this, onTick),
     );
     _controller.currentIndex.addListener(_onAdvance);
+    _sleepTimer = SleepTimerController(
+      controller: _controller,
+      onFire: () {
+        Haptics.press();
+        _controller.pause();
+      },
+    );
     // Rebuild chrome (Focus Mode, gesture lock) on play/pause.
     _controller.addListener(_onPlaybackChanged);
     // Persist user WPM changes so they survive mode switches and restarts.
     _controller.onUserSettingsChange = _persistUserSettings;
     _setupTtsListeners();
     _initAudio(settings);
+    if (settings.readingMode == ReaderMode.audio) _configureNowPlaying();
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -146,8 +203,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       // A hard kill from the background would otherwise lose up to ~40
-      // words of position. RSVP can't be followed in the background anyway.
-      _controller.pause();
+      // words of position. RSVP can't be followed in the background anyway —
+      // but audio mode keeps speaking (TTS callbacks drive advancement, not
+      // the ticker), so playback must survive backgrounding there.
+      final isAudio =
+          ref.read(settingsProvider).readingMode == ReaderMode.audio;
+      if (!isAudio) _controller.pause();
       _lastPersisted = _controller.index;
       _library.savePosition(widget.book.id, _controller.index);
       _recorder.flush();
@@ -163,12 +224,38 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       } else {
         _stopTtsSpeech();
       }
+      _updateNowPlaying();
     }
     if (mounted) setState(() {});
   }
 
+  /// Seconds to speak [tokens] words at the target pace — the approximation
+  /// behind the lock-screen position/duration readout.
+  double _spokenSeconds(int tokens) {
+    final wpm = ref.read(settingsProvider).targetWpm;
+    return tokens / (wpm <= 0 ? 250 : wpm) * 60.0;
+  }
+
+  void _configureNowPlaying() {
+    _tts.configureNowPlaying(
+      title: widget.book.title,
+      author: widget.book.author,
+      coverPath: CoverPaths.resolve(widget.book.coverPath),
+      durationSec: _spokenSeconds(_controller.length),
+      positionSec: _spokenSeconds(_controller.index),
+    );
+  }
+
+  void _updateNowPlaying() {
+    _tts.updateNowPlaying(
+      positionSec: _spokenSeconds(_controller.index),
+      durationSec: _spokenSeconds(_controller.length),
+      isPlaying: _controller.isPlaying,
+    );
+  }
+
   void _setupTtsListeners() {
-    final service = ref.read(ttsServiceProvider);
+    final service = _tts;
 
     _ttsWordSub = service.onWordBoundary.listen((wb) {
       final settings = ref.read(settingsProvider);
@@ -207,6 +294,34 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _speakingSentence = false;
       _currentSpokenSentence = null;
       _controller.pause();
+    });
+
+    // Lock-screen / headset transport (iOS Now Playing).
+    _ttsRemoteSub = service.onRemoteCommand.listen((command) {
+      if (ref.read(settingsProvider).readingMode != ReaderMode.audio) return;
+      switch (command) {
+        case 'play':
+          _controller.play();
+        case 'pause':
+          _controller.pause();
+        case 'toggle':
+          _controller.toggle();
+        case 'next':
+          _controller.skipSentence();
+        case 'previous':
+          _controller.rewindSentence();
+      }
+    });
+
+    // Calls/Siri: pause on interruption, resume when iOS says it's fine.
+    _ttsInterruptSub = service.onInterruption.listen((interruption) {
+      if (ref.read(settingsProvider).readingMode != ReaderMode.audio) return;
+      if (interruption.began) {
+        _speakingSentence = false;
+        _controller.pause();
+      } else if (interruption.shouldResume) {
+        _controller.play();
+      }
     });
   }
 
@@ -275,6 +390,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         if (token.sentenceIndex != currentSentenceIndex) {
           _stopTtsSpeech();
           _startTtsSpeech();
+          // Sentence boundaries are frequent enough for a live lock-screen
+          // position without spamming the channel every word.
+          _updateNowPlaying();
         }
       }
     }
@@ -284,6 +402,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _undoTimer?.cancel();
+    _sleepTimer.dispose();
     _bookController.dispose();
     _recorder.dispose();
     _library.savePosition(widget.book.id, _controller.index);
@@ -294,7 +413,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _ttsWordSub?.cancel();
     _ttsFinishSub?.cancel();
     _ttsErrorSub?.cancel();
-    ref.read(ttsNotifierProvider.notifier).stop();
+    _ttsRemoteSub?.cancel();
+    _ttsInterruptSub?.cancel();
+    _tts.clearNowPlaying();
+    _tts.stop();
     super.dispose();
   }
 
@@ -313,16 +435,18 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final step = settings.wpmStep;
 
     final playing = _controller.isPlaying;
-    final isBook = settings.readingMode == ReaderMode.bookGuided;
+    final isBook = settings.isGuidedBook;
     final isNormal = settings.readingMode == ReaderMode.normal;
     final isAudio = settings.readingMode == ReaderMode.audio;
     // Focus Mode hides the chrome while playing — in flash modes it leaves
     // just the word; in Book mode it leaves the page + moving highlight, and a
     // tap anywhere on the page pauses and brings the chrome back. Normal mode
-    // never plays; there a tap toggles the chrome directly.
+    // never plays; there a tap toggles the chrome directly. Audio mode is
+    // exempt: you're listening, not reading, and its surface has no
+    // tap-to-pause — hiding the transport would leave no way to stop.
     final focus = isNormal
         ? _normalFocus
-        : playing && settings.focusModeOnPlay;
+        : playing && settings.focusModeOnPlay && !isAudio;
     final chromeVisible = !focus;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // Position gestures lock while playing (Focus Mode) or when the manual
@@ -345,6 +469,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 book: widget.book,
                 controller: _controller,
                 normalController: _normalController,
+                paragraphs: _paragraphs,
+                initialOffset: _seedOffset(settings),
+                onScrollState: _saveBookScroll,
                 onSurfaceTap: () {
                   Haptics.tap();
                   _recorder.touch();
@@ -359,10 +486,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               controller: _controller,
               bookController: _bookController,
               playing: playing,
-              onSurfaceTap: () {
-                Haptics.press();
-                _controller.toggle();
-              },
+              positionLocked: _positionLocked,
+              paragraphs: _paragraphs,
+              initialOffset: _seedOffset(settings),
+              onScrollState: _saveBookScroll,
+              onSurfaceTap: _surfaceToggle,
               onJump: _showUndo,
             ),
           )
@@ -375,6 +503,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           )
         : ReaderGestureLayer(
             controller: _controller,
+            positionLocked: _positionLocked,
             onOpenBook: _openBook,
             positionGesturesEnabled: positionGesturesEnabled,
             onPositionJump: _showUndo,
@@ -392,10 +521,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               _controller.adjustWpm(step),
           const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
               _controller.adjustWpm(-step),
-          const SingleActivator(LogicalKeyboardKey.arrowLeft):
-              _controller.rewindSentence,
-          const SingleActivator(LogicalKeyboardKey.arrowRight):
-              _controller.skipSentence,
+          // Sentence skips move the cursor — the scrub lock freezes them.
+          if (!_positionLocked) ...{
+            const SingleActivator(LogicalKeyboardKey.arrowLeft):
+                _controller.rewindSentence,
+            const SingleActivator(LogicalKeyboardKey.arrowRight):
+                _controller.skipSentence,
+          },
           const SingleActivator(LogicalKeyboardKey.keyL): _toggleLock,
           const SingleActivator(LogicalKeyboardKey.keyB): _openBook,
         },
@@ -410,23 +542,24 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           // (wellbeing) is zero-sized when idle.
           fit: StackFit.expand,
           children: [
-            // Base layer: the reading stage fills the screen. Switching to /
-            // from Book slides the new surface down from the top.
+            // Base layer: the reading stage fills the screen. Mode switches
+            // cross-fade in place — no translation, so surfaces never shift.
             Positioned.fill(
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                switchInCurve: Curves.easeOutCubic,
-                transitionBuilder: (child, anim) => SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, -0.12),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: FadeTransition(opacity: anim, child: child),
-                ),
+                duration: const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) =>
+                    FadeTransition(opacity: anim, child: child),
                 child: SizedBox.expand(
-                  // One key per surface type; the two flash modes share a
-                  // stage and shouldn't animate between each other.
-                  key: ValueKey(isNormal ? 'normal' : (isBook ? 'book' : (isAudio ? 'audio' : 'flash'))),
+                  // One key per surface type. The two flash modes share a
+                  // stage, and the two BOOK surfaces share a key on purpose:
+                  // with the scroll offset carried across, swapping them
+                  // in place is pixel-seamless — crossfading two full book
+                  // lists would just double the text-layout cost.
+                  key: ValueKey(
+                    isNormal || isBook ? 'page' : (isAudio ? 'audio' : 'flash'),
+                  ),
                   child: base,
                 ),
               ),
@@ -446,6 +579,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                     positionLocked: _positionLocked,
                     onToggleLock: _toggleLock,
                     readingMode: settings.readingMode,
+                    kaChaowStyle: settings.kaChaowStyle,
                     onChangeMode: _setMode,
                     onShowBookmarks: isNormal ? _showBookmarks : null,
                   ),
@@ -466,10 +600,16 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (!isBook) _BookHint(ka: ka, onTap: _openBook),
+                        // The swipe-down-to-Book hint belongs to the flash
+                        // stage only.
+                        if (!isBook && !isAudio)
+                          _BookHint(ka: ka, onTap: _openBook),
                         ReaderControls(
                           controller: _controller,
                           onScrubJump: _showUndo,
+                          audioMode: isAudio,
+                          positionLocked: _positionLocked,
+                          sleepTimer: isAudio ? _sleepTimer : null,
                         ),
                       ],
                     ),
@@ -522,7 +662,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       builder: (context, index, _) {
         final tokens = _controller.tokens;
         final token = tokens.isEmpty ? null : tokens[index];
-        return settings.kaChaowGranularity == HighlightGranularity.sentence
+        return settings.kaChaowStyle == KaChaowStyle.sentence
             ? SentenceFlashView(
                 tokens: tokens,
                 currentIndex: index,
@@ -545,18 +685,58 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   void _toggleLock() => setState(() => _positionLocked = !_positionLocked);
 
-  void _setMode(ReaderMode mode) {
+  /// Surface-tap play/pause. Under the scrub lock, taps may only PAUSE —
+  /// starting playback is reserved for the explicit play button, so a stray
+  /// touch can't set the cursor moving.
+  void _surfaceToggle() {
+    if (_positionLocked && !_controller.isPlaying) return;
+    Haptics.press();
+    _controller.toggle();
+  }
+
+  void _setMode(ReaderMode mode, {KaChaowStyle? style}) {
+    // Leaving Normal: sync the cursor to the scrolled-to spot NOW, while the
+    // view is still laid out — during the crossfade the incoming view's
+    // initState runs before the outgoing view's dispose, so a dispose-time
+    // flush would arrive too late (and touch detached render objects).
+    if (ref.read(settingsProvider).readingMode == ReaderMode.normal &&
+        mode != ReaderMode.normal) {
+      _normalController.flushPosition();
+    }
     // Normal mode has no visible playback — stop the engine so it doesn't
     // keep advancing the cursor under a self-paced page.
     if (mode == ReaderMode.normal) {
       _controller.pause();
       _recorder.touch();
     }
+    // Entering Book resets the jump-button state so a stale off-screen value
+    // from the last Book session can't flash it during the transition.
+    if (mode == ReaderMode.kaChaow &&
+        (style ?? ref.read(settingsProvider).kaChaowStyle) ==
+            KaChaowStyle.book) {
+      _bookController.activeOnScreen.value = true;
+    }
+    // The sleep timer and lock-screen card only make sense while listening.
+    final wasAudio =
+        ref.read(settingsProvider).readingMode == ReaderMode.audio;
+    if (mode != ReaderMode.audio) {
+      _sleepTimer.cancel();
+      if (wasAudio) {
+        // Otherwise speech would keep narrating over the new surface.
+        _stopTtsSpeech();
+        _tts.clearNowPlaying();
+      }
+    } else if (!wasAudio) {
+      _configureNowPlaying();
+    }
     // Entering or leaving Normal always starts with the chrome shown.
     _normalFocus = false;
-    ref
-        .read(settingsProvider.notifier)
-        .update((s) => s.copyWith(readingMode: mode));
+    ref.read(settingsProvider.notifier).update(
+      (s) => s.copyWith(
+        readingMode: mode,
+        kaChaowStyle: style ?? s.kaChaowStyle,
+      ),
+    );
   }
 
   void _showBookmarks() => showBookmarksSheet(
@@ -565,7 +745,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     onJump: _normalController.revealToken,
   );
 
-  void _openBook() => _setMode(ReaderMode.bookGuided);
+  void _openBook() => _setMode(ReaderMode.kaChaow, style: KaChaowStyle.book);
 
   void _showUndo(int previousIndex) {
     if (!mounted) return;
@@ -585,6 +765,24 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _undoTimer?.cancel();
     if (mounted) setState(() => _undoFrom = null);
   }
+}
+
+/// A book-surface scroll snapshot: the pixels plus everything that must be
+/// unchanged for those pixels to still mean the same place on the page.
+class _BookScroll {
+  const _BookScroll({
+    required this.pixels,
+    required this.index,
+    required this.fontSize,
+    required this.font,
+    required this.width,
+  });
+
+  final double pixels;
+  final int index;
+  final double fontSize;
+  final ReadingFont font;
+  final double width;
 }
 
 /// Fades and disables its child when [visible] is false (Focus Mode).
@@ -631,7 +829,7 @@ class _BookHint extends StatelessWidget {
               color: ka.inkFaint,
             ),
             Text(
-              'Swipe down · Book',
+              AppLocalizations.of(context)!.swipeDownBook,
               style: ka.ui(size: 11).copyWith(color: ka.inkFaint),
             ),
           ],
@@ -687,7 +885,7 @@ class _UndoPill extends StatelessWidget {
                     Icon(context.icons.history, size: 16, color: ka.inkMuted),
                     const SizedBox(width: 9),
                     Text(
-                      'Jumped position',
+                      AppLocalizations.of(context)!.jumpedPosition,
                       style: ka.ui(size: 13).copyWith(color: ka.ink),
                     ),
                     const SizedBox(width: 12),
@@ -701,7 +899,7 @@ class _UndoPill extends StatelessWidget {
                           vertical: 6,
                         ),
                         child: Text(
-                          'Undo',
+                          AppLocalizations.of(context)!.undo,
                           style: ka.ui(size: 13, weight: FontWeight.w700)
                               .copyWith(color: ka.accent),
                         ),
@@ -770,7 +968,7 @@ class _JumpToReadingButton extends StatelessWidget {
                     ),
                     const SizedBox(width: 7),
                     Text(
-                      'Now reading',
+                      AppLocalizations.of(context)!.nowReading,
                       style: ka
                           .ui(size: 12.5, weight: FontWeight.w600)
                           .copyWith(color: Colors.white),
@@ -793,13 +991,12 @@ class _ReaderError extends ConsumerWidget {
   final String message;
 
   Future<void> _removeFromLibrary(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showKaDialog(
       context,
-      title: 'Remove book?',
-      message:
-          '“${book.title}” will be removed from your library. '
-          'You can import the file again at any time.',
-      confirmLabel: 'Remove',
+      title: l10n.removeBookTitle,
+      message: l10n.removeBookMessage(book.title),
+      confirmLabel: l10n.remove,
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
@@ -810,6 +1007,7 @@ class _ReaderError extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -819,12 +1017,12 @@ class _ReaderError extends ConsumerWidget {
             Icon(context.icons.error, color: ka.accent, size: 32),
             const SizedBox(height: 14),
             Text(
-              'The reading data for this book is missing.',
+              l10n.readerDataMissing,
               style: ka.ui(size: 15, weight: FontWeight.w600),
             ),
             const SizedBox(height: 6),
             Text(
-              'Re-import the file to read it again.\n$message',
+              '${l10n.readerReimport}\n$message',
               textAlign: TextAlign.center,
               style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
             ),
@@ -838,7 +1036,7 @@ class _ReaderError extends ConsumerWidget {
                 Haptics.tap();
                 _removeFromLibrary(context, ref);
               },
-              child: const Text('Remove from library'),
+              child: Text(l10n.removeFromLibrary),
             ),
             const SizedBox(height: 4),
             TextButton(
@@ -847,7 +1045,7 @@ class _ReaderError extends ConsumerWidget {
                 Navigator.of(context).maybePop();
               },
               style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-              child: const Text('Back to library'),
+              child: Text(l10n.backToLibrary),
             ),
           ],
         ),
@@ -869,15 +1067,26 @@ class SpokenSentence {
     required this.charEndOffsets,
   });
 
-  factory SpokenSentence.build(List<Token> allTokens, int sentenceIndex) {
-    final sentenceTokens = <Token>[];
-    final sentenceGlobalIndices = <int>[];
-    for (int i = 0; i < allTokens.length; i++) {
-      if (allTokens[i].sentenceIndex == sentenceIndex) {
-        sentenceTokens.add(allTokens[i]);
-        sentenceGlobalIndices.add(i);
-      }
+  /// Builds the sentence around [anchorIndex] (a token inside it). Sentences
+  /// are contiguous in the stream, so this walks outward from the anchor
+  /// instead of scanning the whole book — this runs once per spoken
+  /// sentence, and books are large.
+  factory SpokenSentence.build(List<Token> allTokens, int anchorIndex) {
+    final anchor = anchorIndex.clamp(0, allTokens.length - 1);
+    final sentenceIndex = allTokens[anchor].sentenceIndex;
+    var first = anchor;
+    while (first > 0 && allTokens[first - 1].sentenceIndex == sentenceIndex) {
+      first--;
     }
+    var last = anchor;
+    while (last < allTokens.length - 1 &&
+        allTokens[last + 1].sentenceIndex == sentenceIndex) {
+      last++;
+    }
+    final sentenceTokens = <Token>[
+      for (var i = first; i <= last; i++) allTokens[i],
+    ];
+    final sentenceGlobalIndices = <int>[for (var i = first; i <= last; i++) i];
 
     final buffer = StringBuffer();
     final starts = <int>[];
@@ -930,7 +1139,10 @@ class AudioReaderView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      // Audio keeps its chrome permanently visible, so the content column
+      // must clear the top bar (56) and the tall transport stack (~200,
+      // matching the jump-button clearance) instead of sitting under them.
+      padding: const EdgeInsets.fromLTRB(24, 56, 24, 200),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -951,35 +1163,12 @@ class AudioReaderView extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ColoredBox(color: ka.accent.withValues(alpha: 0.05)),
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            context.icons.catSound,
-                            size: 64,
-                            color: ka.accent,
-                          ),
-                          const SizedBox(height: 20),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Text(
-                              book.title,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: ka.ui(size: 16, weight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                // The real cover (or the generated one) — same art as the
+                // library grid, so the "album" is recognisably the book.
+                child: BookCoverArt(
+                  book: book,
+                  radius: 14,
+                  showProgress: false,
                 ),
               ),
             ),

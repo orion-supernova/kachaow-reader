@@ -952,6 +952,606 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ka-Chow selection'**
   String get kaChaowGranularity;
+
+  /// No description provided for @sleepTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get sleepTimer;
+
+  /// No description provided for @sleepTimerOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sleepTimerOff;
+
+  /// No description provided for @sleepTimerMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String sleepTimerMinutes(int minutes);
+
+  /// No description provided for @sleepTimerEndOfChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'End of chapter'**
+  String get sleepTimerEndOfChapter;
+
+  /// No description provided for @sleepTimerChapterChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ch. end'**
+  String get sleepTimerChapterChip;
+
+  /// No description provided for @settingsReadingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode, focus point, highlights'**
+  String get settingsReadingBlurb;
+
+  /// No description provided for @settingsSpeedBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Target pace, resume, fine-tuning'**
+  String get settingsSpeedBlurb;
+
+  /// No description provided for @settingsAppearanceBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, font, size, overlays'**
+  String get settingsAppearanceBlurb;
+
+  /// No description provided for @settingsSoundBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition clicks, background noise'**
+  String get settingsSoundBlurb;
+
+  /// No description provided for @settingsWellbeingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal, rest reminders, Pomodoro'**
+  String get settingsWellbeingBlurb;
+
+  /// No description provided for @statsYourReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading'**
+  String get statsYourReading;
+
+  /// No description provided for @statsFailedToLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats failed to load: {error}'**
+  String statsFailedToLoad(String error);
+
+  /// No description provided for @statsLast14Days.
+  ///
+  /// In en, this message translates to:
+  /// **'LAST 14 DAYS'**
+  String get statsLast14Days;
+
+  /// No description provided for @statsDailyGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal (minutes)'**
+  String get statsDailyGoalTitle;
+
+  /// No description provided for @statsSetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set goal'**
+  String get statsSetGoal;
+
+  /// No description provided for @statsMinToday.
+  ///
+  /// In en, this message translates to:
+  /// **'MIN TODAY'**
+  String get statsMinToday;
+
+  /// No description provided for @statsGoalMet.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal met — {minutes} min · edit'**
+  String statsGoalMet(int minutes);
+
+  /// No description provided for @statsOfGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'of a {minutes} min goal · edit'**
+  String statsOfGoal(int minutes);
+
+  /// No description provided for @statsStreakDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day streak'**
+  String statsStreakDays(int days);
+
+  /// No description provided for @statsNoStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'No streak yet'**
+  String get statsNoStreak;
+
+  /// No description provided for @statsStreakKeepAlive.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a minute each day to keep it alive.'**
+  String get statsStreakKeepAlive;
+
+  /// No description provided for @statsStreakLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Read for a minute today to light the flame.'**
+  String get statsStreakLight;
+
+  /// No description provided for @statsBest.
+  ///
+  /// In en, this message translates to:
+  /// **'BEST'**
+  String get statsBest;
+
+  /// No description provided for @statsTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'TOTAL TIME'**
+  String get statsTotalTime;
+
+  /// No description provided for @statsWordsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'WORDS READ'**
+  String get statsWordsRead;
+
+  /// No description provided for @statsAvgWpm.
+  ///
+  /// In en, this message translates to:
+  /// **'AVG WPM'**
+  String get statsAvgWpm;
+
+  /// No description provided for @statsBooksFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'BOOKS FINISHED'**
+  String get statsBooksFinished;
+
+  /// No description provided for @statsLastWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'LAST {weeks} WEEKS'**
+  String statsLastWeeks(int weeks);
+
+  /// No description provided for @statsTimePerBook.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME PER BOOK'**
+  String get statsTimePerBook;
+
+  /// No description provided for @statsRemovedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed books'**
+  String get statsRemovedBooks;
+
+  /// No description provided for @statsWeekdayLetters.
+  ///
+  /// In en, this message translates to:
+  /// **'M,T,W,T,F,S,S'**
+  String get statsWeekdayLetters;
+
+  /// No description provided for @streakBadgeSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading stats: {days}-day streak, {minutes} minutes today'**
+  String streakBadgeSemantics(int days, int minutes);
+
+  /// No description provided for @unitHourShort.
+  ///
+  /// In en, this message translates to:
+  /// **'h'**
+  String get unitHourShort;
+
+  /// No description provided for @unitMinuteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get unitMinuteShort;
+
+  /// No description provided for @swipeDownBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe down · Book'**
+  String get swipeDownBook;
+
+  /// No description provided for @jumpedPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Jumped position'**
+  String get jumpedPosition;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @nowReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Now reading'**
+  String get nowReading;
+
+  /// No description provided for @removeBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove book?'**
+  String get removeBookTitle;
+
+  /// No description provided for @removeBookMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” will be removed from your library. You can import the file again at any time.'**
+  String removeBookMessage(String title);
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @readerDataMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The reading data for this book is missing.'**
+  String get readerDataMissing;
+
+  /// No description provided for @readerReimport.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-import the file to read it again.'**
+  String get readerReimport;
+
+  /// No description provided for @removeFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get removeFromLibrary;
+
+  /// No description provided for @backToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to library'**
+  String get backToLibrary;
+
+  /// No description provided for @tooltipLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get tooltipLibrary;
+
+  /// No description provided for @tooltipBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get tooltipBookmarks;
+
+  /// No description provided for @tooltipScrubLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrubbing locked'**
+  String get tooltipScrubLocked;
+
+  /// No description provided for @tooltipLockScrub.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock scrubbing'**
+  String get tooltipLockScrub;
+
+  /// No description provided for @tooltipReadingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading mode'**
+  String get tooltipReadingMode;
+
+  /// No description provided for @progressTapToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress · tap to change'**
+  String get progressTapToChange;
+
+  /// No description provided for @bookTimeLeftTapToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left in book · tap to change'**
+  String get bookTimeLeftTapToChange;
+
+  /// No description provided for @chapterTimeLeftTapToChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left in chapter · tap to change'**
+  String get chapterTimeLeftTapToChange;
+
+  /// No description provided for @timeLeftLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String timeLeftLabel(String time);
+
+  /// No description provided for @timeInChapterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} in ch'**
+  String timeInChapterLabel(String time);
+
+  /// No description provided for @bookmarksHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'BOOKMARKS'**
+  String get bookmarksHeader;
+
+  /// No description provided for @noBookmarksYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet.\nLong-press a paragraph to keep your place.'**
+  String get noBookmarksYet;
+
+  /// No description provided for @bookmarkAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get bookmarkAdded;
+
+  /// No description provided for @bookmarkRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark removed'**
+  String get bookmarkRemoved;
+
+  /// No description provided for @deleteBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete bookmark'**
+  String get deleteBookmark;
+
+  /// No description provided for @restYourEyes.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest your eyes'**
+  String get restYourEyes;
+
+  /// No description provided for @restYourEyesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at something 20 feet away for 20 seconds.'**
+  String get restYourEyesBody;
+
+  /// No description provided for @takeABreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a break'**
+  String get takeABreak;
+
+  /// No description provided for @takeABreakBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have read for {work} minutes. Rest for {rest}.'**
+  String takeABreakBody(int work, int rest);
+
+  /// No description provided for @colourOverlayDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A tint over the whole app to ease visual stress.'**
+  String get colourOverlayDesc;
+
+  /// No description provided for @settingChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting changed'**
+  String get settingChanged;
+
+  /// No description provided for @settingsChangedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} changes'**
+  String settingsChangedCount(int count);
+
+  /// No description provided for @libraryFailedToLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Library failed to load: {error}'**
+  String libraryFailedToLoad(String error);
+
+  /// No description provided for @deleteBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete book?'**
+  String get deleteBookTitle;
+
+  /// No description provided for @deleteBookMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” and its reading progress will be removed. Your reading history and streaks stay.'**
+  String deleteBookMessage(String title);
+
+  /// No description provided for @addToCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to collection'**
+  String get addToCollection;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @deleteFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete from library'**
+  String get deleteFromLibrary;
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @newLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newLabel;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @renameCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename collection'**
+  String get renameCollection;
+
+  /// No description provided for @deleteCollectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String deleteCollectionTitle(String name);
+
+  /// No description provided for @deleteCollectionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The books stay in your library — only the collection goes.'**
+  String get deleteCollectionMessage;
+
+  /// No description provided for @noCollectionsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No collections yet — create one below.'**
+  String get noCollectionsYet;
+
+  /// No description provided for @newCollectionEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection…'**
+  String get newCollectionEllipsis;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading'**
+  String get continueReading;
+
+  /// No description provided for @startReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Start reading'**
+  String get startReading;
+
+  /// No description provided for @finishedNicelyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished — nicely done'**
+  String get finishedNicelyDone;
+
+  /// No description provided for @percentAboutLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% · about {time} left at your pace'**
+  String percentAboutLeft(int percent, String time);
+
+  /// No description provided for @notStartedAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started · about {time} at your pace'**
+  String notStartedAbout(String time);
+
+  /// No description provided for @timeInBook.
+  ///
+  /// In en, this message translates to:
+  /// **'TIME IN BOOK'**
+  String get timeInBook;
+
+  /// No description provided for @sessionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SESSIONS'**
+  String get sessionsLabel;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @metaAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get metaAdded;
+
+  /// No description provided for @metaNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get metaNotYet;
+
+  /// No description provided for @metaWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get metaWords;
+
+  /// No description provided for @metaSentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentences'**
+  String get metaSentences;
+
+  /// No description provided for @metaParagraphs.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraphs'**
+  String get metaParagraphs;
+
+  /// No description provided for @metaPublisher.
+  ///
+  /// In en, this message translates to:
+  /// **'Publisher'**
+  String get metaPublisher;
+
+  /// No description provided for @aboutHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'ABOUT'**
+  String get aboutHeader;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @pagesEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} PAGES'**
+  String pagesEyebrow(int pages);
+
+  /// No description provided for @chaptersEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} CHAPTERS'**
+  String chaptersEyebrow(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
