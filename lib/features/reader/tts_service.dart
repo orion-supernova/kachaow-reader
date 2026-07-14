@@ -21,8 +21,8 @@ class TtsService {
   List<String> _availableLanguages = [];
   
   // Stream controllers for events
-  final _onStartController = StreamController<void>.broadcast();
-  final _onFinishController = StreamController<void>.broadcast();
+  final _onStartController = StreamController<int?>.broadcast();
+  final _onFinishController = StreamController<int?>.broadcast();
   final _onPauseController = StreamController<void>.broadcast();
   final _onResumeController = StreamController<void>.broadcast();
   final _onWordBoundaryController = StreamController<TtsWordBoundary>.broadcast();
@@ -30,8 +30,8 @@ class TtsService {
   final _onRemoteCommandController = StreamController<String>.broadcast();
   final _onInterruptionController = StreamController<TtsInterruption>.broadcast();
 
-  Stream<void> get onStart => _onStartController.stream;
-  Stream<void> get onFinish => _onFinishController.stream;
+  Stream<int?> get onStart => _onStartController.stream;
+  Stream<int?> get onFinish => _onFinishController.stream;
   Stream<void> get onPause => _onPauseController.stream;
   Stream<void> get onResume => _onResumeController.stream;
   Stream<TtsWordBoundary> get onWordBoundary => _onWordBoundaryController.stream;
@@ -78,11 +78,13 @@ class TtsService {
       switch (call.method) {
         case 'onStart':
           _isSpeaking = true;
-          _onStartController.add(null);
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          _onStartController.add(args?['requestId'] as int?);
           break;
         case 'onFinish':
           _isSpeaking = false;
-          _onFinishController.add(null);
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          _onFinishController.add(args?['requestId'] as int?);
           break;
         case 'onPause':
           _isSpeaking = false;
@@ -99,6 +101,7 @@ class TtsService {
               start: args['start'] as int,
               end: args['end'] as int,
               text: args['text'] as String,
+              requestId: args['requestId'] as int?,
             ));
           }
           break;
@@ -153,6 +156,7 @@ class TtsService {
     double? rate,
     double? pitch,
     double? volume,
+    int? requestId,
   }) async {
     if (!_isInitialized) {
       await initialize();
@@ -174,6 +178,7 @@ class TtsService {
         'rate': rate ?? _speechRate,
         'pitch': pitch ?? _pitch,
         'volume': volume ?? _volume,
+        'requestId': requestId,
       });
 
       if (result == true) {
@@ -433,15 +438,17 @@ class TtsWordBoundary {
   final int start;
   final int end;
   final String text;
+  final int? requestId;
   
   TtsWordBoundary({
     required this.start,
     required this.end,
     required this.text,
+    this.requestId,
   });
   
   @override
-  String toString() => 'TtsWordBoundary($start-$end: $text)';
+  String toString() => 'TtsWordBoundary($start-$end request=$requestId: $text)';
 }
 
 /// Riverpod provider for TTS service
@@ -557,6 +564,7 @@ class TtsNotifier extends Notifier<TtsState> {
     double? rate,
     double? pitch,
     double? volume,
+    int? requestId,
   }) async {
     final result = await _service.speak(
       text: text,
@@ -565,6 +573,7 @@ class TtsNotifier extends Notifier<TtsState> {
       rate: rate,
       pitch: pitch,
       volume: volume,
+      requestId: requestId,
     );
     
     if (result) {

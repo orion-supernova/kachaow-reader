@@ -11,6 +11,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     private var channel: FlutterMethodChannel?
     private var pendingCompletion: FlutterResult?
     private var currentUtterance: AVSpeechUtterance?
+    private var utteranceRequestIds: [ObjectIdentifier: Int] = [:]
     private var isSpeaking = false
     private var availableVoices: [AVSpeechSynthesisVoice] = []
     private var remoteCommandsRegistered = false
@@ -125,6 +126,10 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         }
 
         let utterance = AVSpeechUtterance(string: text)
+        let requestId = args["requestId"] as? Int
+        if let requestId = requestId {
+            utteranceRequestIds[ObjectIdentifier(utterance)] = requestId
+        }
         currentUtterance = utterance
 
         // Language
@@ -164,6 +169,9 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     private func stop(result: @escaping FlutterResult) {
         synthesizer?.stopSpeaking(at: .immediate)
         isSpeaking = false
+        if let utterance = currentUtterance {
+            utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
+        }
         currentUtterance = nil
         result(true)
     }
@@ -266,6 +274,9 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     private func shutdown(result: @escaping FlutterResult) {
         synthesizer?.stopSpeaking(at: .immediate)
         isSpeaking = false
+        if let utterance = currentUtterance {
+            utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
+        }
         currentUtterance = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         result(true)
@@ -374,15 +385,26 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
 
     // MARK: - AVSpeechSynthesizerDelegate
     
+    private func requestId(for utterance: AVSpeechUtterance) -> Int? {
+        utteranceRequestIds[ObjectIdentifier(utterance)]
+    }
+
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        let requestId = requestId(for: utterance)
         isSpeaking = false
         currentUtterance = nil
-        channel?.invokeMethod("onFinish", arguments: nil)
+        utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
+        var args: [String: Any] = [:]
+        if let requestId = requestId { args["requestId"] = requestId }
+        channel?.invokeMethod("onFinish", arguments: args)
     }
     
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        let requestId = requestId(for: utterance)
         isSpeaking = true
-        channel?.invokeMethod("onStart", arguments: nil)
+        var args: [String: Any] = [:]
+        if let requestId = requestId { args["requestId"] = requestId }
+        channel?.invokeMethod("onStart", arguments: args)
     }
     
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
@@ -390,6 +412,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         // state but send no event; the Dart side treats it as its own stop.
         isSpeaking = false
         currentUtterance = nil
+        utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
     }
 
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
@@ -402,11 +425,12 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
         // For word highlighting - send the range
-        let args: [String: Any] = [
+        var args: [String: Any] = [
             "start": characterRange.location,
             "end": characterRange.location + characterRange.length,
             "text": utterance.speechString
         ]
+        if let requestId = requestId(for: utterance) { args["requestId"] = requestId }
         channel?.invokeMethod("onWordBoundary", arguments: args)
     }
 }

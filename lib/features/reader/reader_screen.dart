@@ -97,8 +97,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   StreamSubscription? _ttsInterruptSub;
   SpokenSentence? _currentSpokenSentence;
   bool _speakingSentence = false;
-  int _ttsGeneration = 0;  // Generation counter to prevent stale onFinish callbacks
-  int _expectedTtsGeneration = 0;  // Expected generation for current speak() call
+  int _ttsRequestSerial = 0;
+  int? _activeTtsRequestId;
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
@@ -262,6 +262,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _ttsWordSub = service.onWordBoundary.listen((wb) {
       final settings = ref.read(settingsProvider);
       if (settings.readingMode != ReaderMode.audio || !_controller.isPlaying) return;
+      if (wb.requestId != _activeTtsRequestId) return;
       final spoken = _currentSpokenSentence;
       if (spoken != null) {
         final globalIndex = spoken.findTokenIndexForCharOffset(wb.start);
@@ -269,14 +270,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       }
     });
 
-    _ttsFinishSub = service.onFinish.listen((_) {
+    _ttsFinishSub = service.onFinish.listen((requestId) {
       final settings = ref.read(settingsProvider);
       if (settings.readingMode != ReaderMode.audio || !_controller.isPlaying) return;
+      if (requestId != _activeTtsRequestId) return;
+
       _speakingSentence = false;
       _currentSpokenSentence = null;
-
-      // Only advance if this callback is from the latest speak() call
-      if (_expectedTtsGeneration != _ttsGeneration) return;
+      _activeTtsRequestId = null;
 
       // Advance to next sentence!
       final currentToken = _controller.currentToken;
@@ -296,8 +297,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     });
 
     _ttsErrorSub = service.onError.listen((err) {
-      _speakingSentence = false;
-      _currentSpokenSentence = null;
+      _invalidateTtsRequest();
       _controller.pause();
     });
 
@@ -312,9 +312,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         case 'toggle':
           _controller.toggle();
         case 'next':
-          _controller.skipSentence();
+          unawaited(_restartTtsAt(_controller.skipSentence));
         case 'previous':
-          _controller.rewindSentence();
+          unawaited(_restartTtsAt(_controller.rewindSentence));
       }
     });
 
@@ -322,7 +322,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _ttsInterruptSub = service.onInterruption.listen((interruption) {
       if (ref.read(settingsProvider).readingMode != ReaderMode.audio) return;
       if (interruption.began) {
-        _speakingSentence = false;
+        _invalidateTtsRequest();
         _controller.pause();
       } else if (interruption.shouldResume) {
         _controller.play();
@@ -335,11 +335,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final token = _controller.currentToken;
     if (token == null) return;
 
-    // Increment generation to invalidate any previous in-flight onFinish callbacks
-    _ttsGeneration++;
-    _expectedTtsGeneration = _ttsGeneration;
-
+    final requestId = ++_ttsRequestSerial;
+    _activeTtsRequestId = requestId;
     _speakingSentence = true;
+
     final sentenceIndex = token.sentenceIndex;
     final spoken = SpokenSentence.build(_controller.tokens, sentenceIndex);
     _currentSpokenSentence = spoken;
@@ -350,20 +349,41 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
     final locale = settings.localeCode;
     await tts.setLanguage(locale);
+    if (_activeTtsRequestId != requestId || !_controller.isPlaying) return;
 
-    await tts.speak(
+    final didSpeak = await tts.speak(
       text: spoken.text,
       language: locale,
       rate: rate.clamp(0.1, 2.5),
+      requestId: requestId,
     );
 
-    // Note: onFinish callback checks _ttsGeneration == thisGen before advancing
+    if (!didSpeak && _activeTtsRequestId == requestId) {
+      _invalidateTtsRequest();
+      _controller.pause();
+    }
+  }
+
+  void _invalidateTtsRequest() {
+    _ttsRequestSerial++;
+    _activeTtsRequestId = null;
+    _speakingSentence = false;
+    _currentSpokenSentence = null;
   }
 
   void _stopTtsSpeech() {
     ref.read(ttsNotifierProvider.notifier).stop();
-    _speakingSentence = false;
-    _currentSpokenSentence = null;
+    _invalidateTtsRequest();
+  }
+
+  Future<void> _restartTtsAt(VoidCallback seek) async {
+    final wasPlaying = _controller.isPlaying;
+    if (wasPlaying) {
+      await ref.read(ttsNotifierProvider.notifier).stop();
+      _invalidateTtsRequest();
+    }
+    seek();
+    if (wasPlaying) _startTtsSpeech();
   }
 
   void _persistUserSettings(AppSettings s) {
