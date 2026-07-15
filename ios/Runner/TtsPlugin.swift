@@ -111,12 +111,18 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     }
     
     private func speak(call: FlutterMethodCall, result: @escaping FlutterResult) {
-        // Guard: Prevent reentrant speak() calls that would queue multiple utterances
-        guard !isSpeaking else {
-            result(FlutterError(code: "ALREADY_SPEAKING",
-                               message: "TTS already speaking, ignoring duplicate speak call",
-                               details: nil))
-            return
+        // Last-wins: a new speak displaces any live utterance instead of
+        // rejecting. Dart serializes stop→speak, so this only matters on
+        // mistimed overlaps — and cutting over beats going silent (a reject
+        // used to make the Dart side pause playback entirely). didCancel
+        // stays event-silent, so no stray onFinish fires for the loser.
+        if isSpeaking {
+            synthesizer?.stopSpeaking(at: .immediate)
+            if let utterance = currentUtterance {
+                utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
+            }
+            currentUtterance = nil
+            isSpeaking = false
         }
 
         guard let args = call.arguments as? [String: Any],

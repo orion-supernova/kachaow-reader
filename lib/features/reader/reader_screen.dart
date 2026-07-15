@@ -21,6 +21,7 @@ import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import '../library/cover_art.dart';
+import 'audio_narrator.dart';
 import 'cruise_mode.dart';
 import 'normal_book_view.dart';
 import 'orp_word_painter.dart';
@@ -89,16 +90,11 @@ class _ReaderView extends ConsumerStatefulWidget {
 class _ReaderViewState extends ConsumerState<_ReaderView>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final RsvpController _controller;
-  // For TTS audio mode:
-  StreamSubscription? _ttsWordSub;
-  StreamSubscription? _ttsFinishSub;
-  StreamSubscription? _ttsErrorSub;
+  // For TTS audio mode: the narrator owns the speak/advance loop; the reader
+  // keeps only lock-screen and interruption wiring.
+  late final AudioNarrator _narrator;
   StreamSubscription? _ttsRemoteSub;
   StreamSubscription? _ttsInterruptSub;
-  SpokenSentence? _currentSpokenSentence;
-  bool _speakingSentence = false;
-  int _ttsRequestSerial = 0;
-  int? _activeTtsRequestId;
   final SonicEngine _sonic = SonicEngine();
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
@@ -183,6 +179,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       tickerFactory: (onTick) => FlutterRsvpTicker(this, onTick),
     );
     _controller.currentIndex.addListener(_onAdvance);
+    _narrator = AudioNarrator(
+      controller: _controller,
+      tts: _tts,
+      isActive: () =>
+          ref.read(settingsProvider).readingMode == ReaderMode.audio,
+      speechRate: () => ref.read(settingsProvider).targetWpm / 350.0,
+      locale: () => ref.read(settingsProvider).localeCode,
+      onSentenceAdvanced: _updateNowPlaying,
+    );
     _sleepTimer = SleepTimerController(
       controller: _controller,
       onFire: () {
@@ -222,9 +227,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final settings = ref.read(settingsProvider);
     if (settings.readingMode == ReaderMode.audio) {
       if (_controller.isPlaying) {
-        _startTtsSpeech();
+        unawaited(_narrator.start());
       } else {
-        _stopTtsSpeech();
+        _narrator.stop();
       }
       _updateNowPlaying();
     }
@@ -259,49 +264,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   void _setupTtsListeners() {
     final service = _tts;
 
-    _ttsWordSub = service.onWordBoundary.listen((wb) {
-      final settings = ref.read(settingsProvider);
-      if (settings.readingMode != ReaderMode.audio || !_controller.isPlaying) return;
-      if (wb.requestId != _activeTtsRequestId) return;
-      final spoken = _currentSpokenSentence;
-      if (spoken != null) {
-        final globalIndex = spoken.findTokenIndexForCharOffset(wb.start);
-        _controller.seekTo(globalIndex);
-      }
-    });
-
-    _ttsFinishSub = service.onFinish.listen((requestId) {
-      final settings = ref.read(settingsProvider);
-      if (settings.readingMode != ReaderMode.audio || !_controller.isPlaying) return;
-      if (requestId != _activeTtsRequestId) return;
-
-      _speakingSentence = false;
-      _currentSpokenSentence = null;
-      _activeTtsRequestId = null;
-
-      // Advance to next sentence!
-      final currentToken = _controller.currentToken;
-      if (currentToken != null) {
-        final nextIndex = _controller.index + (currentToken.sentenceLength - currentToken.indexInSentence);
-        if (nextIndex < _controller.length) {
-          _controller.seekTo(nextIndex);
-          _startTtsSpeech();
-        } else {
-          // Finished the book!
-          _controller.pause();
-          setState(() {
-            _controller.seekTo(_controller.length - 1);
-          });
-        }
-      }
-    });
-
-    _ttsErrorSub = service.onError.listen((err) {
-      _invalidateTtsRequest();
-      _controller.pause();
-    });
-
-    // Lock-screen / headset transport (iOS Now Playing).
+    // Lock-screen / headset transport (iOS Now Playing). Next/previous just
+    // move the cursor — the narrator's external-seek detection re-speaks.
     _ttsRemoteSub = service.onRemoteCommand.listen((command) {
       if (ref.read(settingsProvider).readingMode != ReaderMode.audio) return;
       switch (command) {
@@ -312,9 +276,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         case 'toggle':
           _controller.toggle();
         case 'next':
-          unawaited(_restartTtsAt(_controller.skipSentence));
+          _controller.skipSentence();
         case 'previous':
-          unawaited(_restartTtsAt(_controller.rewindSentence));
+          _controller.rewindSentence();
       }
     });
 
@@ -322,68 +286,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _ttsInterruptSub = service.onInterruption.listen((interruption) {
       if (ref.read(settingsProvider).readingMode != ReaderMode.audio) return;
       if (interruption.began) {
-        _invalidateTtsRequest();
+        _narrator.stop();
         _controller.pause();
       } else if (interruption.shouldResume) {
         _controller.play();
       }
     });
-  }
-
-  void _startTtsSpeech() async {
-    if (_speakingSentence) return;
-    final token = _controller.currentToken;
-    if (token == null) return;
-
-    final requestId = ++_ttsRequestSerial;
-    _activeTtsRequestId = requestId;
-    _speakingSentence = true;
-
-    final sentenceIndex = token.sentenceIndex;
-    final spoken = SpokenSentence.build(_controller.tokens, sentenceIndex);
-    _currentSpokenSentence = spoken;
-
-    final settings = ref.read(settingsProvider);
-    final rate = settings.targetWpm / 350.0;
-    final tts = ref.read(ttsNotifierProvider.notifier);
-
-    final locale = settings.localeCode;
-    await tts.setLanguage(locale);
-    if (_activeTtsRequestId != requestId || !_controller.isPlaying) return;
-
-    final didSpeak = await tts.speak(
-      text: spoken.text,
-      language: locale,
-      rate: rate.clamp(0.1, 2.5),
-      requestId: requestId,
-    );
-
-    if (!didSpeak && _activeTtsRequestId == requestId) {
-      _invalidateTtsRequest();
-      _controller.pause();
-    }
-  }
-
-  void _invalidateTtsRequest() {
-    _ttsRequestSerial++;
-    _activeTtsRequestId = null;
-    _speakingSentence = false;
-    _currentSpokenSentence = null;
-  }
-
-  void _stopTtsSpeech() {
-    ref.read(ttsNotifierProvider.notifier).stop();
-    _invalidateTtsRequest();
-  }
-
-  Future<void> _restartTtsAt(VoidCallback seek) async {
-    final wasPlaying = _controller.isPlaying;
-    if (wasPlaying) {
-      await ref.read(ttsNotifierProvider.notifier).stop();
-      _invalidateTtsRequest();
-    }
-    seek();
-    if (wasPlaying) _startTtsSpeech();
   }
 
   void _persistUserSettings(AppSettings s) {
@@ -432,9 +340,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _controller.currentIndex.removeListener(_onAdvance);
     _sonic.dispose();
     _controller.dispose();
-    _ttsWordSub?.cancel();
-    _ttsFinishSub?.cancel();
-    _ttsErrorSub?.cancel();
+    _narrator.dispose();
     _ttsRemoteSub?.cancel();
     _ttsInterruptSub?.cancel();
     _tts.clearNowPlaying();
@@ -745,7 +651,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _sleepTimer.cancel();
       if (wasAudio) {
         // Otherwise speech would keep narrating over the new surface.
-        _stopTtsSpeech();
+        _narrator.stop();
         _tts.clearNowPlaying();
       }
     } else if (!wasAudio) {
@@ -1073,77 +979,6 @@ class _ReaderError extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-class SpokenSentence {
-  final String text;
-  final List<int> tokenIndices;
-  final List<int> charStartOffsets;
-  final List<int> charEndOffsets;
-
-  SpokenSentence({
-    required this.text,
-    required this.tokenIndices,
-    required this.charStartOffsets,
-    required this.charEndOffsets,
-  });
-
-  /// Builds the sentence around [anchorIndex] (a token inside it). Sentences
-  /// are contiguous in the stream, so this walks outward from the anchor
-  /// instead of scanning the whole book — this runs once per spoken
-  /// sentence, and books are large.
-  factory SpokenSentence.build(List<Token> allTokens, int anchorIndex) {
-    final anchor = anchorIndex.clamp(0, allTokens.length - 1);
-    final sentenceIndex = allTokens[anchor].sentenceIndex;
-    var first = anchor;
-    while (first > 0 && allTokens[first - 1].sentenceIndex == sentenceIndex) {
-      first--;
-    }
-    var last = anchor;
-    while (last < allTokens.length - 1 &&
-        allTokens[last + 1].sentenceIndex == sentenceIndex) {
-      last++;
-    }
-    final sentenceTokens = <Token>[
-      for (var i = first; i <= last; i++) allTokens[i],
-    ];
-    final sentenceGlobalIndices = <int>[for (var i = first; i <= last; i++) i];
-
-    final buffer = StringBuffer();
-    final starts = <int>[];
-    final ends = <int>[];
-
-    for (int i = 0; i < sentenceTokens.length; i++) {
-      if (i > 0) buffer.write(' ');
-      final start = buffer.length;
-      buffer.write(sentenceTokens[i].text);
-      final end = buffer.length;
-      starts.add(start);
-      ends.add(end);
-    }
-
-    return SpokenSentence(
-      text: buffer.toString(),
-      tokenIndices: sentenceGlobalIndices,
-      charStartOffsets: starts,
-      charEndOffsets: ends,
-    );
-  }
-
-  int findTokenIndexForCharOffset(int offset) {
-    for (int i = 0; i < charStartOffsets.length; i++) {
-      if (offset >= charStartOffsets[i] && offset <= charEndOffsets[i]) {
-        return tokenIndices[i];
-      }
-    }
-    if (tokenIndices.isEmpty) return 0;
-    for (int i = 0; i < charStartOffsets.length; i++) {
-      if (offset < charStartOffsets[i]) {
-        return tokenIndices[i];
-      }
-    }
-    return tokenIndices.last;
   }
 }
 
