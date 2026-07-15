@@ -320,10 +320,27 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     if (mounted) ref.read(settingsProvider.notifier).update((_) => s);
   }
 
+  /// Acquires or releases the audio device to match [settings]. Holding it
+  /// while silent makes iOS treat the app as playing, which pins the
+  /// lock-screen button to "playing" — so an engine with nothing to play is
+  /// released rather than idled. Re-run on every mode/settings change.
   Future<void> _initAudio(AppSettings settings) async {
-    await _sonic.ensureInitialized();
-    if (!mounted) return;
-    await _sonic.setNoise(settings.noiseType, settings.noiseVolume);
+    if (needsSonicEngine(settings)) {
+      await _sonic.ensureInitialized();
+      if (!mounted) return;
+      await _sonic.setNoise(settings.noiseType, settings.noiseVolume);
+      return;
+    }
+    // A neural voice narrates THROUGH this same SoLoud instance, and this
+    // runs on every settings change — including the WPM buttons mid-sentence.
+    // Releasing there would cut the speech off. Neural narration hands the
+    // device back by itself: it stops and disposes its source on pause, which
+    // trips SoLoud's own idle stop.
+    final neuralNarrating = settings.readingMode == ReaderMode.audio &&
+        settings.isNeuralNarrationVoice &&
+        _controller.isPlaying;
+    if (neuralNarrating) return;
+    await _sonic.release();
   }
 
   int _lastPersisted = -1;
@@ -334,7 +351,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     if (_controller.isPlaying) {
       // Engine advances (not scrubs) count as words read.
       _recorder.onWordAdvanced();
-      if (settings.clicksEnabled) _sonic.click(settings.clickPitch);
+      // Never in audio mode: the cursor advances once per narrated word, so
+      // this would click over the speech. Same rule that decides whether the
+      // engine is even initialized — see [needsSonicEngine].
+      if (settings.clicksEnabled && settings.readingMode != ReaderMode.audio) {
+        _sonic.click(settings.clickPitch);
+      }
     }
     // Persist every ~40 tokens (and always on dispose) to limit writes.
     if ((i - _lastPersisted).abs() >= 40) {
@@ -375,7 +397,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // Live-apply settings changes to the running engine and audio bed.
     ref.listen(settingsProvider, (_, next) {
       _controller.updateSettings(next);
-      _sonic.setNoise(next.noiseType, next.noiseVolume);
+      // Full re-evaluation, not just setNoise: toggling noise/clicks or
+      // switching modes has to acquire or release the audio device, not only
+      // start and stop the noise voice.
+      unawaited(_initAudio(next));
       if (next.readingMode == ReaderMode.audio) {
         ref.read(ttsNotifierProvider.notifier).setSpeechRate(next.targetWpm / 350.0);
       }

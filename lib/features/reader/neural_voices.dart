@@ -199,9 +199,9 @@ class NeuralVoiceStore extends ChangeNotifier {
         voiceDir.deleteSync(recursive: true);
       }
       // Extracting a ~64MB bz2 is CPU-heavy: do it off the UI isolate.
-      final archivePath = partFile.path;
-      final destPath = voiceDir.path;
-      await Isolate.run(() => _extractTarBz2(archivePath, destPath));
+      // Via a top-level function, NOT Isolate.run inline — see
+      // [extractVoiceArchive].
+      await extractVoiceArchive(partFile.path, voiceDir.path);
       if (partFile.existsSync()) partFile.deleteSync();
 
       final modelDir = _findModelDir(root, id);
@@ -353,6 +353,20 @@ class NeuralVoiceStore extends ChangeNotifier {
     return null;
   }
 }
+
+/// Extracts [archivePath] into [destDirPath] on a background isolate.
+///
+/// This hand-off is top-level ON PURPOSE and must stay that way. Dart gives a
+/// scope a SINGLE closure context: `download`'s progress callback captures
+/// `this`, so an `Isolate.run(() => ...)` written inside `download` shares
+/// that context and drags the whole [NeuralVoiceStore] — plus the riverpod
+/// element observing it, which holds a `_Future` — into the isolate message.
+/// That throws "object is unsendable" before extraction ever starts, which is
+/// exactly how every voice download used to fail the instant its bytes
+/// landed. Out here the closure captures only two strings.
+@visibleForTesting
+Future<void> extractVoiceArchive(String archivePath, String destDirPath) =>
+    Isolate.run(() => _extractTarBz2(archivePath, destDirPath));
 
 /// Decodes and extracts a .tar.bz2 archive. Top-level so [Isolate.run] can
 /// execute it with only the two path strings crossing the isolate boundary.

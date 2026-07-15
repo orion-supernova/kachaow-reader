@@ -10,10 +10,27 @@ import 'wav.dart';
 bool get _inFlutterTest =>
     !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
+/// Whether [SonicEngine] would actually make a sound under [s] — i.e. whether
+/// it's worth holding the audio device at all.
+///
+/// Audio mode narrates, so its cursor advances once per spoken word: a
+/// per-word click there would fire over the speech, and is never wanted. That
+/// leaves the noise bed as audio mode's only reason to hold the device.
+bool needsSonicEngine(AppSettings s) =>
+    s.noiseType != NoiseType.off ||
+    (s.clicksEnabled && s.readingMode != ReaderMode.audio);
+
 /// Optional audio layer for the reader: a per-word transition click and a
 /// looping noise bed. Entirely fail-soft — any audio error is swallowed so
-/// it can never interrupt reading. SoLoud is a process-wide singleton, so
-/// this engine only manages its own noise voice.
+/// it can never interrupt reading.
+///
+/// Initialize this ONLY when it will actually make a sound, and [release] it
+/// as soon as it won't. SoLoud starts a CoreAudio output unit on init and
+/// keeps it running (its own idle auto-stop only fires when a voice is
+/// explicitly stopped, never when one simply ends), and on iOS a running
+/// output unit is what tells the system the app is playing — a silent engine
+/// left initialized pins the lock-screen button to "playing" for the whole
+/// session, no matter what the app publishes as its playback rate.
 class SonicEngine {
   bool _initialized = false;
   bool _initFailed = false;
@@ -101,8 +118,25 @@ class SonicEngine {
     } catch (_) {}
   }
 
-  Future<void> dispose() async {
+  /// Stops the noise bed and hands the audio device back to the OS.
+  ///
+  /// Sources are owned by the SoLoud instance and are invalid once it is torn
+  /// down, so they're dropped here and reloaded by the next
+  /// [ensureInitialized]. `_initFailed` is deliberately NOT reset — a backend
+  /// that failed once shouldn't be retried on every release/acquire cycle.
+  Future<void> release() async {
     await _stopNoise();
     _currentNoise = NoiseType.off;
+    _click = null;
+    _noiseSources.clear();
+    if (!_initialized) return;
+    _initialized = false;
+    try {
+      if (_soloud.isInitialized) _soloud.deinit();
+    } catch (e) {
+      if (kDebugMode) debugPrint('SonicEngine release failed: $e');
+    }
   }
+
+  Future<void> dispose() => release();
 }
