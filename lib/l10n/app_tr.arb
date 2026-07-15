@@ -278,6 +278,7 @@
   "deleteVoiceTitle": "Ses silinsin mi?",
   "deleteVoiceMessage": "İndirilen ses dosyaları kaldırılacak. İstediğin zaman yeniden indirebilirsin.",
   "voicePreviewText": "Kitabın böyle seslendirilecek.",
+  "voicePlaySample": "Örnek çal",
   "moreVoicesHint": "Daha yüksek kaliteli cihaz sesleri iOS Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler bölümünden indirilebilir.",
   "qualityPremium": "PREMİUM",
   "qualityEnhanced": "GELİŞMİŞ"

@@ -47,10 +47,13 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
-
   assets:
     - assets/data/
     - assets/fonts/OFL.txt
+    # Short clips of each downloadable neural voice, rendered from the very
+    # models the catalog offers, so a voice can be auditioned before paying
+    # for a ~64MB download.
+    - assets/voice_samples/
 
   fonts:
     - family: OpenDyslexic

@@ -16,6 +16,13 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     private var availableVoices: [AVSpeechSynthesisVoice] = []
     private var remoteCommandsRegistered = false
 
+    /// Dart's playback state — the SINGLE source of truth for the lock-screen
+    /// play/pause button. The synthesizer delegate re-asserts this value
+    /// rather than writing its own: an utterance that starts a moment after
+    /// the user paused (a `speak` already in flight when `stop` arrives) used
+    /// to overwrite the paused card with a stale "playing" rate.
+    private var nowPlayingIsPlaying = false
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "ka_chow_reader/tts", binaryMessenger: registrar.messenger())
         let instance = TtsPlugin()
@@ -328,6 +335,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
            let image = UIImage(contentsOfFile: coverPath) {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
         }
+        nowPlayingIsPlaying = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         registerRemoteCommands()
         result(true)
@@ -346,6 +354,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             info[MPMediaItemPropertyPlaybackDuration] = durationSec
         }
         if let isPlaying = args["isPlaying"] as? Bool {
+            nowPlayingIsPlaying = isPlaying
             info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
@@ -353,6 +362,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     }
 
     private func clearNowPlaying(result: @escaping FlutterResult) {
+        nowPlayingIsPlaying = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         unregisterRemoteCommands()
         result(true)
@@ -413,12 +423,17 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         center.previousTrackCommand.removeTarget(nil)
     }
 
-    /// The synthesizer delegate owns the lock-screen playing/paused state:
-    /// Dart-side guesses raced the actual audio and showed the wrong button.
     private func setNowPlayingRate(_ rate: Double) {
         guard var info = MPNowPlayingInfoCenter.default().nowPlayingInfo else { return }
         info[MPNowPlayingInfoPropertyPlaybackRate] = rate
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// Re-states Dart's playback intent on the lock screen. Called from every
+    /// synthesizer transition so that an utterance starting, cancelling or
+    /// finishing can never leave the card contradicting the app.
+    private func syncNowPlayingRate() {
+        setNowPlayingRate(nowPlayingIsPlaying ? 1.0 : 0.0)
     }
 
     // MARK: - AVSpeechSynthesizerDelegate
@@ -432,35 +447,39 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         isSpeaking = false
         currentUtterance = nil
         utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
+        syncNowPlayingRate()
         var args: [String: Any] = [:]
         if let requestId = requestId { args["requestId"] = requestId }
         channel?.invokeMethod("onFinish", arguments: args)
     }
-    
+
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         let requestId = requestId(for: utterance)
         isSpeaking = true
-        setNowPlayingRate(1.0)
+        syncNowPlayingRate()
         var args: [String: Any] = [:]
         if let requestId = requestId { args["requestId"] = requestId }
         channel?.invokeMethod("onStart", arguments: args)
     }
-    
+
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         // Cancellation is Dart-initiated (stop between sentences) — reset
         // state but send no event; the Dart side treats it as its own stop.
         isSpeaking = false
         currentUtterance = nil
         utteranceRequestIds.removeValue(forKey: ObjectIdentifier(utterance))
+        syncNowPlayingRate()
     }
 
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
-        setNowPlayingRate(0.0)
+        nowPlayingIsPlaying = false
+        syncNowPlayingRate()
         channel?.invokeMethod("onPause", arguments: nil)
     }
 
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
-        setNowPlayingRate(1.0)
+        nowPlayingIsPlaying = true
+        syncNowPlayingRate()
         channel?.invokeMethod("onResume", arguments: nil)
     }
     

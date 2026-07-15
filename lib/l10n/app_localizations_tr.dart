@@ -803,6 +803,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get voicePreviewText => 'Kitabın böyle seslendirilecek.';
 
   @override
+  String get voicePlaySample => 'Örnek çal';
+
+  @override
   String get moreVoicesHint => 'Daha yüksek kaliteli cihaz sesleri iOS Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler bölümünden indirilebilir.';
 
   @override

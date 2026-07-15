@@ -68,4 +68,32 @@ void main() {
     });
     expect(s.bookGranularity, HighlightGranularity.sentence);
   });
+
+  group('v1 → v2: rewind on resume', () {
+    test('rewind on resume is off by default', () {
+      expect(const AppSettings().lookbackWords, 0);
+    });
+
+    test('an unversioned blob drops its inherited lookback to 0', () {
+      final s = decode({'lookbackWords': 3, 'targetWpm': 400});
+      expect(s.lookbackWords, 0);
+      // Only lookbackWords is migrated — everything else is preserved.
+      expect(s.targetWpm, 400);
+    });
+
+    test('a v2 blob keeps a deliberately chosen lookback', () {
+      final s = decode({
+        'schemaVersion': kSettingsSchemaVersion,
+        'lookbackWords': 5,
+      });
+      expect(s.lookbackWords, 5);
+    });
+
+    test('choosing a lookback survives a save/load round-trip', () {
+      final restored = AppSettings.decode(
+        const AppSettings(lookbackWords: 4).encode(),
+      );
+      expect(restored.lookbackWords, 4);
+    });
+  });
 }

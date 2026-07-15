@@ -803,6 +803,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voicePreviewText => 'This is how your book will sound.';
 
   @override
+  String get voicePlaySample => 'Play sample';
+
+  @override
   String get moreVoicesHint => 'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.';
 
   @override

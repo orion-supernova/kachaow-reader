@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
@@ -25,6 +26,69 @@ NeuralVoice? _neuralVoiceById(String id) {
     if (v.id == id) return v;
   }
   return null;
+}
+
+/// Plays the bundled neural-voice sample clips (see `assets/voice_samples/`).
+///
+/// A neural voice can't be auditioned by synthesizing — that needs the very
+/// model the user hasn't downloaded yet — so each catalog voice ships a short
+/// clip rendered from its own model. One clip plays at a time.
+class _SamplePlayer {
+  AudioSource? _source;
+  Timer? _endTimer;
+  String? _playingId;
+
+  /// The voice whose sample is playing, or null.
+  String? get playingId => _playingId;
+
+  /// Starts [voiceId]'s clip, replacing anything already playing. [onChanged]
+  /// fires when playback starts and again when it ends, so the caller can
+  /// repaint the play/stop button.
+  Future<void> play(String voiceId, VoidCallback onChanged) async {
+    await stop();
+    try {
+      final soloud = SoLoud.instance;
+      if (!soloud.isInitialized) await soloud.init();
+      final source = await soloud.loadAsset(
+        'assets/voice_samples/$voiceId.wav',
+      );
+      _source = source;
+      _playingId = voiceId;
+      soloud.play(source);
+      onChanged();
+      _endTimer = Timer(soloud.getLength(source), () {
+        _playingId = null;
+        unawaited(_release());
+        onChanged();
+      });
+    } catch (_) {
+      // A missing or unreadable clip must not take the screen down; the row
+      // simply falls back to its idle state.
+      _playingId = null;
+      await _release();
+      onChanged();
+    }
+  }
+
+  Future<void> stop() async {
+    _endTimer?.cancel();
+    _endTimer = null;
+    _playingId = null;
+    await _release();
+  }
+
+  Future<void> _release() async {
+    final source = _source;
+    _source = null;
+    if (source != null && SoLoud.instance.isInitialized) {
+      await SoLoud.instance.disposeSource(source);
+    }
+  }
+
+  void dispose() {
+    _endTimer?.cancel();
+    unawaited(_release());
+  }
 }
 
 /// A readable fallback when a stored system-voice id no longer resolves to
@@ -154,6 +218,7 @@ class VoiceSettingsScreen extends ConsumerStatefulWidget {
 
 class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
   late final TtsService _tts;
+  final _samples = _SamplePlayer();
   Future<List<TtsVoice>>? _voicesFuture;
   String? _voicesLocale;
 
@@ -167,7 +232,25 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
   void dispose() {
     // Cut any preview short when the screen goes away.
     unawaited(_tts.stop());
+    _samples.dispose();
     super.dispose();
+  }
+
+  /// Auditions a neural voice from its bundled clip — available whether or
+  /// not the voice is downloaded, which is the point: hear it before paying
+  /// for the download.
+  void _toggleSample(NeuralVoice voice) {
+    Haptics.tap();
+    unawaited(_tts.stop()); // never talk over a device-voice preview
+    if (_samples.playingId == voice.id) {
+      unawaited(_samples.stop().then((_) {
+        if (mounted) setState(() {});
+      }));
+      return;
+    }
+    unawaited(_samples.play(voice.id, () {
+      if (mounted) setState(() {});
+    }));
   }
 
   Future<List<TtsVoice>> _systemVoices(String localeCode) {
@@ -192,7 +275,9 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
 
   Future<void> _preview(String voiceId, String localeCode, String text) async {
     await _tts.stop();
+    await _samples.stop(); // never talk over a neural sample
     if (!mounted) return;
+    setState(() {});
     await _tts.speak(
       text: text,
       language: localeCode,
@@ -391,7 +476,10 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
                   if (status == NeuralVoiceStatus.failed) ...[
                     const SizedBox(height: 2),
                     Text(
-                      l10n.voiceDownloadFailed,
+                      // The real cause, not just "it failed" — this download
+                      // once failed identically every time with nothing to
+                      // go on but a debugPrint stripped from release builds.
+                      store.errorOf(voice.id) ?? l10n.voiceDownloadFailed,
                       style: ka.ui(size: 11.5).copyWith(color: ka.accent),
                     ),
                   ],
@@ -399,6 +487,17 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
               ),
             ),
             const SizedBox(width: 8),
+            IconButton(
+              icon: Icon(
+                _samples.playingId == voice.id
+                    ? Icons.stop_rounded
+                    : Icons.play_arrow_rounded,
+                size: 20,
+                color: _samples.playingId == voice.id ? ka.accent : ka.inkMuted,
+              ),
+              tooltip: l10n.voicePlaySample,
+              onPressed: () => _toggleSample(voice),
+            ),
             ..._neuralTrailing(ka, store, voice, status, isSelected),
           ],
         ),
@@ -425,6 +524,8 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
           ),
         ];
       case NeuralVoiceStatus.downloading:
+        // Null progress means indeterminate — either the server sent no
+        // Content-Length, or the bytes are down and we're unpacking.
         final progress = store.progressOf(voice.id);
         return [
           SizedBox(
@@ -437,7 +538,10 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Text('${(progress * 100).round()}%', style: ka.mono(size: 11.5)),
+          Text(
+            progress == null ? '···' : '${(progress * 100).round()}%',
+            style: ka.mono(size: 11.5),
+          ),
           const SizedBox(width: 4),
         ];
       case NeuralVoiceStatus.failed:

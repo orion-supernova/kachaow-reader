@@ -124,6 +124,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Audio mode's sleep timer; pauses playback when it fires.
   late final SleepTimerController _sleepTimer;
 
+  /// True only between an interruption's start and end, and only if WE were
+  /// the ones playing when it arrived. iOS sends `shouldResume` on every
+  /// interruption end — it means "the other app is done", not "you were
+  /// playing" — so without this a call or another app's audio would start
+  /// narration on an app the user had deliberately paused.
+  bool _pausedByInterruption = false;
+
   /// Paragraph slices are pure derivations of the immutable token list —
   /// built once per reader session and shared by both book surfaces.
   /// Rebuilding every paragraph string on each mode switch was a visible
@@ -225,6 +232,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   void _onPlaybackChanged() {
     _recorder.onPlayingChanged(_controller.isPlaying);
+    // Starting playback by any route (surface tap, play button, spacebar,
+    // lock screen) is a fresh user intent that cancels a pending
+    // interruption auto-resume. Pausing never clears it — the interruption
+    // handler's own pause must not wipe the flag it just set.
+    if (_controller.isPlaying) _pausedByInterruption = false;
     final settings = ref.read(settingsProvider);
     if (settings.readingMode == ReaderMode.audio) {
       if (_controller.isPlaying) {
@@ -281,16 +293,25 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         case 'previous':
           _controller.rewindSentence();
       }
+      // Unconditionally, not just via _onPlaybackChanged: pausing an already
+      // paused controller is a no-op that notifies nobody, so a lock-screen
+      // pause arriving in that state would leave the card showing the wrong
+      // button forever.
+      _updateNowPlaying();
     });
 
-    // Calls/Siri: pause on interruption, resume when iOS says it's fine.
+    // Calls/Siri: pause on interruption, and resume afterwards only if the
+    // interruption is what stopped us — see [_pausedByInterruption].
     _ttsInterruptSub = service.onInterruption.listen((interruption) {
       if (ref.read(settingsProvider).readingMode != ReaderMode.audio) return;
       if (interruption.began) {
+        _pausedByInterruption = _controller.isPlaying;
         _narrator.stop();
         _controller.pause();
-      } else if (interruption.shouldResume) {
-        _controller.play();
+      } else {
+        final resume = _pausedByInterruption && interruption.shouldResume;
+        _pausedByInterruption = false;
+        if (resume) _controller.play();
       }
     });
   }

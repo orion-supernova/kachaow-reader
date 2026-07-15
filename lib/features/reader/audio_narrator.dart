@@ -7,20 +7,24 @@ import '../../models/token.dart';
 import 'speech_engine.dart';
 import 'tts_service.dart';
 
-/// Drives audio-mode narration: speaks the sentence at the cursor, follows
-/// word boundaries, advances on finish, and re-speaks after external jumps.
+/// Drives audio-mode narration: speaks from the cursor to the end of its
+/// sentence, follows word boundaries, advances on finish, and re-speaks
+/// after external jumps.
 ///
 /// Extracted from the reader widget so the whole advance loop is unit-
 /// testable — a wrong-sentence regression here once shipped and survived
 /// multiple fixes precisely because none of this could run under test.
 ///
 /// Invariants this class maintains:
-///  * The advance target comes from the sentence that was actually SPOKEN
+///  * Narration starts AT the cursor. Since word boundaries drag the cursor
+///    along, pause/resume continues from the word that was cut off rather
+///    than replaying the sentence.
+///  * The advance target comes from the utterance that was actually SPOKEN
 ///    (`tokenIndices.last + 1`), never from the live cursor — progression is
 ///    strictly monotonic by construction.
-///  * Word-boundary seeks land inside the spoken sentence's token range and
-///    never trigger a restart; only seeks OUTSIDE the range (transport
-///    buttons, scrubber, undo, remote commands) re-speak.
+///  * Word-boundary seeks land inside the spoken token range and never
+///    trigger a restart; only seeks OUTSIDE the range (transport buttons,
+///    scrubber, undo, remote commands) re-speak.
 ///  * Every utterance carries a requestId; events from superseded requests
 ///    are ignored.
 class AudioNarrator {
@@ -77,9 +81,10 @@ class AudioNarrator {
     _activeRequestId = requestId;
     _speaking = true;
 
-    // Anchor at the CURSOR TOKEN. (The historical same-sentence loop:
-    // passing token.sentenceIndex — a sentence ordinal — anchored at
-    // whatever token sat at that position near the start of the book.)
+    // Speak from the CURSOR to the end of its sentence — never from the
+    // sentence start, or every pause/resume would replay words already
+    // heard. (The historical same-sentence loop: passing a sentence ordinal
+    // here anchored at whatever token sat at that position in the book.)
     final spoken = SpokenSentence.build(controller.tokens, controller.index);
     _current = spoken;
 
@@ -194,18 +199,19 @@ class SpokenSentence {
     required this.charEndOffsets,
   });
 
-  /// Builds the sentence around [anchorIndex] — a TOKEN index into
-  /// [allTokens], NOT a sentence ordinal. Sentences are contiguous in the
-  /// stream, so this walks outward from the anchor instead of scanning the
-  /// whole book (this runs once per spoken sentence, and books are large).
-  factory SpokenSentence.build(List<Token> allTokens, int anchorIndex) {
-    final anchor = anchorIndex.clamp(0, allTokens.length - 1);
-    final sentenceIndex = allTokens[anchor].sentenceIndex;
-    var first = anchor;
-    while (first > 0 && allTokens[first - 1].sentenceIndex == sentenceIndex) {
-      first--;
-    }
-    var last = anchor;
+  /// Builds the utterance running from [cursorIndex] — a TOKEN index into
+  /// [allTokens], NOT a sentence ordinal — to the end of its sentence.
+  ///
+  /// Speech always starts AT the cursor, never at the sentence start: word
+  /// boundaries walk the cursor along as the sentence is spoken, so a pause
+  /// leaves it on the word being said and resuming picks up exactly there.
+  /// Sentences are contiguous in the stream, so this walks forward from the
+  /// cursor instead of scanning the whole book (books are large, and this
+  /// runs once per utterance).
+  factory SpokenSentence.build(List<Token> allTokens, int cursorIndex) {
+    final first = cursorIndex.clamp(0, allTokens.length - 1);
+    final sentenceIndex = allTokens[first].sentenceIndex;
+    var last = first;
     while (last < allTokens.length - 1 &&
         allTokens[last + 1].sentenceIndex == sentenceIndex) {
       last++;

@@ -94,6 +94,16 @@ String _sentenceText(List<Token> tokens, int sentence) => tokens
 int _sentenceStart(List<Token> tokens, int sentence) =>
     tokens.indexWhere((t) => t.sentenceIndex == sentence);
 
+/// The tail of a sentence, from token [from] to the sentence's last token.
+String _sentenceTextFrom(List<Token> tokens, int from) {
+  final sentence = tokens[from].sentenceIndex;
+  final words = <String>[];
+  for (var i = from; i < tokens.length && tokens[i].sentenceIndex == sentence; i++) {
+    words.add(tokens[i].text);
+  }
+  return words.join(' ');
+}
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -171,6 +181,66 @@ void main() {
 
     expect(controller.index, spoken.tokenIndices.last);
     expect(native.speakLog.length, speaksBefore);
+    await tearDownNarrator();
+  });
+
+  test('REGRESSION: resuming after a pause continues from the cursor word, '
+      'not the start of the sentence', () async {
+    await setUpNarrator(startSentence: 5);
+    final spoken = narrator.currentSentence!;
+    expect(native.lastSpeak['text'], _sentenceText(tokens, 5));
+
+    // Speech reaches the 3rd word; the cursor follows it there.
+    await native.emit('onWordBoundary', {
+      'start': spoken.charStartOffsets[2],
+      'end': spoken.charEndOffsets[2],
+      'text': spoken.text,
+      'requestId': native.lastSpeak['requestId'],
+    });
+    await pumpEventQueue();
+    final pausedAt = spoken.tokenIndices[2];
+    expect(controller.index, pausedAt);
+
+    // Pause, then play — as the reader does on a playback change.
+    controller.pause();
+    narrator.stop();
+    await pumpEventQueue();
+    controller.play();
+    await narrator.start();
+    await pumpEventQueue();
+
+    expect(
+      native.lastSpeak['text'],
+      _sentenceTextFrom(tokens, pausedAt),
+      reason: 'resume must speak only the remainder of the sentence',
+    );
+    expect(native.lastSpeak['text'], isNot(_sentenceText(tokens, 5)));
+    await tearDownNarrator();
+  });
+
+  test('resuming mid-sentence still advances to the next sentence on finish',
+      () async {
+    await setUpNarrator(startSentence: 5);
+    final spoken = narrator.currentSentence!;
+    await native.emit('onWordBoundary', {
+      'start': spoken.charStartOffsets[2],
+      'end': spoken.charEndOffsets[2],
+      'text': spoken.text,
+      'requestId': native.lastSpeak['requestId'],
+    });
+    await pumpEventQueue();
+
+    controller.pause();
+    narrator.stop();
+    controller.play();
+    await narrator.start();
+    await pumpEventQueue();
+
+    // The partial utterance ends at the same sentence end, so the advance
+    // target is unchanged: sentence 6, never a replay of 5.
+    await native.finishUtterance();
+    await pumpEventQueue();
+    expect(native.lastSpeak['text'], _sentenceText(tokens, 6));
     await tearDownNarrator();
   });
 

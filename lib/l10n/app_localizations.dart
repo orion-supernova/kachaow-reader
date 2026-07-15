@@ -1607,6 +1607,12 @@ abstract class AppLocalizations {
   /// **'This is how your book will sound.'**
   String get voicePreviewText;
 
+  /// No description provided for @voicePlaySample.
+  ///
+  /// In en, this message translates to:
+  /// **'Play sample'**
+  String get voicePlaySample;
+
   /// No description provided for @moreVoicesHint.
   ///
   /// In en, this message translates to:

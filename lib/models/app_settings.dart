@@ -46,6 +46,15 @@ enum HighlightGranularity { word, sentence }
 ///  * [chapterTimeLeft] — minutes left until the next chapter heading.
 enum ProgressDisplay { percent, bookTimeLeft, chapterTimeLeft }
 
+/// Version of the persisted settings blob. Bump when a stored value's
+/// meaning or default changes in a way that existing installs must follow;
+/// handle the upgrade in [AppSettings.fromJson].
+///
+///  * 1 — implicit (pre-versioning).
+///  * 2 — `lookbackWords` now defaults to 0: the rewind-on-resume jump was
+///    unwanted, so installs that never touched the slider are moved to 0.
+const int kSettingsSchemaVersion = 2;
+
 /// Every user-tunable knob in the app. Immutable; persisted as one JSON
 /// blob in SharedPreferences. All pacing weights live here so they can be
 /// re-tuned without re-ingesting any book.
@@ -55,7 +64,7 @@ class AppSettings {
     this.targetWpm = 250,
     this.wpmStep = 25,
     this.rampSeconds = 2.0,
-    this.lookbackWords = 3,
+    this.lookbackWords = 0,
     this.lengthMulLong = 1.5,
     this.lengthMulMedium = 1.2,
     this.punctEndMul = 2.2,
@@ -236,6 +245,7 @@ class AppSettings {
   }
 
   Map<String, Object?> toJson() => {
+    'schemaVersion': kSettingsSchemaVersion,
     'targetWpm': targetWpm,
     'wpmStep': wpmStep,
     'rampSeconds': rampSeconds,
@@ -301,11 +311,20 @@ class AppSettings {
       resolvedStyle = 'book';
     }
 
+    // v1 → v2: rewind-on-resume shipped at 3 words and jumped the reader
+    // backwards on every play. Blobs written before versioning carry that 3
+    // whether the user chose it or not, so drop them to the new default; a
+    // deliberate choice re-stamps the version on the next save and sticks.
+    final version = i(json['schemaVersion'], 1);
+    final lookback = version < kSettingsSchemaVersion
+        ? defaults.lookbackWords
+        : i(json['lookbackWords'], defaults.lookbackWords);
+
     return AppSettings(
       targetWpm: i(json['targetWpm'], defaults.targetWpm),
       wpmStep: i(json['wpmStep'], defaults.wpmStep),
       rampSeconds: d(json['rampSeconds'], defaults.rampSeconds),
-      lookbackWords: i(json['lookbackWords'], defaults.lookbackWords),
+      lookbackWords: lookback,
       lengthMulLong: d(json['lengthMulLong'], defaults.lengthMulLong),
       lengthMulMedium: d(json['lengthMulMedium'], defaults.lengthMulMedium),
       punctEndMul: d(json['punctEndMul'], defaults.punctEndMul),
