@@ -774,4 +774,40 @@ class AppLocalizationsTr extends AppLocalizations {
   String chaptersEyebrow(int count) {
     return '$count BÖLÜM';
   }
+
+  @override
+  String get narrationVoice => 'Seslendirme sesi';
+
+  @override
+  String get voiceAuto => 'Otomatik';
+
+  @override
+  String get voiceAutoDesc => 'Bu cihazdaki en iyi yüklü ses';
+
+  @override
+  String get neuralVoicesHeader => 'NÖRAL SESLER';
+
+  @override
+  String get deviceVoicesHeader => 'CİHAZ SESLERİ';
+
+  @override
+  String get voiceDownloadFailed => 'İndirme başarısız — tekrar denemek için dokun';
+
+  @override
+  String get deleteVoiceTitle => 'Ses silinsin mi?';
+
+  @override
+  String get deleteVoiceMessage => 'İndirilen ses dosyaları kaldırılacak. İstediğin zaman yeniden indirebilirsin.';
+
+  @override
+  String get voicePreviewText => 'Kitabın böyle seslendirilecek.';
+
+  @override
+  String get moreVoicesHint => 'Daha yüksek kaliteli cihaz sesleri iOS Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler bölümünden indirilebilir.';
+
+  @override
+  String get qualityPremium => 'PREMİUM';
+
+  @override
+  String get qualityEnhanced => 'GELİŞMİŞ';
 }

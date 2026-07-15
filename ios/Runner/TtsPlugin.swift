@@ -233,14 +233,23 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         
         let voices = availableVoices.filter { voice in
             language == nil || voice.language.hasPrefix(language!)
-        }.map { voice in
-            [
+        }.map { voice -> [String: Any] in
+            let quality: String
+            if #available(iOS 16.0, *), voice.quality == .premium {
+                quality = "premium"
+            } else if voice.quality == .enhanced {
+                quality = "enhanced"
+            } else {
+                quality = "default"
+            }
+            return [
                 "id": voice.identifier,
                 "name": voice.name,
                 "language": voice.language,
                 "locale": voice.language, // iOS doesn't expose locale separately
                 "isNetwork": false,
-                "gender": "unknown"
+                "gender": "unknown",
+                "quality": quality,
             ]
         }
         result(voices)
@@ -365,6 +374,21 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "toggle"])
             return .success
         }
+        // Podcast-style circular skip arrows on the lock screen (nicer than
+        // track-change icons for a book) — both map to sentence skips.
+        center.skipForwardCommand.isEnabled = true
+        center.skipForwardCommand.preferredIntervals = [15]
+        center.skipForwardCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "next"])
+            return .success
+        }
+        center.skipBackwardCommand.isEnabled = true
+        center.skipBackwardCommand.preferredIntervals = [15]
+        center.skipBackwardCommand.addTarget { [weak self] _ in
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "previous"])
+            return .success
+        }
+        // Headphone/car controls still send track commands — honor them too.
         center.nextTrackCommand.addTarget { [weak self] _ in
             self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "next"])
             return .success
@@ -373,8 +397,6 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "previous"])
             return .success
         }
-        center.skipForwardCommand.isEnabled = false
-        center.skipBackwardCommand.isEnabled = false
         center.changePlaybackPositionCommand.isEnabled = false
     }
 
@@ -385,8 +407,18 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         center.playCommand.removeTarget(nil)
         center.pauseCommand.removeTarget(nil)
         center.togglePlayPauseCommand.removeTarget(nil)
+        center.skipForwardCommand.removeTarget(nil)
+        center.skipBackwardCommand.removeTarget(nil)
         center.nextTrackCommand.removeTarget(nil)
         center.previousTrackCommand.removeTarget(nil)
+    }
+
+    /// The synthesizer delegate owns the lock-screen playing/paused state:
+    /// Dart-side guesses raced the actual audio and showed the wrong button.
+    private func setNowPlayingRate(_ rate: Double) {
+        guard var info = MPNowPlayingInfoCenter.default().nowPlayingInfo else { return }
+        info[MPNowPlayingInfoPropertyPlaybackRate] = rate
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
     // MARK: - AVSpeechSynthesizerDelegate
@@ -408,6 +440,7 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         let requestId = requestId(for: utterance)
         isSpeaking = true
+        setNowPlayingRate(1.0)
         var args: [String: Any] = [:]
         if let requestId = requestId { args["requestId"] = requestId }
         channel?.invokeMethod("onStart", arguments: args)
@@ -422,10 +455,12 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     }
 
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
+        setNowPlayingRate(0.0)
         channel?.invokeMethod("onPause", arguments: nil)
     }
-    
+
     public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
+        setNowPlayingRate(1.0)
         channel?.invokeMethod("onResume", arguments: nil)
     }
     

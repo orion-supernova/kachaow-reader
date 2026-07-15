@@ -17,6 +17,7 @@ import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../reader/orp_word_painter.dart';
 import 'settings_widgets.dart';
+import 'voice_settings_screen.dart';
 
 /// The tunable areas of the app — five focused screens, each grouping the
 /// related knobs into labelled cards, so the index stays a short list and no
@@ -626,6 +627,7 @@ class _SettingsCategoryScreenState
 
   List<Widget> _soundRows(AppSettings s, AppLocalizations l10n) {
     return [
+        const NarrationVoiceTile(),
         SettingSwitch(
           label: l10n.transitionClicks,
           description: l10n.transitionClicksDesc,

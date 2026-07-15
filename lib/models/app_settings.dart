@@ -92,6 +92,7 @@ class AppSettings {
     this.pomodoroBreakMinutes = 5,
     this.dailyGoalMinutes = 15,
     this.localeCode = 'en',
+    this.narrationVoice = 'auto',
   });
 
   // Pacing
@@ -147,6 +148,13 @@ class AppSettings {
 
   final String localeCode;
 
+  /// The audio-mode narration voice: 'auto' (best installed system voice),
+  /// 'system:voiceId' (explicit system voice), or 'neural:voiceId'
+  /// (downloaded on-device neural voice).
+  final String narrationVoice;
+
+  bool get isNeuralNarrationVoice => narrationVoice.startsWith('neural:');
+
   AppSettings copyWith({
     int? targetWpm,
     int? wpmStep,
@@ -184,6 +192,7 @@ class AppSettings {
     int? pomodoroBreakMinutes,
     int? dailyGoalMinutes,
     String? localeCode,
+    String? narrationVoice,
   }) {
     return AppSettings(
       targetWpm: targetWpm ?? this.targetWpm,
@@ -222,6 +231,7 @@ class AppSettings {
       pomodoroBreakMinutes: pomodoroBreakMinutes ?? this.pomodoroBreakMinutes,
       dailyGoalMinutes: dailyGoalMinutes ?? this.dailyGoalMinutes,
       localeCode: localeCode ?? this.localeCode,
+      narrationVoice: narrationVoice ?? this.narrationVoice,
     );
   }
 
@@ -262,6 +272,7 @@ class AppSettings {
     'pomodoroBreakMinutes': pomodoroBreakMinutes,
     'dailyGoalMinutes': dailyGoalMinutes,
     'localeCode': localeCode,
+    'narrationVoice': narrationVoice,
   };
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
@@ -368,6 +379,8 @@ class AppSettings {
       ),
       dailyGoalMinutes: i(json['dailyGoalMinutes'], defaults.dailyGoalMinutes),
       localeCode: json['localeCode'] as String? ?? defaults.localeCode,
+      narrationVoice:
+          json['narrationVoice'] as String? ?? defaults.narrationVoice,
     );
   }
 

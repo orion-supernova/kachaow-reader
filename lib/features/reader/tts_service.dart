@@ -397,7 +397,10 @@ class TtsVoice {
   final String locale;
   final bool isNetwork;
   final String gender;
-  
+
+  /// 'default' | 'enhanced' | 'premium' (iOS voice tiers).
+  final String quality;
+
   TtsVoice({
     required this.id,
     required this.name,
@@ -405,6 +408,7 @@ class TtsVoice {
     required this.locale,
     this.isNetwork = false,
     this.gender = 'unknown',
+    this.quality = 'default',
   });
   
   factory TtsVoice.fromMap(Map<dynamic, dynamic> map) {
@@ -415,6 +419,7 @@ class TtsVoice {
       locale: map['locale'] as String,
       isNetwork: map['isNetwork'] as bool? ?? false,
       gender: map['gender'] as String? ?? 'unknown',
+      quality: map['quality'] as String? ?? 'default',
     );
   }
   

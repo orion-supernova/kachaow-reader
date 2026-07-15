@@ -268,5 +268,17 @@
   "pagesEyebrow": "{pages} SAYFA",
   "@pagesEyebrow": { "placeholders": { "pages": { "type": "int" } } },
   "chaptersEyebrow": "{count} BÖLÜM",
-  "@chaptersEyebrow": { "placeholders": { "count": { "type": "int" } } }
+  "@chaptersEyebrow": { "placeholders": { "count": { "type": "int" } } },
+  "narrationVoice": "Seslendirme sesi",
+  "voiceAuto": "Otomatik",
+  "voiceAutoDesc": "Bu cihazdaki en iyi yüklü ses",
+  "neuralVoicesHeader": "NÖRAL SESLER",
+  "deviceVoicesHeader": "CİHAZ SESLERİ",
+  "voiceDownloadFailed": "İndirme başarısız — tekrar denemek için dokun",
+  "deleteVoiceTitle": "Ses silinsin mi?",
+  "deleteVoiceMessage": "İndirilen ses dosyaları kaldırılacak. İstediğin zaman yeniden indirebilirsin.",
+  "voicePreviewText": "Kitabın böyle seslendirilecek.",
+  "moreVoicesHint": "Daha yüksek kaliteli cihaz sesleri iOS Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler bölümünden indirilebilir.",
+  "qualityPremium": "PREMİUM",
+  "qualityEnhanced": "GELİŞMİŞ"
 }

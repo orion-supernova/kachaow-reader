@@ -774,4 +774,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String chaptersEyebrow(int count) {
     return '$count CHAPTERS';
   }
+
+  @override
+  String get narrationVoice => 'Narration voice';
+
+  @override
+  String get voiceAuto => 'Automatic';
+
+  @override
+  String get voiceAutoDesc => 'The best voice installed on this device';
+
+  @override
+  String get neuralVoicesHeader => 'NEURAL VOICES';
+
+  @override
+  String get deviceVoicesHeader => 'DEVICE VOICES';
+
+  @override
+  String get voiceDownloadFailed => 'Download failed — tap to retry';
+
+  @override
+  String get deleteVoiceTitle => 'Delete voice?';
+
+  @override
+  String get deleteVoiceMessage => 'The downloaded voice files will be removed. You can download it again anytime.';
+
+  @override
+  String get voicePreviewText => 'This is how your book will sound.';
+
+  @override
+  String get moreVoicesHint => 'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.';
+
+  @override
+  String get qualityPremium => 'PREMIUM';
+
+  @override
+  String get qualityEnhanced => 'ENHANCED';
 }

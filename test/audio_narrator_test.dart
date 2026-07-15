@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
 import 'package:kachaow_reader/engine/rsvp_ticker.dart';
 import 'package:kachaow_reader/features/reader/audio_narrator.dart';
+import 'package:kachaow_reader/features/reader/speech_engine.dart';
 import 'package:kachaow_reader/features/reader/tts_service.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
@@ -115,7 +116,7 @@ void main() {
     );
     narrator = AudioNarrator(
       controller: controller,
-      tts: tts,
+      engine: SystemSpeechEngine(tts: tts, selectedVoiceId: () => null),
       isActive: () => true,
       speechRate: () => 1.0,
       locale: () => 'en',

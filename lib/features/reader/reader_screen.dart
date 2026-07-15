@@ -23,6 +23,7 @@ import '../../providers.dart';
 import '../library/cover_art.dart';
 import 'audio_narrator.dart';
 import 'cruise_mode.dart';
+import 'speech_engine.dart' show narrationEngineProvider;
 import 'normal_book_view.dart';
 import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
@@ -181,7 +182,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _controller.currentIndex.addListener(_onAdvance);
     _narrator = AudioNarrator(
       controller: _controller,
-      tts: _tts,
+      engine: ref.read(narrationEngineProvider),
       isActive: () =>
           ref.read(settingsProvider).readingMode == ReaderMode.audio,
       speechRate: () => ref.read(settingsProvider).targetWpm / 350.0,

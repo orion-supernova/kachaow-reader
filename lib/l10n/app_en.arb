@@ -268,5 +268,17 @@
   "pagesEyebrow": "{pages} PAGES",
   "@pagesEyebrow": { "placeholders": { "pages": { "type": "int" } } },
   "chaptersEyebrow": "{count} CHAPTERS",
-  "@chaptersEyebrow": { "placeholders": { "count": { "type": "int" } } }
+  "@chaptersEyebrow": { "placeholders": { "count": { "type": "int" } } },
+  "narrationVoice": "Narration voice",
+  "voiceAuto": "Automatic",
+  "voiceAutoDesc": "The best voice installed on this device",
+  "neuralVoicesHeader": "NEURAL VOICES",
+  "deviceVoicesHeader": "DEVICE VOICES",
+  "voiceDownloadFailed": "Download failed — tap to retry",
+  "deleteVoiceTitle": "Delete voice?",
+  "deleteVoiceMessage": "The downloaded voice files will be removed. You can download it again anytime.",
+  "voicePreviewText": "This is how your book will sound.",
+  "moreVoicesHint": "Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.",
+  "qualityPremium": "PREMIUM",
+  "qualityEnhanced": "ENHANCED"
 }

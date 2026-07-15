@@ -1552,6 +1552,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} CHAPTERS'**
   String chaptersEyebrow(int count);
+
+  /// No description provided for @narrationVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration voice'**
+  String get narrationVoice;
+
+  /// No description provided for @voiceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get voiceAuto;
+
+  /// No description provided for @voiceAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The best voice installed on this device'**
+  String get voiceAutoDesc;
+
+  /// No description provided for @neuralVoicesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'NEURAL VOICES'**
+  String get neuralVoicesHeader;
+
+  /// No description provided for @deviceVoicesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'DEVICE VOICES'**
+  String get deviceVoicesHeader;
+
+  /// No description provided for @voiceDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed — tap to retry'**
+  String get voiceDownloadFailed;
+
+  /// No description provided for @deleteVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete voice?'**
+  String get deleteVoiceTitle;
+
+  /// No description provided for @deleteVoiceMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded voice files will be removed. You can download it again anytime.'**
+  String get deleteVoiceMessage;
+
+  /// No description provided for @voicePreviewText.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how your book will sound.'**
+  String get voicePreviewText;
+
+  /// No description provided for @moreVoicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.'**
+  String get moreVoicesHint;
+
+  /// No description provided for @qualityPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'PREMIUM'**
+  String get qualityPremium;
+
+  /// No description provided for @qualityEnhanced.
+  ///
+  /// In en, this message translates to:
+  /// **'ENHANCED'**
+  String get qualityEnhanced;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

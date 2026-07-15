@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../engine/rsvp_controller.dart';
 import '../../models/token.dart';
+import 'speech_engine.dart';
 import 'tts_service.dart';
 
 /// Drives audio-mode narration: speaks the sentence at the cursor, follows
@@ -25,20 +26,20 @@ import 'tts_service.dart';
 class AudioNarrator {
   AudioNarrator({
     required this.controller,
-    required this.tts,
+    required this.engine,
     required this.isActive,
     required this.speechRate,
     required this.locale,
     this.onSentenceAdvanced,
   }) {
-    _wordSub = tts.onWordBoundary.listen(_onWordBoundary);
-    _finishSub = tts.onFinish.listen(_onFinish);
-    _errorSub = tts.onError.listen(_onError);
+    _wordSub = engine.onWordBoundary.listen(_onWordBoundary);
+    _finishSub = engine.onFinish.listen(_onFinish);
+    _errorSub = engine.onError.listen(_onError);
     controller.currentIndex.addListener(_onCursorMoved);
   }
 
   final RsvpController controller;
-  final TtsService tts;
+  final SpeechEngine engine;
 
   /// Whether the reader is currently in audio mode (settings are the
   /// reader's concern, not the narrator's).
@@ -82,13 +83,11 @@ class AudioNarrator {
     final spoken = SpokenSentence.build(controller.tokens, controller.index);
     _current = spoken;
 
-    final loc = locale();
-    await tts.setLanguage(loc);
+    await engine.prepare(locale());
     if (_activeRequestId != requestId || !controller.isPlaying) return;
 
-    final didSpeak = await tts.speak(
+    final didSpeak = await engine.speak(
       text: spoken.text,
-      language: loc,
       rate: speechRate().clamp(0.1, 2.5),
       requestId: requestId,
     );
@@ -101,7 +100,7 @@ class AudioNarrator {
 
   /// Stops speech and invalidates the live request (pause, mode exit).
   void stop() {
-    tts.stop();
+    engine.stop();
     _invalidate();
   }
 
