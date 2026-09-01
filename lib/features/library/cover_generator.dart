@@ -62,39 +62,70 @@ class GeneratedCover extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 26, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  format.toUpperCase(),
-                  style: ka
-                      .ui(size: 9, weight: FontWeight.w700)
-                      .copyWith(
-                        color: onCover.withValues(alpha: 0.6),
-                        letterSpacing: 2,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final labelStyle = ka
+                    .ui(size: 9, weight: FontWeight.w700)
+                    .copyWith(
+                      color: onCover.withValues(alpha: 0.6),
+                      letterSpacing: 2,
+                    );
+                final titleStyle = ka
+                    .display(size: 17, weight: FontWeight.w600)
+                    .copyWith(color: onCover, height: 1.12);
+                final authorStyle = ka
+                    .ui(size: 11)
+                    .copyWith(color: onCover.withValues(alpha: 0.75));
+
+                // The same cover is drawn at grid-thumbnail and detail-screen
+                // sizes, so the title's line budget has to come from the box
+                // rather than a constant: four lines of display type plus the
+                // label and byline are taller than a thumbnail.
+                final base = DefaultTextStyle.of(context).style;
+                final scaler = MediaQuery.textScalerOf(context);
+                double lineHeight(TextStyle style) {
+                  final merged = base.merge(style);
+                  return scaler.scale(merged.fontSize ?? 14) *
+                      (merged.height ?? 1.2);
+                }
+
+                final titleLine = lineHeight(titleStyle);
+                final spent =
+                    lineHeight(labelStyle) +
+                    (author.isEmpty ? 0 : 6 + lineHeight(authorStyle));
+                final titleLines = constraints.maxHeight.isFinite
+                    ? ((constraints.maxHeight - spent) / titleLine)
+                          .floor()
+                          .clamp(1, 4)
+                    : 4;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(format.toUpperCase(), style: labelStyle),
+                    const Spacer(),
+                    // Flexible as well as the line budget: rounding in the
+                    // measurement above should never be able to assert.
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: titleLines,
+                        overflow: TextOverflow.ellipsis,
+                        style: titleStyle,
                       ),
-                ),
-                const Spacer(),
-                Text(
-                  title,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: ka
-                      .display(size: 17, weight: FontWeight.w600)
-                      .copyWith(color: onCover, height: 1.12),
-                ),
-                if (author.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    author,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka
-                        .ui(size: 11)
-                        .copyWith(color: onCover.withValues(alpha: 0.75)),
-                  ),
-                ],
-              ],
+                    ),
+                    if (author.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        author,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: authorStyle,
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
         ],
