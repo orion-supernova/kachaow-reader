@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'phosphor_glyphs.dart';
 
 import '../../models/app_settings.dart';
 
@@ -16,81 +16,81 @@ class AppIconSet {
   IconData _pick(IconData phosphor, IconData material) =>
       style == AppIconStyle.phosphor ? phosphor : material;
 
-  IconData get add => _pick(PhosphorIconsRegular.plus, Icons.add_rounded);
+  IconData get add => _pick(PhosphorRegular.plus, Icons.add_rounded);
   IconData get back =>
-      _pick(PhosphorIconsRegular.arrowLeft, Icons.arrow_back_rounded);
-  IconData get check => _pick(PhosphorIconsRegular.check, Icons.check_rounded);
-  IconData get close => _pick(PhosphorIconsRegular.x, Icons.close_rounded);
+      _pick(PhosphorRegular.arrowLeft, Icons.arrow_back_rounded);
+  IconData get check => _pick(PhosphorRegular.check, Icons.check_rounded);
+  IconData get close => _pick(PhosphorRegular.x, Icons.close_rounded);
   IconData get delete =>
-      _pick(PhosphorIconsRegular.trash, Icons.delete_outline_rounded);
+      _pick(PhosphorRegular.trash, Icons.delete_outline_rounded);
   IconData get rename => _pick(
-    PhosphorIconsRegular.pencilSimple,
+    PhosphorRegular.pencilSimple,
     Icons.drive_file_rename_outline_rounded,
   );
   IconData get edit =>
-      _pick(PhosphorIconsRegular.pencilSimple, Icons.edit_outlined);
+      _pick(PhosphorRegular.pencilSimple, Icons.edit_outlined);
   IconData get error =>
-      _pick(PhosphorIconsRegular.warningCircle, Icons.error_outline_rounded);
+      _pick(PhosphorRegular.warningCircle, Icons.error_outline_rounded);
   IconData get focusCrosshair => _pick(
-    PhosphorIconsRegular.crosshairSimple,
+    PhosphorRegular.crosshairSimple,
     Icons.filter_center_focus_rounded,
   );
   IconData get history => _pick(
-    PhosphorIconsRegular.clockCounterClockwise,
+    PhosphorRegular.clockCounterClockwise,
     Icons.history_rounded,
   );
   IconData get chevronDown =>
-      _pick(PhosphorIconsRegular.caretDown, Icons.keyboard_arrow_down_rounded);
+      _pick(PhosphorRegular.caretDown, Icons.keyboard_arrow_down_rounded);
   IconData get lockOpen =>
-      _pick(PhosphorIconsRegular.lockSimpleOpen, Icons.lock_open_rounded);
+      _pick(PhosphorRegular.lockSimpleOpen, Icons.lock_open_rounded);
   IconData get lock =>
-      _pick(PhosphorIconsRegular.lockSimple, Icons.lock_rounded);
+      _pick(PhosphorRegular.lockSimple, Icons.lock_rounded);
   IconData get book =>
-      _pick(PhosphorIconsRegular.bookOpen, Icons.menu_book_rounded);
+      _pick(PhosphorRegular.bookOpen, Icons.menu_book_rounded);
   IconData get bookmark =>
-      _pick(PhosphorIconsRegular.bookmarkSimple, Icons.bookmark_outline_rounded);
+      _pick(PhosphorRegular.bookmarkSimple, Icons.bookmark_outline_rounded);
   IconData get bookmarkFilled =>
-      _pick(PhosphorIconsFill.bookmarkSimple, Icons.bookmark_rounded);
+      _pick(PhosphorFill.bookmarkSimple, Icons.bookmark_rounded);
   IconData get locate =>
-      _pick(PhosphorIconsRegular.navigationArrow, Icons.my_location_rounded);
-  IconData get notes => _pick(PhosphorIconsRegular.note, Icons.notes_rounded);
-  IconData get pause => _pick(PhosphorIconsRegular.pause, Icons.pause_rounded);
+      _pick(PhosphorRegular.navigationArrow, Icons.my_location_rounded);
+  IconData get notes => _pick(PhosphorRegular.note, Icons.notes_rounded);
+  IconData get pause => _pick(PhosphorRegular.pause, Icons.pause_rounded);
   IconData get play =>
-      _pick(PhosphorIconsRegular.play, Icons.play_arrow_rounded);
-  IconData get minus => _pick(PhosphorIconsRegular.minus, Icons.remove_rounded);
+      _pick(PhosphorRegular.play, Icons.play_arrow_rounded);
+  IconData get minus => _pick(PhosphorRegular.minus, Icons.remove_rounded);
   IconData get skipBack =>
-      _pick(PhosphorIconsRegular.skipBack, Icons.skip_previous_rounded);
+      _pick(PhosphorRegular.skipBack, Icons.skip_previous_rounded);
   IconData get skipForward =>
-      _pick(PhosphorIconsRegular.skipForward, Icons.skip_next_rounded);
-  IconData get sleep => _pick(PhosphorIconsRegular.moon, Icons.bedtime_outlined);
+      _pick(PhosphorRegular.skipForward, Icons.skip_next_rounded);
+  IconData get sleep => _pick(PhosphorRegular.moon, Icons.bedtime_outlined);
   IconData get wellbeing =>
-      _pick(PhosphorIconsRegular.person, Icons.self_improvement_rounded);
+      _pick(PhosphorRegular.person, Icons.self_improvement_rounded);
   IconData get tune =>
-      _pick(PhosphorIconsRegular.slidersHorizontal, Icons.tune_rounded);
+      _pick(PhosphorRegular.slidersHorizontal, Icons.tune_rounded);
   IconData get warning =>
-      _pick(PhosphorIconsRegular.warning, Icons.warning_amber_rounded);
+      _pick(PhosphorRegular.warning, Icons.warning_amber_rounded);
   IconData get globe =>
-      _pick(PhosphorIconsRegular.globe, Icons.language_rounded);
+      _pick(PhosphorRegular.globe, Icons.language_rounded);
 
   // Settings category glyphs.
   IconData get chevronRight =>
-      _pick(PhosphorIconsRegular.caretRight, Icons.chevron_right_rounded);
+      _pick(PhosphorRegular.caretRight, Icons.chevron_right_rounded);
   IconData get catReading =>
-      _pick(PhosphorIconsRegular.books, Icons.auto_stories_rounded);
+      _pick(PhosphorRegular.books, Icons.auto_stories_rounded);
   IconData get catSpeed =>
-      _pick(PhosphorIconsRegular.gauge, Icons.speed_rounded);
+      _pick(PhosphorRegular.gauge, Icons.speed_rounded);
   IconData get catReadability =>
-      _pick(PhosphorIconsRegular.textAa, Icons.text_fields_rounded);
+      _pick(PhosphorRegular.textAa, Icons.text_fields_rounded);
   IconData get catAppearance =>
-      _pick(PhosphorIconsRegular.palette, Icons.palette_rounded);
+      _pick(PhosphorRegular.palette, Icons.palette_rounded);
   IconData get catPacing =>
-      _pick(PhosphorIconsRegular.waveform, Icons.graphic_eq_rounded);
+      _pick(PhosphorRegular.waveform, Icons.graphic_eq_rounded);
   IconData get catSound =>
-      _pick(PhosphorIconsRegular.speakerHigh, Icons.volume_up_rounded);
+      _pick(PhosphorRegular.speakerHigh, Icons.volume_up_rounded);
   IconData get sort =>
-      _pick(PhosphorIconsRegular.arrowsDownUp, Icons.sort_rounded);
+      _pick(PhosphorRegular.arrowsDownUp, Icons.sort_rounded);
   IconData get info =>
-      _pick(PhosphorIconsRegular.info, Icons.info_outline_rounded);
+      _pick(PhosphorRegular.info, Icons.info_outline_rounded);
 }
 
 /// Publishes the active [AppIconSet] to the tree; rebuilds icons when the

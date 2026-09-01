@@ -230,14 +230,13 @@ flutter test          # 150 tests
 Requires Flutter with Dart SDK 3.11+. The Android build produces a
 debug-signed APK — release signing isn't set up in this repo.
 
-**Known break on Flutter 3.47.** `phosphor_flutter` 2.1.0 — its latest
-release — extends `IconData`, which Flutter made a `final class`. That stops
-the app build and three of the widget-test files; the other 143 tests pass.
-Until upstream ships a fix, either build on a Flutter from before that change
-or route the icon layer through `AppIconStyle.material`, which already exists
-as the fallback vocabulary in `lib/core/theme/app_icons.dart`. The same build
-also wants `pdfrx_engine` newer than 0.4.3, which `flutter pub upgrade` picks
-up.
+**Phosphor icons are declared locally.** `phosphor_flutter` 2.1.0 — its
+latest release — extends `IconData`, which Flutter made a `final class`, so
+importing it breaks the build on Flutter 3.47+. The package stays in
+`pubspec.yaml` for its font assets, but the glyphs `AppIconSet` uses are
+declared as plain `IconData` in `lib/core/theme/phosphor_glyphs.dart`. Add an
+entry there when reaching for a new Phosphor icon; drop the file for the
+package import once upstream unseals the class.
 
 ## License and contact
 
