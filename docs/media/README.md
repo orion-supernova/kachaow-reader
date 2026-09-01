@@ -1,8 +1,9 @@
 # README media
 
-Ten GIFs cut from three iPhone 17 simulator recordings made 2026-09-01. Every
-one is under six seconds, because these are glances and a glance that doesn't
-loop isn't one.
+Ten GIFs cut from three iPhone 17 simulator recordings made 2026-09-01. Nine
+are under six seconds, because these are glances and a glance that doesn't loop
+isn't one. `import-preview.gif` is the exception at 8.7 s: it has to carry a
+whole flow, and the flow stops making sense if any of it is missing.
 
 ## Sources
 
@@ -17,8 +18,7 @@ Audio → back. B is a settings tour: every settings screen, ending on the
 narration voice picker. C is a single import, empty library to book card.
 
 C is dense throughout (53–72 frames per second, no holes) — unlike A and B it
-never sits still, so the VFR warning below doesn't bite. It has the opposite
-problem: an OS file picker that has to come out.
+never sits still, so the VFR warning below doesn't bite. It runs uncut.
 
 Originals are not in the repo. Keep them; the timestamps below are worthless
 without them.
@@ -90,9 +90,9 @@ cost is motion, not colour depth. Not worth it.
 | `pacing-weights.gif` | B | 6.4 | 3.7 s | 10 | 1.2 M | Target speed, then the five pacing multipliers at their defaults |
 | `appearance.gif` | B | 11.6 | 3.3 s | 10 | 1.0 M | Themes, colour overlays, icon set, reading font, bionic bolding |
 | `voices.gif` | B | 22.6 | 2.6 s | 10 | 501 K | Five neural voices at 64 MB with play-sample buttons, then system voices |
-| `import-preview.gif` | C | 0.0 + 5.45 | 5.9 s | 13 | 646 K | Empty library → "Reading & repairing…" → the preview counts → book card. Two segments, file picker removed |
+| `import-preview.gif` | C | 0.0 | 8.7 s | 12 | 848 K | Empty library → "Opening file browser…" → the document picker → "Reading & repairing…" → the preview counts. One continuous take |
 
-Total 5.9 MB.
+Total 6.2 MB.
 
 ## Left on the floor, and why
 
@@ -113,15 +113,17 @@ Total 5.9 MB.
 - **B 15.0–22.6** — the Sound and Wellbeing screens. Both are short toggle
   lists that one FAQ sentence covers better than a loop.
 
-- **C 2.85–5.45** — the iOS document picker. It is OS chrome, it is light
-  against a dark app, and it lists a second unrelated local file by name. Cut
-  as two segments concatenated around it; the seam is invisible because the
-  app returns to the same screen it left, still showing its toast.
-- **C's dead tail** — the recording ends 0.26 s after the book card appears,
-  which is not long enough to register before the loop restarts. Rather than
-  stretch the trim into nothing, the last frame is held for 0.7 s with
-  `tpad=stop_mode=clone:stop_duration=0.7`.
+- **C 2.85–5.45 — cut once, now restored.** This is the iOS document picker,
+  and removing it was a mistake. The toast says "Opening file browser…" and
+  then no browser opens: the GIF jumps straight to "Reading & repairing…" and
+  reads as a dropped frame rather than a step. The stated reason was also
+  wrong on the facts — the picker honours dark mode, so it is not light chrome
+  against a dark app. What is true is that it lists a second unrelated local
+  file, `monkeyhub-report-…`, with a legible thumbnail. Re-record with a clean
+  Recents if that matters; do not cut the picker back out to hide it.
 
+- **C 7.5–9.06** — the preview sheet, already fully drawn and not moving. The
+  last frame is held for 0.75 s with `tpad` instead.
 Find a dialog by luma rather than by eye — it dims or brightens the whole
 frame, and sampling at 1 fps steps right over a two-second sheet:
 
@@ -145,7 +147,7 @@ The import is now covered by C. What is left:
   tally at all (the tile is behind `if (quality.totalRepairs > 0)`). A
   scanned-layout PDF with running headers and footnote markers would return a
   large, non-round number and make the repair claim visible rather than merely
-  stated. Same recipe as C: cut the file picker, hold on the counts.
+  stated. Same recipe as C, picker and all; clear Recents first.
 
 ## Re-recording notes
 

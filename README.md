@@ -69,7 +69,7 @@ and you decide whether to keep it or throw it away. A clean EPUB needs no
 repairs and is told so; the tally only appears when there was something to fix.
 
 <div align="center">
-<img src="docs/media/import-preview.gif" alt="Importing an EPUB: the empty library demoing itself, then the reading-and-repairing pass, then the preview with page, word, sentence and paragraph counts before Add to library" width="300">
+<img src="docs/media/import-preview.gif" alt="Importing an EPUB: the empty library demoing itself, then the document picker, then the reading-and-repairing pass, then the preview with page, word, sentence and paragraph counts before Add to library" width="300">
 </div>
 
 **Dehyphenation that knows the difference between a broken word and a real one.**
