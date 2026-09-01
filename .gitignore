@@ -46,3 +46,6 @@ app.*.map.json
 
 # Deploy secrets
 .env.local
+
+# Knowledge-graph tool output (regenerable; embeds absolute local paths)
+/graphify-out/
