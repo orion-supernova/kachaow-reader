@@ -32,6 +32,10 @@ Default 250 wpm, tunable to 1000, and because the multipliers are computed at
 display time rather than baked in at import, you can drag a pacing slider
 mid-chapter and feel it change on the next word.
 
+<div align="center">
+<img src="docs/media/pacing-weights.gif" alt="The pacing weight sliders: sentence-end 2.20x, clause 1.50x, long word 1.50x, common word 0.75x, names and numbers 1.25x" width="300">
+</div>
+
 Same book, four ways to read it. **Word** is the flashing pivot above.
 **Sentence** flashes a whole sentence at once, held for its combined pace, for
 people who'd rather take a phrase in one look. **Book** is the actual page,
@@ -42,7 +46,12 @@ narrates it, highlight following the voice, and it keeps narrating with the
 screen locked.
 
 <div align="center">
-<img src="docs/media/book-view.gif" alt="Swiping down from word mode into the guided book page" width="300">
+
+| Sentence | Book | Audio |
+|:---:|:---:|:---:|
+| <img src="docs/media/sentence-mode.gif" alt="Sentence mode: a whole sentence held while the pivot walks through it" width="230"> | <img src="docs/media/book-view.gif" alt="Book mode: the real page with a highlight walking the paragraph" width="230"> | <img src="docs/media/audio-mode.gif" alt="Audio mode: cover art, transport controls, and the highlight following the narration" width="230"> |
+| The phrase in one look | The real page, guided | Narrated, highlight in sync |
+
 </div>
 
 ## Why it's good
@@ -76,17 +85,13 @@ estimated from word length and emitted on timers that go silent the moment a
 newer utterance displaces them.
 
 <div align="center">
-<img src="docs/media/audio-voice.gif" alt="Auditioning a neural voice, then narration following the highlight" width="300">
+<img src="docs/media/voices.gif" alt="The narration voice picker: five neural voices at 64 MB each with play-sample buttons, above the installed system voices" width="300">
 </div>
 
 **Nothing leaves your device.** There is exactly one outbound HTTP call in the
 entire codebase, and it fetches a voice model from the sherpa-onnx GitHub
 release. No account, no sync, no analytics, no telemetry. Your library, your
 reading positions and your streaks live in a local SQLite file.
-
-<div align="center">
-<img src="docs/media/import-repair.gif" alt="Importing a PDF and reading the repair report" width="300">
-</div>
 
 ## FAQ
 
@@ -148,6 +153,19 @@ index you were on before.
 </details>
 
 <details>
+<summary><b>Can I change how it reads me a book without losing my place?</b></summary>
+
+Yes — the mode picker is in the reader's top bar, and switching is instant
+because every mode reads the same token stream from the same cursor. Flip from
+Sentence to Book mid-paragraph and the page opens exactly where the flashing
+left off.
+
+<div align="center">
+<img src="docs/media/mode-switch.gif" alt="Opening the mode picker over sentence mode and switching to the guided book page" width="280">
+</div>
+</details>
+
+<details>
 <summary><b>Does speed reading actually work?</b></summary>
 
 Reasonable people disagree, and this app doesn't take a position. What it does
@@ -180,6 +198,14 @@ reading faces, Irlen-style peach/mint/parchment tints over the whole app, three
 full visual themes, a 20-20-20 eye-rest nudge, Pomodoro cycles, a sleep timer
 (5/15/30/60 minutes or end-of-chapter), collections, per-book stats, daily
 goals, streaks, and English/Turkish throughout.
+
+<div align="center">
+
+| Reading modes | Appearance |
+|:---:|:---:|
+| <img src="docs/media/settings-reading.gif" alt="The reading-modes settings screen, with a live sample word showing the pivot as you tune it" width="250"> | <img src="docs/media/appearance.gif" alt="The appearance settings screen: three themes, colour overlays, icon set, reading font and bionic bolding" width="250"> |
+
+</div>
 </details>
 
 ## Under the hood

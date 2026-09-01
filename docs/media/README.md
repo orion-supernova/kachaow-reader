@@ -1,28 +1,116 @@
 # README media
 
-Four GIFs, referenced from the root `README.md`. None of them exist yet — the
-slots are deliberately live so the page completes itself the moment the files
-land here.
+Nine GIFs cut from two iPhone 17 simulator recordings made 2026-09-01. Every
+one is under six seconds, because these are glances and a glance that doesn't
+loop isn't one.
 
-## House rules for cutting these
+## Sources
 
-Two-pass palette, always. One shared 256-colour palette across the clip is what
-keeps the reader's dark canvas from banding into mud:
+| Tag | File | Length | Size |
+|---|---|---|---|
+| **A** | `Simulator Screen Recording - iPhone 17 - 2026-09-01 at 11.39.09.mov` | 58.0 s | 1206×2622, 60 fps nominal |
+| **B** | `Simulator Screen Recording - iPhone 17 - 2026-09-01 at 11.39.39.mov` | 25.5 s | 1206×2622, 60 fps nominal |
+
+A is a reading tour: library → book detail → Word → Sentence → Book → Normal →
+Audio → back. B is a settings tour: every settings screen, ending on the
+narration voice picker.
+
+Originals are not in the repo. Keep them; the timestamps below are worthless
+without them.
+
+## The thing that will bite you: these recordings are VFR
+
+The simulator recorder **emits no frames while the screen is static**. "60 fps"
+is nominal. Clip A has a 4.75-second hole between 18.86 s and 23.62 s, and
+several more elsewhere — those are the moments the reader sat paused.
+
+This is not cosmetic. A first pass cut `sentence-mode.gif` from 19.0–25.6 s,
+which looked correct on a contact sheet (the sheet's own `fps` filter had
+helpfully duplicated the last real frame across the gap) and encoded to **2.0 s
+of a single frozen frame**. Sampling by hand cannot catch this. Map the motion
+first:
 
 ```bash
-ffmpeg -y -i in.mov -filter_complex \
-  "[0:v]trim=START:END,setpts=PTS-STARTPTS[t];\
-   [t]fps=14,scale=600:-1:flags=lanczos[c];\
-   [c]split[s0][s1];[s0]palettegen=stats_mode=diff[p];\
-   [s1][p]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle" out.gif
+ffprobe -v error -select_streams v -show_entries frame=best_effort_timestamp_time \
+  -of csv=p=0 in.mov | tr -d ',' | grep -v '^$' | awk '{print int($1)}' \
+  | sort -n | uniq -c | awk '{printf "%s:%s ", $2, $1}'
 ```
 
-`scale=600` is roughly 2× the 300px display width used in the README. 14 fps.
-Keep every clip under 9 seconds.
+One `second:framecount` pair per second. `60` is real motion; a missing second
+is a frozen screen. Cut only inside the dense runs. For clip A those are
+**4–9** (word mode), **23–27** (sentence), **33–38** (book), **42–44** (normal
+scroll), and a deliberately sparse **45–51** (audio — the highlight only moves
+once per spoken word, so ~8 fps is all that exists).
 
-Before trimming, find any dimming overlay by measurement rather than by eye —
-iOS permission sheets and modals drop the frame luma, and sampling by hand at
-1 fps steps straight over a two-second dialog:
+Because of the gaps, seek on the **input** (`-ss`/`-t` before `-i`) rather than
+with the `trim` filter, and verify the encoded duration every time.
+
+## Cutting recipe
+
+Two-pass palette — one shared 256-colour palette per clip is what stops the
+dark canvas banding into mud:
+
+```bash
+ffmpeg -y -ss START -t DUR -i in.mov \
+  -vf "fps=R,scale=W:-1:flags=lanczos,palettegen=stats_mode=diff" pal.png
+ffmpeg -y -ss START -t DUR -i in.mov -i pal.png -filter_complex \
+  "[0:v]fps=R,scale=W:-1:flags=lanczos[c];\
+   [c][1:v]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle" out.gif
+```
+
+Then **verify what you produced, not your timings** — read the real frame
+delays back out of the GIF, because a short encode is silent:
+
+```bash
+ffprobe -v error -show_entries format=duration -of csv=p=0 out.gif
+ffmpeg -i out.gif -vf "fps=1.5,scale=120:-1,tile=9x1" -frames:v 1 check.png
+```
+
+`420 px` (≈2× the 230–300 px display width) at 12–14 fps for the reader clips.
+The settings clips are pure scrolling, which defeats inter-frame diffing, so
+they run `380 px` at 10 fps and are still the three heaviest files here.
+Reducing the palette to 64 colours saves ~20% and costs visible banding — the
+cost is motion, not colour depth. Not worth it.
+
+## What shipped
+
+| GIF | Src | Start | Dur | fps | Size | Shows |
+|---|---|---|---|---|---|---|
+| `rsvp-word.gif` | A | 3.7 | 4.2 s | 14 | 181 K | Hero. Paused word → play → chrome fades → the title flashes through the pivot |
+| `sentence-mode.gif` | A | 23.5 | 5.8 s | 12 | 273 K | A held sentence with the pivot walking it, then the sentence advancing |
+| `book-view.gif` | A | 33.0 | 5.0 s | 12 | 390 K | The real page, active paragraph boxed, highlight walking word by word |
+| `audio-mode.gif` | A | 45.2 | 6.0 s | 10 | 383 K | Cover art, transport controls, highlight tracking the narration |
+| `mode-switch.gif` | A | 29.6 | 4.4 s | 12 | 436 K | The mode picker over Sentence, switching to Book, landing mid-paragraph |
+| `settings-reading.gif` | B | 2.2 | 3.3 s | 10 | 1.0 M | Reading-modes settings with the live sample word showing the pivot |
+| `pacing-weights.gif` | B | 6.4 | 3.7 s | 10 | 1.2 M | Target speed, then the five pacing multipliers at their defaults |
+| `appearance.gif` | B | 11.6 | 3.3 s | 10 | 1.0 M | Themes, colour overlays, icon set, reading font, bionic bolding |
+| `voices.gif` | B | 22.6 | 2.6 s | 10 | 501 K | Five neural voices at 64 MB with play-sample buttons, then system voices |
+
+Total 5.3 MB.
+
+## Left on the floor, and why
+
+- **A 8.0–9.4** — the hero originally ran here. It flashes `Copyright`, `©`,
+  `2020`. A lone © glyph reads as a rendering bug rather than the engine doing
+  its job, so the hero now stops on "Dinniman" and the title-page sequence
+  plays as a title card instead.
+- **A 9.5–13.8, 19.0–23.5, 28, 41, 54** — frozen screens. Not slow: *absent*.
+  See the VFR section.
+- **A 42–45** — Normal mode. Correct behaviour, but it is a page of text being
+  scrolled by hand, and a GIF of that sells nothing.
+- **A 51–58** — switching back to Word, then the book detail screen showing
+  session stats of `0m / 58 / 1`. Those numbers are from making this recording,
+  so they read as "nobody has ever used this".
+- **B 0–2.2, and every return to the Settings index** — the tour backs out to
+  the settings list between screens. Each settings GIF opens already on its
+  own screen.
+- **B 15.0–22.6** — the Sound and Wellbeing screens. Both are short toggle
+  lists that one FAQ sentence covers better than a loop.
+
+No OS dialogs, permission sheets or file pickers appear in either recording, so
+nothing needed cutting around. If a future recording does include one, find it
+by luma rather than by eye — a dialog dims the app and sampling at 1 fps steps
+right over a two-second sheet:
 
 ```bash
 ffmpeg -i in.mov -vf "fps=20,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null -
@@ -30,130 +118,33 @@ ffmpeg -i in.mov -vf "fps=20,signalstats,metadata=print:key=lavfi.signalstats.YA
 
 Sustained YAVG below the surrounding frames means something is covering the app.
 
-Then verify the *output*, not your timings:
+## Still to record
 
-```bash
-ffmpeg -i out.gif -vf "fps=1.2,scale=120:-1,tile=9x1" -frames:v 1 check.png
-```
+**`import-repair.gif`** — the highest-value shot in the app and the only one
+with no footage. Neither recording covers an import.
 
-Record on a real device, portrait, in the Obsidian theme. The status bar and
-rounded corners are what make it read as a shipped app instead of a simulator.
+Setup: a genuinely ugly PDF — a scanned-layout academic paper with running
+headers, page numbers and footnote markers, so the repair tally comes back
+large and non-round.
 
----
-
-## Shot list
-
-### 1. `rsvp-word.gif` — hero, top of README
-
-**Why it's first:** it's the one thing a screenshot cannot convey. A still of
-word mode is a single word on a black screen. The whole product is in the
-motion.
-
-**Setup:** a book already imported, opened at a paragraph with visible variety —
-a long word, a comma, a full stop. Target speed 300 wpm so the beat is legible
-rather than a blur. Crosshairs on, ORP highlight on. Focus mode on play, so the
-chrome clears itself.
-
-**Record (~8 s):**
-1. Hold 1 s on the paused word with the chrome visible.
-2. Tap to play. Chrome fades; words start moving.
-3. Let it run through at least one full stop so the 2.2× beat is visible — the
-   pause is the point.
-4. Tap to pause. Chrome returns.
-
-**Cut:** start ~0.5 s before the play tap, end ~0.5 s after the chrome returns.
-
----
-
-### 2. `book-view.gif` — the swipe-down reveal
-
-**Why:** this is the first-run "oh" moment, and it's the transition no
-competitor screenshots — the page physically rising to meet the finger.
-
-**Setup:** word mode, paused, mid-chapter. Book highlight granularity set to
-word.
-
-**Record (~7 s):**
-1. Hold ~1 s on the paused word.
-2. Swipe down slowly enough that the rubber-band drop is visible, and commit.
-3. Once the page settles, tap play and let the highlight walk 2–3 lines,
-   including one auto-scroll.
-
-**Cut:** stop as soon as the second auto-scroll would begin. This is a glance.
-
----
-
-### 3. `import-repair.gif` — the receipt
-
-**Why:** the argument that Ka-Chaow respects your files. It's a claim in prose
-and proof on screen.
-
-**Setup:** a genuinely ugly PDF — a scanned-layout academic paper with running
-headers, page numbers and footnote markers is ideal, because the repair tally
-comes back large and non-round. Start on an empty-ish library or a collection
-so the new book's arrival is legible.
-
-**Record (~9 s):**
-1. Tap the import button.
-2. **Cut out the entire system file picker.** It's OS chrome, it dims the app,
-   and it names directories you may not want on the internet. Measure it with
-   the YAVG command above rather than guessing.
+1. Tap import.
+2. **Cut the entire system file picker.** It's OS chrome and it names local
+   directories. Measure it with the YAVG command above rather than guessing;
+   it will not take the same time twice.
 3. Resume on "Reading & repairing…".
 4. Hold on the import preview long enough to read the numbers — words,
-   sentences, paragraphs, repairs. This is the frame people will pause on.
-5. Tap Add to library, and land on the book card appearing.
+   sentences, paragraphs, repairs. This is the frame people pause on.
+5. Tap Add to library and land on the book card appearing.
 
-**Cut:** two segments concatenated around the picker, e.g.
-`trim=0:1.4` + `trim=6.7:13.2`. Re-measure; the picker will not take the same
-time twice.
+Two segments concatenated around the picker, ~9 s total.
 
----
+Nice-to-have beyond that: the stats screen (streak, 14-day chart, per-book
+time) never appears in either recording, and a theme switch caught mid-change
+would show Obsidian → Atelier → Velocity better than the static `appearance.gif`
+does.
 
-### 4. `audio-voice.gif` — auditioning and narration
+## Re-recording notes
 
-**Why:** "you can hear a voice before paying for a 64 MB download" is a
-sentence people skim. Watching it happen takes two seconds.
-
-**Setup:** Settings → Narration voice, with at least one neural voice not yet
-downloaded so the sample-vs-download distinction is visible. Have a different
-neural voice already downloaded for the second half.
-
-**Record (~9 s):**
-1. Scroll to the NEURAL VOICES section.
-2. Tap Play sample on an undownloaded voice — the point is that the row is
-   playable without the download.
-3. Cut to the reader in Audio mode, playing, with the highlight following the
-   narration for a line or two.
-
-**Cut:** two segments. Drop any download progress bar — it's dead air and the
-duration depends on the tester's connection.
-
-**Note:** GIFs are silent. Consider a small speaker glyph or a caption in the
-README line above it, or the sample-playing beat will read as a dead tap.
-
----
-
-## Deliberately not filmed
-
-- **The system file picker** (shot 3). OS chrome, and it exposes local
-  directory names.
-- **Download progress bars** (shot 4). Wall-clock dependent, and a GIF that
-  loops mid-download looks broken.
-- **The empty library state.** It's an honest screen but a bad first frame —
-  a product tour should not open on nothing.
-- **Settings scrolling in general.** There are a lot of sliders. A GIF of
-  someone scrolling past sliders sells nothing; shot 4 enters Settings already
-  at the section that matters.
-
-## When files land here
-
-Record source clips as `docs/media/src/<name>.mov` (gitignored — they're large).
-Log each finished GIF below with its source file and exact trim timestamps, so
-a future re-record knows what to look for.
-
-| GIF | Source clip | Trim | Notes |
-|---|---|---|---|
-| `rsvp-word.gif` | — | — | not yet recorded |
-| `book-view.gif` | — | — | not yet recorded |
-| `import-repair.gif` | — | — | not yet recorded |
-| `audio-voice.gif` | — | — | not yet recorded |
+These are **simulator** captures. Real-device footage would be better — a real
+status bar and rounded corners read as a shipped app. If you re-record on
+device, the timestamps in this file are void; re-run the motion map first.

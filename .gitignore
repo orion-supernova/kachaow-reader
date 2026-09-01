@@ -49,3 +49,6 @@ app.*.map.json
 
 # Knowledge-graph tool output (regenerable; embeds absolute local paths)
 /graphify-out/
+
+# Raw screen recordings behind the README GIFs (large; keep locally)
+docs/media/src/
