@@ -9,7 +9,7 @@
 ![iOS · macOS · Android](https://img.shields.io/badge/iOS%20%C2%B7%20macOS%20%C2%B7%20Android-1a1a1a?style=flat)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart%203.11%2B-1a1a1a?style=flat)
 ![Offline](https://img.shields.io/badge/works-fully%20offline-1a1a1a?style=flat)
-![Tests](https://img.shields.io/badge/tests-143%20passing-1a1a1a?style=flat)
+![Tests](https://img.shields.io/badge/tests-154%20passing-1a1a1a?style=flat)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-1a1a1a?style=flat)
 
 <img src="docs/media/rsvp-word.gif" alt="Word mode: the red pivot holds still while words change around it" width="300">
@@ -213,7 +213,7 @@ goals, streaks, and English/Turkish throughout.
 Flutter + Riverpod, Drift over SQLite, `pdfrx`/`syncfusion` for PDF,
 `epub_pro` for EPUB, `sherpa_onnx` for neural TTS, `flutter_soloud` for audio,
 and a Swift method-channel plugin for `AVSpeechSynthesizer` and the iOS Now
-Playing surface. 150 tests across 28 files.
+Playing surface. 154 tests across 28 files, all passing on Flutter 3.47.
 
 - **Tokens store flags, not durations.** A book is persisted as a compact
   binary stream — `KCHW` magic, then per token a varint length, UTF-8 bytes, a
@@ -249,7 +249,7 @@ flutter run
 ```
 
 ```bash
-flutter test          # 150 tests
+flutter test          # 154 tests
 ./deploy.sh --help    # iOS/TestFlight, macOS, Android APK, web
 ```
 
