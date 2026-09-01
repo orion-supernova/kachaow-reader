@@ -9,7 +9,7 @@
 ![iOS · macOS · Android](https://img.shields.io/badge/iOS%20%C2%B7%20macOS%20%C2%B7%20Android-1a1a1a?style=flat)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart%203.11%2B-1a1a1a?style=flat)
 ![Offline](https://img.shields.io/badge/works-fully%20offline-1a1a1a?style=flat)
-![Tests](https://img.shields.io/badge/tests-150-1a1a1a?style=flat)
+![Tests](https://img.shields.io/badge/tests-143%20passing-1a1a1a?style=flat)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-1a1a1a?style=flat)
 
 <img src="docs/media/rsvp-word.gif" alt="Word mode: the red pivot holds still while words change around it" width="300">
@@ -229,6 +229,15 @@ flutter test          # 150 tests
 
 Requires Flutter with Dart SDK 3.11+. The Android build produces a
 debug-signed APK — release signing isn't set up in this repo.
+
+**Known break on Flutter 3.47.** `phosphor_flutter` 2.1.0 — its latest
+release — extends `IconData`, which Flutter made a `final class`. That stops
+the app build and three of the widget-test files; the other 143 tests pass.
+Until upstream ships a fix, either build on a Flutter from before that change
+or route the icon layer through `AppIconStyle.material`, which already exists
+as the fallback vocabulary in `lib/core/theme/app_icons.dart`. The same build
+also wants `pdfrx_engine` newer than 0.4.3, which `flutter pub upgrade` picks
+up.
 
 ## License and contact
 
