@@ -1,6 +1,6 @@
 # README media
 
-Nine GIFs cut from two iPhone 17 simulator recordings made 2026-09-01. Every
+Ten GIFs cut from three iPhone 17 simulator recordings made 2026-09-01. Every
 one is under six seconds, because these are glances and a glance that doesn't
 loop isn't one.
 
@@ -10,10 +10,15 @@ loop isn't one.
 |---|---|---|---|
 | **A** | `Simulator Screen Recording - iPhone 17 - 2026-09-01 at 11.39.09.mov` | 58.0 s | 1206×2622, 60 fps nominal |
 | **B** | `Simulator Screen Recording - iPhone 17 - 2026-09-01 at 11.39.39.mov` | 25.5 s | 1206×2622, 60 fps nominal |
+| **C** | `Simulator Screen Recording - iPhone 17 - 2026-09-01 at 12.23.04.mov` | 9.1 s | 1206×2622, 60 fps nominal |
 
 A is a reading tour: library → book detail → Word → Sentence → Book → Normal →
 Audio → back. B is a settings tour: every settings screen, ending on the
-narration voice picker.
+narration voice picker. C is a single import, empty library to book card.
+
+C is dense throughout (53–72 frames per second, no holes) — unlike A and B it
+never sits still, so the VFR warning below doesn't bite. It has the opposite
+problem: an OS file picker that has to come out.
 
 Originals are not in the repo. Keep them; the timestamps below are worthless
 without them.
@@ -85,8 +90,9 @@ cost is motion, not colour depth. Not worth it.
 | `pacing-weights.gif` | B | 6.4 | 3.7 s | 10 | 1.2 M | Target speed, then the five pacing multipliers at their defaults |
 | `appearance.gif` | B | 11.6 | 3.3 s | 10 | 1.0 M | Themes, colour overlays, icon set, reading font, bionic bolding |
 | `voices.gif` | B | 22.6 | 2.6 s | 10 | 501 K | Five neural voices at 64 MB with play-sample buttons, then system voices |
+| `import-preview.gif` | C | 0.0 + 5.45 | 5.9 s | 13 | 646 K | Empty library → "Reading & repairing…" → the preview counts → book card. Two segments, file picker removed |
 
-Total 5.3 MB.
+Total 5.9 MB.
 
 ## Left on the floor, and why
 
@@ -107,10 +113,17 @@ Total 5.3 MB.
 - **B 15.0–22.6** — the Sound and Wellbeing screens. Both are short toggle
   lists that one FAQ sentence covers better than a loop.
 
-No OS dialogs, permission sheets or file pickers appear in either recording, so
-nothing needed cutting around. If a future recording does include one, find it
-by luma rather than by eye — a dialog dims the app and sampling at 1 fps steps
-right over a two-second sheet:
+- **C 2.85–5.45** — the iOS document picker. It is OS chrome, it is light
+  against a dark app, and it lists a second unrelated local file by name. Cut
+  as two segments concatenated around it; the seam is invisible because the
+  app returns to the same screen it left, still showing its toast.
+- **C's dead tail** — the recording ends 0.26 s after the book card appears,
+  which is not long enough to register before the loop restarts. Rather than
+  stretch the trim into nothing, the last frame is held for 0.7 s with
+  `tpad=stop_mode=clone:stop_duration=0.7`.
+
+Find a dialog by luma rather than by eye — it dims or brightens the whole
+frame, and sampling at 1 fps steps right over a two-second sheet:
 
 ```bash
 ffmpeg -i in.mov -vf "fps=20,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-" -f null -
@@ -120,28 +133,19 @@ Sustained YAVG below the surrounding frames means something is covering the app.
 
 ## Still to record
 
-**`import-repair.gif`** — the highest-value shot in the app and the only one
-with no footage. Neither recording covers an import.
+The import is now covered by C. What is left:
 
-Setup: a genuinely ugly PDF — a scanned-layout academic paper with running
-headers, page numbers and footnote markers, so the repair tally comes back
-large and non-round.
-
-1. Tap import.
-2. **Cut the entire system file picker.** It's OS chrome and it names local
-   directories. Measure it with the YAVG command above rather than guessing;
-   it will not take the same time twice.
-3. Resume on "Reading & repairing…".
-4. Hold on the import preview long enough to read the numbers — words,
-   sentences, paragraphs, repairs. This is the frame people pause on.
-5. Tap Add to library and land on the book card appearing.
-
-Two segments concatenated around the picker, ~9 s total.
-
-Nice-to-have beyond that: the stats screen (streak, 14-day chart, per-book
-time) never appears in either recording, and a theme switch caught mid-change
-would show Obsidian → Atelier → Velocity better than the static `appearance.gif`
-does.
+- **The stats screen** — streak, the 14-day chart, per-book time. It appears in
+  none of the three recordings, and it is the one surface that argues the app
+  is used more than once.
+- **A theme switch caught mid-change** — Obsidian → Atelier → Velocity. The
+  static `appearance.gif` shows the control but never the payoff, which is the
+  whole app restyling in one tap.
+- **A PDF import** — C imports a clean EPUB, so the preview shows no repair
+  tally at all (the tile is behind `if (quality.totalRepairs > 0)`). A
+  scanned-layout PDF with running headers and footnote markers would return a
+  large, non-round number and make the repair claim visible rather than merely
+  stated. Same recipe as C: cut the file picker, hold on the counts.
 
 ## Re-recording notes
 

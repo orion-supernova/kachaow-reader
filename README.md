@@ -22,7 +22,9 @@ Import an EPUB, PDF, DOCX, TXT or Markdown file. Ka-Chaow pulls it apart into
 words, repairs whatever the file format did to the text on the way out, and
 plays the book back to you one word at a time — each word positioned so its
 pivot letter lands on the same spot as the last one. Your eye stops travelling.
-The words come to it.
+The words come to it. Before you've imported anything the empty library is
+already doing it, cycling *reading · faster · flows · kachaow* through the same
+red pivot every 1.6 seconds.
 
 The pace is not a metronome. Every word carries flags from import — long,
 frequent, a number, a proper noun, ends a clause, ends a sentence — and each
@@ -63,7 +65,12 @@ the top or bottom 12% of the page across more than 30% of pages, strips TOC
 dot-leaders and footnote markers, rejoins hyphens split across line breaks, and
 merges the physical lines back into paragraphs. Then it hands you a receipt —
 words recovered, hyphens repaired, lines merged, blocks it wasn't sure about —
-and you decide whether to keep it or throw it away.
+and you decide whether to keep it or throw it away. A clean EPUB needs no
+repairs and is told so; the tally only appears when there was something to fix.
+
+<div align="center">
+<img src="docs/media/import-preview.gif" alt="Importing an EPUB: the empty library demoing itself, then the reading-and-repairing pass, then the preview with page, word, sentence and paragraph counts before Add to library" width="300">
+</div>
 
 **Dehyphenation that knows the difference between a broken word and a real one.**
 "under-\nstand" becomes "understand". "well-\nknown" stays hyphenated. The pass
@@ -116,10 +123,11 @@ stored in a local Drift/SQLite database on the device.
 
 It might, and that's exactly why the import preview exists. Before a book is
 committed to your library you see the recovered word count, the paragraph and
-sentence counts, and a repair tally — how many header lines, page numbers, TOC
-lines and footnote markers were stripped, how many hyphens were rejoined, how
-many blocks the pipeline kept but couldn't confidently classify. If the numbers
-look wrong, hit Discard and nothing is saved.
+sentence counts, and — when the pipeline actually had to fix something — a
+repair tally: how many header lines, page numbers, TOC lines and footnote
+markers were stripped, how many hyphens were rejoined, how many blocks it kept
+but couldn't confidently classify. If the numbers look wrong, hit Discard and
+nothing is saved.
 </details>
 
 <details>
