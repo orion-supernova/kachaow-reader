@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Size;
 
 /// Theme identities. Each is a complete visual language; the reader
 /// surface stays calm in all of them.
@@ -57,6 +58,27 @@ enum PageTurnStyle { curl, slide, fade, scroll }
 /// Paged layouts only (scroll is always single-column).
 bool isPagedTurnStyle(PageTurnStyle s) => s != PageTurnStyle.scroll;
 
+/// One page or a two-page spread in the paged Read mode.
+///
+///  * [auto] — two pages when the reading area is landscape and at least
+///    [kSpreadMinWidth] wide (iPad in landscape, a Mac window), else one.
+///  * [single] — always one page.
+///  * [double] — always two pages side by side.
+enum PageSpread { auto, single, double }
+
+/// The narrowest landscape reading area [PageSpread.auto] sets as a spread.
+const double kSpreadMinWidth = 900;
+
+/// Whether a reading area of [size] shows a two-page spread under [spread].
+bool showsSpread(PageSpread spread, Size size) => switch (spread) {
+  PageSpread.single => false,
+  PageSpread.double => true,
+  PageSpread.auto => size.width > size.height && size.width >= kSpreadMinWidth,
+};
+
+/// How far the reader's in-app dimming can go (60% darker).
+const double kMaxReaderDim = 0.6;
+
 /// Version of the persisted settings blob. Bump when a stored value's
 /// meaning or default changes in a way that existing installs must follow;
 /// handle the upgrade in [AppSettings.fromJson].
@@ -67,7 +89,12 @@ bool isPagedTurnStyle(PageTurnStyle s) => s != PageTurnStyle.scroll;
 ///  * 3 — the book surfaces got their own text size (`bookFontSize`). It
 ///    used to be derived as 44% of the flash word size, so blobs without it
 ///    inherit that derived value rather than snapping to the new default.
-const int kSettingsSchemaVersion = 3;
+///  * 4 — the reader's light: `pageSpread`, `readerDim`, `warmLight` and
+///    `autoWarm`. All new keys, defaulting to "as before" (automatic
+///    spread, no dimming, no warmth), so older blobs need no rewriting —
+///    but the v1→v2 lookback reset must now key on `< 2`, not "older than
+///    current", or every v3 install would lose its rewind setting.
+const int kSettingsSchemaVersion = 4;
 
 /// The book page text size used to be `readingFontSize * this`.
 const double kLegacyBookFontRatio = 0.44;
@@ -116,6 +143,10 @@ class AppSettings {
     this.lineGuideLines = 1,
     this.lineGuideAutoPace = false,
     this.lineGuideDim = 0.55,
+    this.pageSpread = PageSpread.auto,
+    this.readerDim = 0.0,
+    this.warmLight = 0.0,
+    this.autoWarm = false,
     // Audio
     this.clicksEnabled = false,
     this.clickPitch = 1.0,
@@ -191,6 +222,19 @@ class AppSettings {
   /// Line Guide advances on its own at the target WPM.
   final bool lineGuideAutoPace;
 
+  /// One page or a two-page spread in paged Read mode.
+  final PageSpread pageSpread;
+
+  /// In-app dimming over the reading surface, 0 (none) to [kMaxReaderDim].
+  final double readerDim;
+
+  /// Amber "warm light" over the reading surface, 0–1.
+  final double warmLight;
+
+  /// Apply [warmLight] only after sunset by the device clock (19:00–07:00,
+  /// fading in and out over ten minutes).
+  final bool autoWarm;
+
   bool get isPagedRead =>
       readingMode == ReaderMode.normal && isPagedTurnStyle(pageTurnStyle);
 
@@ -258,6 +302,10 @@ class AppSettings {
     int? lineGuideLines,
     bool? lineGuideAutoPace,
     double? lineGuideDim,
+    PageSpread? pageSpread,
+    double? readerDim,
+    double? warmLight,
+    bool? autoWarm,
     bool? clicksEnabled,
     double? clickPitch,
     NoiseType? noiseType,
@@ -306,6 +354,10 @@ class AppSettings {
       lineGuideLines: lineGuideLines ?? this.lineGuideLines,
       lineGuideAutoPace: lineGuideAutoPace ?? this.lineGuideAutoPace,
       lineGuideDim: lineGuideDim ?? this.lineGuideDim,
+      pageSpread: pageSpread ?? this.pageSpread,
+      readerDim: readerDim ?? this.readerDim,
+      warmLight: warmLight ?? this.warmLight,
+      autoWarm: autoWarm ?? this.autoWarm,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
       clickPitch: clickPitch ?? this.clickPitch,
       noiseType: noiseType ?? this.noiseType,
@@ -357,6 +409,10 @@ class AppSettings {
     'lineGuideLines': lineGuideLines,
     'lineGuideAutoPace': lineGuideAutoPace,
     'lineGuideDim': lineGuideDim,
+    'pageSpread': pageSpread.name,
+    'readerDim': readerDim,
+    'warmLight': warmLight,
+    'autoWarm': autoWarm,
     'clicksEnabled': clicksEnabled,
     'clickPitch': clickPitch,
     'noiseType': noiseType.name,
@@ -401,7 +457,7 @@ class AppSettings {
     // whether the user chose it or not, so drop them to the new default; a
     // deliberate choice re-stamps the version on the next save and sticks.
     final version = i(json['schemaVersion'], 1);
-    final lookback = version < kSettingsSchemaVersion
+    final lookback = version < 2
         ? defaults.lookbackWords
         : i(json['lookbackWords'], defaults.lookbackWords);
 
@@ -494,6 +550,18 @@ class AppSettings {
         json['lineGuideDim'],
         defaults.lineGuideDim,
       ).clamp(0.2, 0.85),
+      // v3 → v4: new keys only; absent means "as before".
+      pageSpread: enumFrom(
+        PageSpread.values,
+        json['pageSpread'],
+        defaults.pageSpread,
+      ),
+      readerDim: d(
+        json['readerDim'],
+        defaults.readerDim,
+      ).clamp(0.0, kMaxReaderDim),
+      warmLight: d(json['warmLight'], defaults.warmLight).clamp(0.0, 1.0),
+      autoWarm: b(json['autoWarm'], defaults.autoWarm),
       clicksEnabled: b(json['clicksEnabled'], defaults.clicksEnabled),
       clickPitch: d(json['clickPitch'], defaults.clickPitch),
       noiseType: enumFrom(

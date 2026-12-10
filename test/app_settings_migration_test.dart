@@ -1,3 +1,5 @@
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
 
@@ -160,6 +162,59 @@ void main() {
         isFalse,
       );
       expect(const AppSettings().isPagedRead, isFalse);
+    });
+  });
+
+  group('v4 reader light and spreads', () {
+    test('a v3 blob keeps its lookback and gets the new defaults', () {
+      final s = decode({
+        'schemaVersion': 3,
+        'lookbackWords': 4,
+        'bookFontSize': 21.0,
+      });
+      // The v1→v2 reset must not fire for every older-than-current blob.
+      expect(s.lookbackWords, 4);
+      expect(s.bookFontSize, 21);
+      expect(s.pageSpread, PageSpread.auto);
+      expect(s.readerDim, 0);
+      expect(s.warmLight, 0);
+      expect(s.autoWarm, isFalse);
+    });
+
+    test('the new settings round-trip and stamp version 4', () {
+      const original = AppSettings(
+        pageSpread: PageSpread.double,
+        readerDim: 0.35,
+        warmLight: 0.6,
+        autoWarm: true,
+      );
+      final json = original.toJson();
+      expect(json['schemaVersion'], 4);
+      final restored = AppSettings.decode(original.encode());
+      expect(restored.pageSpread, PageSpread.double);
+      expect(restored.readerDim, 0.35);
+      expect(restored.warmLight, 0.6);
+      expect(restored.autoWarm, isTrue);
+    });
+
+    test('out-of-range light values are clamped, bad enums fall back', () {
+      final s = decode({
+        'schemaVersion': 4,
+        'readerDim': 0.95,
+        'warmLight': -1,
+        'pageSpread': 'triple',
+      });
+      expect(s.readerDim, kMaxReaderDim);
+      expect(s.warmLight, 0);
+      expect(s.pageSpread, PageSpread.auto);
+    });
+
+    test('auto spread: landscape and at least 900pt wide', () {
+      expect(showsSpread(PageSpread.auto, const Size(1366, 1024)), isTrue);
+      expect(showsSpread(PageSpread.auto, const Size(1024, 1366)), isFalse);
+      expect(showsSpread(PageSpread.auto, const Size(844, 390)), isFalse);
+      expect(showsSpread(PageSpread.single, const Size(1366, 1024)), isFalse);
+      expect(showsSpread(PageSpread.double, const Size(390, 844)), isTrue);
     });
   });
 }
