@@ -346,6 +346,8 @@ if [ "$SKIP_VERSION_BUMP" = false ]; then
     echo "  • New:     $NEW_VERSION"
     sed -i '' "s/^version: .*/version: $NEW_VERSION/" pubspec.yaml
     echo "  ✅ pubspec.yaml updated"
+    sed -i '' "s/^const String kAppVersion = '.*';/const String kAppVersion = '$MAJOR.$MINOR.$NEW_PATCH';/" lib/core/constants.dart
+    echo "  ✅ kAppVersion updated"
 else
     NEW_VERSION=$(grep "^version:" pubspec.yaml | sed 's/version: //')
     echo "⏭️  Skipping version bump — using $NEW_VERSION"
@@ -508,8 +510,8 @@ fi
 # ----- Git -----
 if [ "$RUN_GIT" = true ] && [ "$SKIP_VERSION_BUMP" = false ]; then
     echo "🔄 Git commit + push..."
-    if [ -n "$(git status --porcelain pubspec.yaml)" ]; then
-        git add pubspec.yaml
+    if [ -n "$(git status --porcelain pubspec.yaml lib/core/constants.dart)" ]; then
+        git add pubspec.yaml lib/core/constants.dart
         git commit -m "chore: bump version to $NEW_VERSION"
         CURRENT_BRANCH=$(git branch --show-current)
         echo "  • Pushing to origin/$CURRENT_BRANCH..."
