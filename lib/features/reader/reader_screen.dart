@@ -139,12 +139,6 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// only brings the controls back).
   bool _fsHideChrome = false;
 
-  /// The reader moved the scrolling surface by hand since it last opened
-  /// from Pages. Until they do, the cursor (a page's first word) is more
-  /// exact than the scroll surface's paragraph-top position, so flipping
-  /// back to Pages keeps it instead of flushing.
-  bool _scrolledByReader = true;
-
   /// The one-time "tap the middle to show controls" hint is on screen.
   bool _hintVisible = false;
   Timer? _hintTimer;
@@ -425,7 +419,6 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   int _lastPersisted = -1;
   void _onAdvance() {
-    _restoreHeldCursor();
     final i = _controller.index;
     // A transition click on each played word (not on scrubbing).
     final settings = ref.read(settingsProvider);
@@ -463,7 +456,6 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       if (_isDesktop) unawaited(_setNativeFullscreen(false));
     }
     _hintTimer?.cancel();
-    _holdTimer?.cancel();
     _undoTimer?.cancel();
     _sleepTimer.dispose();
     _bookController.dispose();
@@ -557,10 +549,6 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             child: NotificationListener<ScrollNotification>(
               onNotification: (n) {
                 if (n is ScrollUpdateNotification) _recorder.touch();
-                if (n is UserScrollNotification ||
-                    (n is ScrollUpdateNotification && n.dragDetails != null)) {
-                  _scrolledByReader = true;
-                }
                 return false;
               },
               child: NormalBookView(
@@ -991,9 +979,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final scrolling = !isPagedTurnStyle(s.pageTurnStyle);
     if (scrolling == scroll) return;
     Haptics.tick();
-    if (scroll || _scrolledByReader) _normalController.flushPosition();
-    _scrolledByReader = !scroll;
-    if (scroll) _holdCursor(_controller.index);
+    // The scrolling surface only reports a spot the reader scrolled to by
+    // hand, so flushing never rounds a page's exact word back to its
+    // paragraph's start.
+    _normalController.flushPosition();
     ref
         .read(settingsProvider.notifier)
         .update(
@@ -1016,37 +1005,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
   }
 
-  /// The cursor to keep while a freshly opened scrolling surface settles.
-  int? _heldCursor;
-  Timer? _holdTimer;
-
-  /// The scrolling surface reveals the cursor by jumping, and its scroll-end
-  /// tracking can read the pre-jump layout and pull the cursor back to an
-  /// earlier paragraph. For a moment after Pages → Scroll, put the exact
-  /// page-start cursor back unless the reader has scrolled by hand.
-  void _holdCursor(int index) {
-    _heldCursor = index;
-    _holdTimer?.cancel();
-    _holdTimer = Timer(const Duration(milliseconds: 700), () {
-      _heldCursor = null;
-    });
-  }
-
-  void _restoreHeldCursor() {
-    final held = _heldCursor;
-    if (held == null || _scrolledByReader || _controller.index == held) {
-      return;
-    }
-    scheduleMicrotask(() {
-      if (mounted && _heldCursor == held && !_scrolledByReader) {
-        _controller.seekTo(held);
-      }
-    });
-  }
-
   /// A keyboard page / line step in Read mode (counts as moving by hand).
   void _readStep(int direction) {
-    _scrolledByReader = true;
     _normalController.step(direction);
   }
 

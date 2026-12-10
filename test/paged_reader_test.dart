@@ -299,6 +299,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Pages → Scroll keeps the exact word, not its paragraph', (
+    tester,
+  ) async {
+    final (container, _, tokens) = await _pumpReader(tester);
+    final paragraphs = ReaderContext.paragraphs(tokens);
+    // Turn until the page starts mid-paragraph.
+    var at = 0;
+    for (var i = 0; i < 8; i++) {
+      await tester.tapAt(const Offset(370, 420));
+      await _settle(tester);
+      at = _controllerOf(tester).index;
+      final p = ReaderContext.paragraphIndexFor(paragraphs, at);
+      if (paragraphs[p].startToken != at) break;
+    }
+    final p = ReaderContext.paragraphIndexFor(paragraphs, at);
+    expect(paragraphs[p].startToken, isNot(at), reason: 'mid-paragraph');
+    final c = _controllerOf(tester);
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(pageTurnStyle: PageTurnStyle.scroll));
+    await tester.pumpAndSettle();
+    expect(find.byType(NormalBookView), findsOneWidget);
+    expect(c.index, at, reason: 'the reveal and its settling never track');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(c.index, at);
+    // And straight back: the page that opens is the one that was left.
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(pageTurnStyle: PageTurnStyle.slide));
+    await tester.pumpAndSettle();
+    expect(c.index, at);
+    expect(_status(tester)!.startToken, lessThanOrEqualTo(at));
+    expect(_status(tester)!.endToken, greaterThan(at));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a scroll by hand still moves the cursor', (tester) async {
+    final (container, _, tokens) = await _pumpReader(tester);
+    final c = _controllerOf(tester);
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(pageTurnStyle: PageTurnStyle.scroll));
+    await tester.pumpAndSettle();
+    final before = c.index;
+    await tester.drag(find.byType(NormalBookView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(c.index, greaterThan(before));
+  });
+
   test('search folds case and Turkish i forms without shifting offsets', () {
     expect(foldForSearch('İSTANBUL'), 'istanbul');
     expect(foldForSearch('Işık'), 'işik');

@@ -419,6 +419,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     final delta = s.lineGuideEnabled
         ? _lineExtent() * s.lineGuideLines
         : pos.viewportDimension * 0.85;
+    _userMoved = true;
     _scroll.animateTo(
       (pos.pixels + direction * delta).clamp(0.0, pos.maxScrollExtent),
       duration: const Duration(milliseconds: 220),
@@ -464,6 +465,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       setState(() {});
       return;
     }
+    _userMoved = true;
     _scroll.jumpTo(next);
     widget.onActivity?.call();
   }
@@ -508,8 +510,32 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
 
   void _revealTokenIndex(int tokenIndex) {
     _selection.clear();
+    _userMoved = false;
     _revealPara(_paraIndexFor(tokenIndex));
   }
+
+  /// The reader has moved the list themselves (a drag, a fling, the wheel,
+  /// a line step, auto-pace) since it was last placed programmatically.
+  /// Only then does the scroll position say anything about where they are:
+  /// the cold-entry reveal and a jump's converging scrolls settle on
+  /// paragraph tops that may still be laid out from estimates, and
+  /// tracking them would pull the exact cursor back to an earlier
+  /// paragraph.
+  bool _userMoved = false;
+
+  void _noteUserScroll(ScrollNotification n) {
+    if (n.depth != 0) return;
+    if ((n is ScrollStartNotification && n.dragDetails != null) ||
+        (n is ScrollUpdateNotification && n.dragDetails != null) ||
+        (n is UserScrollNotification && n.direction != ScrollDirection.idle)) {
+      _userMoved = true;
+    }
+  }
+
+  /// Whether the reader has scrolled since the last programmatic placement,
+  /// for tests.
+  @visibleForTesting
+  bool get debugUserMoved => _userMoved;
 
   /// Scrolls paragraph [index] into view. Far targets aren't built yet, so
   /// this estimates by list fraction and retries frame-by-frame until the
@@ -579,6 +605,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   /// at the 18% restore placement the previous paragraph still peeks out on
   /// top, so every normal → ka-chaow switch started a paragraph back.
   void _trackPosition() {
+    if (!_userMoved) return;
     final selfBox = context.findRenderObject() as RenderBox?;
     if (selfBox == null || !selfBox.attached) return;
     final line = selfBox.size.height * 0.18 + 1;
@@ -607,7 +634,9 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       }
     }
     final tracked = reading ?? below;
-    if (tracked != null) {
+    // Still in the paragraph the cursor is in: keep its exact word.
+    if (tracked != null &&
+        tracked != _paraIndexFor(widget.controller.index)) {
       widget.controller.seekTo(_paragraphs[tracked].startToken);
       // The seek changed the cursor — re-report so the saved offset stays
       // paired with the index it was captured at.
@@ -985,6 +1014,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
 
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
+        _noteUserScroll(n);
         if (n is ScrollEndNotification) _trackPosition();
         _onScrollForSelection(n);
         return false;
