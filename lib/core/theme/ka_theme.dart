@@ -321,6 +321,10 @@ const List<(String, String)> kReadingFontLicenses = [
   ('IBM Plex Serif', 'OFL-IBMPlexSerif.txt'),
   ('Atkinson Hyperlegible Next', 'OFL-AtkinsonHyperlegibleNext.txt'),
   ('Source Sans 3', 'OFL-SourceSans3.txt'),
+  ('Literata', 'OFL-Literata.txt'),
+  ('Hanken Grotesk', 'OFL-HankenGrotesk.txt'),
+  ('Fraunces', 'OFL-Fraunces.txt'),
+  ('Space Mono', 'OFL-SpaceMono.txt'),
 ];
 
 /// Resolves the user's reading-font choice to a TextStyle for every
