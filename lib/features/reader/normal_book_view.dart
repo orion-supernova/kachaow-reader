@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
@@ -14,20 +15,92 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import 'book_typography.dart';
+import 'line_guide.dart';
 import 'reader_context.dart';
 
-/// Bridges the Normal book view and its host, so the top bar's bookmark
-/// sheet can ask the list to scroll to a bookmarked spot, and a mode switch
-/// can flush the scrolled-to position into the cursor before the view goes.
+/// What a Read-mode surface reports for the bottom bar's page readout.
+class PageStatus {
+  const PageStatus({
+    required this.chapterTitle,
+    this.page,
+    this.totalPages,
+    this.pagesLeftInChapter,
+    this.startToken,
+    this.endToken,
+  });
+
+  final String? chapterTitle;
+
+  /// The token range on screen (paged surface), for the bookmark ribbon.
+  final int? startToken;
+  final int? endToken;
+
+  /// 1-based page in the book, once known.
+  final int? page;
+  final int? totalPages;
+  final int? pagesLeftInChapter;
+}
+
+/// The hooks a Read-mode surface (scrolling or paged) registers with its
+/// host. Every one is optional so either surface can implement its subset.
+class BookSurfaceHooks {
+  const BookSurfaceHooks({
+    this.revealToken,
+    this.flushPosition,
+    this.step,
+    this.toggleGuidePlayback,
+    this.chapterPage,
+  });
+
+  final void Function(int tokenIndex)? revealToken;
+  final VoidCallback? flushPosition;
+
+  /// Moves one unit forward (+1) or back (−1): a page, or a Line Guide line.
+  final void Function(int direction)? step;
+  final VoidCallback? toggleGuidePlayback;
+
+  /// 0-based first page of a chapter, once paginated (paged surface only).
+  final int? Function(int chapter)? chapterPage;
+}
+
+/// Bridges the Read-mode surface and its host, so the top bar's sheets can
+/// ask the page to jump, the keyboard can turn pages, and a mode switch can
+/// flush the read-to position into the cursor before the view goes.
 class NormalBookController {
-  void Function(int tokenIndex)? _revealToken;
-  VoidCallback? _flushPosition;
+  BookSurfaceHooks? _hooks;
+  Object? _owner;
 
-  void revealToken(int tokenIndex) => _revealToken?.call(tokenIndex);
+  /// Page readout for the bottom bar (null on the scrolling surface).
+  final ValueNotifier<PageStatus?> status = ValueNotifier(null);
 
-  /// Syncs the cursor to the current scroll spot immediately (position
+  void attach(Object owner, BookSurfaceHooks hooks) {
+    _owner = owner;
+    _hooks = hooks;
+  }
+
+  /// Detaches only if [owner] is still the attached surface — during a
+  /// cross-fade the incoming surface attaches before the outgoing disposes.
+  void detach(Object owner) {
+    if (!identical(_owner, owner)) return;
+    _owner = null;
+    _hooks = null;
+    status.value = null;
+  }
+
+  void revealToken(int tokenIndex) => _hooks?.revealToken?.call(tokenIndex);
+
+  /// Syncs the cursor to the current reading spot immediately (position
   /// tracking otherwise only runs when a scroll settles).
-  void flushPosition() => _flushPosition?.call();
+  void flushPosition() => _hooks?.flushPosition?.call();
+
+  void step(int direction) => _hooks?.step?.call(direction);
+
+  void toggleGuidePlayback() => _hooks?.toggleGuidePlayback?.call();
+
+  int? chapterPage(int chapter) => _hooks?.chapterPage?.call(chapter);
+
+  void dispose() => status.dispose();
 }
 
 /// Plain, self-paced reading: the whole book as scrollable paragraphs with
@@ -45,6 +118,7 @@ class NormalBookView extends ConsumerStatefulWidget {
     this.initialOffset,
     this.onScrollState,
     this.onSurfaceTap,
+    this.onActivity,
   });
 
   final Book book;
@@ -71,11 +145,16 @@ class NormalBookView extends ConsumerStatefulWidget {
   /// the host uses it to toggle the chrome for distraction-free reading.
   final VoidCallback? onSurfaceTap;
 
+  /// Self-paced reading activity that isn't a scroll (Line Guide steps,
+  /// auto-pace) — keeps the session clock alive.
+  final VoidCallback? onActivity;
+
   @override
   ConsumerState<NormalBookView> createState() => _NormalBookViewState();
 }
 
-class _NormalBookViewState extends ConsumerState<NormalBookView> {
+class _NormalBookViewState extends ConsumerState<NormalBookView>
+    with SingleTickerProviderStateMixin {
   late final List<ParagraphSlice> _paragraphs;
   late final ScrollController _scroll;
 
@@ -100,8 +179,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
       keepScrollOffset: false,
     )..addListener(_reportScroll);
     _settled = widget.initialOffset != null;
-    widget.normalController?._revealToken = _revealTokenIndex;
-    widget.normalController?._flushPosition = _trackPosition;
+    _attach();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       if (widget.initialOffset != null) {
@@ -122,17 +200,126 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
   void didUpdateWidget(NormalBookView old) {
     super.didUpdateWidget(old);
     if (widget.normalController != old.normalController) {
-      widget.normalController?._revealToken = _revealTokenIndex;
-      widget.normalController?._flushPosition = _trackPosition;
+      old.normalController?.detach(this);
+      _attach();
     }
   }
 
   @override
   void dispose() {
-    widget.normalController?._revealToken = null;
-    widget.normalController?._flushPosition = null;
+    widget.normalController?.detach(this);
+    _guideTicker?.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _attach() => widget.normalController?.attach(
+    this,
+    BookSurfaceHooks(
+      revealToken: _revealTokenIndex,
+      flushPosition: _trackPosition,
+      step: _step,
+      toggleGuidePlayback: _toggleAutoScroll,
+    ),
+  );
+
+  // ---- Line Guide (scrolling) ------------------------------------------
+  //
+  // On the scrolling surface the guide is a fixed reading band the text
+  // moves under. Steps scroll by exactly one body line; auto-pace becomes a
+  // smooth auto-scroll at the reader's target WPM.
+
+  Ticker? _guideTicker;
+  Duration _lastTick = Duration.zero;
+
+  /// The band's top, as a fraction of the viewport.
+  static const double _bandFraction = 0.3;
+
+  bool get _autoScrolling => _guideTicker?.isActive ?? false;
+
+  double _lineExtent() => bookLineExtent(
+    ref.read(settingsProvider),
+    MediaQuery.textScalerOf(context),
+  );
+
+  /// Keyboard / host step: one line with the guide on, else most of a
+  /// screen (the next "page" of a scroll).
+  void _step(int direction) {
+    if (!_scroll.hasClients) return;
+    final s = ref.read(settingsProvider);
+    final pos = _scroll.position;
+    final delta = s.lineGuideEnabled
+        ? _lineExtent() * s.lineGuideLines
+        : pos.viewportDimension * 0.85;
+    _scroll.animateTo(
+      (pos.pixels + direction * delta).clamp(0.0, pos.maxScrollExtent),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+    widget.onActivity?.call();
+  }
+
+  void _toggleAutoScroll() {
+    final s = ref.read(settingsProvider);
+    if (!s.lineGuideEnabled || !s.lineGuideAutoPace) return;
+    final ticker = _guideTicker ??= createTicker(_onAutoScrollTick);
+    if (ticker.isActive) {
+      ticker.stop();
+    } else {
+      _lastTick = Duration.zero;
+      ticker.start();
+    }
+    Haptics.tap();
+    setState(() {});
+  }
+
+  void _onAutoScrollTick(Duration elapsed) {
+    if (!mounted || !_scroll.hasClients) return;
+    final dt = (elapsed - _lastTick).inMicroseconds / 1e6;
+    _lastTick = elapsed;
+    if (dt <= 0 || dt > 0.25) return; // first frame or a stall
+    final s = ref.read(settingsProvider);
+    final pos = _scroll.position;
+    final width =
+        pos.context.notificationContext?.size?.width ??
+        MediaQuery.sizeOf(context).width;
+    final pxPerSec = autoScrollPixelsPerSecond(
+      wpm: s.targetWpm,
+      lineExtent: _lineExtent(),
+      textWidth: width - s.bookMargin * 2,
+      fontSize: MediaQuery.textScalerOf(context).scale(s.bookFontSize),
+    );
+    final next = pos.pixels + pxPerSec * dt;
+    if (next >= pos.maxScrollExtent) {
+      _scroll.jumpTo(pos.maxScrollExtent);
+      _guideTicker?.stop();
+      setState(() {});
+      return;
+    }
+    _scroll.jumpTo(next);
+    widget.onActivity?.call();
+  }
+
+  /// Taps with the guide on: above the band steps back a line, below steps
+  /// on, on the band toggles chrome (or auto-pace playback).
+  void _onGuideTap(
+    TapUpDetails d,
+    double viewport,
+    double bandTop,
+    double bandHeight,
+  ) {
+    final y = d.localPosition.dy;
+    if (y < bandTop - 4) {
+      Haptics.tick();
+      _step(-1);
+    } else if (y > bandTop + bandHeight + 4) {
+      Haptics.tick();
+      _step(1);
+    } else if (ref.read(settingsProvider).lineGuideAutoPace) {
+      _toggleAutoScroll();
+    } else {
+      widget.onSurfaceTap?.call();
+    }
   }
 
   void _reportScroll() {
@@ -148,8 +335,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
   }
 
   int _paraIndexFor(int tokenIndex) {
-    final found = _paragraphs.indexWhere((p) => p.contains(tokenIndex));
-    return found < 0 ? 0 : found;
+    return ReaderContext.paragraphIndexFor(_paragraphs, tokenIndex);
   }
 
   void _revealTokenIndex(int tokenIndex) =>
@@ -303,37 +489,79 @@ class _NormalBookViewState extends ConsumerState<NormalBookView> {
       for (final b in bookmarks) _paraIndexFor(b.tokenIndex): b,
     };
 
+    final guideOn = settings.lineGuideEnabled;
+    if (!guideOn && _autoScrolling) {
+      // The guide was switched off from the sheet mid-scroll.
+      _guideTicker?.stop();
+    }
+
+    final list = AnimatedOpacity(
+      opacity: _settled ? 1 : 0,
+      duration: const Duration(milliseconds: 140),
+      child: ListView.builder(
+        controller: _scroll,
+        scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+        padding: EdgeInsets.fromLTRB(
+          bookListInset(settings),
+          56,
+          bookListInset(settings),
+          48,
+        ),
+        itemCount: _paragraphs.length,
+        itemBuilder: (context, i) => _NormalParagraphTile(
+          index: i,
+          slice: _paragraphs[i],
+          bookmarked: marked.containsKey(i),
+          settings: settings,
+          ka: ka,
+          registry: _tiles,
+          onToggleBookmark: () => _toggleBookmark(i, marked[i]),
+        ),
+      ),
+    );
+
     return NotificationListener<ScrollEndNotification>(
       onNotification: (_) {
         _trackPosition();
         return false;
       },
-      // Translucent tap layer under the list: toggles the chrome without
-      // blocking scroll drags or the paragraphs' bookmark long-press.
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: widget.onSurfaceTap,
-        // Opacity (not Visibility): the reveal loop needs the list laid out
-        // while it converges; it just must not be seen jumping.
-        child: AnimatedOpacity(
-          opacity: _settled ? 1 : 0,
-          duration: const Duration(milliseconds: 140),
-          child: ListView.builder(
-            controller: _scroll,
-            cacheExtent: 800,
-            padding: const EdgeInsets.fromLTRB(24, 56, 24, 48),
-            itemCount: _paragraphs.length,
-            itemBuilder: (context, i) => _NormalParagraphTile(
-              index: i,
-              slice: _paragraphs[i],
-              bookmarked: marked.containsKey(i),
-              settings: settings,
-              ka: ka,
-              registry: _tiles,
-              onToggleBookmark: () => _toggleBookmark(i, marked[i]),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final viewport = constraints.maxHeight;
+          final bandHeight =
+              bookLineExtent(settings, MediaQuery.textScalerOf(context)) *
+                  settings.lineGuideLines +
+              8;
+          final bandTop = viewport * _bandFraction;
+          // Translucent tap layer under the list: toggles the chrome (or
+          // steps the Line Guide) without blocking scroll drags or the
+          // paragraphs' bookmark long-press.
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: guideOn ? null : widget.onSurfaceTap,
+            onTapUp: guideOn
+                ? (d) => _onGuideTap(d, viewport, bandTop, bandHeight)
+                : null,
+            child: Stack(
+              children: [
+                Positioned.fill(child: list),
+                if (guideOn)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: LineGuideVeil(
+                        bandTop: bandTop,
+                        bandHeight: bandHeight,
+                        dim: settings.lineGuideDim,
+                        veil: ka.readerCanvas,
+                        accent: ka.accent,
+                        playing: _autoScrolling,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -399,16 +627,9 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
   Widget build(BuildContext context) {
     final ka = widget.ka;
     final slice = widget.slice;
-    final size = slice.isHeading
-        ? widget.settings.readingFontSize * 0.62
-        : widget.settings.readingFontSize * 0.44;
-    final style = readingTextStyle(
-      widget.settings.readingFont,
-      size: size,
-      color: ka.readerInk,
-      weight: slice.isHeading ? FontWeight.w700 : FontWeight.w400,
-      height: 1.55,
-    );
+    final style = slice.isHeading
+        ? bookHeadingStyle(widget.settings, color: ka.readerInk)
+        : bookBodyStyle(widget.settings, color: ka.readerInk);
 
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -432,7 +653,15 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text(slice.text, style: style)),
+            Expanded(
+              child: Text(
+                slice.text,
+                style: style,
+                textAlign: slice.isHeading
+                    ? TextAlign.start
+                    : bookTextAlign(widget.settings),
+              ),
+            ),
             if (widget.bookmarked) ...[
               const SizedBox(width: 10),
               Padding(
@@ -472,8 +701,7 @@ Future<void> showBookmarksSheet(
       child: Consumer(
         builder: (context, ref, _) {
           final bookmarks =
-              ref.watch(bookmarksProvider(bookId)).value ??
-              const <Bookmark>[];
+              ref.watch(bookmarksProvider(bookId)).value ?? const <Bookmark>[];
           return ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.6,

@@ -1,23 +1,25 @@
 import '../../models/token.dart';
 
-/// Helpers for pulling human-readable context out of the token stream for
-/// the ghost lines, the sentence meter, and cruise mode.
+/// Helpers for pulling human-readable structure out of the token stream.
 abstract final class ReaderContext {
-  /// Joins the tokens of the sentence [sentenceIndex] into display text.
-  static String sentenceText(List<Token> tokens, int sentenceIndex) {
-    if (sentenceIndex < 0) return '';
-    final buffer = StringBuffer();
-    var started = false;
-    for (final token in tokens) {
-      if (token.sentenceIndex == sentenceIndex) {
-        if (started) buffer.write(' ');
-        buffer.write(token.text);
-        started = true;
-      } else if (started) {
-        break;
+  /// The paragraph containing [tokenIndex], by binary search over the
+  /// ascending slices (0 when there are none). Called per advance by the
+  /// guided view, so it must not scan the whole book.
+  static int paragraphIndexFor(
+    List<ParagraphSlice> paragraphs,
+    int tokenIndex,
+  ) {
+    if (paragraphs.isEmpty) return 0;
+    var lo = 0, hi = paragraphs.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (paragraphs[mid].startToken <= tokenIndex) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
       }
     }
-    return buffer.toString();
+    return lo;
   }
 
   /// Splits the stream into paragraphs with the token index each begins

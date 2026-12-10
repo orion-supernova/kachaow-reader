@@ -47,6 +47,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  shaders:
+    # The Read mode page curl (see lib/features/reader/paged/page_turn.dart).
+    - shaders/page_curl.frag
   assets:
     - assets/data/
     - assets/fonts/OFL.txt

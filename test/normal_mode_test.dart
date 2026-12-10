@@ -54,7 +54,12 @@ void main() {
 
       container
           .read(settingsProvider.notifier)
-          .update((s) => s.copyWith(readingMode: ReaderMode.normal));
+          .update(
+            (s) => s.copyWith(
+              readingMode: ReaderMode.normal,
+              pageTurnStyle: PageTurnStyle.scroll,
+            ),
+          );
 
       await container
           .read(libraryRepositoryProvider)
@@ -89,17 +94,12 @@ void main() {
 
       // The plain page is up: both paragraphs visible, no playback controls.
       expect(find.byType(NormalBookView), findsOneWidget);
-      expect(
-        find.textContaining('quiet first paragraph'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('quiet first paragraph'), findsOneWidget);
       expect(find.byType(ReaderControls), findsNothing);
       expect(tester.takeException(), isNull);
 
       // Long-press the second paragraph to bookmark it.
-      await tester.longPress(
-        find.textContaining('second paragraph'),
-      );
+      await tester.longPress(find.textContaining('second paragraph'));
       await tester.pump();
 
       final marks = await db.select(db.bookmarks).get();
@@ -110,9 +110,7 @@ void main() {
       // The stream rebuild marks the paragraph; long-press again removes it.
       await tester.pump();
       await tester.pump();
-      await tester.longPress(
-        find.textContaining('second paragraph'),
-      );
+      await tester.longPress(find.textContaining('second paragraph'));
       await tester.pump();
       expect(await db.select(db.bookmarks).get(), isEmpty);
 

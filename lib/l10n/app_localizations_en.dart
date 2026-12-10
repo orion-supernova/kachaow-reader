@@ -24,13 +24,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyLibraryTitle => 'No books yet';
 
   @override
-  String get emptyLibrarySubtitle => 'Tap the button below to import your first book';
+  String get emptyLibrarySubtitle =>
+      'Tap the button below to import your first book';
 
   @override
   String get emptyCollectionTitle => 'This collection is empty';
 
   @override
-  String get emptyCollectionSubtitle => 'Add books to this collection from your library';
+  String get emptyCollectionSubtitle =>
+      'Add books to this collection from your library';
 
   @override
   String get sortLibrary => 'Sort library';
@@ -321,10 +323,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readingModeSentence => 'Sentence';
 
   @override
-  String get readingModeBook => 'Book';
+  String get readingModeBook => 'Guided';
 
   @override
-  String get readingModeNormal => 'Normal';
+  String get readingModeNormal => 'Read';
 
   @override
   String get highlightGranularityWord => 'Word';
@@ -351,7 +353,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookHighlight => 'Book highlight';
 
   @override
-  String get focusModeOnPlayDesc => 'Hide everything but the word while reading; tap to pause and bring the controls back.';
+  String get focusModeOnPlayDesc =>
+      'Hide everything but the word while reading; tap to pause and bring the controls back.';
 
   @override
   String get targetSpeedDesc => 'Words per minute at full pace.';
@@ -366,7 +369,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewindOnResumeDesc => 'Words to replay when you continue.';
 
   @override
-  String get highlightPivotDesc => 'Anchor each word on its optimal recognition point.';
+  String get highlightPivotDesc =>
+      'Anchor each word on its optimal recognition point.';
 
   @override
   String get pivotPositionDesc => 'How far into each word the anchor sits.';
@@ -396,7 +400,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get longWordSlowdownDesc => 'Dwell for words of 12+ letters.';
 
   @override
-  String get commonWordSpeedupDesc => 'Race through the 2000 most frequent words.';
+  String get commonWordSpeedupDesc =>
+      'Race through the 2000 most frequent words.';
 
   @override
   String get nameNumberCareDesc => 'Slow for proper nouns and figures.';
@@ -417,7 +422,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyGoalDesc => '';
 
   @override
-  String get restRemindersDesc => 'Every 20 min, a nudge to look 20 ft away for 20 s.';
+  String get restRemindersDesc =>
+      'Every 20 min, a nudge to look 20 ft away for 20 s.';
 
   @override
   String get pomodoroDesc => 'Structured work and break intervals.';
@@ -432,7 +438,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readingModeKaChaow => 'Ka-Chow';
 
   @override
-  String get readingModeAudio => 'Audio';
+  String get readingModeAudio => 'Listen';
 
   @override
   String get kaChaowGranularity => 'Ka-Chow selection';
@@ -610,7 +616,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookTimeLeftTapToChange => 'Time left in book · tap to change';
 
   @override
-  String get chapterTimeLeftTapToChange => 'Time left in chapter · tap to change';
+  String get chapterTimeLeftTapToChange =>
+      'Time left in chapter · tap to change';
 
   @override
   String timeLeftLabel(String time) {
@@ -626,7 +633,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookmarksHeader => 'BOOKMARKS';
 
   @override
-  String get noBookmarksYet => 'No bookmarks yet.\nLong-press a paragraph to keep your place.';
+  String get noBookmarksYet =>
+      'No bookmarks yet.\nLong-press a paragraph to keep your place.';
 
   @override
   String get bookmarkAdded => 'Bookmarked';
@@ -641,7 +649,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restYourEyes => 'Rest your eyes';
 
   @override
-  String get restYourEyesBody => 'Look at something 20 feet away for 20 seconds.';
+  String get restYourEyesBody =>
+      'Look at something 20 feet away for 20 seconds.';
 
   @override
   String get takeABreak => 'Take a break';
@@ -652,7 +661,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get colourOverlayDesc => 'A tint over the whole app to ease visual stress.';
+  String get colourOverlayDesc =>
+      'A tint over the whole app to ease visual stress.';
 
   @override
   String get settingChanged => 'Setting changed';
@@ -702,7 +712,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteCollectionMessage => 'The books stay in your library — only the collection goes.';
+  String get deleteCollectionMessage =>
+      'The books stay in your library — only the collection goes.';
 
   @override
   String get noCollectionsYet => 'No collections yet — create one below.';
@@ -797,7 +808,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteVoiceTitle => 'Delete voice?';
 
   @override
-  String get deleteVoiceMessage => 'The downloaded voice files will be removed. You can download it again anytime.';
+  String get deleteVoiceMessage =>
+      'The downloaded voice files will be removed. You can download it again anytime.';
 
   @override
   String get voicePreviewText => 'This is how your book will sound.';
@@ -806,11 +818,169 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voicePlaySample => 'Play sample';
 
   @override
-  String get moreVoicesHint => 'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.';
+  String get moreVoicesHint =>
+      'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.';
 
   @override
   String get qualityPremium => 'PREMIUM';
 
   @override
   String get qualityEnhanced => 'ENHANCED';
+
+  @override
+  String readerPageOfTotal(int page, int total) {
+    return '$page of $total';
+  }
+
+  @override
+  String readerPagesLeftInChapter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages left in chapter',
+      one: '1 page left in chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get readerLastPageInChapter => 'Last page in chapter';
+
+  @override
+  String get readerPageTurnHint => 'Swipe, or tap the edges, to turn the page';
+
+  @override
+  String readerPageLabel(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get readerMenu => 'Reader menu';
+
+  @override
+  String get readerContents => 'Contents';
+
+  @override
+  String get readerBookmarks => 'Bookmarks';
+
+  @override
+  String get readerSearch => 'Search';
+
+  @override
+  String get readerSearchHint => 'Search this book';
+
+  @override
+  String get readerSearchNoResults => 'No matches';
+
+  @override
+  String readerSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String readerSearchManyResults(int count) {
+    return '$count+ matches';
+  }
+
+  @override
+  String get readerSearchTooShort => 'Type at least two letters';
+
+  @override
+  String get readerAppearance => 'Themes & Settings';
+
+  @override
+  String get readerTextSize => 'Text size';
+
+  @override
+  String get readerLineSpacing => 'Line spacing';
+
+  @override
+  String get readerMargins => 'Margins';
+
+  @override
+  String get readerJustify => 'Justify text';
+
+  @override
+  String get readerPageTurn => 'Page turn';
+
+  @override
+  String get readerPageTurnCurl => 'Curl';
+
+  @override
+  String get readerPageTurnSlide => 'Slide';
+
+  @override
+  String get readerPageTurnFade => 'Fade';
+
+  @override
+  String get readerPageTurnScroll => 'Scroll';
+
+  @override
+  String get readerLineGuide => 'Line Guide';
+
+  @override
+  String get readerLineGuideDesc =>
+      'Dims the page around the lines you\'re reading. Tap above or below the band to move it, or hold it and drag.';
+
+  @override
+  String get readerLineGuideLines => 'Lines in focus';
+
+  @override
+  String get readerLineGuideDim => 'Dimming';
+
+  @override
+  String get readerLineGuideAutoPace => 'Advance at my pace';
+
+  @override
+  String readerLineGuideAutoPaceDesc(int wpm) {
+    return 'Moves the guide on by itself at $wpm wpm. Tap the band to start or pause.';
+  }
+
+  @override
+  String get readerAllSettings => 'All settings';
+
+  @override
+  String get readerBookmarkPage => 'Bookmark this page';
+
+  @override
+  String get readerRemoveBookmark => 'Remove bookmark';
+
+  @override
+  String get readerBeginning => 'Beginning';
+
+  @override
+  String get readerYouAreHere => 'You\'re here';
+
+  @override
+  String get readerNoChapters =>
+      'This book has no chapter headings, so it reads as one long chapter.';
+
+  @override
+  String get readerFocusLine => 'Line Guide on';
+
+  @override
+  String get readerFocusLineOff => 'Line Guide off';
+
+  @override
+  String get readerReadModeDesc => 'Pages or scroll, at your own pace';
+
+  @override
+  String get readerKaChaowModeDesc => 'Paced: word, sentence, or guided page';
+
+  @override
+  String get readerListenModeDesc => 'Narrated, with the text following along';
+
+  @override
+  String get readerScrubToPage => 'Drag to move through the book';
+
+  @override
+  String readerUndoPageSkip(int page) {
+    return 'Back to page $page';
+  }
 }

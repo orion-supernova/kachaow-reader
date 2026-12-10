@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/theme/ka_toast.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
@@ -25,10 +28,13 @@ import 'audio_narrator.dart';
 import 'cruise_mode.dart';
 import 'speech_engine.dart' show narrationEngineProvider;
 import 'normal_book_view.dart';
+import 'paged/book_layout.dart';
+import 'paged/paged_book_view.dart';
 import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
 import 'reader_gesture_layer.dart';
+import 'reader_sheets.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
 import 'session_recorder.dart';
@@ -66,7 +72,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         future: _tokensFuture,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return _ReaderError(book: widget.book, message: '${snapshot.error}');
+            return _ReaderError(
+              book: widget.book,
+              message: '${snapshot.error}',
+            );
           }
           if (!snapshot.hasData) {
             return const Center(child: KaLoader());
@@ -139,6 +148,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     widget.tokens,
   );
 
+  /// Chapters (heading runs), for Contents, search captions and the page
+  /// furniture.
+  late final List<BookChapter> _chapters = buildChapters(_paragraphs);
+
+  /// The last search term jumped to, washed on the page until the next
+  /// search or mode change.
+  String? _highlightQuery;
+
   /// Last known book-surface scroll spot, shared by the Normal and Guided
   /// views (their paragraph layout is pixel-identical) so a mode switch
   /// stays visually put instead of re-deriving the position from the cursor.
@@ -149,7 +166,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _bookScroll = _BookScroll(
       pixels: pixels,
       index: index,
-      fontSize: s.readingFontSize,
+      fontSize: s.bookFontSize,
+      lineHeight: s.bookLineHeight,
+      margin: s.bookMargin,
+      justify: s.bookJustify,
       font: s.readingFont,
       width: MediaQuery.sizeOf(context).width,
     );
@@ -161,7 +181,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   double? _seedOffset(AppSettings s) {
     final b = _bookScroll;
     if (b == null || b.index != _controller.index) return null;
-    if (b.fontSize != s.readingFontSize || b.font != s.readingFont) {
+    if (b.fontSize != s.bookFontSize ||
+        b.lineHeight != s.bookLineHeight ||
+        b.margin != s.bookMargin ||
+        b.justify != s.bookJustify ||
+        b.font != s.readingFont) {
       return null;
     }
     if (b.width != MediaQuery.sizeOf(context).width) return null;
@@ -336,7 +360,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // Releasing there would cut the speech off. Neural narration hands the
     // device back by itself: it stops and disposes its source on pause, which
     // trips SoLoud's own idle stop.
-    final neuralNarrating = settings.readingMode == ReaderMode.audio &&
+    final neuralNarrating =
+        settings.readingMode == ReaderMode.audio &&
         settings.isNeuralNarrationVoice &&
         _controller.isPlaying;
     if (neuralNarrating) return;
@@ -378,6 +403,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _undoTimer?.cancel();
     _sleepTimer.dispose();
     _bookController.dispose();
+    _normalController.dispose();
     _recorder.dispose();
     _library.savePosition(widget.book.id, _controller.index);
     _controller.removeListener(_onPlaybackChanged);
@@ -402,10 +428,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       // start and stop the noise voice.
       unawaited(_initAudio(next));
       if (next.readingMode == ReaderMode.audio) {
-        ref.read(ttsNotifierProvider.notifier).setSpeechRate(next.targetWpm / 350.0);
+        ref
+            .read(ttsNotifierProvider.notifier)
+            .setSpeechRate(next.targetWpm / 350.0);
       }
     });
     final settings = ref.watch(settingsProvider);
+    // The bookmark ribbon in the top bar reflects the live bookmark list.
+    ref.watch(bookmarksProvider(widget.book.id));
     final ka = KaTheme.of(context);
     final step = settings.wpmStep;
 
@@ -431,7 +461,22 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // The reading stage. The book surfaces render inline (sharing the live
     // ticker) and are NOT wrapped in the gesture layer, so the page can
     // scroll freely.
-    final Widget base = isNormal
+    final isPaged = isNormal && settings.isPagedRead;
+    final Widget base = isPaged
+        // Full-bleed paper: the page lays out its own safe-area margins so
+        // the sheet (and its curl) runs edge to edge like a real page.
+        ? PagedBookView(
+            book: widget.book,
+            controller: _controller,
+            paragraphs: _paragraphs,
+            chapters: _chapters,
+            normalController: _normalController,
+            highlightQuery: _highlightQuery,
+            onSurfaceTap: _toggleReadChrome,
+            onActivity: _recorder.touch,
+            onPageTurned: _onPageTurned,
+          )
+        : isNormal
         ? SafeArea(
             // Taps and scrolls are the only signal that self-paced reading
             // is still happening — each one keeps the session clock alive.
@@ -447,11 +492,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 paragraphs: _paragraphs,
                 initialOffset: _seedOffset(settings),
                 onScrollState: _saveBookScroll,
-                onSurfaceTap: () {
-                  Haptics.tap();
-                  _recorder.touch();
-                  setState(() => _normalFocus = !_normalFocus);
-                },
+                onSurfaceTap: _toggleReadChrome,
+                onActivity: _recorder.touch,
               ),
             ),
           )
@@ -471,10 +513,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           )
         : isAudio
         ? SafeArea(
-            child: AudioReaderView(
-              controller: _controller,
-              book: widget.book,
-            ),
+            child: AudioReaderView(controller: _controller, book: widget.book),
           )
         : ReaderGestureLayer(
             controller: _controller,
@@ -506,6 +545,30 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           const SingleActivator(LogicalKeyboardKey.keyL): _toggleLock,
           const SingleActivator(LogicalKeyboardKey.keyB): _openBook,
         },
+        // Read mode: the keyboard turns pages (or steps the Line Guide).
+        if (isNormal) ...{
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+              _normalController.step(1),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              _normalController.step(-1),
+          const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+              _normalController.step(1),
+          const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+              _normalController.step(-1),
+          const SingleActivator(LogicalKeyboardKey.pageDown): () =>
+              _normalController.step(1),
+          const SingleActivator(LogicalKeyboardKey.pageUp): () =>
+              _normalController.step(-1),
+          const SingleActivator(LogicalKeyboardKey.space): () =>
+              settings.lineGuideEnabled && settings.lineGuideAutoPace
+              ? _normalController.toggleGuidePlayback()
+              : _normalController.step(1),
+          const SingleActivator(LogicalKeyboardKey.keyF): _showSearch,
+          const SingleActivator(LogicalKeyboardKey.keyT): _showContents,
+        },
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _showSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _showSearch,
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).maybePop(),
       },
@@ -533,7 +596,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   // in place is pixel-seamless — crossfading two full book
                   // lists would just double the text-layout cost.
                   key: ValueKey(
-                    isNormal || isBook ? 'page' : (isAudio ? 'audio' : 'flash'),
+                    isPaged
+                        ? 'pages'
+                        : isNormal || isBook
+                        ? 'page'
+                        : (isAudio ? 'audio' : 'flash'),
                   ),
                   child: base,
                 ),
@@ -546,23 +613,55 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               right: 0,
               child: _ChromeOverlay(
                 visible: chromeVisible,
+                // Read mode lays text right up to the top; give the bar its
+                // own paper so it never sits on top of a line.
+                background: isNormal ? ka.readerCanvas : null,
                 child: SafeArea(
                   bottom: false,
-                  child: ReaderTopBar(
-                    controller: _controller,
-                    book: widget.book,
-                    positionLocked: _positionLocked,
-                    onToggleLock: _toggleLock,
-                    readingMode: settings.readingMode,
-                    kaChaowStyle: settings.kaChaowStyle,
-                    onChangeMode: _setMode,
-                    onShowBookmarks: isNormal ? _showBookmarks : null,
+                  child: ValueListenableBuilder<PageStatus?>(
+                    valueListenable: _normalController.status,
+                    builder: (context, _, _) => ValueListenableBuilder<int>(
+                      valueListenable: _controller.currentIndex,
+                      builder: (context, _, _) => ReaderTopBar(
+                        controller: _controller,
+                        book: widget.book,
+                        positionLocked: _positionLocked,
+                        onToggleLock: _toggleLock,
+                        readingMode: settings.readingMode,
+                        kaChaowStyle: settings.kaChaowStyle,
+                        onChangeMode: _setMode,
+                        onMenu: _showMenu,
+                        onToggleBookmark: isNormal ? _toggleBookmarkHere : null,
+                        bookmarked: isNormal && _bookmarkHere() != null,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
+            // Read mode: a quiet scrubber with the page readout.
+            if (isNormal)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: _ChromeOverlay(
+                  visible: chromeVisible,
+                  background: ka.readerCanvas,
+                  child: SafeArea(
+                    top: false,
+                    child: _ReadBottomBar(
+                      controller: _controller,
+                      status: _normalController.status,
+                      chapters: _chapters,
+                      ka: ka,
+                      onSeek: _jumpTo,
+                    ),
+                  ),
+                ),
+              ),
             // Bottom chrome — swipe-down hint (flash only) + controls.
-            // Normal mode is self-paced: no play/scrub/WPM controls at all.
+            // Read mode is self-paced: no play/WPM controls at all.
             if (!isNormal)
               Positioned(
                 bottom: 0,
@@ -692,8 +791,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _bookController.activeOnScreen.value = true;
     }
     // The sleep timer and lock-screen card only make sense while listening.
-    final wasAudio =
-        ref.read(settingsProvider).readingMode == ReaderMode.audio;
+    final wasAudio = ref.read(settingsProvider).readingMode == ReaderMode.audio;
     if (mode != ReaderMode.audio) {
       _sleepTimer.cancel();
       if (wasAudio) {
@@ -704,21 +802,162 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     } else if (!wasAudio) {
       _configureNowPlaying();
     }
-    // Entering or leaving Normal always starts with the chrome shown.
+    // Entering or leaving Read always starts with the chrome shown.
     _normalFocus = false;
-    ref.read(settingsProvider.notifier).update(
-      (s) => s.copyWith(
-        readingMode: mode,
-        kaChaowStyle: style ?? s.kaChaowStyle,
+    _highlightQuery = null;
+    ref
+        .read(settingsProvider.notifier)
+        .update(
+          (s) => s.copyWith(
+            readingMode: mode,
+            kaChaowStyle: style ?? s.kaChaowStyle,
+          ),
+        );
+  }
+
+  // ---- Read-mode chrome, menu and sheets ---------------------------------
+
+  void _toggleReadChrome() {
+    Haptics.tap();
+    _recorder.touch();
+    setState(() => _normalFocus = !_normalFocus);
+  }
+
+  /// Turning the page is the moment you're reading again — tuck the chrome
+  /// away like a book's own furniture (Apple Books does the same).
+  void _onPageTurned() {
+    _recorder.touch();
+    if (!_normalFocus && mounted) setState(() => _normalFocus = true);
+  }
+
+  /// Moves the reading position to [token] on whatever surface is showing,
+  /// with an undo for the jump.
+  void _jumpTo(int token) {
+    final from = _controller.index;
+    final s = ref.read(settingsProvider);
+    if (s.readingMode == ReaderMode.normal) {
+      _normalController.revealToken(token);
+      // The scrolling surface only seeks when its scroll settles; make the
+      // cursor authoritative right away.
+      _controller.seekTo(token);
+    } else {
+      _controller.pause();
+      _controller.seekTo(token);
+      if (s.isGuidedBook) _bookController.scrollToReading();
+    }
+    if ((token - from).abs() > 0) _showUndo(from);
+  }
+
+  void _showMenu() {
+    final s = ref.read(settingsProvider);
+    final isNormal = s.readingMode == ReaderMode.normal;
+    if (_controller.isPlaying) _controller.pause();
+    showReaderMenu(
+      context,
+      ReaderMenuActions(
+        onContents: _showContents,
+        onSearch: _showSearch,
+        onAppearance: () => showAppearanceSheet(context, readMode: isNormal),
+        onToggleLineGuide: isNormal
+            ? () => ref
+                  .read(settingsProvider.notifier)
+                  .update(
+                    (x) => x.copyWith(lineGuideEnabled: !x.lineGuideEnabled),
+                  )
+            : null,
+        lineGuideOn: s.lineGuideEnabled,
       ),
     );
   }
 
-  void _showBookmarks() => showBookmarksSheet(
-    context,
-    bookId: widget.book.id,
-    onJump: _normalController.revealToken,
-  );
+  void _showContents() {
+    _normalController.flushPosition();
+    showContentsSheet(
+      context,
+      bookId: widget.book.id,
+      chapters: _chapters,
+      currentToken: _controller.index,
+      pageForChapter: _normalController.chapterPage,
+      onJump: _jumpTo,
+    );
+  }
+
+  void _showSearch() {
+    if (_controller.isPlaying) _controller.pause();
+    showSearchSheet(
+      context,
+      paragraphs: _paragraphs,
+      chapters: _chapters,
+      initialQuery: _highlightQuery ?? '',
+      onJump: (hit, query) {
+        setState(() => _highlightQuery = query);
+        _jumpTo(hit.token);
+      },
+    );
+  }
+
+  /// The token range that counts as "here" for the bookmark ribbon: the
+  /// page on the paged surface, else the paragraph being read.
+  (int, int) _hereRange() {
+    final status = _normalController.status.value;
+    if (status?.startToken != null && status?.endToken != null) {
+      return (status!.startToken!, status.endToken!);
+    }
+    final p =
+        _paragraphs[ReaderContext.paragraphIndexFor(
+          _paragraphs,
+          _controller.index,
+        )];
+    return (p.startToken, p.endToken);
+  }
+
+  Bookmark? _bookmarkHere() {
+    final bookmarks =
+        ref.read(bookmarksProvider(widget.book.id)).value ?? const <Bookmark>[];
+    if (bookmarks.isEmpty || _paragraphs.isEmpty) return null;
+    final (start, end) = _hereRange();
+    for (final b in bookmarks) {
+      if (b.tokenIndex >= start && b.tokenIndex < end) return b;
+    }
+    return null;
+  }
+
+  Future<void> _toggleBookmarkHere() async {
+    if (_paragraphs.isEmpty) return;
+    _normalController.flushPosition();
+    final repo = ref.read(libraryRepositoryProvider);
+    final l10n = AppLocalizations.of(context)!;
+    final icons = context.icons;
+    final existing = _bookmarkHere();
+    if (existing != null) {
+      await repo.removeBookmark(existing.id);
+      if (mounted) {
+        KaToast.show(
+          context,
+          message: l10n.bookmarkRemoved,
+          icon: icons.bookmark,
+        );
+      }
+      return;
+    }
+    final at = _controller.index;
+    final tokens = widget.tokens;
+    final words = [
+      for (var i = at; i < tokens.length && i < at + 18; i++) tokens[i].text,
+    ].join(' ');
+    await repo.addBookmark(
+      bookId: widget.book.id,
+      tokenIndex: at,
+      preview: words.length <= 96 ? words : '${words.substring(0, 96)}…',
+    );
+    if (mounted) {
+      KaToast.show(
+        context,
+        message: l10n.bookmarkAdded,
+        icon: icons.bookmarkFilled,
+      );
+    }
+  }
 
   void _openBook() => _setMode(ReaderMode.kaChaow, style: KaChaowStyle.book);
 
@@ -749,6 +988,9 @@ class _BookScroll {
     required this.pixels,
     required this.index,
     required this.fontSize,
+    required this.lineHeight,
+    required this.margin,
+    required this.justify,
     required this.font,
     required this.width,
   });
@@ -756,26 +998,37 @@ class _BookScroll {
   final double pixels;
   final int index;
   final double fontSize;
+  final double lineHeight;
+  final double margin;
+  final bool justify;
   final ReadingFont font;
   final double width;
 }
 
 /// Fades and disables its child when [visible] is false (Focus Mode).
 class _ChromeOverlay extends StatelessWidget {
-  const _ChromeOverlay({required this.visible, required this.child});
+  const _ChromeOverlay({
+    required this.visible,
+    required this.child,
+    this.background,
+  });
 
   final bool visible;
   final Widget child;
 
+  /// An opaque backing (Read mode), so the bar never overlaps a line.
+  final Color? background;
+
   @override
   Widget build(BuildContext context) {
+    final bg = background;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(
         opacity: visible ? 1 : 0,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
-        child: child,
+        child: bg == null ? child : ColoredBox(color: bg, child: child),
       ),
     );
   }
@@ -798,11 +1051,7 @@ class _BookHint extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              context.icons.chevronDown,
-              size: 18,
-              color: ka.inkFaint,
-            ),
+            Icon(context.icons.chevronDown, size: 18, color: ka.inkFaint),
             Text(
               AppLocalizations.of(context)!.swipeDownBook,
               style: ka.ui(size: 11).copyWith(color: ka.inkFaint),
@@ -875,7 +1124,8 @@ class _UndoPill extends StatelessWidget {
                         ),
                         child: Text(
                           AppLocalizations.of(context)!.undo,
-                          style: ka.ui(size: 13, weight: FontWeight.w700)
+                          style: ka
+                              .ui(size: 13, weight: FontWeight.w700)
                               .copyWith(color: ka.accent),
                         ),
                       ),
@@ -936,11 +1186,7 @@ class _JumpToReadingButton extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      context.icons.locate,
-                      size: 16,
-                      color: Colors.white,
-                    ),
+                    Icon(context.icons.locate, size: 16, color: Colors.white),
                     const SizedBox(width: 7),
                     Text(
                       AppLocalizations.of(context)!.nowReading,
@@ -1082,11 +1328,17 @@ class AudioReaderView extends StatelessWidget {
             valueListenable: controller.currentIndex,
             builder: (context, index, _) {
               if (controller.tokens.isEmpty) return const SizedBox.shrink();
-              final currentToken = controller.tokens[index.clamp(0, controller.tokens.length - 1)];
-              final sentenceIndex = currentToken.sentenceIndex;
-              final sentenceTokens = controller.tokens
-                  .where((t) => t.sentenceIndex == sentenceIndex)
-                  .toList();
+              final tokens = controller.tokens;
+              final at = index.clamp(0, tokens.length - 1);
+              final currentToken = tokens[at];
+              // Sentence bounds from the token's own position — it fires on
+              // every narrated word, so it must not scan the whole book.
+              final start = at - currentToken.indexInSentence;
+              final end = (start + currentToken.sentenceLength).clamp(
+                start + 1,
+                tokens.length,
+              );
+              final sentenceTokens = tokens.sublist(start, end);
 
               return Container(
                 padding: const EdgeInsets.all(20),
@@ -1103,16 +1355,18 @@ class AudioReaderView extends StatelessWidget {
                     for (final t in sentenceTokens)
                       Text(
                         t.text,
-                        style: ka.ui(
-                          size: 16,
-                          weight: t == currentToken
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                        ).copyWith(
-                          color: t == currentToken
-                              ? ka.accent
-                              : ka.inkMuted,
-                        ),
+                        style: ka
+                            .ui(
+                              size: 16,
+                              weight: identical(t, currentToken)
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                            )
+                            .copyWith(
+                              color: identical(t, currentToken)
+                                  ? ka.accent
+                                  : ka.inkMuted,
+                            ),
                       ),
                   ],
                 ),
@@ -1121,6 +1375,150 @@ class AudioReaderView extends StatelessWidget {
           ),
           const SizedBox(height: 20),
         ],
+      ),
+    );
+  }
+}
+
+/// Read mode's bottom bar: a scrubber through the whole book and a quiet
+/// readout — page numbers once the book is paginated, the chapter title
+/// while you drag.
+class _ReadBottomBar extends StatefulWidget {
+  const _ReadBottomBar({
+    required this.controller,
+    required this.status,
+    required this.chapters,
+    required this.ka,
+    required this.onSeek,
+  });
+
+  final RsvpController controller;
+  final ValueListenable<PageStatus?> status;
+  final List<BookChapter> chapters;
+  final KaTheme ka;
+  final void Function(int token) onSeek;
+
+  @override
+  State<_ReadBottomBar> createState() => _ReadBottomBarState();
+}
+
+class _ReadBottomBarState extends State<_ReadBottomBar> {
+  /// The scrubber's value while dragging (null when idle).
+  double? _drag;
+
+  int _tokenAt(double v) => ((widget.controller.length - 1) * v).round().clamp(
+    0,
+    math.max(0, widget.controller.length - 1),
+  );
+
+  String? _chapterTitleAt(int token) {
+    final cs = widget.chapters;
+    if (cs.isEmpty) return null;
+    var lo = 0, hi = cs.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (cs[mid].startToken <= token) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return cs[lo].title;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = widget.ka;
+    final l10n = AppLocalizations.of(context)!;
+    final c = widget.controller;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      child: ValueListenableBuilder<PageStatus?>(
+        valueListenable: widget.status,
+        builder: (context, status, _) => ValueListenableBuilder<int>(
+          valueListenable: c.currentIndex,
+          builder: (context, index, _) {
+            final value =
+                _drag ??
+                (c.length < 2 ? 0.0 : (index / (c.length - 1)).clamp(0.0, 1.0));
+            final String left;
+            final String? right;
+            if (_drag != null) {
+              left = '${(value * 100).round()}%';
+              right = _chapterTitleAt(_tokenAt(value));
+            } else {
+              final page = status?.page;
+              final total = status?.totalPages;
+              left = page != null && total != null
+                  ? l10n.readerPageOfTotal(page, total)
+                  : '${(value * 100).round()}%';
+              final leftInChapter = status?.pagesLeftInChapter;
+              right = leftInChapter == null
+                  ? _chapterTitleAt(index)
+                  : leftInChapter == 0
+                  ? l10n.readerLastPageInChapter
+                  : l10n.readerPagesLeftInChapter(leftInChapter);
+            }
+            final caption = ka
+                .ui(size: 11.5)
+                .copyWith(
+                  color: ka.inkMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                );
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    activeTrackColor: ka.accent,
+                    inactiveTrackColor: ka.hairline,
+                    thumbColor: ka.accent,
+                    overlayColor: ka.accent.withValues(alpha: 0.14),
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 15,
+                    ),
+                  ),
+                  child: Semantics(
+                    label: l10n.readerScrubToPage,
+                    child: Slider(
+                      value: value,
+                      onChangeStart: (v) => setState(() => _drag = v),
+                      onChanged: (v) => setState(() => _drag = v),
+                      onChangeEnd: (v) {
+                        setState(() => _drag = null);
+                        Haptics.tick();
+                        widget.onSeek(_tokenAt(v));
+                      },
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    children: [
+                      Text(left, style: caption),
+                      const SizedBox(width: 12),
+                      if (right != null)
+                        Expanded(
+                          child: Text(
+                            right,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: caption,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

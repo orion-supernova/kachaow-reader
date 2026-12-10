@@ -5,8 +5,7 @@ import 'package:kachaow_reader/models/app_settings.dart';
 /// fields: flashWord/flashSentence (pre-kaChaow), bookGuided (pre style),
 /// and kaChaowGranularity (the style's former key).
 void main() {
-  AppSettings decode(Map<String, Object?> json) =>
-      AppSettings.fromJson(json);
+  AppSettings decode(Map<String, Object?> json) => AppSettings.fromJson(json);
 
   test('legacy flashWord becomes kaChaow · word', () {
     final s = decode({'readingMode': 'flashWord'});
@@ -94,6 +93,73 @@ void main() {
         const AppSettings(lookbackWords: 4).encode(),
       );
       expect(restored.lookbackWords, 4);
+    });
+  });
+
+  group('v3 book page settings', () {
+    test('a v2 blob keeps the book text size it was showing', () {
+      // Book text used to be 44% of the flash word size.
+      final s = decode({'schemaVersion': 2, 'readingFontSize': 50.0});
+      expect(s.bookFontSize, 22);
+      expect(s.readingFontSize, 50);
+    });
+
+    test('a fresh install gets the defaults', () {
+      final s = decode({});
+      expect(s.bookFontSize, const AppSettings().bookFontSize);
+      expect(s.pageTurnStyle, PageTurnStyle.curl);
+      expect(s.lineGuideEnabled, isFalse);
+    });
+
+    test('new fields round-trip and are clamped', () {
+      const original = AppSettings(
+        pageTurnStyle: PageTurnStyle.fade,
+        bookFontSize: 24,
+        bookLineHeight: 1.8,
+        bookMargin: 40,
+        bookJustify: true,
+        lineGuideEnabled: true,
+        lineGuideLines: 3,
+        lineGuideAutoPace: true,
+        lineGuideDim: 0.7,
+      );
+      final s = AppSettings.decode(original.encode());
+      expect(s.pageTurnStyle, PageTurnStyle.fade);
+      expect(s.bookFontSize, 24);
+      expect(s.bookLineHeight, 1.8);
+      expect(s.bookMargin, 40);
+      expect(s.bookJustify, isTrue);
+      expect(s.lineGuideEnabled, isTrue);
+      expect(s.lineGuideLines, 3);
+      expect(s.lineGuideAutoPace, isTrue);
+      expect(s.lineGuideDim, 0.7);
+
+      final wild = decode({
+        'schemaVersion': 3,
+        'bookFontSize': 400,
+        'lineGuideLines': 99,
+        'lineGuideDim': 3,
+        'pageTurnStyle': 'warp',
+      });
+      expect(wild.bookFontSize, 40);
+      expect(wild.lineGuideLines, 5);
+      expect(wild.lineGuideDim, 0.85);
+      expect(wild.pageTurnStyle, PageTurnStyle.curl);
+    });
+
+    test('isPagedRead only in Read mode with a paged turn style', () {
+      expect(
+        const AppSettings(readingMode: ReaderMode.normal).isPagedRead,
+        isTrue,
+      );
+      expect(
+        const AppSettings(
+          readingMode: ReaderMode.normal,
+          pageTurnStyle: PageTurnStyle.scroll,
+        ).isPagedRead,
+        isFalse,
+      );
+      expect(const AppSettings().isPagedRead, isFalse);
     });
   });
 }

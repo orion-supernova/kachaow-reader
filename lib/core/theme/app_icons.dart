@@ -91,6 +91,18 @@ class AppIconSet {
       _pick(PhosphorRegular.arrowsDownUp, Icons.sort_rounded);
   IconData get info =>
       _pick(PhosphorRegular.info, Icons.info_outline_rounded);
+
+  // Reader menu glyphs.
+  IconData get search =>
+      _pick(PhosphorRegular.magnifyingGlass, Icons.search_rounded);
+  IconData get contents =>
+      _pick(PhosphorRegular.listBullets, Icons.toc_rounded);
+  IconData get more =>
+      _pick(PhosphorRegular.dotsThree, Icons.more_horiz_rounded);
+  IconData get lineGuide =>
+      _pick(PhosphorRegular.rows, Icons.view_stream_rounded);
+  IconData get readPages =>
+      _pick(PhosphorRegular.bookOpenText, Icons.menu_book_rounded);
 }
 
 /// Publishes the active [AppIconSet] to the tree; rebuilds icons when the

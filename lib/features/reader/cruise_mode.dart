@@ -7,6 +7,7 @@ import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import 'book_typography.dart';
 import 'reader_context.dart';
 
 /// The full-book "guided" reading surface, rendered inline in the reader so
@@ -96,10 +97,13 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
     _paragraphs = widget.paragraphs ?? ReaderContext.paragraphs(_tokens);
     // keepScrollOffset: false — the route's PageStorage would otherwise
     // override the seeded offset with a stale one on repeat mode entries.
-    _scroll = ScrollController(
-      initialScrollOffset: widget.initialOffset ?? 0,
-      keepScrollOffset: false,
-    )..addListener(_updateVisibility)..addListener(_reportScroll);
+    _scroll =
+        ScrollController(
+            initialScrollOffset: widget.initialOffset ?? 0,
+            keepScrollOffset: false,
+          )
+          ..addListener(_updateVisibility)
+          ..addListener(_reportScroll);
     _settled = widget.initialOffset != null;
     _c.currentIndex.addListener(_onAdvance);
     _lastActivePara = _activeParaIndex();
@@ -173,9 +177,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   }
 
   int _activeParaIndex() {
-    final idx = _c.index;
-    final found = _paragraphs.indexWhere((p) => p.contains(idx));
-    return found < 0 ? 0 : found;
+    return ReaderContext.paragraphIndexFor(_paragraphs, _c.index);
   }
 
   void _onAdvance() {
@@ -292,10 +294,16 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
           controller: _scroll,
           // Build a bit beyond the viewport so a jump-to-reading lands on a
           // laid-out paragraph instead of an empty gap.
-          cacheExtent: 800,
+          scrollCacheExtent: const ScrollCacheExtent.pixels(800),
           // Top pad clears the top bar when it's showing; a little bottom pad
-          // keeps the last lines above the controls.
-          padding: const EdgeInsets.fromLTRB(24, 56, 24, 150),
+          // keeps the last lines above the controls. Horizontal inset matches
+          // the Read surface exactly so a mode switch never reflows the page.
+          padding: EdgeInsets.fromLTRB(
+            bookListInset(settings),
+            56,
+            bookListInset(settings),
+            150,
+          ),
           itemCount: _paragraphs.length,
           itemBuilder: (context, i) {
             final para = _paragraphs[i];
@@ -361,25 +369,19 @@ class _ParagraphTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = slice.isHeading
-        ? settings.readingFontSize * 0.62
-        : settings.readingFontSize * 0.44;
     final baseColor = isActive ? ka.readerInk : ka.inkMuted;
-    final style = readingTextStyle(
-      settings.readingFont,
-      size: size,
-      color: baseColor,
-      weight: slice.isHeading ? FontWeight.w700 : FontWeight.w400,
-      height: 1.55,
-    );
+    final style = slice.isHeading
+        ? bookHeadingStyle(settings, color: baseColor)
+        : bookBodyStyle(settings, color: baseColor);
+    final align = slice.isHeading ? TextAlign.start : bookTextAlign(settings);
 
     // The active paragraph renders per-token so the pace cursor can be lit.
     // Only the COLOUR changes on the active word — never the weight — so the
     // paragraph never reflows as the highlight moves.
     final Widget text;
     if (isActive && !slice.isHeading) {
-      final activeSentence = tokens[currentIndex.clamp(0, tokens.length - 1)]
-          .sentenceIndex;
+      final activeSentence =
+          tokens[currentIndex.clamp(0, tokens.length - 1)].sentenceIndex;
       final spans = <TextSpan>[];
       for (var i = slice.startToken; i < slice.endToken; i++) {
         final lit = granularity == HighlightGranularity.word
@@ -393,9 +395,9 @@ class _ParagraphTile extends StatelessWidget {
           ),
         );
       }
-      text = Text.rich(TextSpan(children: spans));
+      text = Text.rich(TextSpan(children: spans), textAlign: align);
     } else {
-      text = Text(slice.text, style: style);
+      text = Text(slice.text, style: style, textAlign: align);
     }
 
     return GestureDetector(

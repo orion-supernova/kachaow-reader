@@ -24,13 +24,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get emptyLibraryTitle => 'Henüz kitap yok';
 
   @override
-  String get emptyLibrarySubtitle => 'İlk kitabını içe aktarmak için aşağıdaki düğmeye dokun';
+  String get emptyLibrarySubtitle =>
+      'İlk kitabını içe aktarmak için aşağıdaki düğmeye dokun';
 
   @override
   String get emptyCollectionTitle => 'Bu koleksiyon boş';
 
   @override
-  String get emptyCollectionSubtitle => 'Kütüphanenden bu koleksiyona kitap ekle';
+  String get emptyCollectionSubtitle =>
+      'Kütüphanenden bu koleksiyona kitap ekle';
 
   @override
   String get sortLibrary => 'Kütüphaneyi sırala';
@@ -321,10 +323,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readingModeSentence => 'Cümle';
 
   @override
-  String get readingModeBook => 'Kitap';
+  String get readingModeBook => 'Rehberli';
 
   @override
-  String get readingModeNormal => 'Normal';
+  String get readingModeNormal => 'Oku';
 
   @override
   String get highlightGranularityWord => 'Kelime';
@@ -351,7 +353,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bookHighlight => 'Kitap vurgusu';
 
   @override
-  String get focusModeOnPlayDesc => 'Okurken sadece kelimeyi göster; durdurup kontrolleri getirmek için dokun.';
+  String get focusModeOnPlayDesc =>
+      'Okurken sadece kelimeyi göster; durdurup kontrolleri getirmek için dokun.';
 
   @override
   String get targetSpeedDesc => 'Tam tempoda dakikadaki kelime sayısı.';
@@ -366,7 +369,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rewindOnResumeDesc => 'Devam ettiğinde kaç kelime geri sarılsın.';
 
   @override
-  String get highlightPivotDesc => 'Her kelimeyi en iyi tanıma noktasında sabitle.';
+  String get highlightPivotDesc =>
+      'Her kelimeyi en iyi tanıma noktasında sabitle.';
 
   @override
   String get pivotPositionDesc => 'Kelimenin ne kadar içine pivot yerleşsin.';
@@ -402,7 +406,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get nameNumberCareDesc => 'Özel isimler ve rakamlar için yavaşla.';
 
   @override
-  String get transitionClicksDesc => 'Her kelime ilerlemesinde yumuşak bir tik.';
+  String get transitionClicksDesc =>
+      'Her kelime ilerlemesinde yumuşak bir tik.';
 
   @override
   String get clickPitchDesc => '';
@@ -417,7 +422,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dailyGoalDesc => '';
 
   @override
-  String get restRemindersDesc => 'Her 20 dakikada bir, 6 metre uzağa 20 saniye bakma hatırlatması.';
+  String get restRemindersDesc =>
+      'Her 20 dakikada bir, 6 metre uzağa 20 saniye bakma hatırlatması.';
 
   @override
   String get pomodoroDesc => 'Yapılandırılmış çalışma ve mola aralıkları.';
@@ -432,7 +438,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readingModeKaChaow => 'Ka-Chow';
 
   @override
-  String get readingModeAudio => 'Sesli';
+  String get readingModeAudio => 'Dinle';
 
   @override
   String get kaChaowGranularity => 'Ka-Chow seçimi';
@@ -467,7 +473,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsSoundBlurb => 'Geçiş sesleri, arka plan gürültüsü';
 
   @override
-  String get settingsWellbeingBlurb => 'Günlük hedef, mola hatırlatıcıları, Pomodoro';
+  String get settingsWellbeingBlurb =>
+      'Günlük hedef, mola hatırlatıcıları, Pomodoro';
 
   @override
   String get statsYourReading => 'Okumaların';
@@ -508,7 +515,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statsNoStreak => 'Henüz seri yok';
 
   @override
-  String get statsStreakKeepAlive => 'Seriyi sürdürmek için her gün bir dakika oku.';
+  String get statsStreakKeepAlive =>
+      'Seriyi sürdürmek için her gün bir dakika oku.';
 
   @override
   String get statsStreakLight => 'Alevi yakmak için bugün bir dakika oku.';
@@ -607,10 +615,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get progressTapToChange => 'İlerleme · değiştirmek için dokun';
 
   @override
-  String get bookTimeLeftTapToChange => 'Kitapta kalan süre · değiştirmek için dokun';
+  String get bookTimeLeftTapToChange =>
+      'Kitapta kalan süre · değiştirmek için dokun';
 
   @override
-  String get chapterTimeLeftTapToChange => 'Bölümde kalan süre · değiştirmek için dokun';
+  String get chapterTimeLeftTapToChange =>
+      'Bölümde kalan süre · değiştirmek için dokun';
 
   @override
   String timeLeftLabel(String time) {
@@ -626,7 +636,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bookmarksHeader => 'YER İMLERİ';
 
   @override
-  String get noBookmarksYet => 'Henüz yer imi yok.\nYerini kaydetmek için bir paragrafa basılı tut.';
+  String get noBookmarksYet =>
+      'Henüz yer imi yok.\nYerini kaydetmek için bir paragrafa basılı tut.';
 
   @override
   String get bookmarkAdded => 'Yer imi eklendi';
@@ -652,7 +663,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get colourOverlayDesc => 'Görsel yorgunluğu azaltmak için tüm uygulamaya ince bir renk tonu.';
+  String get colourOverlayDesc =>
+      'Görsel yorgunluğu azaltmak için tüm uygulamaya ince bir renk tonu.';
 
   @override
   String get settingChanged => 'Ayar değişti';
@@ -702,10 +714,12 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get deleteCollectionMessage => 'Kitaplar kütüphanende kalır — yalnızca koleksiyon silinir.';
+  String get deleteCollectionMessage =>
+      'Kitaplar kütüphanende kalır — yalnızca koleksiyon silinir.';
 
   @override
-  String get noCollectionsYet => 'Henüz koleksiyon yok — aşağıdan bir tane oluştur.';
+  String get noCollectionsYet =>
+      'Henüz koleksiyon yok — aşağıdan bir tane oluştur.';
 
   @override
   String get newCollectionEllipsis => 'Yeni koleksiyon…';
@@ -791,13 +805,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deviceVoicesHeader => 'CİHAZ SESLERİ';
 
   @override
-  String get voiceDownloadFailed => 'İndirme başarısız — tekrar denemek için dokun';
+  String get voiceDownloadFailed =>
+      'İndirme başarısız — tekrar denemek için dokun';
 
   @override
   String get deleteVoiceTitle => 'Ses silinsin mi?';
 
   @override
-  String get deleteVoiceMessage => 'İndirilen ses dosyaları kaldırılacak. İstediğin zaman yeniden indirebilirsin.';
+  String get deleteVoiceMessage =>
+      'İndirilen ses dosyaları kaldırılacak. İstediğin zaman yeniden indirebilirsin.';
 
   @override
   String get voicePreviewText => 'Kitabın böyle seslendirilecek.';
@@ -806,11 +822,171 @@ class AppLocalizationsTr extends AppLocalizations {
   String get voicePlaySample => 'Örnek çal';
 
   @override
-  String get moreVoicesHint => 'Daha yüksek kaliteli cihaz sesleri iOS Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler bölümünden indirilebilir.';
+  String get moreVoicesHint =>
+      'Daha yüksek kaliteli cihaz sesleri iOS Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler bölümünden indirilebilir.';
 
   @override
   String get qualityPremium => 'PREMİUM';
 
   @override
   String get qualityEnhanced => 'GELİŞMİŞ';
+
+  @override
+  String readerPageOfTotal(int page, int total) {
+    return '$page / $total';
+  }
+
+  @override
+  String readerPagesLeftInChapter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bölümde $count sayfa kaldı',
+      one: 'Bölümde 1 sayfa kaldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get readerLastPageInChapter => 'Bölümün son sayfası';
+
+  @override
+  String get readerPageTurnHint =>
+      'Sayfayı çevirmek için kaydırın ya da kenarlara dokunun';
+
+  @override
+  String readerPageLabel(int page) {
+    return 'Sayfa $page';
+  }
+
+  @override
+  String get readerMenu => 'Okuma menüsü';
+
+  @override
+  String get readerContents => 'İçindekiler';
+
+  @override
+  String get readerBookmarks => 'Yer imleri';
+
+  @override
+  String get readerSearch => 'Ara';
+
+  @override
+  String get readerSearchHint => 'Bu kitapta ara';
+
+  @override
+  String get readerSearchNoResults => 'Eşleşme yok';
+
+  @override
+  String readerSearchResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eşleşme',
+      one: '1 eşleşme',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String readerSearchManyResults(int count) {
+    return '$count+ eşleşme';
+  }
+
+  @override
+  String get readerSearchTooShort => 'En az iki harf yazın';
+
+  @override
+  String get readerAppearance => 'Tema ve Ayarlar';
+
+  @override
+  String get readerTextSize => 'Yazı boyutu';
+
+  @override
+  String get readerLineSpacing => 'Satır aralığı';
+
+  @override
+  String get readerMargins => 'Kenar boşlukları';
+
+  @override
+  String get readerJustify => 'İki yana yasla';
+
+  @override
+  String get readerPageTurn => 'Sayfa çevirme';
+
+  @override
+  String get readerPageTurnCurl => 'Kıvrım';
+
+  @override
+  String get readerPageTurnSlide => 'Kaydırma';
+
+  @override
+  String get readerPageTurnFade => 'Solma';
+
+  @override
+  String get readerPageTurnScroll => 'Akış';
+
+  @override
+  String get readerLineGuide => 'Satır Rehberi';
+
+  @override
+  String get readerLineGuideDesc =>
+      'Okuduğunuz satırların çevresini karartır. Taşımak için bandın üstüne ya da altına dokunun veya basılı tutup sürükleyin.';
+
+  @override
+  String get readerLineGuideLines => 'Odaktaki satırlar';
+
+  @override
+  String get readerLineGuideDim => 'Karartma';
+
+  @override
+  String get readerLineGuideAutoPace => 'Hızımda ilerlet';
+
+  @override
+  String readerLineGuideAutoPaceDesc(int wpm) {
+    return 'Rehberi dakikada $wpm kelime hızında kendiliğinden ilerletir. Başlatmak ya da durdurmak için banda dokunun.';
+  }
+
+  @override
+  String get readerAllSettings => 'Tüm ayarlar';
+
+  @override
+  String get readerBookmarkPage => 'Bu sayfayı yer imlerine ekle';
+
+  @override
+  String get readerRemoveBookmark => 'Yer imini kaldır';
+
+  @override
+  String get readerBeginning => 'Başlangıç';
+
+  @override
+  String get readerYouAreHere => 'Buradasınız';
+
+  @override
+  String get readerNoChapters =>
+      'Bu kitapta bölüm başlığı yok; tek uzun bir bölüm olarak okunur.';
+
+  @override
+  String get readerFocusLine => 'Satır Rehberi açık';
+
+  @override
+  String get readerFocusLineOff => 'Satır Rehberi kapalı';
+
+  @override
+  String get readerReadModeDesc => 'Sayfa ya da akış, kendi hızınızda';
+
+  @override
+  String get readerKaChaowModeDesc =>
+      'Tempolu: kelime, cümle ya da rehberli sayfa';
+
+  @override
+  String get readerListenModeDesc => 'Sesli okuma, metin eşlik eder';
+
+  @override
+  String get readerScrubToPage => 'Kitapta ilerlemek için sürükleyin';
+
+  @override
+  String readerUndoPageSkip(int page) {
+    return '$page. sayfaya dön';
+  }
 }

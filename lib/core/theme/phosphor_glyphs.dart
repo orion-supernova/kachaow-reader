@@ -225,6 +225,42 @@ abstract final class PhosphorRegular {
     fontPackage: 'phosphor_flutter',
     matchTextDirection: true,
   );
+  static const magnifyingGlass = IconData(
+    0xe30c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const listBullets = IconData(
+    0xe2f2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const dotsThree = IconData(
+    0xe1fe,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const rows = IconData(
+    0xe5a2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const textAlignJustify = IconData(
+    0xe482,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const bookOpenText = IconData(
+    0xe8f2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
 }
 
 /// Phosphor Fill glyphs used by [AppIconSet].

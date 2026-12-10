@@ -17,8 +17,19 @@ IconData _modeIcon(BuildContext context, ReaderMode mode) {
   final icons = context.icons;
   return switch (mode) {
     ReaderMode.kaChaow => icons.focusCrosshair,
-    ReaderMode.normal => icons.bookmark,
+    ReaderMode.normal => icons.readPages,
     ReaderMode.audio => icons.catSound,
+  };
+}
+
+/// One-line explanations under each mode in the picker, so the three modes
+/// are told apart by what they do rather than by name alone.
+String _modeDescription(BuildContext context, ReaderMode mode) {
+  final l10n = AppLocalizations.of(context)!;
+  return switch (mode) {
+    ReaderMode.kaChaow => l10n.readerKaChaowModeDesc,
+    ReaderMode.normal => l10n.readerReadModeDesc,
+    ReaderMode.audio => l10n.readerListenModeDesc,
   };
 }
 
@@ -42,8 +53,9 @@ String _styleLabel(BuildContext context, KaChaowStyle style) {
   };
 }
 
-/// Top bar: back, title, mode pill, scrub lock, progress. A single quiet
-/// chip vocabulary keeps it cohesive and out of the way of the reading.
+/// Top bar: back, title, mode pill, one mode-specific chip (scrub lock while
+/// pacing, the bookmark ribbon while reading), the reader menu, progress.
+/// A single quiet chip vocabulary keeps it cohesive and out of the way.
 class ReaderTopBar extends StatelessWidget {
   const ReaderTopBar({
     super.key,
@@ -54,7 +66,9 @@ class ReaderTopBar extends StatelessWidget {
     required this.readingMode,
     required this.kaChaowStyle,
     required this.onChangeMode,
-    this.onShowBookmarks,
+    required this.onMenu,
+    this.onToggleBookmark,
+    this.bookmarked = false,
   });
 
   final RsvpController controller;
@@ -65,8 +79,15 @@ class ReaderTopBar extends StatelessWidget {
   final KaChaowStyle kaChaowStyle;
   final void Function(ReaderMode mode, {KaChaowStyle? style}) onChangeMode;
 
-  /// When set (Normal mode), shows a bookmark chip that opens the list.
-  final VoidCallback? onShowBookmarks;
+  /// Opens the reader menu (contents, search, appearance, Line Guide).
+  final VoidCallback onMenu;
+
+  /// When set (Read mode), shows the bookmark-ribbon chip in place of the
+  /// scrub lock — there is no pace cursor to protect while reading.
+  final VoidCallback? onToggleBookmark;
+
+  /// Whether the spot being read already carries a bookmark.
+  final bool bookmarked;
 
   @override
   Widget build(BuildContext context) {
@@ -104,17 +125,19 @@ class ReaderTopBar extends StatelessWidget {
             onChanged: onChangeMode,
           ),
           const SizedBox(width: 6),
-          if (onShowBookmarks != null)
-            // Normal mode: bookmarks instead of the scrub lock (there is no
-            // pace cursor to protect).
+          if (onToggleBookmark != null)
             _ChipIconButton(
-              icon: context.icons.bookmark,
-              active: false,
-              tooltip: l10n.tooltipBookmarks,
+              icon: bookmarked
+                  ? context.icons.bookmarkFilled
+                  : context.icons.bookmark,
+              active: bookmarked,
+              tooltip: bookmarked
+                  ? l10n.readerRemoveBookmark
+                  : l10n.readerBookmarkPage,
               ka: ka,
               onTap: () {
-                Haptics.tap();
-                onShowBookmarks!();
+                Haptics.press();
+                onToggleBookmark!();
               },
             )
           else
@@ -132,6 +155,17 @@ class ReaderTopBar extends StatelessWidget {
                 onToggleLock();
               },
             ),
+          const SizedBox(width: 6),
+          _ChipIconButton(
+            icon: context.icons.more,
+            active: false,
+            tooltip: l10n.readerMenu,
+            ka: ka,
+            onTap: () {
+              Haptics.tap();
+              onMenu();
+            },
+          ),
           const SizedBox(width: 8),
           _ProgressChip(controller: controller, ka: ka),
         ],
@@ -230,9 +264,7 @@ class _ProgressChipState extends ConsumerState<_ProgressChip> {
   @override
   Widget build(BuildContext context) {
     final ka = widget.ka;
-    var display = ref.watch(
-      settingsProvider.select((s) => s.progressDisplay),
-    );
+    var display = ref.watch(settingsProvider.select((s) => s.progressDisplay));
     if (display == ProgressDisplay.chapterTimeLeft && _chapterStarts.isEmpty) {
       display = ProgressDisplay.bookTimeLeft;
     }
@@ -313,26 +345,34 @@ class _ChipIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: active ? ka.accent.withValues(alpha: 0.12) : ka.surface,
-        borderRadius: BorderRadius.circular(11),
-        child: InkWell(
-          onTap: onTap,
+      child: Semantics(
+        button: true,
+        selected: active,
+        label: tooltip,
+        excludeSemantics: true,
+        child: Material(
+          color: active ? ka.accent.withValues(alpha: 0.12) : ka.surface,
           borderRadius: BorderRadius.circular(11),
-          child: Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: active ? ka.accent.withValues(alpha: 0.4) : ka.hairline,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(11),
+            child: Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: active
+                      ? ka.accent.withValues(alpha: 0.4)
+                      : ka.hairline,
+                ),
               ),
-            ),
-            child: Icon(
-              icon,
-              size: 18,
-              color: active ? ka.accent : ka.inkMuted,
+              child: Icon(
+                icon,
+                size: 18,
+                color: active ? ka.accent : ka.inkMuted,
+              ),
             ),
           ),
         ),
@@ -368,9 +408,11 @@ class _ModeMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isKaChaow = value == ReaderMode.kaChaow;
-    // The pill spells out the active Ka-Chaow surface: "Ka-Chow · Word".
+    // The pill names what's on screen — "Word", "Read", "Listen". The
+    // crosshair icon already says "Ka-Chaow", and a two-part label didn't
+    // fit beside the other chips on a 320pt phone.
     final label = isKaChaow
-        ? '${_modeLabel(context, value)} · ${_styleLabel(context, style)}'
+        ? _styleLabel(context, style)
         : _modeLabel(context, value);
     final icon = isKaChaow && style == KaChaowStyle.book
         ? context.icons.book
@@ -395,11 +437,21 @@ class _ModeMenu extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: ka.hairline),
       ),
-      constraints: const BoxConstraints(minWidth: 184),
+      constraints: const BoxConstraints(minWidth: 236, maxWidth: 300),
       itemBuilder: (context) => [
         PopupMenuItem(
+          value: const _ModeChoice(ReaderMode.normal),
+          height: 52,
+          child: _ModeMenuRow(
+            mode: ReaderMode.normal,
+            selected: value == ReaderMode.normal,
+            ka: ka,
+          ),
+        ),
+        const PopupMenuDivider(height: 8),
+        PopupMenuItem(
           value: const _ModeChoice(ReaderMode.kaChaow),
-          height: 46,
+          height: 52,
           child: _ModeMenuRow(
             mode: ReaderMode.kaChaow,
             selected: isKaChaow,
@@ -431,16 +483,15 @@ class _ModeMenu extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(height: 8),
-        for (final mode in const [ReaderMode.normal, ReaderMode.audio])
-          PopupMenuItem(
-            value: _ModeChoice(mode),
-            height: 46,
-            child: _ModeMenuRow(
-              mode: mode,
-              selected: mode == value,
-              ka: ka,
-            ),
+        PopupMenuItem(
+          value: const _ModeChoice(ReaderMode.audio),
+          height: 52,
+          child: _ModeMenuRow(
+            mode: ReaderMode.audio,
+            selected: value == ReaderMode.audio,
+            ka: ka,
           ),
+        ),
       ],
       child: Container(
         height: 34,
@@ -455,16 +506,9 @@ class _ModeMenu extends StatelessWidget {
           children: [
             Icon(icon, size: 16, color: ka.accent),
             const SizedBox(width: 7),
-            Text(
-              label,
-              style: ka.ui(size: 12.5, weight: FontWeight.w600),
-            ),
+            Text(label, style: ka.ui(size: 12.5, weight: FontWeight.w600)),
             const SizedBox(width: 3),
-            Icon(
-              context.icons.chevronDown,
-              size: 17,
-              color: ka.inkFaint,
-            ),
+            Icon(context.icons.chevronDown, size: 17, color: ka.inkFaint),
           ],
         ),
       ),
@@ -508,7 +552,10 @@ class _StyleChip extends StatelessWidget {
           child: Text(
             label,
             style: ka
-                .ui(size: 12, weight: active ? FontWeight.w600 : FontWeight.w500)
+                .ui(
+                  size: 12,
+                  weight: active ? FontWeight.w600 : FontWeight.w500,
+                )
                 .copyWith(color: active ? ka.accent : ka.inkMuted),
           ),
         ),
@@ -538,16 +585,29 @@ class _ModeMenuRow extends StatelessWidget {
         Icon(icon, size: 18, color: selected ? ka.accent : ka.inkMuted),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            label,
-            style: ka.ui(
-              size: 14,
-              weight: selected ? FontWeight.w600 : FontWeight.w500,
-            ).copyWith(color: color),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: ka
+                    .ui(
+                      size: 14,
+                      weight: selected ? FontWeight.w600 : FontWeight.w500,
+                    )
+                    .copyWith(color: color),
+              ),
+              Text(
+                _modeDescription(context, mode),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
+              ),
+            ],
           ),
         ),
-        if (selected)
-          Icon(context.icons.check, size: 17, color: ka.accent),
+        if (selected) Icon(context.icons.check, size: 17, color: ka.accent),
       ],
     );
   }
@@ -766,7 +826,11 @@ class _TransportButton extends StatelessWidget {
 /// The sleep-timer chip: quiet moon when off; accent-tinted with the
 /// remaining time (or the chapter marker) while armed.
 class _SleepChip extends StatelessWidget {
-  const _SleepChip({required this.timer, required this.ka, required this.onTap});
+  const _SleepChip({
+    required this.timer,
+    required this.ka,
+    required this.onTap,
+  });
 
   final SleepTimerController timer;
   final KaTheme ka;

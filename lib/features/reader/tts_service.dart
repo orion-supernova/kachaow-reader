@@ -371,9 +371,16 @@ class TtsService {
 
   /// Shutdown TTS engine
   Future<void> shutdown() async {
-    await _channel.invokeMethod('shutdown');
     _isInitialized = false;
     _isSpeaking = false;
+    // Fired unawaited from dispose(): an unguarded failure here (no native
+    // plugin on Linux/Windows/web, or an engine already torn down) would
+    // surface as an unhandled async error after the provider is gone.
+    try {
+      await _channel.invokeMethod('shutdown');
+    } catch (e) {
+      debugPrint('TTS shutdown failed: $e');
+    }
   }
   
   void dispose() {

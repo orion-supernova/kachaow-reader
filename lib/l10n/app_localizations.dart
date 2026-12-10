@@ -62,7 +62,8 @@ import 'app_localizations_tr.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,17 +84,18 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('tr')
+    Locale('tr'),
   ];
 
   /// No description provided for @appTitle.
@@ -722,13 +725,13 @@ abstract class AppLocalizations {
   /// No description provided for @readingModeBook.
   ///
   /// In en, this message translates to:
-  /// **'Book'**
+  /// **'Guided'**
   String get readingModeBook;
 
   /// No description provided for @readingModeNormal.
   ///
   /// In en, this message translates to:
-  /// **'Normal'**
+  /// **'Read'**
   String get readingModeNormal;
 
   /// No description provided for @highlightGranularityWord.
@@ -944,7 +947,7 @@ abstract class AppLocalizations {
   /// No description provided for @readingModeAudio.
   ///
   /// In en, this message translates to:
-  /// **'Audio'**
+  /// **'Listen'**
   String get readingModeAudio;
 
   /// No description provided for @kaChaowGranularity.
@@ -1630,9 +1633,268 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ENHANCED'**
   String get qualityEnhanced;
+
+  /// No description provided for @readerPageOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{page} of {total}'**
+  String readerPageOfTotal(int page, int total);
+
+  /// No description provided for @readerPagesLeftInChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page left in chapter} other{{count} pages left in chapter} }'**
+  String readerPagesLeftInChapter(int count);
+
+  /// No description provided for @readerLastPageInChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Last page in chapter'**
+  String get readerLastPageInChapter;
+
+  /// No description provided for @readerPageTurnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe, or tap the edges, to turn the page'**
+  String get readerPageTurnHint;
+
+  /// No description provided for @readerPageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String readerPageLabel(int page);
+
+  /// No description provided for @readerMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader menu'**
+  String get readerMenu;
+
+  /// No description provided for @readerContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get readerContents;
+
+  /// No description provided for @readerBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get readerBookmarks;
+
+  /// No description provided for @readerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get readerSearch;
+
+  /// No description provided for @readerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this book'**
+  String get readerSearchHint;
+
+  /// No description provided for @readerSearchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get readerSearchNoResults;
+
+  /// No description provided for @readerSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 match} other{{count} matches} }'**
+  String readerSearchResults(int count);
+
+  /// No description provided for @readerSearchManyResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}+ matches'**
+  String readerSearchManyResults(int count);
+
+  /// No description provided for @readerSearchTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least two letters'**
+  String get readerSearchTooShort;
+
+  /// No description provided for @readerAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Themes & Settings'**
+  String get readerAppearance;
+
+  /// No description provided for @readerTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get readerTextSize;
+
+  /// No description provided for @readerLineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get readerLineSpacing;
+
+  /// No description provided for @readerMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get readerMargins;
+
+  /// No description provided for @readerJustify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify text'**
+  String get readerJustify;
+
+  /// No description provided for @readerPageTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Page turn'**
+  String get readerPageTurn;
+
+  /// No description provided for @readerPageTurnCurl.
+  ///
+  /// In en, this message translates to:
+  /// **'Curl'**
+  String get readerPageTurnCurl;
+
+  /// No description provided for @readerPageTurnSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get readerPageTurnSlide;
+
+  /// No description provided for @readerPageTurnFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade'**
+  String get readerPageTurnFade;
+
+  /// No description provided for @readerPageTurnScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get readerPageTurnScroll;
+
+  /// No description provided for @readerLineGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide'**
+  String get readerLineGuide;
+
+  /// No description provided for @readerLineGuideDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Dims the page around the lines you\'re reading. Tap above or below the band to move it, or hold it and drag.'**
+  String get readerLineGuideDesc;
+
+  /// No description provided for @readerLineGuideLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines in focus'**
+  String get readerLineGuideLines;
+
+  /// No description provided for @readerLineGuideDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimming'**
+  String get readerLineGuideDim;
+
+  /// No description provided for @readerLineGuideAutoPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance at my pace'**
+  String get readerLineGuideAutoPace;
+
+  /// No description provided for @readerLineGuideAutoPaceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves the guide on by itself at {wpm} wpm. Tap the band to start or pause.'**
+  String readerLineGuideAutoPaceDesc(int wpm);
+
+  /// No description provided for @readerAllSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'All settings'**
+  String get readerAllSettings;
+
+  /// No description provided for @readerBookmarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark this page'**
+  String get readerBookmarkPage;
+
+  /// No description provided for @readerRemoveBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove bookmark'**
+  String get readerRemoveBookmark;
+
+  /// No description provided for @readerBeginning.
+  ///
+  /// In en, this message translates to:
+  /// **'Beginning'**
+  String get readerBeginning;
+
+  /// No description provided for @readerYouAreHere.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re here'**
+  String get readerYouAreHere;
+
+  /// No description provided for @readerNoChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'This book has no chapter headings, so it reads as one long chapter.'**
+  String get readerNoChapters;
+
+  /// No description provided for @readerFocusLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide on'**
+  String get readerFocusLine;
+
+  /// No description provided for @readerFocusLineOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide off'**
+  String get readerFocusLineOff;
+
+  /// No description provided for @readerReadModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages or scroll, at your own pace'**
+  String get readerReadModeDesc;
+
+  /// No description provided for @readerKaChaowModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Paced: word, sentence, or guided page'**
+  String get readerKaChaowModeDesc;
+
+  /// No description provided for @readerListenModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrated, with the text following along'**
+  String get readerListenModeDesc;
+
+  /// No description provided for @readerScrubToPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move through the book'**
+  String get readerScrubToPage;
+
+  /// No description provided for @readerUndoPageSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to page {page}'**
+  String readerUndoPageSkip(int page);
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1641,25 +1903,26 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'tr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'tr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return AppLocalizationsEn();
-    case 'tr': return AppLocalizationsTr();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'tr':
+      return AppLocalizationsTr();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }
