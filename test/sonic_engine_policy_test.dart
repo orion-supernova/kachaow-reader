@@ -64,4 +64,19 @@ void main() {
       }
     });
   });
+
+  group('SonicEngine lifecycle', () {
+    // There is no audio backend under `flutter test`, so this only checks
+    // that overlapping acquire/release calls settle cleanly, in order.
+    test('release racing an in-flight init completes after it', () async {
+      final engine = SonicEngine();
+      final events = <String>[];
+      final a = engine.ensureInitialized().then((_) => events.add('init a'));
+      final b = engine.ensureInitialized().then((_) => events.add('init b'));
+      final r = engine.release().then((_) => events.add('released'));
+      await Future.wait([a, b, r]);
+      expect(events.last, 'released');
+      await engine.dispose();
+    });
+  });
 }
