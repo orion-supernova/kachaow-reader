@@ -47,6 +47,15 @@ class TokenCacheStore {
     return Isolate.run(() => TokenCodec.decode(File(path).readAsBytesSync()));
   }
 
+  /// Moves the cache written under [fromId] into [toId]'s place in one
+  /// atomic rename, replacing whatever was there. "Replace" stages the new
+  /// tokens under a scratch id first, so the book's current cache stays
+  /// intact until the library row has been updated to match.
+  Future<void> promote(String fromId, String toId) async {
+    final from = await fileFor(fromId);
+    await from.rename((await fileFor(toId)).path);
+  }
+
   Future<void> delete(String bookId) async {
     final file = await fileFor(bookId);
     if (await file.exists()) await file.delete();

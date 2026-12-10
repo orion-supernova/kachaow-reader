@@ -202,6 +202,17 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _contentHashMeta = const VerificationMeta(
+    'contentHash',
+  );
+  @override
+  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
+    'content_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -222,6 +233,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     importedAt,
     lastOpenedAt,
     qualityJson,
+    contentHash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -375,6 +387,15 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         ),
       );
     }
+    if (data.containsKey('content_hash')) {
+      context.handle(
+        _contentHashMeta,
+        contentHash.isAcceptableOrUnknown(
+          data['content_hash']!,
+          _contentHashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -456,6 +477,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.string,
         data['${effectivePrefix}quality_json'],
       )!,
+      contentHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_hash'],
+      ),
     );
   }
 
@@ -501,6 +526,11 @@ class Book extends DataClass implements Insertable<Book> {
 
   /// Serialized [ImportQuality] report.
   final String qualityJson;
+
+  /// Lowercase hex SHA-256 of the imported source file's bytes, used to
+  /// recognise the exact same file on a later import before parsing it.
+  /// Null for books imported before schema v7.
+  final String? contentHash;
   const Book({
     required this.id,
     required this.title,
@@ -520,6 +550,7 @@ class Book extends DataClass implements Insertable<Book> {
     required this.importedAt,
     this.lastOpenedAt,
     required this.qualityJson,
+    this.contentHash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -556,6 +587,9 @@ class Book extends DataClass implements Insertable<Book> {
       map['last_opened_at'] = Variable<DateTime>(lastOpenedAt);
     }
     map['quality_json'] = Variable<String>(qualityJson);
+    if (!nullToAbsent || contentHash != null) {
+      map['content_hash'] = Variable<String>(contentHash);
+    }
     return map;
   }
 
@@ -593,6 +627,9 @@ class Book extends DataClass implements Insertable<Book> {
           ? const Value.absent()
           : Value(lastOpenedAt),
       qualityJson: Value(qualityJson),
+      contentHash: contentHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentHash),
     );
   }
 
@@ -620,6 +657,7 @@ class Book extends DataClass implements Insertable<Book> {
       importedAt: serializer.fromJson<DateTime>(json['importedAt']),
       lastOpenedAt: serializer.fromJson<DateTime?>(json['lastOpenedAt']),
       qualityJson: serializer.fromJson<String>(json['qualityJson']),
+      contentHash: serializer.fromJson<String?>(json['contentHash']),
     );
   }
   @override
@@ -644,6 +682,7 @@ class Book extends DataClass implements Insertable<Book> {
       'importedAt': serializer.toJson<DateTime>(importedAt),
       'lastOpenedAt': serializer.toJson<DateTime?>(lastOpenedAt),
       'qualityJson': serializer.toJson<String>(qualityJson),
+      'contentHash': serializer.toJson<String?>(contentHash),
     };
   }
 
@@ -666,6 +705,7 @@ class Book extends DataClass implements Insertable<Book> {
     DateTime? importedAt,
     Value<DateTime?> lastOpenedAt = const Value.absent(),
     String? qualityJson,
+    Value<String?> contentHash = const Value.absent(),
   }) => Book(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -685,6 +725,7 @@ class Book extends DataClass implements Insertable<Book> {
     importedAt: importedAt ?? this.importedAt,
     lastOpenedAt: lastOpenedAt.present ? lastOpenedAt.value : this.lastOpenedAt,
     qualityJson: qualityJson ?? this.qualityJson,
+    contentHash: contentHash.present ? contentHash.value : this.contentHash,
   );
   Book copyWithCompanion(BooksCompanion data) {
     return Book(
@@ -724,6 +765,9 @@ class Book extends DataClass implements Insertable<Book> {
       qualityJson: data.qualityJson.present
           ? data.qualityJson.value
           : this.qualityJson,
+      contentHash: data.contentHash.present
+          ? data.contentHash.value
+          : this.contentHash,
     );
   }
 
@@ -747,7 +791,8 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('currentToken: $currentToken, ')
           ..write('importedAt: $importedAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
-          ..write('qualityJson: $qualityJson')
+          ..write('qualityJson: $qualityJson, ')
+          ..write('contentHash: $contentHash')
           ..write(')'))
         .toString();
   }
@@ -772,6 +817,7 @@ class Book extends DataClass implements Insertable<Book> {
     importedAt,
     lastOpenedAt,
     qualityJson,
+    contentHash,
   );
   @override
   bool operator ==(Object other) =>
@@ -794,7 +840,8 @@ class Book extends DataClass implements Insertable<Book> {
           other.currentToken == this.currentToken &&
           other.importedAt == this.importedAt &&
           other.lastOpenedAt == this.lastOpenedAt &&
-          other.qualityJson == this.qualityJson);
+          other.qualityJson == this.qualityJson &&
+          other.contentHash == this.contentHash);
 }
 
 class BooksCompanion extends UpdateCompanion<Book> {
@@ -816,6 +863,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<DateTime> importedAt;
   final Value<DateTime?> lastOpenedAt;
   final Value<String> qualityJson;
+  final Value<String?> contentHash;
   final Value<int> rowid;
   const BooksCompanion({
     this.id = const Value.absent(),
@@ -836,6 +884,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.importedAt = const Value.absent(),
     this.lastOpenedAt = const Value.absent(),
     this.qualityJson = const Value.absent(),
+    this.contentHash = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BooksCompanion.insert({
@@ -857,6 +906,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     required DateTime importedAt,
     this.lastOpenedAt = const Value.absent(),
     this.qualityJson = const Value.absent(),
+    this.contentHash = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -884,6 +934,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<DateTime>? importedAt,
     Expression<DateTime>? lastOpenedAt,
     Expression<String>? qualityJson,
+    Expression<String>? contentHash,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -905,6 +956,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (importedAt != null) 'imported_at': importedAt,
       if (lastOpenedAt != null) 'last_opened_at': lastOpenedAt,
       if (qualityJson != null) 'quality_json': qualityJson,
+      if (contentHash != null) 'content_hash': contentHash,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -928,6 +980,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<DateTime>? importedAt,
     Value<DateTime?>? lastOpenedAt,
     Value<String>? qualityJson,
+    Value<String?>? contentHash,
     Value<int>? rowid,
   }) {
     return BooksCompanion(
@@ -949,6 +1002,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       importedAt: importedAt ?? this.importedAt,
       lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
       qualityJson: qualityJson ?? this.qualityJson,
+      contentHash: contentHash ?? this.contentHash,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1010,6 +1064,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (qualityJson.present) {
       map['quality_json'] = Variable<String>(qualityJson.value);
     }
+    if (contentHash.present) {
+      map['content_hash'] = Variable<String>(contentHash.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1037,6 +1094,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('importedAt: $importedAt, ')
           ..write('lastOpenedAt: $lastOpenedAt, ')
           ..write('qualityJson: $qualityJson, ')
+          ..write('contentHash: $contentHash, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3094,6 +3152,7 @@ typedef $$BooksTableCreateCompanionBuilder =
       required DateTime importedAt,
       Value<DateTime?> lastOpenedAt,
       Value<String> qualityJson,
+      Value<String?> contentHash,
       Value<int> rowid,
     });
 typedef $$BooksTableUpdateCompanionBuilder =
@@ -3116,6 +3175,7 @@ typedef $$BooksTableUpdateCompanionBuilder =
       Value<DateTime> importedAt,
       Value<DateTime?> lastOpenedAt,
       Value<String> qualityJson,
+      Value<String?> contentHash,
       Value<int> rowid,
     });
 
@@ -3237,6 +3297,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<String> get qualityJson => $composableBuilder(
     column: $table.qualityJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3364,6 +3429,11 @@ class $$BooksTableOrderingComposer
     column: $table.qualityJson,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BooksTableAnnotationComposer
@@ -3447,6 +3517,11 @@ class $$BooksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => column,
+  );
+
   Expression<T> highlightsRefs<T extends Object>(
     Expression<T> Function($$HighlightsTableAnnotationComposer a) f,
   ) {
@@ -3519,6 +3594,7 @@ class $$BooksTableTableManager
                 Value<DateTime> importedAt = const Value.absent(),
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
                 Value<String> qualityJson = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion(
                 id: id,
@@ -3539,6 +3615,7 @@ class $$BooksTableTableManager
                 importedAt: importedAt,
                 lastOpenedAt: lastOpenedAt,
                 qualityJson: qualityJson,
+                contentHash: contentHash,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3561,6 +3638,7 @@ class $$BooksTableTableManager
                 required DateTime importedAt,
                 Value<DateTime?> lastOpenedAt = const Value.absent(),
                 Value<String> qualityJson = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BooksCompanion.insert(
                 id: id,
@@ -3581,6 +3659,7 @@ class $$BooksTableTableManager
                 importedAt: importedAt,
                 lastOpenedAt: lastOpenedAt,
                 qualityJson: qualityJson,
+                contentHash: contentHash,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

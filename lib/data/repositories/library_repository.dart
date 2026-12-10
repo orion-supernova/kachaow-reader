@@ -26,8 +26,22 @@ class LibraryRepository {
   Future<Book?> getBook(String id) =>
       (_db.select(_db.books)..where((b) => b.id.equals(id))).getSingleOrNull();
 
+  /// The library's copy of the exact same source file (matched by its
+  /// SHA-256), or null. When the file was imported more than once ("Keep
+  /// both"), the oldest copy is the one returned.
+  Future<Book?> findByContentHash(String hash) async {
+    final query = _db.select(_db.books)
+      ..where((b) => b.contentHash.equals(hash))
+      ..orderBy([(b) => OrderingTerm.asc(b.importedAt)])
+      ..limit(1);
+    return query.getSingleOrNull();
+  }
+
   /// A book that looks like the same import: same title (case-insensitive),
-  /// format, and token count. Used to warn before importing twice.
+  /// same format, and a length within [lengthTolerance] (2% by default,
+  /// at least 3 words) — a different download or edition of the same text
+  /// tokenizes a few words apart. The closest length wins. Used to warn
+  /// before importing twice when the file itself differs.
   ///
   /// Titles are compared in Dart: SQLite's `lower()` only folds ASCII, so
   /// "ÉTUDES" and "études" would never match there.
@@ -35,18 +49,90 @@ class LibraryRepository {
     required String title,
     required String format,
     required int tokenCount,
+    double lengthTolerance = 0.02,
   }) async {
+    final slack = (tokenCount * lengthTolerance).round().clamp(3, 1 << 31);
     final query = _db.select(_db.books)
-      ..where((b) => b.format.equals(format) & b.tokenCount.equals(tokenCount));
-    final wanted = _foldTitle(title);
-    final candidates = await query.get();
-    return candidates.where((b) => _foldTitle(b.title) == wanted).firstOrNull;
+      ..where(
+        (b) =>
+            b.format.equals(format) &
+            b.tokenCount.isBetweenValues(
+              tokenCount - slack,
+              tokenCount + slack,
+            ),
+      );
+    final wanted = foldTitle(title);
+    final candidates =
+        (await query.get()).where((b) => foldTitle(b.title) == wanted).toList()
+          ..sort(
+            (a, b) => (a.tokenCount - tokenCount).abs().compareTo(
+              (b.tokenCount - tokenCount).abs(),
+            ),
+          );
+    return candidates.firstOrNull;
   }
+
+  /// [title] if no book has it yet, otherwise the first free "Title (n)"
+  /// from 2 up — the name a "Keep both" copy gets. An existing "(n)"
+  /// suffix is treated as part of the series, so copying "Dune (2)" gives
+  /// "Dune (3)", not "Dune (2) (2)".
+  Future<String> uniqueCopyTitle(String title) async {
+    final trimmed = title.trim();
+    final taken = {
+      for (final b in await _db.select(_db.books).get()) foldTitle(b.title),
+    };
+    if (!taken.contains(foldTitle(trimmed))) return trimmed;
+    final match = _copySuffix.firstMatch(trimmed);
+    final base = match == null ? trimmed : trimmed.substring(0, match.start);
+    var n = match == null ? 2 : int.parse(match.group(1)!) + 1;
+    while (taken.contains(foldTitle('$base ($n)'))) {
+      n++;
+    }
+    return '$base ($n)';
+  }
+
+  static final _copySuffix = RegExp(r' \((\d{1,4})\)$');
+
+  /// Swaps a book's content for a re-import ("Replace"), in one
+  /// transaction: the row's content fields from [content], plus the
+  /// already-remapped bookmark and highlight positions. Title, cover seed,
+  /// import date, last-opened time, collections and reading sessions are
+  /// untouched — the book keeps its identity.
+  Future<void> applyReplacement(
+    String id,
+    BooksCompanion content, {
+    List<(int id, int tokenIndex)> bookmarks = const [],
+    List<(int id, int start, int end)> highlights = const [],
+  }) {
+    return _db.transaction(() async {
+      await (_db.update(
+        _db.books,
+      )..where((b) => b.id.equals(id))).write(content);
+      for (final (bid, index) in bookmarks) {
+        await (_db.update(_db.bookmarks)..where((b) => b.id.equals(bid))).write(
+          BookmarksCompanion(tokenIndex: Value(index)),
+        );
+      }
+      for (final (hid, start, end) in highlights) {
+        await (_db.update(
+          _db.highlights,
+        )..where((h) => h.id.equals(hid))).write(
+          HighlightsCompanion(startToken: Value(start), endToken: Value(end)),
+        );
+      }
+    });
+  }
+
+  Future<List<Bookmark>> bookmarksFor(String bookId) =>
+      (_db.select(_db.bookmarks)..where((b) => b.bookId.equals(bookId))).get();
+
+  Future<List<Highlight>> highlightsFor(String bookId) =>
+      (_db.select(_db.highlights)..where((h) => h.bookId.equals(bookId))).get();
 
   /// Unicode lowercase, plus folding of the Turkish dotted/dotless i pair:
   /// Dart's locale-free lowercasing maps "I" to "i" and "İ" to "i" + U+0307,
   /// so "ÇALIŞMA" would otherwise never equal "çalışma".
-  static String _foldTitle(String title) => title
+  static String foldTitle(String title) => title
       .toLowerCase()
       .replaceAll('i\u{307}', 'i')
       .replaceAll('\u{131}', 'i');

@@ -246,13 +246,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get discard => 'İptal';
 
   @override
-  String get alreadyInLibrary => 'Zaten kütüphanenizde';
-
-  @override
-  String get looksLikeSameBook => 'aynı kitap gibi görünüyor.';
-
-  @override
-  String get importAnyway => 'Yine de içe aktar';
+  String get alreadyInLibrary => 'Bu kitap kütüphanenizde zaten var';
 
   @override
   String get addedToLibrary => '\"%s\" kütüphaneye eklendi';
@@ -3822,5 +3816,137 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String vo4VoiceSize(String language, int size) {
     return '$language · $size MB';
+  }
+
+  @override
+  String get dupSimilarTitle => 'Bu kitap sizde var gibi';
+
+  @override
+  String get dupExactBody => 'Bu dosyayı daha önce eklemişsiniz; birebir aynısı kütüphanenizde duruyor.';
+
+  @override
+  String get dupSimilarBody => 'Kütüphanenizde adı da uzunluğu da aynı olan bir kitap var. Büyük ihtimalle aynı kitabın başka bir kopyası ya da baskısı.';
+
+  @override
+  String get dupInLibrary => 'Kütüphanenizde';
+
+  @override
+  String dupPercentRead(int percent) {
+    return '%$percent okundu';
+  }
+
+  @override
+  String get dupNotStarted => 'Henüz başlamadınız';
+
+  @override
+  String dupLastOpened(String date) {
+    return 'En son $date tarihinde açtınız';
+  }
+
+  @override
+  String dupAdded(String date) {
+    return '$date tarihinde eklediniz';
+  }
+
+  @override
+  String get dupOpenExisting => 'Kütüphanedekini aç';
+
+  @override
+  String get dupOpenExistingSub => 'Kaldığınız yerden devam edin';
+
+  @override
+  String get dupReplace => 'Yenisiyle değiştir';
+
+  @override
+  String get dupReplaceSubExact => 'Dosya baştan yüklenir; kaldığınız yer, yer imleriniz ve vurgularınız korunur';
+
+  @override
+  String get dupReplaceSubSimilar => 'Yeni dosya eskisinin yerine geçer; kaldığınız yer, yer imleriniz ve vurgularınız korunur';
+
+  @override
+  String get dupKeepBoth => 'İkisi de kalsın';
+
+  @override
+  String get dupKeepBothSub => 'Bu da ayrı bir kopya olarak eklenir';
+
+  @override
+  String get dupChecking => 'Kütüphanenize bakıyoruz…';
+
+  @override
+  String get dupReplacing => 'Yenisiyle değiştiriliyor…';
+
+  @override
+  String dupReplacedKept(String title) {
+    return '“$title” yenilendi; kaldığınız yer ve notlarınız yerinde duruyor';
+  }
+
+  @override
+  String dupReplacedApprox(String title) {
+    return '“$title” yenilendi; sizi yeni metinde kaldığınız yere en yakın noktaya taşıdık';
+  }
+
+  @override
+  String dupBatchTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kitap kütüphanenizde zaten var',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dupBatchBody => 'Bunları atladık. Göz atmak istediğinize dokunun.';
+
+  @override
+  String dupBatchAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yeni kitap ekledik.',
+      zero: 'Yeni bir kitap eklenmedi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dupBatchFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dosyayı açamadık.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dupSameFile => 'Aynı dosya';
+
+  @override
+  String get dupLooksSame => 'Aynı kitap gibi duruyor';
+
+  @override
+  String dupBatchChecking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dosyaya bakıyoruz…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dupBatchStep(int done, int total) {
+    return 'Kitap $done / $total';
+  }
+
+  @override
+  String dupBatchAddedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kitap kütüphanenize eklendi',
+    );
+    return '$_temp0';
   }
 }

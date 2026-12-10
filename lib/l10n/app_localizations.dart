@@ -575,18 +575,6 @@ abstract class AppLocalizations {
   /// **'Already in your library'**
   String get alreadyInLibrary;
 
-  /// No description provided for @looksLikeSameBook.
-  ///
-  /// In en, this message translates to:
-  /// **'looks like the same book.'**
-  String get looksLikeSameBook;
-
-  /// No description provided for @importAnyway.
-  ///
-  /// In en, this message translates to:
-  /// **'Import anyway'**
-  String get importAnyway;
-
   /// No description provided for @addedToLibrary.
   ///
   /// In en, this message translates to:
@@ -6892,6 +6880,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{language} · {size} MB'**
   String vo4VoiceSize(String language, int size);
+
+  /// No description provided for @dupSimilarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a book you have'**
+  String get dupSimilarTitle;
+
+  /// No description provided for @dupExactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the exact same file you imported before.'**
+  String get dupExactBody;
+
+  /// No description provided for @dupSimilarBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A book with the same title and length is already in your library — most likely another copy or edition of it.'**
+  String get dupSimilarBody;
+
+  /// No description provided for @dupInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your library'**
+  String get dupInLibrary;
+
+  /// No description provided for @dupPercentRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% read'**
+  String dupPercentRead(int percent);
+
+  /// No description provided for @dupNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get dupNotStarted;
+
+  /// No description provided for @dupLastOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Last opened {date}'**
+  String dupLastOpened(String date);
+
+  /// No description provided for @dupAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {date}'**
+  String dupAdded(String date);
+
+  /// No description provided for @dupOpenExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Open existing'**
+  String get dupOpenExisting;
+
+  /// No description provided for @dupOpenExistingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up where you left off'**
+  String get dupOpenExistingSub;
+
+  /// No description provided for @dupReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get dupReplace;
+
+  /// No description provided for @dupReplaceSubExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the file again; keep your place, bookmarks and highlights'**
+  String get dupReplaceSubExact;
+
+  /// No description provided for @dupReplaceSubSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the new file instead; keep your place, bookmarks and highlights'**
+  String get dupReplaceSubSimilar;
+
+  /// No description provided for @dupKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get dupKeepBoth;
+
+  /// No description provided for @dupKeepBothSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this one as a separate copy'**
+  String get dupKeepBothSub;
+
+  /// No description provided for @dupChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your library…'**
+  String get dupChecking;
+
+  /// No description provided for @dupReplacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Replacing…'**
+  String get dupReplacing;
+
+  /// No description provided for @dupReplacedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” replaced — your place and notes were kept'**
+  String dupReplacedKept(String title);
+
+  /// No description provided for @dupReplacedApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” replaced — your place was moved to the closest spot in the new text'**
+  String dupReplacedApprox(String title);
+
+  /// No description provided for @dupBatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 book is already in your library} other{{count} books are already in your library}}'**
+  String dupBatchTitle(int count);
+
+  /// No description provided for @dupBatchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They were skipped. Tap one to review it.'**
+  String get dupBatchBody;
+
+  /// No description provided for @dupBatchAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new books were added.} =1{1 new book was added.} other{{count} new books were added.}}'**
+  String dupBatchAdded(int count);
+
+  /// No description provided for @dupBatchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file couldn\'t be read.} other{{count} files couldn\'t be read.}}'**
+  String dupBatchFailed(int count);
+
+  /// No description provided for @dupSameFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Same file'**
+  String get dupSameFile;
+
+  /// No description provided for @dupLooksSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like the same book'**
+  String get dupLooksSame;
+
+  /// No description provided for @dupBatchChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Checking 1 file…} other{Checking {count} files…}}'**
+  String dupBatchChecking(int count);
+
+  /// No description provided for @dupBatchStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {done} of {total}'**
+  String dupBatchStep(int done, int total);
+
+  /// No description provided for @dupBatchAddedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 book added to library} other{{count} books added to library}}'**
+  String dupBatchAddedToast(int count);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

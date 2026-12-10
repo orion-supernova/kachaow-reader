@@ -249,12 +249,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alreadyInLibrary => 'Already in your library';
 
   @override
-  String get looksLikeSameBook => 'looks like the same book.';
-
-  @override
-  String get importAnyway => 'Import anyway';
-
-  @override
   String get addedToLibrary => '\"%s\" added to library';
 
   @override
@@ -3839,5 +3833,142 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String vo4VoiceSize(String language, int size) {
     return '$language · $size MB';
+  }
+
+  @override
+  String get dupSimilarTitle => 'Looks like a book you have';
+
+  @override
+  String get dupExactBody => 'This is the exact same file you imported before.';
+
+  @override
+  String get dupSimilarBody => 'A book with the same title and length is already in your library — most likely another copy or edition of it.';
+
+  @override
+  String get dupInLibrary => 'In your library';
+
+  @override
+  String dupPercentRead(int percent) {
+    return '$percent% read';
+  }
+
+  @override
+  String get dupNotStarted => 'Not started';
+
+  @override
+  String dupLastOpened(String date) {
+    return 'Last opened $date';
+  }
+
+  @override
+  String dupAdded(String date) {
+    return 'Added $date';
+  }
+
+  @override
+  String get dupOpenExisting => 'Open existing';
+
+  @override
+  String get dupOpenExistingSub => 'Pick up where you left off';
+
+  @override
+  String get dupReplace => 'Replace';
+
+  @override
+  String get dupReplaceSubExact => 'Import the file again; keep your place, bookmarks and highlights';
+
+  @override
+  String get dupReplaceSubSimilar => 'Use the new file instead; keep your place, bookmarks and highlights';
+
+  @override
+  String get dupKeepBoth => 'Keep both';
+
+  @override
+  String get dupKeepBothSub => 'Add this one as a separate copy';
+
+  @override
+  String get dupChecking => 'Checking your library…';
+
+  @override
+  String get dupReplacing => 'Replacing…';
+
+  @override
+  String dupReplacedKept(String title) {
+    return '“$title” replaced — your place and notes were kept';
+  }
+
+  @override
+  String dupReplacedApprox(String title) {
+    return '“$title” replaced — your place was moved to the closest spot in the new text';
+  }
+
+  @override
+  String dupBatchTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books are already in your library',
+      one: '1 book is already in your library',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dupBatchBody => 'They were skipped. Tap one to review it.';
+
+  @override
+  String dupBatchAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new books were added.',
+      one: '1 new book was added.',
+      zero: 'No new books were added.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dupBatchFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files couldn\'t be read.',
+      one: '1 file couldn\'t be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dupSameFile => 'Same file';
+
+  @override
+  String get dupLooksSame => 'Looks like the same book';
+
+  @override
+  String dupBatchChecking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Checking $count files…',
+      one: 'Checking 1 file…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dupBatchStep(int done, int total) {
+    return 'Book $done of $total';
+  }
+
+  @override
+  String dupBatchAddedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books added to library',
+      one: '1 book added to library',
+    );
+    return '$_temp0';
   }
 }

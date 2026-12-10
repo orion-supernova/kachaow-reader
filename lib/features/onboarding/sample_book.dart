@@ -26,7 +26,9 @@ final sampleBytesLoaderProvider = Provider<SampleBytesLoader>(
 
 /// Adds the sampler to the library through the regular import pipeline
 /// (so it reads exactly like an imported book) and returns its id. A
-/// sampler already in the library is reused, not imported twice.
+/// sampler already in the library is reused, not imported twice: the
+/// exact same bytes are recognised by hash before parsing, and a sampler
+/// that looks the same (e.g. from an older app version) after.
 Future<String> addSampleBook(
   Ref ref, {
   required String localeCode,
@@ -36,11 +38,12 @@ Future<String> addSampleBook(
   final bytes = await ref.read(sampleBytesLoaderProvider)(asset);
   final service = ref.read(importServiceProvider);
   final fileName = asset.split('/').last;
-  final pending = await service.ingest(
-    PickedFile(name: fileName, bytes: bytes),
-  );
+  final file = await service.hashed(PickedFile(name: fileName, bytes: bytes));
+  final exact = await service.findExactDuplicate(file);
+  if (exact != null) return exact.book.id;
+  final pending = await service.ingest(file);
   final existing = await service.checkDuplicate(pending, titleOverride: title);
-  if (existing != null) return existing.id;
+  if (existing != null) return existing.book.id;
   return service.commit(pending, titleOverride: title);
 }
 
