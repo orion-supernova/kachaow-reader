@@ -148,7 +148,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.rs2Customize));
       await tester.pumpAndSettle();
+      // The live sample pins at the top; the controls scroll under it.
+      final sheet = find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text(l10n.readerLineSpacing),
+        120,
+        scrollable: sheet,
+      );
       expect(find.text(l10n.readerLineSpacing), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(l10n.readerJustify),
+        120,
+        scrollable: sheet,
+      );
       expect(find.text(l10n.readerMargins), findsOneWidget);
       await tester.ensureVisible(find.text(l10n.readerJustify));
       await tester.pumpAndSettle();

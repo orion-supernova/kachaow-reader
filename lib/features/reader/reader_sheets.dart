@@ -1176,10 +1176,15 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
             closeTooltip: l10n.rs2Close,
           ),
           Flexible(
-            child: ListView(
+            // Slivers, so the live sample can pin under the header while
+            // the Customize sliders below it scroll.
+            child: CustomScrollView(
               shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-              children: [
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.list(
+                    children: [
                 if (readMode) ...[
                   const _LayoutSwitch(height: 40),
                   AnimatedSize(
@@ -1250,42 +1255,48 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                 ReaderSectionLabel(l10n.ty3Presets),
                 TypographyPresetRow(settings: s, onApply: set),
                 const SizedBox(height: 14),
-                ReaderCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Disclosure(
-                        icon: context.icons.tune,
-                        title: l10n.rs2Customize,
-                        subtitle: l10n.ty3CustomizeDesc,
-                        open: _customize,
-                        onTap: () => setState(() => _customize = !_customize),
-                      ),
-                      AnimatedSize(
-                        duration: grow,
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.topCenter,
-                        child: !_customize
-                            ? const SizedBox(width: double.infinity)
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const ReaderCardDivider(),
-                                  const SizedBox(height: 12),
-                                  TypographySample(settings: s),
-                                  ...typographySheetRows(context, s, update),
-                                  const ReaderCardDivider(),
-                                  TypographyResetButton(
-                                    settings: s,
-                                    onReset: () => set(resetTypography),
-                                  ),
-                                ],
-                              ),
-                      ),
+                _CustomizeCardPart(
+                  top: true,
+                  open: _customize,
+                  child: _Disclosure(
+                    icon: context.icons.tune,
+                    title: l10n.rs2Customize,
+                    subtitle: l10n.ty3CustomizeDesc,
+                    open: _customize,
+                    onTap: () => setState(() => _customize = !_customize),
+                  ),
+                ),
                     ],
                   ),
                 ),
+                if (_customize)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _SampleHeader(settings: s, ka: ka),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  sliver: SliverList.list(
+                    children: [
+                if (_customize)
+                  _CustomizeCardPart(
+                    top: false,
+                    open: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ...typographySheetRows(context, s, update),
+                        const ReaderCardDivider(),
+                        TypographyResetButton(
+                          settings: s,
+                          onReset: () => set(resetTypography),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (readMode) ...[
                   const SizedBox(height: 10),
                   ReaderCard(
@@ -1359,6 +1370,9 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                     ),
                   ),
                 ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -1366,6 +1380,76 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
       ),
     );
   }
+}
+
+/// The Customize card, in two parts around the pinned live sample: the
+/// disclosure row on top and the controls below. Closed, the top part is
+/// the whole card.
+class _CustomizeCardPart extends StatelessWidget {
+  const _CustomizeCardPart({
+    required this.top,
+    required this.open,
+    required this.child,
+  });
+
+  final bool top;
+  final bool open;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    const r = Radius.circular(KaTheme.radiusCard);
+    return Container(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, top ? 0 : 4),
+      decoration: BoxDecoration(
+        color: _customizeCardColor(ka),
+        borderRadius: BorderRadius.vertical(
+          top: top ? r : Radius.zero,
+          bottom: top && open ? Radius.zero : r,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The card fill made opaque, so text scrolling under the pinned sample
+/// never shows through around it.
+Color _customizeCardColor(KaTheme ka) =>
+    Color.alphaBlend(readerCardColor(ka), ka.surfaceRaised);
+
+/// The live sample, pinned under the sheet header while the Customize
+/// controls scroll beneath it — every slider move shows on the sample.
+class _SampleHeader extends SliverPersistentHeaderDelegate {
+  _SampleHeader({required this.settings, required this.ka});
+
+  final AppSettings settings;
+  final KaTheme ka;
+
+  static const double _sample = 156;
+  static const double _pad = 10;
+
+  @override
+  double get minExtent => _sample + _pad * 2;
+
+  @override
+  double get maxExtent => _sample + _pad * 2;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    return ColoredBox(
+      color: _customizeCardColor(ka),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, _pad, 14, _pad),
+        child: TypographySample(settings: settings, height: _sample),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_SampleHeader old) =>
+      old.settings != settings || old.ka != ka;
 }
 
 /// A disclosure row: tap to open or close the section below it.

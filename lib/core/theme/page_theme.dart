@@ -127,15 +127,15 @@ class PageTheme {
   static const gray = PageTheme(
     id: PageThemeId.gray,
     brightness: Brightness.dark,
-    paper: Color(0xFF47484C),
-    ink: Color(0xFFEEEEEC),
-    ghost: Color(0xFF75767B),
-    surface: Color(0xFF505156),
-    surfaceRaised: Color(0xFF55565B),
+    paper: Color(0xFF393A3E),
+    ink: Color(0xFFF2F2F0),
+    ghost: Color(0xFF6C6D72),
+    surface: Color(0xFF424347),
+    surfaceRaised: Color(0xFF46474B),
     uiInk: Color(0xFFF2F2F0),
     inkMuted: Color(0xFFD6D6D4),
     inkFaint: Color(0xFFCACAC8),
-    hairline: Color(0xFF616268),
+    hairline: Color(0xFF56575C),
     accent: Color(0xFFFF8F84),
   );
 

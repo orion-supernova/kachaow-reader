@@ -385,16 +385,19 @@ class ReadingFontTile extends StatelessWidget {
           const SizedBox(height: 5),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: readingTextStyle(
-                font,
-                size: font == ReadingFont.openDyslexic ? 10 : 12,
-                color: selected ? ka.ink : ka.inkMuted,
-                weight: selected ? FontWeight.w600 : FontWeight.w400,
-                height: 1.2,
+            // Long family names shrink to fit rather than clip.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                name,
+                maxLines: 1,
+                style: readingTextStyle(
+                  font,
+                  size: font == ReadingFont.openDyslexic ? 10 : 12,
+                  color: selected ? ka.ink : ka.inkMuted,
+                  weight: selected ? FontWeight.w600 : FontWeight.w400,
+                  height: 1.2,
+                ),
               ),
             ),
           ),
@@ -606,11 +609,16 @@ class TypographySample extends StatelessWidget {
     super.key,
     required this.settings,
     this.maxHeight = 220,
+    this.height,
     this.overlay,
   });
 
   final AppSettings settings;
   final double maxHeight;
+
+  /// An exact height (the sheet pins the sample at a fixed size); null
+  /// sizes to the text, up to [maxHeight].
+  final double? height;
   final Widget Function(double firstLineTop, double lineExtent)? overlay;
 
   static const double _top = 16;
@@ -656,7 +664,10 @@ class TypographySample extends StatelessWidget {
           milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 220,
         ),
         curve: Curves.easeOutCubic,
-        constraints: BoxConstraints(maxHeight: maxHeight),
+        height: height,
+        constraints: height == null
+            ? BoxConstraints(maxHeight: maxHeight)
+            : null,
         decoration: BoxDecoration(
           color: page.readerCanvas,
           borderRadius: BorderRadius.circular(KaTheme.radiusGroup + 2),
@@ -682,7 +693,7 @@ class TypographySample extends StatelessWidget {
                 s.bookMargin,
                 _top,
                 s.bookMargin,
-                _top,
+                0,
               ),
               child: ClipRect(
                 child: SingleChildScrollView(
@@ -699,6 +710,7 @@ class TypographySample extends StatelessWidget {
                       paragraph(l10n.ty3SampleText1, indented: false),
                       SizedBox(height: gap),
                       paragraph(l10n.ty3SampleText2, indented: true),
+                      const SizedBox(height: _top),
                     ],
                   ),
                 ),
@@ -710,7 +722,7 @@ class TypographySample extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              height: 22,
+              height: 40,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -767,7 +779,8 @@ List<TypographySliderSpec> typographySliders(
 ) {
   final l10n = AppLocalizations.of(context)!;
   final locale = Localizations.localeOf(context).toString();
-  String dec(double v, String pattern) => NumberFormat(pattern, locale).format(v);
+  String dec(double v, String pattern) =>
+      NumberFormat(pattern, locale).format(v);
   String pct(double v) {
     if (v.abs() < 1e-6) return l10n.ty3Normal;
     final n = (v * 100).round();
