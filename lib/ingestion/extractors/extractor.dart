@@ -1,6 +1,9 @@
 import 'dart:typed_data';
 
+import '../../models/import_issue.dart';
 import 'raw_block.dart';
+
+export '../../models/import_issue.dart';
 
 /// What an extractor recovers from a source file, before cleanup.
 class ExtractionResult {
@@ -33,16 +36,30 @@ class ExtractionResult {
   final String? description;
 
   /// Extractor-level caveats for the import report (e.g. a fixed-layout
-  /// book whose text had to be pieced together).
-  final List<String> warnings;
+  /// book whose text had to be pieced together), as codes the UI
+  /// localizes.
+  final List<ImportIssue> warnings;
 }
 
 /// Thrown when a file cannot be imported at all (encrypted, scanned-only,
-/// malformed beyond recovery). The message is shown to the user verbatim.
+/// malformed beyond recovery).
+///
+/// Carries an [ImportIssueCode] (plus count/detail) that the import flow
+/// localizes; [message] is the English fallback for logs and tests.
 class ExtractionException implements Exception {
-  const ExtractionException(this.message);
+  /// A coded failure. [detail] is context for logs (a parser error, an
+  /// extension) and [count] the number the message refers to, if any.
+  const ExtractionException(this.code, {this.count = 0, this.detail});
 
-  final String message;
+  final ImportIssueCode code;
+  final int count;
+  final String? detail;
+
+  /// The coded issue, for localization.
+  ImportIssue get issue => ImportIssue(code, count: count, detail: detail);
+
+  /// English wording, unchanged from before codes existed.
+  String get message => issue.message;
 
   @override
   String toString() => message;

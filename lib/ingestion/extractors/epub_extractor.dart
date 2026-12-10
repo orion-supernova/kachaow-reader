@@ -42,20 +42,14 @@ class EpubExtractor implements Extractor {
   }) async {
     final archive = EpubArchive.open(bytes);
     if (archive == null) {
-      throw const ExtractionException(
-        'This EPUB could not be opened. The file may be damaged or not '
-        'actually an EPUB.',
-      );
+      throw const ExtractionException(ImportIssueCode.epubOpenFailed);
     }
     _assertNotEncrypted(archive);
 
     final opfPath = OpfPackage.findOpfPath(archive);
     final pkg = opfPath == null ? null : OpfPackage.parse(archive, opfPath);
     if (pkg == null) {
-      throw const ExtractionException(
-        'This EPUB could not be read. It may be corrupt, empty, or use an '
-        'unsupported structure.',
-      );
+      throw const ExtractionException(ImportIssueCode.epubUnreadable);
     }
 
     final toc = pkg.readToc(archive);
@@ -66,9 +60,7 @@ class EpubExtractor implements Extractor {
       book = _readSpine(archive, pkg, toc, strict: false);
     }
     if (book.blocks.isEmpty) {
-      throw const ExtractionException(
-        'This EPUB has no readable text. It may contain only images.',
-      );
+      throw const ExtractionException(ImportIssueCode.epubNoText);
     }
 
     final meta = pkg.metadata;
@@ -82,8 +74,7 @@ class EpubExtractor implements Extractor {
       description: meta.description,
       warnings: [
         if (book.fragmentary)
-          'This is a fixed-layout book whose text is stored in scattered '
-              'pieces; some words or line breaks may be out of place.',
+          const ImportIssue(ImportIssueCode.epubFixedLayout),
       ],
     );
   }
@@ -252,9 +243,7 @@ class EpubExtractor implements Extractor {
     final xml = archive.text('META-INF/encryption.xml');
     if (xml == null) return;
     if (encryptsContent(xml)) {
-      throw const ExtractionException(
-        'This EPUB is DRM-protected and cannot be imported.',
-      );
+      throw const ExtractionException(ImportIssueCode.epubDrm);
     }
   }
 

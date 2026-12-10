@@ -18,22 +18,14 @@ const double kGarbledPageRatio = 0.3;
 /// Thrown when the PDF has (almost) no text layer — pages are images. The
 /// [scan] carries what *was* found so on-device OCR can fill the pages in.
 class ScannedPdfException extends ExtractionException {
-  const ScannedPdfException(this.scan)
-    : super(
-        'This PDF is scanned images (no selectable text), and text '
-        'recognition isn’t available on this device.',
-      );
+  const ScannedPdfException(this.scan) : super(ImportIssueCode.pdfScannedNoOcr);
 
   final PdfScan scan;
 }
 
 /// Thrown for a password-protected PDF we can't open.
 class EncryptedPdfException extends ExtractionException {
-  const EncryptedPdfException()
-    : super(
-        'This PDF is password-protected. Remove the password (for example '
-        'by printing it to a new PDF) and import it again.',
-      );
+  const EncryptedPdfException() : super(ImportIssueCode.pdfPassword);
 }
 
 /// The result of reading every page of a PDF, before assembly: per-page
@@ -150,32 +142,31 @@ PdfExtractionResult buildPdfResult(
   required String fileName,
   int pagesRecognized = 0,
   List<int> unreadable = const [],
-  List<String> extraWarnings = const [],
+  List<ImportIssue> extraWarnings = const [],
 }) {
   final assembler = PdfFlowAssembler(scan.pages, outline: scan.outline);
   final blocks = assembler.assemble();
-  final warnings = <String>[...extraWarnings];
+  final warnings = <ImportIssue>[...extraWarnings];
   final unreadablePages = {...unreadable, ...scan.garbledPages};
   if (unreadablePages.isNotEmpty) {
     warnings.add(
-      unreadablePages.length == 1
-          ? '1 page uses a font without a text map; its text may be '
-                'garbled or missing.'
-          : '${unreadablePages.length} pages use fonts without a text map; '
-                'their text may be garbled or missing.',
+      ImportIssue(
+        ImportIssueCode.pdfGarbledPages,
+        count: unreadablePages.length,
+      ),
     );
   }
   if (scan.failedPages.isNotEmpty) {
     warnings.add(
-      '${scan.failedPages.length} damaged page(s) could not be read.',
+      ImportIssue(
+        ImportIssueCode.pdfUnreadablePages,
+        count: scan.failedPages.length,
+      ),
     );
   }
   final s = assembler.stats;
   if (s.footnotesMoved + s.marginalNotesMoved + s.captionsMoved > 0) {
-    warnings.add(
-      'Footnotes, margin notes and captions were moved to the end of '
-      'their section.',
-    );
+    warnings.add(const ImportIssue(ImportIssueCode.notesMoved));
   }
   final subject = scan.subject?.trim() ?? '';
   final title = scan.title?.trim() ?? '';
@@ -212,7 +203,7 @@ PdfScan scanPdf(Uint8List bytes) {
   try {
     final pageCount = document.pages.count;
     if (pageCount == 0) {
-      throw const ExtractionException('This PDF has no pages.');
+      throw const ExtractionException(ImportIssueCode.pdfNoPages);
     }
     const analyzer = PdfPageAnalyzer();
     final extractor = PdfTextExtractor(document);
@@ -258,10 +249,9 @@ PdfScan scanPdf(Uint8List bytes) {
 /// The file isn't a PDF Syncfusion can parse (broken xref, truncated
 /// download). The import flow retries with the second engine.
 class PdfOpenException extends ExtractionException {
-  const PdfOpenException(this.detail)
-    : super('This PDF could not be opened — the file looks damaged.');
-
-  final String detail;
+  /// [detail] is Syncfusion's own error, kept for logs.
+  const PdfOpenException(String detail)
+    : super(ImportIssueCode.pdfDamaged, detail: detail);
 }
 
 /// Rebuilds words from glyph boxes. Syncfusion splits words only at space
@@ -315,8 +305,10 @@ List<PdfWord> _wordsOf(List<TextLine> lines) {
           glyphs[k].bounds.left - glyphs[k - 1].bounds.right,
       ]..sort();
       final typicalGap = gaps.isEmpty ? 0.0 : gaps[gaps.length ~/ 2];
-      final splitGap = [fontSize * 0.18, typicalGap * 2.5 + fontSize * 0.05]
-          .reduce((a, b) => a > b ? a : b);
+      final splitGap = [
+        fontSize * 0.18,
+        typicalGap * 2.5 + fontSize * 0.05,
+      ].reduce((a, b) => a > b ? a : b);
       if (glyphs.isEmpty || glyphs.length != w.text.length) {
         final b = w.bounds;
         words.add(
@@ -394,7 +386,8 @@ bool _isVertical(TextLine line) {
     final a = glyphs[i - 1].bounds;
     final b = glyphs[i].bounds;
     final fs = glyphs[i].fontSize > 0 ? glyphs[i].fontSize : b.height;
-    if ((b.top - a.top).abs() > fs * 0.4 && (b.left - a.left).abs() < fs * 0.3) {
+    if ((b.top - a.top).abs() > fs * 0.4 &&
+        (b.left - a.left).abs() < fs * 0.3) {
       vertical++;
     }
   }

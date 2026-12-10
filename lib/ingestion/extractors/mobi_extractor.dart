@@ -43,15 +43,14 @@ class MobiExtractor implements Extractor {
     if (db.type == 'TEXtREAd') return _palmDoc(db, fileName);
     if (db.type != 'BOOKMOBI') {
       throw ExtractionException(
-        'This Palm e-book format (${db.type.trim()}) is not supported.',
+        ImportIssueCode.palmUnsupported,
+        detail: db.type.trim(),
       );
     }
 
     final header = _MobiHeader.parse(db, 0);
     if (header.encryption != 0) {
-      throw const ExtractionException(
-        'This Kindle book is DRM-protected and cannot be imported.',
-      );
+      throw const ExtractionException(ImportIssueCode.kindleDrm);
     }
 
     // Prefer the KF8 half of a joint file: it carries real XHTML.
@@ -76,14 +75,13 @@ class MobiExtractor implements Extractor {
           : _mobi6Blocks(content.decode(raw));
     } on FormatException catch (e) {
       throw ExtractionException(
-        'This Kindle book is damaged and could not be read. (${e.message})',
+        ImportIssueCode.kindleDamaged,
+        detail: e.message,
       );
     }
     blocks = PlainTextStructurer.stripGutenbergBlocks(blocks);
     if (blocks.isEmpty) {
-      throw const ExtractionException(
-        'No readable text was found in this book.',
-      );
+      throw const ExtractionException(ImportIssueCode.noTextInBook);
     }
 
     final exth = header.exth.isNotEmpty ? header.exth : content.exth;
@@ -116,9 +114,7 @@ class MobiExtractor implements Extractor {
   ExtractionResult _palmDoc(_PalmDb db, String fileName) {
     final header = _MobiHeader.parse(db, 0);
     if (header.encryption != 0) {
-      throw const ExtractionException(
-        'This e-book is DRM-protected and cannot be imported.',
-      );
+      throw const ExtractionException(ImportIssueCode.ebookDrm);
     }
     final text = decodeTextBytes(header.text(db));
     final structured = PlainTextStructurer.structure(text);
@@ -334,9 +330,7 @@ class _PalmDb {
 
   static _PalmDb parse(Uint8List bytes) {
     if (bytes.length < 86) {
-      throw const ExtractionException(
-        'This file is too short to be an e-book.',
-      );
+      throw const ExtractionException(ImportIssueCode.ebookTooShort);
     }
     final nameEnd = bytes.sublist(0, 32).indexOf(0);
     final name = latin1
@@ -346,9 +340,7 @@ class _PalmDb {
     final type = latin1.decode(bytes.sublist(60, 68));
     final count = _u16(bytes, 76);
     if (78 + count * 8 > bytes.length || count == 0) {
-      throw const ExtractionException(
-        'This file is not a valid Kindle/Palm e-book.',
-      );
+      throw const ExtractionException(ImportIssueCode.notKindle);
     }
     final offsets = [for (var i = 0; i < count; i++) _u32(bytes, 78 + i * 8)];
     return _PalmDb(bytes, name, type, offsets);
@@ -477,7 +469,7 @@ class _MobiHeader {
       huff = _HuffCdic.load(db, start + huffOffset, huffCount);
     } else if (compression != 1 && compression != 2) {
       throw const ExtractionException(
-        'This MOBI uses an unsupported compression.',
+        ImportIssueCode.mobiUnsupportedCompression,
       );
     }
     final out = BytesBuilder(copy: false);
@@ -571,7 +563,7 @@ class _HuffCdic {
     final huff = db.record(huffIndex);
     if (huff.length < 24 || latin1.decode(huff.sublist(0, 4)) != 'HUFF') {
       throw const ExtractionException(
-        'This MOBI uses an unsupported compression.',
+        ImportIssueCode.mobiUnsupportedCompression,
       );
     }
     final off1 = _u32(huff, 8);

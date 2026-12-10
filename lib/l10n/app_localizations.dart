@@ -2488,6 +2488,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete note'**
   String get hlDeleteNote;
+
+  /// No description provided for @impUnsupportedFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Files of type “.{ext}” can’t be imported.'**
+  String impUnsupportedFormat(String ext);
+
+  /// No description provided for @impFileUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected file.'**
+  String get impFileUnreadable;
+
+  /// No description provided for @impNoReadableText.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text could be recovered from this file. If it is a scanned PDF, it contains images rather than text.'**
+  String get impNoReadableText;
+
+  /// No description provided for @impLittleText.
+  ///
+  /// In en, this message translates to:
+  /// **'Very little text was recovered — the file may be mostly images or unsupported layout.'**
+  String get impLittleText;
+
+  /// No description provided for @impCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Import cancelled.'**
+  String get impCancelled;
+
+  /// No description provided for @impPdfScannedNoOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is scanned images (no selectable text), and text recognition isn’t available on this device.'**
+  String get impPdfScannedNoOcr;
+
+  /// No description provided for @impPdfPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is password-protected. Remove the password (for example by printing it to a new PDF) and import it again.'**
+  String get impPdfPassword;
+
+  /// No description provided for @impPdfDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF could not be opened — the file looks damaged.'**
+  String get impPdfDamaged;
+
+  /// No description provided for @impPdfUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF couldn’t be read.'**
+  String get impPdfUnreadable;
+
+  /// No description provided for @impPdfNoPages.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has no pages.'**
+  String get impPdfNoPages;
+
+  /// No description provided for @impPdfRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is damaged; it was read in recovery mode.'**
+  String get impPdfRecovered;
+
+  /// No description provided for @impPdfOcrPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page was read with text recognition; expect occasional misread words.} other{{count} pages were read with text recognition; expect occasional misread words.}}'**
+  String impPdfOcrPages(int count);
+
+  /// No description provided for @impPdfOcrCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Only the first scanned page was recognized.} other{Only the first {count} scanned pages were recognized.}}'**
+  String impPdfOcrCapped(int count);
+
+  /// No description provided for @impPdfImagePagesSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page is an image; text recognition isn’t available on this device, so it was skipped.} other{{count} pages are images; text recognition isn’t available on this device, so they were skipped.}}'**
+  String impPdfImagePagesSkipped(int count);
+
+  /// No description provided for @impPdfScannedNothingRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is scanned images, and no text could be recognized in them.'**
+  String get impPdfScannedNothingRecognized;
+
+  /// No description provided for @impPdfGarbledPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page uses a font without a text map; its text may be garbled or missing.} other{{count} pages use fonts without a text map; their text may be garbled or missing.}}'**
+  String impPdfGarbledPages(int count);
+
+  /// No description provided for @impPdfUnreadablePages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 damaged page could not be read.} other{{count} damaged pages could not be read.}}'**
+  String impPdfUnreadablePages(int count);
+
+  /// No description provided for @impNotesMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Footnotes, margin notes and captions were moved to the end of their section.'**
+  String get impNotesMoved;
+
+  /// No description provided for @impHtmlNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'This page has no readable text.'**
+  String get impHtmlNoText;
+
+  /// No description provided for @impEpubOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This EPUB could not be opened. The file may be damaged or not actually an EPUB.'**
+  String get impEpubOpenFailed;
+
+  /// No description provided for @impEpubUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This EPUB could not be read. It may be corrupt, empty, or use an unsupported structure.'**
+  String get impEpubUnreadable;
+
+  /// No description provided for @impEpubNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'This EPUB has no readable text. It may contain only images.'**
+  String get impEpubNoText;
+
+  /// No description provided for @impEpubDrm.
+  ///
+  /// In en, this message translates to:
+  /// **'This EPUB is DRM-protected and cannot be imported.'**
+  String get impEpubDrm;
+
+  /// No description provided for @impEpubFixedLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a fixed-layout book whose text is stored in scattered pieces; some words or line breaks may be out of place.'**
+  String get impEpubFixedLayout;
+
+  /// No description provided for @impDocxOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This DOCX could not be opened.'**
+  String get impDocxOpenFailed;
+
+  /// No description provided for @impNotDocx.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid Word document (no document.xml).'**
+  String get impNotDocx;
+
+  /// No description provided for @impDocxDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This Word document is damaged and could not be read.'**
+  String get impDocxDamaged;
+
+  /// No description provided for @impOdtOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This document could not be opened.'**
+  String get impOdtOpenFailed;
+
+  /// No description provided for @impOdtDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is damaged and could not be read.'**
+  String get impOdtDamaged;
+
+  /// No description provided for @impNotOdt.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid OpenDocument text (no content.xml).'**
+  String get impNotOdt;
+
+  /// No description provided for @impNotRtf.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid RTF document.'**
+  String get impNotRtf;
+
+  /// No description provided for @impNoTextInDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was found in this document.'**
+  String get impNoTextInDocument;
+
+  /// No description provided for @impNotFb2.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a FictionBook (FB2) document.'**
+  String get impNotFb2;
+
+  /// No description provided for @impFb2NoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was found in this FB2 book.'**
+  String get impFb2NoText;
+
+  /// No description provided for @impFb2ArchiveOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive could not be opened.'**
+  String get impFb2ArchiveOpenFailed;
+
+  /// No description provided for @impNoFb2InArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive does not contain a FictionBook (FB2) book.'**
+  String get impNoFb2InArchive;
+
+  /// No description provided for @impFb2Damaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This FB2 book is damaged and could not be read.'**
+  String get impFb2Damaged;
+
+  /// No description provided for @impPalmUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This Palm e-book format ({type}) is not supported.'**
+  String impPalmUnsupported(String type);
+
+  /// No description provided for @impKindleDrm.
+  ///
+  /// In en, this message translates to:
+  /// **'This Kindle book is DRM-protected and cannot be imported.'**
+  String get impKindleDrm;
+
+  /// No description provided for @impEbookDrm.
+  ///
+  /// In en, this message translates to:
+  /// **'This e-book is DRM-protected and cannot be imported.'**
+  String get impEbookDrm;
+
+  /// No description provided for @impKindleDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This Kindle book is damaged and could not be read.'**
+  String get impKindleDamaged;
+
+  /// No description provided for @impNoTextInBook.
+  ///
+  /// In en, this message translates to:
+  /// **'No readable text was found in this book.'**
+  String get impNoTextInBook;
+
+  /// No description provided for @impEbookTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too short to be an e-book.'**
+  String get impEbookTooShort;
+
+  /// No description provided for @impNotKindle.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid Kindle/Palm e-book.'**
+  String get impNotKindle;
+
+  /// No description provided for @impMobiUnsupportedCompression.
+  ///
+  /// In en, this message translates to:
+  /// **'This MOBI uses an unsupported compression.'**
+  String get impMobiUnsupportedCompression;
+
+  /// No description provided for @impReadingPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading pages…'**
+  String get impReadingPages;
+
+  /// No description provided for @impRecognizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing text (page {done} of {total})…'**
+  String impRecognizing(int done, int total);
+
+  /// No description provided for @impRepairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Repairing…'**
+  String get impRepairing;
+
+  /// No description provided for @impChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'chapters'**
+  String get impChapters;
+
+  /// No description provided for @impPagesRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages read with text recognition'**
+  String get impPagesRecognized;
+
+  /// No description provided for @impDropCapsRepaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop caps repaired'**
+  String get impDropCapsRepaired;
+
+  /// No description provided for @impHeadingsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings found'**
+  String get impHeadingsFound;
+
+  /// No description provided for @impGarbledRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Garbled characters removed'**
+  String get impGarbledRemoved;
+
+  /// No description provided for @impUnreadablePagesRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreadable pages'**
+  String get impUnreadablePagesRow;
+
+  /// No description provided for @impRepHeaders.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 running header/footer removed} other{{count} running headers/footers removed}}'**
+  String impRepHeaders(int count);
+
+  /// No description provided for @impRepPageNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page number removed} other{{count} page numbers removed}}'**
+  String impRepPageNumbers(int count);
+
+  /// No description provided for @impRepTocLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 TOC line removed} other{{count} TOC lines removed}}'**
+  String impRepTocLines(int count);
+
+  /// No description provided for @impRepFootnotes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 footnote marker stripped} other{{count} footnote markers stripped}}'**
+  String impRepFootnotes(int count);
+
+  /// No description provided for @impRepHyphens.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 broken word rejoined} other{{count} broken words rejoined}}'**
+  String impRepHyphens(int count);
+
+  /// No description provided for @impRepLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 wrapped line merged into its paragraph} other{{count} wrapped lines merged into paragraphs}}'**
+  String impRepLines(int count);
+
+  /// No description provided for @impDegradedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pages didn’t come through cleanly'**
+  String get impDegradedTitle;
+
+  /// No description provided for @impDegradedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page may be garbled or missing. The rest of the book reads normally — you can still add it.} other{{count} pages may be garbled or missing. The rest of the book reads normally — you can still add it.}}'**
+  String impDegradedBody(int count);
+
+  /// No description provided for @impWorthKnowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Worth knowing'**
+  String get impWorthKnowing;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

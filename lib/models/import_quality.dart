@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'import_issue.dart';
+
 /// Summary of what the cleanup pipeline did during import, shown to the
 /// user before committing a book to the library so they can judge how well
 /// a badly formatted source was recovered.
@@ -50,7 +52,9 @@ class ImportQuality {
   /// with no working fallback). Non-zero means the import is degraded.
   final int unreadablePages;
 
-  final List<String> warnings;
+  /// Caveats for the preview sheet, as codes the UI localizes (see
+  /// [ImportIssueCode]).
+  final List<ImportIssue> warnings;
 
   /// True when part of the book is known to be missing or garbled — the
   /// preview should present the import as low quality.
@@ -80,7 +84,7 @@ class ImportQuality {
     int? headingsInferred,
     int? pagesRecognized,
     int? unreadablePages,
-    List<String>? warnings,
+    List<ImportIssue>? warnings,
   }) {
     return ImportQuality(
       wordsRecovered: wordsRecovered ?? this.wordsRecovered,
@@ -116,10 +120,12 @@ class ImportQuality {
     'headingsInferred': headingsInferred,
     'pagesRecognized': pagesRecognized,
     'unreadablePages': unreadablePages,
-    'warnings': warnings,
+    'warnings': [for (final w in warnings) w.toJson()],
   };
 
-  /// Missing keys (reports saved before a field existed) read as 0.
+  /// Missing keys (reports saved before a field existed) read as 0;
+  /// warnings saved as plain English strings (before issue codes) read as
+  /// [ImportIssueCode.legacy].
   factory ImportQuality.fromJson(Map<String, Object?> json) {
     int i(Object? v) => v is num ? v.toInt() : 0;
     return ImportQuality(
@@ -136,7 +142,10 @@ class ImportQuality {
       headingsInferred: i(json['headingsInferred']),
       pagesRecognized: i(json['pagesRecognized']),
       unreadablePages: i(json['unreadablePages']),
-      warnings: (json['warnings'] as List?)?.cast<String>() ?? const [],
+      warnings: [
+        for (final w in (json['warnings'] as List?) ?? const [])
+          ImportIssue.fromJson(w),
+      ],
     );
   }
 

@@ -75,21 +75,17 @@ Future<IngestionResult> ingestPdf({
 
   try {
     var scan = outcome.scan;
-    final warnings = <String>[];
+    final warnings = <ImportIssue>[];
     if (scan == null) {
       if (outcome.kind == _Failure.encrypted) {
         throw const EncryptedPdfException();
       }
-      if (outcome.kind != _Failure.damaged) {
-        throw ExtractionException(outcome.message ?? 'Unreadable PDF.');
-      }
+      if (outcome.kind != _Failure.damaged) throw outcome.failure();
       // Damaged for the primary parser: pdfium is far more lenient.
       final doc = await altDoc();
       scan = doc == null ? null : await _scanWith(doc);
-      if (scan == null || scan.pageCount == 0) {
-        throw ExtractionException(outcome.message ?? 'Unreadable PDF.');
-      }
-      warnings.add('The file is damaged; it was read in recovery mode.');
+      if (scan == null || scan.pageCount == 0) throw outcome.failure();
+      warnings.add(const ImportIssue(ImportIssueCode.pdfRecovered));
     }
 
     final frequency = FrequencySet.fromAssetText(frequencyText);
@@ -135,8 +131,10 @@ Future<IngestionResult> ingestPdf({
         if (scanned) throw ScannedPdfException(scan);
         if (manyImages) {
           warnings.add(
-            '${imageOnly.length} pages are images; text recognition '
-            'isn’t available on this device, so they were skipped.',
+            ImportIssue(
+              ImportIssueCode.pdfImagePagesSkipped,
+              count: imageOnly.length,
+            ),
           );
         }
       } else {
@@ -145,13 +143,13 @@ Future<IngestionResult> ingestPdf({
         final pages = toRecognize.take(maxOcrPages).toList();
         if (toRecognize.length > maxOcrPages) {
           warnings.add(
-            'Only the first $maxOcrPages scanned pages were recognized.',
+            ImportIssue(ImportIssueCode.pdfOcrCapped, count: maxOcrPages),
           );
         }
         final languages = ocrLanguages ?? _defaultLanguages();
         for (var n = 0; n < pages.length && doc != null; n++) {
           if (isCancelled?.call() ?? false) {
-            throw const ExtractionException('Import cancelled.');
+            throw const ExtractionException(ImportIssueCode.importCancelled);
           }
           onProgress?.call(
             PdfImportProgress(
@@ -182,14 +180,12 @@ Future<IngestionResult> ingestPdf({
         );
         if (scanned && recognized == 0) {
           throw const ExtractionException(
-            'This PDF is scanned images, and no text could be recognized '
-            'in them.',
+            ImportIssueCode.pdfScannedNothingRecognized,
           );
         }
         if (recognized > 0) {
           warnings.add(
-            '$recognized page(s) were read with text recognition; '
-            'expect occasional misread words.',
+            ImportIssue(ImportIssueCode.pdfOcrPages, count: recognized),
           );
         }
       }
@@ -251,28 +247,36 @@ Future<PdfScan?> _scanWith(PdfFallbackDocument doc) async {
 enum _Failure { encrypted, damaged, other }
 
 class _ScanOutcome {
-  const _ScanOutcome.ok(PdfScan this.scan) : kind = null, message = null;
-  const _ScanOutcome.failed(_Failure this.kind, this.message) : scan = null;
+  const _ScanOutcome.ok(PdfScan this.scan) : kind = null, issue = null;
+  const _ScanOutcome.failed(_Failure this.kind, this.issue) : scan = null;
 
   final PdfScan? scan;
   final _Failure? kind;
-  final String? message;
+
+  /// Why the scan failed (plain data, so it crosses the isolate).
+  final ImportIssue? issue;
+
+  /// The exception to surface when no fallback rescues the file.
+  ExtractionException failure() {
+    final i = issue ?? const ImportIssue(ImportIssueCode.pdfUnreadable);
+    return ExtractionException(i.code, count: i.count, detail: i.detail);
+  }
 }
 
 _ScanOutcome _scanOutcome(Uint8List bytes) {
   try {
     return _ScanOutcome.ok(scanPdf(bytes));
   } on EncryptedPdfException catch (e) {
-    return _ScanOutcome.failed(_Failure.encrypted, e.message);
+    return _ScanOutcome.failed(_Failure.encrypted, e.issue);
   } on PdfOpenException catch (e) {
-    return _ScanOutcome.failed(_Failure.damaged, e.message);
+    return _ScanOutcome.failed(_Failure.damaged, e.issue);
   } on ExtractionException catch (e) {
-    return _ScanOutcome.failed(_Failure.other, e.message);
+    return _ScanOutcome.failed(_Failure.other, e.issue);
   } catch (e) {
     // A parser crash mid-document: let the fallback engine try.
-    return _ScanOutcome.failed(
+    return const _ScanOutcome.failed(
       _Failure.damaged,
-      'This PDF could not be opened — the file looks damaged.',
+      ImportIssue(ImportIssueCode.pdfDamaged),
     );
   }
 }
@@ -295,7 +299,7 @@ class _ProcessJob {
   final String frequencyText;
   final int recognized;
   final List<int> unreadable;
-  final List<String> warnings;
+  final List<ImportIssue> warnings;
 
   IngestionResult run() => processExtraction(
     extraction: buildPdfResult(
