@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/ingestion/cleanup/cleanup_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/dehyphenation_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/empty_block_pass.dart';
+import 'package:kachaow_reader/ingestion/cleanup/footnote_marker_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/line_merge_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/unicode_normalize_pass.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
@@ -105,6 +106,29 @@ void main() {
         line('- second bullet'),
       ], CleanupStats());
       expect(result.length, 3);
+    });
+  });
+
+  group('FootnoteMarkerPass', () {
+    final pass = const FootnoteMarkerPass();
+    String clean(String s) =>
+        pass.run([RawBlock(s)], CleanupStats()).single.text;
+
+    test('strips digits glued to a word\'s end punctuation', () {
+      expect(clean('as he said.12 Then'), 'as he said. Then');
+      expect(clean('the end.3'), 'the end.');
+      expect(clean('çok güzel.4 Sonra'), 'çok güzel. Sonra');
+    });
+
+    test('leaves numbers with their own punctuation intact', () {
+      expect(clean('It cost 1,000 dollars.'), 'It cost 1,000 dollars.');
+      expect(clean('Only \$4.99 today.'), 'Only \$4.99 today.');
+      expect(clean('Meet at 10:30 sharp.'), 'Meet at 10:30 sharp.');
+      expect(clean('Version 2.5 shipped.'), 'Version 2.5 shipped.');
+    });
+
+    test('still strips bracketed and superscript markers', () {
+      expect(clean('A claim[12] here²'), 'A claim here');
     });
   });
 

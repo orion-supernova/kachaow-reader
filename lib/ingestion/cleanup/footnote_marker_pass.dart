@@ -10,9 +10,14 @@ class FootnoteMarkerPass implements CleanupPass {
 
   static final RegExp _bracketed = RegExp(r'\[\d{1,3}\]');
   static final RegExp _superscript = RegExp(r'[¹²³⁰-⁹]+');
-  // A digit (or two) stuck right after end punctuation and before a space
-  // or end-of-string: "word.12 " -> "word. "
-  static final RegExp _gluedToPunct = RegExp(r'(?<=[.!?,;:])\d{1,3}(?=\s|$)');
+  // A digit (or two) stuck right after a word's end punctuation and before
+  // a space or end-of-string: "word.12 " -> "word. ". The letter before
+  // the punctuation is required so numbers that carry their own
+  // punctuation ("1,000", "$4.99", "10:30") are left intact.
+  static final RegExp _gluedToPunct = RegExp(
+    r'(?<=\p{L}[.!?,;:])\d{1,3}(?=\s|$)',
+    unicode: true,
+  );
 
   @override
   List<RawBlock> run(List<RawBlock> blocks, CleanupStats stats) {
