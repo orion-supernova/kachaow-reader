@@ -111,4 +111,32 @@ void main() {
       isNull,
     );
   });
+
+  test('findDuplicate folds non-ASCII case, Turkish i included', () async {
+    for (final (id, title) in [('e', 'Études'), ('t', 'çalışma İzni')]) {
+      await library.insertBook(
+        BooksCompanion.insert(
+          id: id,
+          title: title,
+          format: 'epub',
+          tokenCount: 42,
+          sentenceCount: 1,
+          paragraphCount: 1,
+          importedAt: DateTime(2026, 7, 1),
+        ),
+      );
+    }
+    final etudes = await library.findDuplicate(
+      title: 'ÉTUDES',
+      format: 'epub',
+      tokenCount: 42,
+    );
+    expect(etudes?.id, 'e');
+    final turkish = await library.findDuplicate(
+      title: 'ÇALIŞMA izni',
+      format: 'epub',
+      tokenCount: 42,
+    );
+    expect(turkish?.id, 't');
+  });
 }
