@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
@@ -64,9 +65,7 @@ class BookDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 4, 24, 36),
         children: [
-          Center(
-            child: _FloatingCover(book: book),
-          ),
+          Center(child: _FloatingCover(book: book)),
           const SizedBox(height: 24),
           Text(
             book.title,
@@ -85,9 +84,9 @@ class BookDetailScreen extends ConsumerWidget {
           Text(
             _eyebrow(context, book),
             textAlign: TextAlign.center,
-            style: ka.mono(size: 10.5, color: ka.inkFaint).copyWith(
-              letterSpacing: 1.6,
-            ),
+            style: ka
+                .mono(size: 10.5, color: ka.inkFaint)
+                .copyWith(letterSpacing: 1.6),
           ),
           const SizedBox(height: 22),
           _ProgressViz(book: book),
@@ -236,9 +235,9 @@ class _ProgressViz extends ConsumerWidget {
                   (progress * 100).round(),
                   formatMinutes(context, minutesLeft),
                 )
-              : AppLocalizations.of(context)!.notStartedAbout(
-                  formatMinutes(context, minutesLeft),
-                ),
+              : AppLocalizations.of(
+                  context,
+                )!.notStartedAbout(formatMinutes(context, minutesLeft)),
           style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
         ),
       ],
@@ -260,15 +259,13 @@ class _ContinueButton extends StatelessWidget {
         backgroundColor: ka.accent,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       onPressed: () {
         Haptics.press();
-        Navigator.of(context).push(
-          KaPageRoute(builder: (_) => ReaderScreen(book: book)),
-        );
+        Navigator.of(
+          context,
+        ).push(KaPageRoute(builder: (_) => ReaderScreen(book: book)));
       },
       icon: Icon(context.icons.play, size: 20),
       label: Text(
@@ -332,11 +329,11 @@ class _BookStatsStrip extends ConsumerWidget {
             AppLocalizations.of(context)!.timeInBook,
           ),
           cell(
-            formatCount(totals.words),
+            formatCount(context, totals.words),
             AppLocalizations.of(context)!.statsWordsRead,
           ),
           cell(
-            '${totals.sessions}',
+            formatCount(context, totals.sessions),
             AppLocalizations.of(context)!.sessionsLabel,
           ),
         ],
@@ -387,30 +384,42 @@ class _CollectionsRow extends ConsumerWidget {
               ],
             ),
           ),
+        // The pill draws ~28pt tall like its neighbours; the tappable area
+        // around it is a full 44pt.
         InkWell(
           onTap: () {
             Haptics.tap();
             showCollectionPicker(context, bookId: bookId);
           },
           borderRadius: BorderRadius.circular(30),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: ka.hairline),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(context.icons.add, size: 13, color: ka.inkMuted),
-                const SizedBox(width: 5),
-                Text(
-                  mine.isEmpty
-                      ? AppLocalizations.of(context)!.addToCollection
-                      : AppLocalizations.of(context)!.edit,
-                  style: ka.ui(size: 12).copyWith(color: ka.inkMuted),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: ka.hairline),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(context.icons.add, size: 13, color: ka.inkMuted),
+                    const SizedBox(width: 5),
+                    Text(
+                      mine.isEmpty
+                          ? AppLocalizations.of(context)!.addToCollection
+                          : AppLocalizations.of(context)!.edit,
+                      style: ka.ui(size: 12).copyWith(color: ka.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -424,20 +433,15 @@ class _MetadataCard extends StatelessWidget {
 
   final Book book;
 
-  static String _grouped(int n) {
-    final s = n.toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
-
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    // Grouped in the app's locale: 12,345 in English, 12.345 in Turkish.
+    final grouping = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    );
+    String grouped(int n) => grouping.format(n);
     final lastRead = book.lastOpenedAt;
     final rows = <(String, String)>[
       (l10n.metaAdded, formatShortDate(context, book.importedAt)),
@@ -445,12 +449,13 @@ class _MetadataCard extends StatelessWidget {
         l10n.lastRead,
         lastRead != null ? formatShortDate(context, lastRead) : l10n.metaNotYet,
       ),
-      (l10n.metaWords, _grouped(book.tokenCount)),
-      (l10n.metaSentences, _grouped(book.sentenceCount)),
-      (l10n.metaParagraphs, _grouped(book.paragraphCount)),
+      (l10n.metaWords, grouped(book.tokenCount)),
+      (l10n.metaSentences, grouped(book.sentenceCount)),
+      (l10n.metaParagraphs, grouped(book.paragraphCount)),
       if (book.language case final l? when l.isNotEmpty)
         (l10n.language, l.toUpperCase()),
-      if (book.publisher case final p? when p.isNotEmpty) (l10n.metaPublisher, p),
+      if (book.publisher case final p? when p.isNotEmpty)
+        (l10n.metaPublisher, p),
     ];
 
     return Container(
@@ -466,14 +471,26 @@ class _MetadataCard extends StatelessWidget {
             if (i > 0) Divider(height: 1, color: ka.hairline),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
+              // A long publisher (or a Turkish label at large text) used to
+              // push the value off the card: the value now yields, wrapping
+              // to two lines and then ellipsizing, right-aligned.
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     row.$1,
                     style: ka.ui(size: 13).copyWith(color: ka.inkMuted),
                   ),
-                  const Spacer(),
-                  Text(row.$2, style: ka.ui(size: 13, weight: FontWeight.w600)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      row.$2,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: ka.ui(size: 13, weight: FontWeight.w600),
+                    ),
+                  ),
                 ],
               ),
             ),
