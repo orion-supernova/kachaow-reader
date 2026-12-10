@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/dates.dart';
@@ -19,6 +20,7 @@ import '../settings/settings_screen.dart';
 import 'annotations/notebook.dart';
 import 'annotations/notes_export.dart' show chapterIndexFor;
 import 'book_search.dart';
+import 'line_guide_controls.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
 import 'reader_light.dart' show kWarmAmber;
@@ -329,6 +331,7 @@ Future<void> showContentsSheet(
   required void Function(int tokenIndex) onJump,
   int? Function(int chapter)? pageForChapter,
   int? Function(int token)? pageForToken,
+  Listenable? pagesChanged,
   ContentsTab initialTab = ContentsTab.contents,
 }) {
   return showReaderPanel<void>(
@@ -343,6 +346,7 @@ Future<void> showContentsSheet(
       currentToken: currentToken,
       pageForChapter: pageForChapter,
       pageForToken: pageForToken,
+      pagesChanged: pagesChanged,
       initialTab: initialTab,
       onJump: (t) {
         Haptics.tap();
@@ -365,6 +369,7 @@ class _ContentsSheet extends ConsumerStatefulWidget {
     required this.pageForChapter,
     required this.pageForToken,
     required this.initialTab,
+    this.pagesChanged,
   });
 
   final String bookId;
@@ -379,6 +384,10 @@ class _ContentsSheet extends ConsumerStatefulWidget {
   /// 0-based page of a token, once paginated (sub-entries' page numbers).
   final int? Function(int token)? pageForToken;
   final ContentsTab initialTab;
+
+  /// Fires as the page numbers change (background pagination finishing,
+  /// a re-flow), so the listed page numbers follow.
+  final Listenable? pagesChanged;
 
   @override
   ConsumerState<_ContentsSheet> createState() => _ContentsSheetState();
@@ -406,6 +415,18 @@ class _TocEntry {
 class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   late ContentsTab _tab = widget.initialTab;
   final ScrollController _scroll = ScrollController();
+
+  void _onPagesChanged() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
+  }
 
   static const double _chapterExtent = 58;
   static const double _subExtent = 44;
@@ -437,6 +458,7 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   @override
   void initState() {
     super.initState();
+    widget.pagesChanged?.addListener(_onPagesChanged);
     // Open with the current chapter in view, not the top of a long list.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients || _tab != ContentsTab.contents) {
@@ -453,6 +475,7 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
 
   @override
   void dispose() {
+    widget.pagesChanged?.removeListener(_onPagesChanged);
     _scroll.dispose();
     super.dispose();
   }
@@ -1307,9 +1330,7 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                         ReaderSwitchRow(
                           icon: context.icons.lineGuide,
                           label: l10n.readerLineGuide,
-                          description: s.lineGuideEnabled
-                              ? l10n.readerLineGuideDesc
-                              : l10n.rs2MenuLineGuideDesc,
+                          description: l10n.lg3Desc,
                           value: s.lineGuideEnabled,
                           onChanged: (v) =>
                               set((x) => x.copyWith(lineGuideEnabled: v)),
@@ -1325,46 +1346,13 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     const ReaderCardDivider(),
-                                    ReaderSliderRow(
-                                      label: l10n.readerLineGuideLines,
-                                      value: s.lineGuideLines.toDouble(),
-                                      min: 1,
-                                      max: 5,
-                                      divisions: 4,
-                                      valueLabel: '${s.lineGuideLines}',
-                                      onChanged: (v) => set(
-                                        (x) => x.copyWith(
-                                          lineGuideLines: v.round(),
-                                        ),
-                                      ),
-                                    ),
-                                    ReaderSliderRow(
-                                      label: l10n.readerLineGuideDim,
-                                      value: s.lineGuideDim,
-                                      min: 0.2,
-                                      max: 0.85,
-                                      divisions: 13,
-                                      valueLabel:
-                                          '${(s.lineGuideDim * 100).round()}%',
-                                      onChanged: (v) => set(
-                                        (x) => x.copyWith(lineGuideDim: v),
-                                      ),
-                                    ),
-                                    const ReaderCardDivider(),
-                                    ReaderSwitchRow(
-                                      label: l10n.readerLineGuideAutoPace,
-                                      description: l10n
-                                          .readerLineGuideAutoPaceDesc(
-                                            s.targetWpm,
-                                          ),
-                                      value: s.lineGuideAutoPace,
-                                      onChanged: (v) => set(
-                                        (x) =>
-                                            x.copyWith(lineGuideAutoPace: v),
-                                      ),
+                                    LineGuideControls(
+                                      settings: s,
+                                      onChanged: (f, {burst = false}) =>
+                                          set(f),
                                     ),
                                   ],
-                                ),
+                                )
                         ),
                       ],
                     ),

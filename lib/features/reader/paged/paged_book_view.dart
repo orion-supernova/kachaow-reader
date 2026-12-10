@@ -21,6 +21,7 @@ import '../annotations/selection_menu.dart';
 import '../book_typography.dart';
 import '../line_guide.dart';
 import '../normal_book_view.dart';
+import '../page_numbers.dart';
 import '../reader_context.dart';
 import 'book_layout.dart';
 import 'page_painter.dart';
@@ -272,6 +273,19 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   Timer? _guideTimer;
   bool _guideDragging = false;
 
+  /// The turn in flight was started by the guide running off its page (a
+  /// step or auto-advance), so the band always lands on the new page's
+  /// first (or, backward, last) lines whatever [LineGuideNewPage] says.
+  bool _guideTurn = false;
+
+  /// The book's total as shown: an estimate held steady while sections
+  /// are still being laid out, then the exact count.
+  final CalmCount _calmTotal = CalmCount();
+
+  /// When the current page (or spread) came up, to learn the reading pace
+  /// from how long it was read.
+  DateTime _unitSince = DateTime.now();
+
   /// True while this view moves the shared cursor itself, so the cursor
   /// listener doesn't treat our own seek as an outside jump.
   bool _ownSeek = false;
@@ -320,8 +334,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     flushPosition: _syncCursor,
     step: _step,
     toggleGuidePlayback: _toggleGuidePlayback,
-    chapterPage: (c) => _layout?.chapterStartPage(c),
-    tokenPage: (t) => _layout?.pageOfTokenIfKnown(t),
+    chapterPage: (c) => _numbers?.chapterStartPage(c),
+    tokenPage: (t) => _numbers?.pageIndexOfToken(t),
   );
 
   @override
@@ -423,6 +437,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       old?.dispose();
     }
     _layoutCount++;
+    _calmTotal.reset();
     final layout = BookLayout(
       tokens: _c.tokens,
       paragraphs: widget.paragraphs,
@@ -627,6 +642,12 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _publishStatus();
   }
 
+  /// Whole-book page numbers (exact, or estimated while paginating).
+  LayoutPageNumbers? get _numbers {
+    final layout = _layout;
+    return layout == null || layout.isEmpty ? null : LayoutPageNumbers(layout);
+  }
+
   void _publishStatus() {
     final layout = _layout;
     final shown = _shown;
@@ -635,6 +656,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final first = layout.globalPageIndex(shown.first.ref);
     final last = layout.globalPageIndex(shown.last.ref);
     final page = shown.first.page;
+    final numbers = LayoutPageNumbers(layout);
+    final total = _calmTotal.settle(numbers.total);
+    final key = _key;
+    if (key != null && numbers.tokensPerPage != null) {
+      nc.metrics = PageFlowMetrics(
+        typography: key.typography,
+        surface: _surfaceSize,
+        flow: PageFlow.ofLayout(layout),
+        exact: layout.isComplete,
+      );
+    }
     nc.status.value = PageStatus(
       chapterTitle: widget.chapters.isEmpty
           ? null
@@ -645,7 +677,20 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       pagesLeftInChapter: layout.pagesLeftInChapter(shown.last.ref),
       startToken: page.startToken,
       endToken: shown.last.page.endToken,
+      at: numbers.pageOf(shown.first.ref),
+      atLast: shown.length < 2 ? null : numbers.pageOf(shown.last.ref),
+      total: total,
     );
+  }
+
+  /// A page (or spread) was read and left forward: learn the pace from it.
+  void _notePageRead() {
+    final now = DateTime.now();
+    widget.normalController?.pace.observe(
+      words: _endToken - _startToken,
+      dwell: now.difference(_unitSince),
+    );
+    _unitSince = now;
   }
 
   // ---- Line Guide --------------------------------------------------------
@@ -720,7 +765,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       }
     }
     if (next == null) {
-      _turnByTap(forward: direction > 0);
+      _turnByTap(forward: direction > 0, guide: true);
       return;
     }
     final to = next;
@@ -755,7 +800,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     for (final stop in band) {
       words += stop.pageLine.wordCount;
     }
-    _guideTimer = Timer(lineGuideDwell(words: words, wpm: s.targetWpm), () {
+    _guideTimer = Timer(lineGuideDwell(words: words, wpm: s.lineGuideWpm), () {
       if (!mounted || !_guidePlaying) return;
       if (!ref.read(settingsProvider).lineGuideEnabled) {
         setState(() => _guidePlaying = false);
@@ -848,9 +893,10 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     return turn;
   }
 
-  void _turnByTap({required bool forward}) {
+  void _turnByTap({required bool forward, bool guide = false}) {
     if (_turn != null) _finishTurnNow();
     if (_frame == null) return;
+    _guideTurn = guide;
     final size = _surfaceSize;
     // A canned turn lifts from just above the bottom corner and arcs, so
     // the fold sweeps through a diagonal like a thumb flicking the page.
@@ -858,7 +904,10 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       forward: forward,
       grab: Offset(size.width, size.height * 0.9),
     );
-    if (turn == null) return;
+    if (turn == null) {
+      _guideTurn = false;
+      return;
+    }
     Haptics.tick();
     setState(() => _turn = turn);
     _animateTurn(commit: true, arch: true);
@@ -923,11 +972,23 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final layout = _layout;
     if (turn.commit && layout != null) {
       final s = ref.read(settingsProvider);
+      if (turn.forward) {
+        _notePageRead();
+      } else {
+        _unitSince = DateTime.now();
+      }
       _ref = turn.target;
       if (s.lineGuideEnabled) {
         final n = s.lineGuideLines;
+        final kept = _guideLine;
         final shown = _shown;
-        if (turn.forward || shown.isEmpty) {
+        final stops = _guideStops.length;
+        if (!_guideTurn &&
+            s.lineGuideNewPage == LineGuideNewPage.samePlace &&
+            stops > 0) {
+          // The same height on the page: the eye stays where it was.
+          _guideLine = (math.min(kept, stops - 1) ~/ n) * n;
+        } else if (turn.forward || shown.isEmpty) {
           _guideLine = 0;
         } else {
           final last = shown.length - 1;
@@ -940,12 +1001,14 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       widget.onPageTurned?.call();
       _publishStatus();
     }
+    _guideTurn = false;
     turn.dispose();
     if (mounted) setState(() {});
     if (_guidePlaying) _armGuideTimer();
   }
 
   void _cancelTurn() {
+    _guideTurn = false;
     _settle.stop();
     _turn?.dispose();
     _turn = null;
@@ -964,7 +1027,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final s = ref.read(settingsProvider);
     final x = d.localPosition.dx;
     final w = _surfaceSize.width;
-    if (s.lineGuideEnabled && _guideStops.isNotEmpty) {
+    if (s.lineGuideEnabled &&
+        s.lineGuideTapToMove &&
+        _guideStops.isNotEmpty) {
       final band = _bandRect(s);
       final y = d.localPosition.dy;
       final inMiddle = x > w * 0.22 && x < w * 0.78;
@@ -1513,8 +1578,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final band = _bandStops(_guideStops, s);
     if (band.isEmpty) return null;
     final dx = band.first.shown.dx;
-    final top = frame.content.top + band.first.pageLine.top - 3;
-    final bottom = frame.content.top + band.last.pageLine.bottom + 3;
+    final pad = s.lineGuidePadding;
+    final top = frame.content.top + band.first.pageLine.top - pad;
+    final bottom = frame.content.top + band.last.pageLine.bottom + pad;
     return Rect.fromLTRB(dx, top, dx + frame.size.width, bottom);
   }
 
@@ -1723,9 +1789,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                         bandHeight: band.height,
                         bandLeft: _spread ? band.left : null,
                         bandRight: _spread ? band.right : null,
-                        dim: settings.lineGuideDim,
-                        veil: ka.readerCanvas,
-                        accent: ka.accent,
+                        look: LineGuideLook.of(settings, ka),
+                        textLeft: band.left + _frame!.content.left,
+                        textRight: band.left + _frame!.content.right,
                         left: band.left + _frame!.content.left,
                         playing: _guidePlaying || _guideDragging,
                         animate: !_guideDragging,

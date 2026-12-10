@@ -163,7 +163,10 @@ void main() {
       of: find.text('Warm after sunset'),
       matching: find.byType(Row),
     );
-    final warmSwitch = find.descendant(of: warm, matching: find.byType(KaSwitch));
+    final warmSwitch = find.descendant(
+      of: warm,
+      matching: find.byType(KaSwitch),
+    );
     await tester.ensureVisible(warmSwitch.first);
     await tester.pumpAndSettle();
     await tester.tap(warmSwitch.first);
@@ -173,7 +176,7 @@ void main() {
     expect(find.text('Warm light'), findsOneWidget);
 
     // The band's own controls appear only once the guide is on.
-    expect(find.text('Lines in the band'), findsNothing);
+    expect(find.text('Lines'), findsNothing);
     // The guide sits below the page, font and type groups.
     await tester.scrollUntilVisible(
       find.text('A reading ruler: keeps a band of lines lit and dims the rest.'),
@@ -199,7 +202,7 @@ void main() {
     await tester.tap(guideSwitch.first);
     await tester.pumpAndSettle();
     expect(ref.read(settingsProvider).lineGuideEnabled, isTrue);
-    expect(find.text('Lines in the band'), findsOneWidget);
+    expect(find.text('Lines'), findsOneWidget);
 
     await _drainUndoToast(tester);
     expect(tester.takeException(), isNull);

@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:ui' show Size;
 
+import 'line_guide_prefs.dart';
+
+export 'line_guide_prefs.dart';
+
 /// Theme identities. Each is a complete visual language; the reader
 /// surface stays calm in all of them.
 enum KaThemeId { obsidian, atelier, velocity }
@@ -185,6 +189,14 @@ class AppSettings {
     this.lineGuideLines = 1,
     this.lineGuideAutoPace = false,
     this.lineGuideDim = 0.55,
+    this.lineGuideStyle = LineGuideStyle.dim,
+    this.lineGuideTint = LineGuideTint.yellow,
+    this.lineGuideSoftEdges = true,
+    this.lineGuidePadding = 3.0,
+    this.lineGuidePaceWpm = 0,
+    this.lineGuideNewPage = LineGuideNewPage.top,
+    this.lineGuideTapToMove = true,
+    this.pageReadout = PageReadout.pages,
     this.pageSpread = PageSpread.auto,
     this.readerDim = 0.0,
     this.warmLight = 0.0,
@@ -278,6 +290,36 @@ class AppSettings {
 
   /// Line Guide advances on its own at the target WPM.
   final bool lineGuideAutoPace;
+
+  /// How the Line Guide marks its band: dim the rest, a tint, an
+  /// underline, or a frosted window.
+  final LineGuideStyle lineGuideStyle;
+
+  /// The band's tint (tint and underline styles).
+  final LineGuideTint lineGuideTint;
+
+  /// Feathered band edges (true) or a crisp cut (false).
+  final bool lineGuideSoftEdges;
+
+  /// Room above and below the band's lines, in logical pixels (0–14).
+  final double lineGuidePadding;
+
+  /// The guide's own auto-advance speed; 0 follows the reading pace
+  /// ([targetWpm]).
+  final int lineGuidePaceWpm;
+
+  /// Where the band lands after a page turn.
+  final LineGuideNewPage lineGuideNewPage;
+
+  /// Taps above / below the band move it a line (else taps turn pages as
+  /// usual and the band moves with the keys, a drag or auto-advance).
+  final bool lineGuideTapToMove;
+
+  /// The Read-mode bottom bar's readout: pages, time left or percentage.
+  final PageReadout pageReadout;
+
+  /// The Line Guide's auto-advance speed in effect.
+  int get lineGuideWpm => lineGuidePaceWpm > 0 ? lineGuidePaceWpm : targetWpm;
 
   /// One page or a two-page spread in paged Read mode.
   final PageSpread pageSpread;
@@ -382,6 +424,14 @@ class AppSettings {
     int? lineGuideLines,
     bool? lineGuideAutoPace,
     double? lineGuideDim,
+    LineGuideStyle? lineGuideStyle,
+    LineGuideTint? lineGuideTint,
+    bool? lineGuideSoftEdges,
+    double? lineGuidePadding,
+    int? lineGuidePaceWpm,
+    LineGuideNewPage? lineGuideNewPage,
+    bool? lineGuideTapToMove,
+    PageReadout? pageReadout,
     PageSpread? pageSpread,
     double? readerDim,
     double? warmLight,
@@ -442,6 +492,14 @@ class AppSettings {
       lineGuideLines: lineGuideLines ?? this.lineGuideLines,
       lineGuideAutoPace: lineGuideAutoPace ?? this.lineGuideAutoPace,
       lineGuideDim: lineGuideDim ?? this.lineGuideDim,
+      lineGuideStyle: lineGuideStyle ?? this.lineGuideStyle,
+      lineGuideTint: lineGuideTint ?? this.lineGuideTint,
+      lineGuideSoftEdges: lineGuideSoftEdges ?? this.lineGuideSoftEdges,
+      lineGuidePadding: lineGuidePadding ?? this.lineGuidePadding,
+      lineGuidePaceWpm: lineGuidePaceWpm ?? this.lineGuidePaceWpm,
+      lineGuideNewPage: lineGuideNewPage ?? this.lineGuideNewPage,
+      lineGuideTapToMove: lineGuideTapToMove ?? this.lineGuideTapToMove,
+      pageReadout: pageReadout ?? this.pageReadout,
       pageSpread: pageSpread ?? this.pageSpread,
       readerDim: readerDim ?? this.readerDim,
       warmLight: warmLight ?? this.warmLight,
@@ -505,6 +563,14 @@ class AppSettings {
     'lineGuideLines': lineGuideLines,
     'lineGuideAutoPace': lineGuideAutoPace,
     'lineGuideDim': lineGuideDim,
+    'lineGuideStyle': lineGuideStyle.name,
+    'lineGuideTint': lineGuideTint.name,
+    'lineGuideSoftEdges': lineGuideSoftEdges,
+    'lineGuidePadding': lineGuidePadding,
+    'lineGuidePaceWpm': lineGuidePaceWpm,
+    'lineGuideNewPage': lineGuideNewPage.name,
+    'lineGuideTapToMove': lineGuideTapToMove,
+    'pageReadout': pageReadout.name,
     'pageSpread': pageSpread.name,
     'readerDim': readerDim,
     'warmLight': warmLight,
@@ -666,6 +732,43 @@ class AppSettings {
         json['lineGuideDim'],
         defaults.lineGuideDim,
       ).clamp(0.2, 0.85),
+      // New keys only; absent means the guide as it always was.
+      lineGuideStyle: enumFrom(
+        LineGuideStyle.values,
+        json['lineGuideStyle'],
+        defaults.lineGuideStyle,
+      ),
+      lineGuideTint: enumFrom(
+        LineGuideTint.values,
+        json['lineGuideTint'],
+        defaults.lineGuideTint,
+      ),
+      lineGuideSoftEdges: b(
+        json['lineGuideSoftEdges'],
+        defaults.lineGuideSoftEdges,
+      ),
+      lineGuidePadding: d(
+        json['lineGuidePadding'],
+        defaults.lineGuidePadding,
+      ).clamp(0.0, kLineGuideMaxPadding),
+      lineGuidePaceWpm: () {
+        final v = i(json['lineGuidePaceWpm'], defaults.lineGuidePaceWpm);
+        return v <= 0 ? 0 : v.clamp(kLineGuideMinWpm, kLineGuideMaxWpm);
+      }(),
+      lineGuideNewPage: enumFrom(
+        LineGuideNewPage.values,
+        json['lineGuideNewPage'],
+        defaults.lineGuideNewPage,
+      ),
+      lineGuideTapToMove: b(
+        json['lineGuideTapToMove'],
+        defaults.lineGuideTapToMove,
+      ),
+      pageReadout: enumFrom(
+        PageReadout.values,
+        json['pageReadout'],
+        defaults.pageReadout,
+      ),
       // v3 → v4: new keys only; absent means "as before".
       pageSpread: enumFrom(
         PageSpread.values,

@@ -20,6 +20,7 @@ import '../../ingestion/extractors/raw_block.dart';
 import '../../ingestion/tokenizer/tokenizer.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import '../reader/line_guide_controls.dart';
 import '../reader/orp_word_painter.dart';
 import '../reader/typography_controls.dart';
 import '../reader/typography_presets.dart';
@@ -718,38 +719,25 @@ class _SettingsCategoryScreenState
             value: s.lineGuideEnabled,
             onChanged: (v) => _set((x) => x.copyWith(lineGuideEnabled: v)),
           ),
-          if (s.lineGuideEnabled) ...[
-            SettingSlider(
-              label: l10n.uiLineGuideLines,
-              value: s.lineGuideLines.toDouble(),
-              min: 1,
-              max: 5,
-              divisions: 4,
-              valueLabel: '${s.lineGuideLines}',
-              onChanged: (v) => _set(
-                (x) => x.copyWith(lineGuideLines: v.round()),
-                burst: true,
-              ),
+          if (s.lineGuideEnabled)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: LineGuideControls(settings: s, onChanged: _set),
             ),
-            SettingSlider(
-              label: l10n.uiLineGuideDim,
-              value: s.lineGuideDim,
-              min: 0.2,
-              max: 0.85,
-              divisions: 13,
-              valueLabel: _pct(s.lineGuideDim),
-              onChanged: (v) => _set(
-                (x) => x.copyWith(lineGuideDim: (v * 20).round() / 20),
-                burst: true,
-              ),
+        ],
+      ),
+      (
+        null,
+        [
+          SettingRow(
+            stacked: true,
+            label: l10n.lg3Readout,
+            description: l10n.lg3ReadoutDesc,
+            child: PageReadoutControl(
+              value: s.pageReadout,
+              onChanged: (v) => _set((x) => x.copyWith(pageReadout: v)),
             ),
-            SettingSwitch(
-              label: l10n.uiLineGuideAutoPace,
-              description: l10n.uiLineGuideAutoPaceDesc,
-              value: s.lineGuideAutoPace,
-              onChanged: (v) => _set((x) => x.copyWith(lineGuideAutoPace: v)),
-            ),
-          ],
+          ),
         ],
       ),
     ];
@@ -1099,53 +1087,20 @@ class _OrpPreview extends ConsumerWidget {
   }
 }
 
-/// A slice of a book page — text size, line spacing, margins, justification
-/// and the Line Guide band — rendered with the reader's own tokens, so the
+/// A slice of a book page — text size, line spacing, margins and
+/// justification — rendered with the reader's own tokens, so the
 /// Pages knobs show their effect immediately.
 class _PagePreview extends ConsumerWidget {
   const _PagePreview();
 
-  /// The band sits on the second line, so there's dimmed text above it too.
-  static const _bandStartLine = 1;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
-    // The shared live sample (page theme, font and every type knob), with
-    // the Line Guide band laid over it when the guide is on.
-    final page = previewKaTheme(s);
-    final dim = page.readerCanvas.withValues(alpha: s.lineGuideDim);
+    // The shared live sample (page theme, font and every type knob). The
+    // Line Guide has its own live preview in its group.
     return TypographySample(
       settings: s,
       maxHeight: 200,
-      overlay: !s.lineGuideEnabled
-          ? null
-          : (firstLineTop, lineExtent) {
-              final bandTop = firstLineTop + lineExtent * _bandStartLine;
-              final bandHeight = lineExtent * s.lineGuideLines;
-              return Positioned.fill(
-                child: IgnorePointer(
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: bandTop,
-                        child: ColoredBox(color: dim),
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: bandTop + bandHeight,
-                        bottom: 0,
-                        child: ColoredBox(color: dim),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
     );
   }
 }
