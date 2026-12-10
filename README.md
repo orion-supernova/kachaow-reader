@@ -9,7 +9,7 @@
 ![iOS · macOS · Android](https://img.shields.io/badge/iOS%20%C2%B7%20macOS%20%C2%B7%20Android-1a1a1a?style=flat)
 ![Flutter](https://img.shields.io/badge/Flutter-Dart%203.11%2B-1a1a1a?style=flat)
 ![Offline](https://img.shields.io/badge/works-fully%20offline-1a1a1a?style=flat)
-![Tests](https://img.shields.io/badge/tests-154%20passing-1a1a1a?style=flat)
+![Tests](https://img.shields.io/badge/tests-250%20passing-1a1a1a?style=flat)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-1a1a1a?style=flat)
 
 <img src="docs/media/rsvp-word.gif" alt="Word mode: the red pivot holds still while words change around it" width="300">
@@ -38,11 +38,11 @@ mid-chapter and feel it change on the next word.
 <img src="docs/media/pacing-weights.gif" alt="The pacing weight sliders: sentence-end 2.20x, clause 1.50x, long word 1.50x, common word 0.75x, names and numbers 1.25x" width="300">
 </div>
 
-Same book, four ways to read it. **Word** is the flashing pivot above.
+Same book, several ways to read it. **Word** is the flashing pivot above.
 **Sentence** flashes a whole sentence at once, held for its combined pace, for
 people who'd rather take a phrase in one look. **Book** is the actual page,
 scrolling itself, with a highlight walking the text at your pace — swipe down
-from Word mode and the page rises to meet your finger. **Normal** turns the
+from Word mode and the page rises to meet your finger. **Read** turns the
 engine off entirely and just gives you the book, with bookmarks. **Audio**
 narrates it, highlight following the voice, and it keeps narrating with the
 screen locked.
@@ -55,6 +55,23 @@ screen locked.
 | The phrase in one look | The real page, guided | Narrated, highlight in sync |
 
 </div>
+
+**Read** is a real book. The text is set into pages, paginated per chapter
+with widow, orphan and keep-with-next heading control, and turned with a
+finger-tracked paper curl: a fragment shader bends the sheet over a
+cylinder, so the corner stays under your thumb, the fold goes diagonal when
+you lift a corner, and the back of the page shows the print through it like
+thin paper. Slide, fade and an endless scroll are one tap away in Themes &
+Settings, alongside text size, line spacing, margins and justification.
+Each page carries its page number and how many pages are left in the
+chapter, and Contents, Bookmarks and full-text search all jump with an undo.
+
+**The Line Guide** dims everything except the lines you're reading. It
+snaps to the real lines of the page, spans one to five of them, steps when
+you tap above or below it (or press ↑/↓), drags with a long-press, turns
+the page by itself at the bottom, and can walk itself down the page at your
+target WPM. On the scrolling surface the same setting becomes smooth
+auto-scroll.
 
 ## Why it's good
 
@@ -179,7 +196,7 @@ left off.
 Reasonable people disagree, and this app doesn't take a position. What it does
 do is remove the mechanical cost of moving your eyes across a line and back,
 and let you pick the pace. If 250 wpm with a longer beat on full stops is where
-you comprehend best, the sliders go there too — and Normal mode turns the whole
+you comprehend best, the sliders go there too — and Read mode turns the whole
 engine off if you'd rather just read the page.
 </details>
 
@@ -221,7 +238,7 @@ goals, streaks, and English/Turkish throughout.
 Flutter + Riverpod, Drift over SQLite, `pdfrx`/`syncfusion` for PDF,
 `epub_pro` for EPUB, `sherpa_onnx` for neural TTS, `flutter_soloud` for audio,
 and a Swift method-channel plugin for `AVSpeechSynthesizer` and the iOS Now
-Playing surface. 154 tests across 28 files, all passing on Flutter 3.47.
+Playing surface. 250 tests across 37 files, all passing on Flutter 3.47.
 
 - **Tokens store flags, not durations.** A book is persisted as a compact
   binary stream — `KCHW` magic, then per token a varint length, UTF-8 bytes, a
@@ -257,7 +274,7 @@ flutter run
 ```
 
 ```bash
-flutter test          # 154 tests
+flutter test          # 250 tests
 ./deploy.sh --help    # iOS/TestFlight, macOS, Android APK, web
 ```
 
