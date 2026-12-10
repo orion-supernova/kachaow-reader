@@ -128,6 +128,7 @@ Future<IngestionResult> runIngestionPipeline({
   final stats = CleanupStats();
 
   final extraction = await extractor.extract(bytes, fileName: fileName);
+  stats.warnings.addAll(extraction.warnings);
   final pipeline = CleanupPipeline.forFormat(format, frequencySet);
   final blocks = pipeline.run(extraction.blocks, stats);
   final tokens = Tokenizer(frequencySet).tokenize(blocks);

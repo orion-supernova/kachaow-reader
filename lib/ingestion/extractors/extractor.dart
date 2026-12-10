@@ -13,6 +13,7 @@ class ExtractionResult {
     this.language,
     this.publisher,
     this.description,
+    this.warnings = const [],
   });
 
   final List<RawBlock> blocks;
@@ -30,6 +31,10 @@ class ExtractionResult {
   final String? language;
   final String? publisher;
   final String? description;
+
+  /// Extractor-level caveats for the import report (e.g. a fixed-layout
+  /// book whose text had to be pieced together).
+  final List<String> warnings;
 }
 
 /// Thrown when a file cannot be imported at all (encrypted, scanned-only,
