@@ -52,3 +52,6 @@ app.*.map.json
 
 # Raw screen recordings behind the README GIFs (large; keep locally)
 docs/media/src/
+
+# Agent worktrees (tooling scratch)
+/.claude/worktrees/

@@ -55,8 +55,20 @@ class Tokenizer {
       final (text, start) = words[i];
       var flags = 0;
 
-      if (i == 0) flags |= TokenFlags.paragraphStart;
-      if (block.kind == BlockKind.heading) flags |= TokenFlags.heading;
+      if (i == 0) {
+        flags |= TokenFlags.paragraphStart;
+        if (block.breakBefore) flags |= TokenFlags.sectionBreakBefore;
+      } else if (block.text.lastIndexOf('\n', start) >
+          words[i - 1].$2 + words[i - 1].$1.length - 1) {
+        // A source line break between this word and the previous one.
+        flags |= TokenFlags.lineBreakBefore;
+      }
+      if (block.kind == BlockKind.heading) {
+        flags |= TokenFlags.heading |
+            TokenFlags.headingLevelBits(block.level ?? 1);
+      }
+      if (block.quote) flags |= TokenFlags.blockquote;
+      if (block.centered) flags |= TokenFlags.centered;
       if (_digit.hasMatch(text)) flags |= TokenFlags.number;
       if (block.rangeItalic(start, start + text.length)) {
         flags |= TokenFlags.italic;

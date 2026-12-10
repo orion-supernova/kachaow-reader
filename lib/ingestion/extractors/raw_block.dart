@@ -45,10 +45,28 @@ class RawBlock {
     this.pageHeight,
     this.pageWidth,
     this.fontSize,
+    this.level,
+    this.quote = false,
+    this.centered = false,
+    this.breakBefore = false,
   });
 
+  /// The text. A `\n` inside a paragraph is a line break the source meant
+  /// (verse, an address) and is kept as one; everything else is spaces.
   final String text;
   final BlockKind kind;
+
+  /// Heading level 1–6 for [BlockKind.heading] (null = unknown → 1).
+  final int? level;
+
+  /// A block quotation.
+  final bool quote;
+
+  /// Centred in the source (epigraph, dedication, title page).
+  final bool centered;
+
+  /// A scene/section break (`* * *`, `<hr>`) comes before this block.
+  final bool breakBefore;
   final List<StyleSpan> spans;
 
   final int? pageIndex;
@@ -72,6 +90,34 @@ class RawBlock {
     pageHeight: pageHeight,
     pageWidth: pageWidth,
     fontSize: fontSize,
+    level: level,
+    quote: quote,
+    centered: centered,
+    breakBefore: breakBefore,
+  );
+
+  /// A copy with structural attributes changed.
+  RawBlock withStructure({
+    BlockKind? kind,
+    int? level,
+    bool? quote,
+    bool? centered,
+    bool? breakBefore,
+  }) => RawBlock(
+    text,
+    kind: kind ?? this.kind,
+    spans: spans,
+    pageIndex: pageIndex,
+    y: y,
+    x: x,
+    width: width,
+    pageHeight: pageHeight,
+    pageWidth: pageWidth,
+    fontSize: fontSize,
+    level: level ?? this.level,
+    quote: quote ?? this.quote,
+    centered: centered ?? this.centered,
+    breakBefore: breakBefore ?? this.breakBefore,
   );
 
   RawBlock withKind(BlockKind newKind) => RawBlock(
@@ -85,6 +131,10 @@ class RawBlock {
     pageHeight: pageHeight,
     pageWidth: pageWidth,
     fontSize: fontSize,
+    level: level,
+    quote: quote,
+    centered: centered,
+    breakBefore: breakBefore,
   );
 
   /// Applies [transform] to each styled segment of the text independently

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/models/token_codec.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
 import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
@@ -173,6 +174,60 @@ void main() {
       final t = tok('reading').first;
       expect(t.bionicBoldEnd, greaterThan(0));
       expect(t.bionicBoldEnd, lessThan('reading'.length));
+    });
+  });
+
+  group('structure flags', () {
+    final t = Tokenizer(FrequencySet(const []));
+
+    test('heading levels, quotes, centring and section breaks', () {
+      final tokens = t.tokenize([
+        RawBlock('Part One', kind: BlockKind.heading, level: 1),
+        RawBlock('The Storm', kind: BlockKind.heading, level: 2),
+        RawBlock('A quoted epigraph.', quote: true, centered: true),
+        RawBlock('After the break.', breakBefore: true),
+      ]);
+      expect(tokens.first.headingLevel, 1);
+      expect(tokens.firstWhere((x) => x.text == 'Storm').headingLevel, 2);
+      final quote = tokens.firstWhere((x) => x.text == 'quoted');
+      expect(quote.isBlockquote, isTrue);
+      expect(quote.isCentered, isTrue);
+      final after = tokens.firstWhere((x) => x.text == 'After');
+      expect(after.hasSectionBreakBefore, isTrue);
+      expect(after.isBlockquote, isFalse);
+    });
+
+    test('source line breaks inside a paragraph survive as flags', () {
+      final tokens = t.tokenize([
+        RawBlock('Tyger Tyger, burning bright,\nIn the forests of the night;'),
+      ]);
+      expect(tokens.firstWhere((x) => x.text == 'In').breaksLineBefore, isTrue);
+      expect(
+        tokens.where((x) => x.breaksLineBefore).map((x) => x.text),
+        ['In'],
+      );
+      // Still one paragraph.
+      expect(tokens.map((x) => x.paragraphIndex).toSet(), {0});
+    });
+
+    test('flags round-trip through the cache codec unchanged', () {
+      final tokens = t.tokenize([
+        RawBlock('Title', kind: BlockKind.heading, level: 3),
+        RawBlock('Line one\nline two', quote: true, breakBefore: true),
+      ]);
+      final back = TokenCodec.decode(TokenCodec.encode(tokens));
+      expect(back.map((x) => x.flags), tokens.map((x) => x.flags));
+      expect(back.first.headingLevel, 3);
+    });
+
+    test('a pre-level heading reads as level 1', () {
+      const legacy = Token(
+        text: 'Old',
+        flags: TokenFlags.heading,
+        orpIndex: 0,
+        bionicBoldEnd: 1,
+      );
+      expect(legacy.headingLevel, 1);
     });
   });
 }

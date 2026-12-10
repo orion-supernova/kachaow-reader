@@ -26,6 +26,30 @@ abstract final class TokenFlags {
 
   /// Token belongs to a heading block.
   static const int heading = 1 << 8;
+
+  /// Bits 9–11: heading level 1–6 (0 = a heading from before levels were
+  /// recorded; read it as level 1). Only meaningful with [heading].
+  static const int headingLevelShift = 9;
+  static const int headingLevelMask = 0x7 << headingLevelShift;
+
+  /// The token starts a new visual line inside its paragraph — verse,
+  /// addresses, letters: line breaks the source meant, not wrapping.
+  static const int lineBreakBefore = 1 << 12;
+
+  /// The token's paragraph is a block quotation.
+  static const int blockquote = 1 << 13;
+
+  /// A scene/section break (`* * *`, an `<hr>`, extra space) precedes the
+  /// token's paragraph. Set on the paragraph's first token.
+  static const int sectionBreakBefore = 1 << 14;
+
+  /// The token's paragraph is centred in the source (epigraphs, title
+  /// pages, dedications).
+  static const int centered = 1 << 15;
+
+  /// Packs a heading level (clamped to 1–6) into flag bits.
+  static int headingLevelBits(int level) =>
+      (level.clamp(1, 6) << headingLevelShift) & headingLevelMask;
 }
 
 /// One displayable RSVP token: a word plus its attached punctuation.
@@ -67,6 +91,18 @@ class Token {
   bool get isBold => flags & TokenFlags.bold != 0;
   bool get isParagraphStart => flags & TokenFlags.paragraphStart != 0;
   bool get isHeading => flags & TokenFlags.heading != 0;
+
+  /// Heading level 1–6 (1 for headings recorded before levels existed).
+  int get headingLevel {
+    final l =
+        (flags & TokenFlags.headingLevelMask) >> TokenFlags.headingLevelShift;
+    return l == 0 ? 1 : l;
+  }
+
+  bool get breaksLineBefore => flags & TokenFlags.lineBreakBefore != 0;
+  bool get isBlockquote => flags & TokenFlags.blockquote != 0;
+  bool get hasSectionBreakBefore => flags & TokenFlags.sectionBreakBefore != 0;
+  bool get isCentered => flags & TokenFlags.centered != 0;
 
   Token copyWith({
     String? text,
