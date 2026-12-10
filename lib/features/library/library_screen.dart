@@ -11,6 +11,7 @@ import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
+import '../../core/window/live_resize.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
@@ -174,8 +175,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final collectionIds = selectedCollection == null
         ? null
         : ref.watch(collectionBookIdsProvider(selectedCollection)).value;
-    final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= kDesktopBreakpoint;
+    final isDesktop = isDesktopLayout(context);
     final inShell = HomeShellScope.of(context);
     final gutter = isDesktop ? 36.0 : 20.0;
     final topInset = MediaQuery.paddingOf(context).top;
@@ -1031,6 +1031,8 @@ class _BookGrid extends ConsumerStatefulWidget {
 
 class _BookGridState extends ConsumerState<_BookGrid>
     with SingleTickerProviderStateMixin {
+  int? _heldColumns;
+
   /// The entrance stagger plays once per app session — not on every
   /// rebuild, sort change, or return from the reader.
   static bool _entrancePlayed = false;
@@ -1040,9 +1042,14 @@ class _BookGridState extends ConsumerState<_BookGrid>
     duration: const Duration(milliseconds: 640),
   );
 
+  void _onLiveResize() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    WindowChrome.liveResize.addListener(_onLiveResize);
     if (!_entrancePlayed) {
       _entrancePlayed = true;
       _entrance.forward();
@@ -1053,6 +1060,7 @@ class _BookGridState extends ConsumerState<_BookGrid>
 
   @override
   void dispose() {
+    WindowChrome.liveResize.removeListener(_onLiveResize);
     _entrance.dispose();
     super.dispose();
   }
@@ -1099,6 +1107,14 @@ class _BookGridState extends ConsumerState<_BookGrid>
         double coverW() => (avail - gap * (columns - 1)) / columns;
         while (coverW() > maxCover) {
           columns++;
+        }
+        // Mid live-resize (the macOS full-screen animation), hold the
+        // column count so tiles scale smoothly instead of re-flowing.
+        final held = _heldColumns;
+        if (WindowChrome.liveResize.value && held != null) {
+          columns = held;
+        } else {
+          _heldColumns = columns;
         }
         final w = coverW();
         return SliverGrid.builder(

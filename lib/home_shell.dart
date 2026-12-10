@@ -5,6 +5,7 @@ import 'core/constants.dart';
 import 'core/nav/home_tab.dart';
 import 'core/nav/ka_nav_bar.dart';
 import 'core/theme/app_icons.dart';
+import 'core/window/live_resize.dart';
 import 'features/library/library_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/stats/stats_screen.dart';
@@ -29,7 +30,7 @@ class HomeShell extends ConsumerWidget {
     final tab = ref.watch(homeTabProvider);
     final l10n = AppLocalizations.of(context)!;
     final icons = context.icons;
-    final isDesktop = MediaQuery.sizeOf(context).width >= kDesktopBreakpoint;
+    final isDesktop = isDesktopLayout(context);
 
     final pages = IndexedStack(
       index: tab.index,
@@ -110,14 +111,17 @@ class HomeShell extends ConsumerWidget {
 
     // System back on Stats/Settings returns to the library before it ever
     // leaves the app.
-    return PopScope(
-      canPop: tab == HomeTab.library,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          ref.read(homeTabProvider.notifier).select(HomeTab.library);
-        }
-      },
-      child: HomeShellScope(bottomInset: clearance, child: shell),
+    return ValueListenableBuilder<bool>(
+      valueListenable: WindowChrome.liveResize,
+      builder: (context, _, _) => PopScope(
+        canPop: tab == HomeTab.library,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            ref.read(homeTabProvider.notifier).select(HomeTab.library);
+          }
+        },
+        child: HomeShellScope(bottomInset: clearance, child: shell),
+      ),
     );
   }
 }

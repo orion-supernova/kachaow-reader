@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import '../constants.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -137,3 +138,15 @@ class StableBreakpoint {
     return above;
   }
 }
+
+/// The app-wide phone/desktop split, shared by the shell and the library
+/// so both flip together, with hysteresis and frozen during a live resize.
+final StableBreakpoint desktopLayoutBreakpoint = StableBreakpoint(
+  kDesktopBreakpoint,
+);
+
+/// Whether [context] should use the desktop (sidebar) layout.
+bool isDesktopLayout(BuildContext context) => desktopLayoutBreakpoint.resolve(
+  MediaQuery.sizeOf(context).width,
+  frozen: WindowChrome.liveResize.value,
+);
