@@ -4780,6 +4780,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show controls'**
   String get rx4ShowControls;
+
+  /// No description provided for @gl4EyebrowGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get gl4EyebrowGoal;
+
+  /// No description provided for @gl4EyebrowStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak milestone'**
+  String get gl4EyebrowStreak;
+
+  /// No description provided for @gl4EyebrowBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book finished'**
+  String get gl4EyebrowBook;
+
+  /// No description provided for @gl4TitleGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached'**
+  String get gl4TitleGoal;
+
+  /// No description provided for @gl4TitleStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days strong'**
+  String gl4TitleStreak(int days);
+
+  /// No description provided for @gl4TitleBook.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished it'**
+  String get gl4TitleBook;
+
+  /// No description provided for @gl4MinutesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{minute read today} other{minutes read today}}'**
+  String gl4MinutesToday(int count);
+
+  /// No description provided for @gl4DaysInARow.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day in a row} other{days in a row}}'**
+  String gl4DaysInARow(int count);
+
+  /// No description provided for @gl4MinutesWithBook.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{minute with this book} other{minutes with this book}}'**
+  String gl4MinutesWithBook(int count);
+
+  /// No description provided for @gl4BodyGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'You read past your {goal}-minute goal today. Keep the rhythm going.'**
+  String gl4BodyGoal(int goal);
+
+  /// No description provided for @gl4BodyStreak7.
+  ///
+  /// In en, this message translates to:
+  /// **'A full week of reading, every single day. That\'s a habit taking root.'**
+  String get gl4BodyStreak7;
+
+  /// No description provided for @gl4BodyStreak30.
+  ///
+  /// In en, this message translates to:
+  /// **'Thirty days without a gap. Reading is part of your days now.'**
+  String get gl4BodyStreak30;
+
+  /// No description provided for @gl4BodyStreak100.
+  ///
+  /// In en, this message translates to:
+  /// **'One hundred days in a row. Truly remarkable.'**
+  String get gl4BodyStreak100;
+
+  /// No description provided for @gl4BodyStreakOther.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days in a row. Keep it going.'**
+  String gl4BodyStreakOther(int days);
+
+  /// No description provided for @gl4BodyBook.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is done. Every page, read.'**
+  String gl4BodyBook(String title);
+
+  /// No description provided for @gl4WeekSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'This week: goal met on {count} of 7 days'**
+  String gl4WeekSemantics(int count);
+
+  /// No description provided for @gl4Share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get gl4Share;
+
+  /// No description provided for @gl4AdjustGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust goal'**
+  String get gl4AdjustGoal;
+
+  /// No description provided for @gl4Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get gl4Done;
+
+  /// No description provided for @gl4Close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get gl4Close;
+
+  /// No description provided for @gl4PickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reading goal'**
+  String get gl4PickerTitle;
+
+  /// No description provided for @gl4PickerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min/day'**
+  String get gl4PickerUnit;
+
+  /// No description provided for @gl4PickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Small and steady beats big and rare. Most readers start with 15 to 30 minutes.'**
+  String get gl4PickerHint;
+
+  /// No description provided for @gl4SaveGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Save goal'**
+  String get gl4SaveGoal;
+
+  /// No description provided for @gl4GoalSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal saved: {minutes} min a day'**
+  String gl4GoalSaved(int minutes);
+
+  /// No description provided for @gl4ToastGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal reached'**
+  String get gl4ToastGoal;
+
+  /// No description provided for @gl4ToastStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day streak'**
+  String gl4ToastStreak(int days);
+
+  /// No description provided for @gl4ToastBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book finished'**
+  String get gl4ToastBook;
+
+  /// No description provided for @gl4ToastMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min today · Tap to celebrate'**
+  String gl4ToastMinutes(int minutes);
+
+  /// No description provided for @gl4ToastTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to celebrate'**
+  String get gl4ToastTap;
+
+  /// No description provided for @gl4NotifGoalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes of reading today. Nicely done.'**
+  String gl4NotifGoalBody(int minutes);
+
+  /// No description provided for @gl4NotifStreakBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve read every day for {days} days. Tap to celebrate.'**
+  String gl4NotifStreakBody(int days);
+
+  /// No description provided for @gl4NotifBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished “{title}”.'**
+  String gl4NotifBookBody(String title);
+
+  /// No description provided for @gl4NotifChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading goals'**
+  String get gl4NotifChannel;
+
+  /// No description provided for @gl4NotifChannelDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When you reach your daily goal, a streak milestone or the end of a book'**
+  String get gl4NotifChannelDesc;
+
+  /// No description provided for @gl4CardMinToday.
+  ///
+  /// In en, this message translates to:
+  /// **'min today'**
+  String get gl4CardMinToday;
+
+  /// No description provided for @gl4CardDayStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'day streak'**
+  String get gl4CardDayStreak;
+
+  /// No description provided for @gl4CardGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'min goal'**
+  String get gl4CardGoal;
+
+  /// No description provided for @gl4CardWithBook.
+  ///
+  /// In en, this message translates to:
+  /// **'min with this book'**
+  String get gl4CardWithBook;
+
+  /// No description provided for @gl4ShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} · Ka-Chaow Reader'**
+  String gl4ShareText(String title);
+
+  /// No description provided for @gl4HistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Milestones'**
+  String get gl4HistoryTitle;
+
+  /// No description provided for @gl4HistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach your daily goal and it will be kept here, along with streaks and finished books.'**
+  String get gl4HistoryEmpty;
+
+  /// No description provided for @gl4HistoryGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal · {minutes} min'**
+  String gl4HistoryGoal(int minutes);
+
+  /// No description provided for @gl4HistoryStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day streak'**
+  String gl4HistoryStreak(int days);
+
+  /// No description provided for @gl4HistoryBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished {title}'**
+  String gl4HistoryBook(String title);
+
+  /// No description provided for @gl4GoalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day at goal} other{{count} days at goal}}'**
+  String gl4GoalDays(int count);
+
+  /// No description provided for @gl4ThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get gl4ThisWeek;
+
+  /// No description provided for @gl4ShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get gl4ShowAll;
+
+  /// No description provided for @gl4ShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get gl4ShowLess;
+
+  /// No description provided for @gl4TitleStreak7.
+  ///
+  /// In en, this message translates to:
+  /// **'One full week'**
+  String get gl4TitleStreak7;
+
+  /// No description provided for @gl4TitleStreak30.
+  ///
+  /// In en, this message translates to:
+  /// **'A month of reading'**
+  String get gl4TitleStreak30;
+
+  /// No description provided for @gl4TitleStreak100.
+  ///
+  /// In en, this message translates to:
+  /// **'One hundred days'**
+  String get gl4TitleStreak100;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

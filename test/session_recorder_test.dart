@@ -163,6 +163,56 @@ void main() {
       expect(rows.last.dayKey, 20260712);
     });
   });
+
+  test('reading straight through midnight is split at midnight', () {
+    fakeAsync((async) {
+      final base = DateTime(2026, 7, 11, 23, 50);
+      final recorder = SessionRecorder(
+        stats: stats,
+        bookId: 'b1',
+        now: () => base.add(async.elapsed),
+      );
+
+      // Twenty minutes of unbroken listening: 10 before, 10 after midnight.
+      recorder.onPlayingChanged(true);
+      async.elapse(const Duration(minutes: 20));
+      recorder.onPlayingChanged(false);
+      recorder.dispose();
+      async.flushMicrotasks();
+
+      final rows = _await(sessions(), async)
+        ..sort((a, b) => a.dayKey.compareTo(b.dayKey));
+      expect(rows, hasLength(2));
+      expect(rows.first.dayKey, 20260711);
+      expect(rows.first.seconds, 600);
+      expect(rows.last.dayKey, 20260712);
+      expect(rows.last.seconds, 600);
+      expect(rows.last.startedAt, DateTime(2026, 7, 12));
+    });
+  });
+
+  test('a periodic flush after midnight already credits the new day', () {
+    fakeAsync((async) {
+      final base = DateTime(2026, 7, 11, 23, 59);
+      final recorder = SessionRecorder(
+        stats: stats,
+        bookId: 'b1',
+        now: () => base.add(async.elapsed),
+      );
+      recorder.onPlayingChanged(true);
+      // Still playing two minutes later; only the periodic flush has run.
+      async.elapse(const Duration(minutes: 2));
+      async.flushMicrotasks();
+
+      final rows = _await(sessions(), async);
+      final today = rows.where((r) => r.dayKey == 20260712).toList();
+      expect(today, hasLength(1));
+      expect(today.single.seconds, 60);
+
+      recorder.dispose();
+      async.flushMicrotasks();
+    });
+  });
 }
 
 /// Resolves a future inside fakeAsync by pumping microtasks.

@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
@@ -343,23 +345,75 @@ double estimateTokensPerPage({
 }
 
 /// The reader's self-paced reading speed, learnt from how long pages and
-/// scrolls actually take (like Kindle's time-left), starting from the
-/// lifetime average or a typical adult pace.
+/// scrolls actually take (like Kindle's time-left), starting from what was
+/// learnt in earlier sessions — or, the first time, from the lifetime
+/// average or a typical adult pace.
+///
+/// Learning is an exponential moving average whose step shrinks as
+/// evidence piles up (½ for the very first page, settling at
+/// [_minWeight]), so a few odd pages can't swing a pace built over weeks.
+/// Glances, walk-aways and impossible paces are ignored outright; once the
+/// pace is established, samples far from it (a skim, a stare) are too.
+/// The learnt pace stays within [kMinLearntWpm]–[kMaxLearntWpm].
+///
+/// With a [ReadingPaceStore] (by default [ReadingPace.defaultStore], set
+/// at start-up) the pace survives restarts: it's written as it's learnt
+/// and read back when the next book opens. A pace left untouched for
+/// [staleAfter] is trusted less, so it re-learns quickly.
 class ReadingPace extends ChangeNotifier {
-  ReadingPace({double initial = kTypicalReadingWpm}) : _wpm = initial;
+  ReadingPace({
+    double initial = kTypicalReadingWpm,
+    ReadingPaceStore? store,
+    this.mode = 'read',
+    DateTime Function()? now,
+  }) : _wpm = initial,
+       _store = store ?? defaultStore,
+       _now = now ?? DateTime.now {
+    final saved = _store?.read(mode);
+    if (saved != null && saved.samples >= minTrustedSamples) {
+      _wpm = saved.wpm.clamp(kMinLearntWpm, kMaxLearntWpm);
+      final stale = _now().difference(saved.updatedAt) > staleAfter;
+      _samples = stale
+          ? math.min(saved.samples, minTrustedSamples)
+          : saved.samples;
+      _seeded = true;
+      _restored = true;
+    }
+  }
 
+  /// Where paces are kept unless a pace is given its own store. Set once
+  /// at start-up; null (tests, by default) keeps paces in memory only.
+  static ReadingPaceStore? defaultStore;
+
+  /// A saved pace needs this many observed samples to be trusted.
+  static const minTrustedSamples = 3;
+
+  /// After this long without new samples a saved pace re-learns quickly.
+  static const staleAfter = Duration(days: 60);
+
+  static const double _minWeight = 0.08;
+
+  /// Which reading the pace belongs to (kept separately per mode).
+  final String mode;
+
+  final ReadingPaceStore? _store;
+  final DateTime Function() _now;
   double _wpm;
   bool _seeded = false;
+  bool _restored = false;
   int _samples = 0;
 
   double get wpm => _wpm;
 
-  /// Samples observed so far.
+  /// Samples observed so far (including those of earlier sessions).
   int get samples => _samples;
+
+  /// Whether the pace was read back from an earlier session.
+  bool get restored => _restored;
 
   /// A starting pace (e.g. the lifetime average), before anything has
   /// been observed. Engine paces run fast, so it is clamped to a
-  /// plausible self-paced range.
+  /// plausible self-paced range. Ignored once a pace has been learnt.
   void seed(double? wpm) {
     if (_seeded || _samples > 0 || wpm == null || wpm <= 0) return;
     _seeded = true;
@@ -376,16 +430,98 @@ class ReadingPace extends ChangeNotifier {
     if (secs < 2 || secs > 300) return;
     final sample = words / secs * 60;
     if (sample < 60 || sample > 1000) return;
-    final weight = _samples == 0 ? 0.5 : 0.25;
-    _wpm = _wpm * (1 - weight) + sample * weight;
+    // An established pace ignores skims and stares.
+    if (_samples >= 5 && (sample > _wpm * 2.5 || sample < _wpm * 0.4)) {
+      return;
+    }
+    final weight = _samples == 0
+        ? 0.5
+        : math.max(_minWeight, 1 / (_samples + 2));
+    _wpm = (_wpm * (1 - weight) + sample * weight).clamp(
+      kMinLearntWpm,
+      kMaxLearntWpm,
+    );
     _samples++;
+    _save();
     notifyListeners();
+  }
+
+  void _save() {
+    if (_samples < minTrustedSamples) return;
+    _store?.write(
+      mode,
+      PaceSnapshot(wpm: _wpm, samples: _samples, updatedAt: _now()),
+    );
   }
 
   /// Minutes to read [words] at this pace (at least 1 for any words).
   int minutesFor(int words) {
     if (words <= 0) return 0;
     return math.max(1, (words / math.max(1, _wpm)).round());
+  }
+}
+
+/// Bounds of a learnt self-paced pace, in words per minute.
+const double kMinLearntWpm = 80;
+const double kMaxLearntWpm = 700;
+
+/// A learnt pace, as stored.
+@immutable
+class PaceSnapshot {
+  const PaceSnapshot({
+    required this.wpm,
+    required this.samples,
+    required this.updatedAt,
+  });
+
+  final double wpm;
+  final int samples;
+  final DateTime updatedAt;
+
+  Map<String, Object> toJson() => {
+    'wpm': wpm,
+    'n': samples,
+    'at': updatedAt.toIso8601String(),
+  };
+
+  static PaceSnapshot? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final wpm = json['wpm'], n = json['n'];
+    final at = DateTime.tryParse('${json['at']}');
+    if (wpm is! num || n is! int || at == null) return null;
+    if (!wpm.isFinite || wpm <= 0 || n < 0) return null;
+    return PaceSnapshot(wpm: wpm.toDouble(), samples: n, updatedAt: at);
+  }
+}
+
+/// Keeps learnt paces between sessions, one per reading mode.
+abstract class ReadingPaceStore {
+  PaceSnapshot? read(String mode);
+  void write(String mode, PaceSnapshot pace);
+}
+
+/// [ReadingPaceStore] on SharedPreferences (this device's reader).
+class PrefsReadingPaceStore implements ReadingPaceStore {
+  PrefsReadingPaceStore(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static String keyFor(String mode) => 'reader.learntPace.v1.$mode';
+
+  @override
+  PaceSnapshot? read(String mode) {
+    final raw = _prefs.getString(keyFor(mode));
+    if (raw == null) return null;
+    try {
+      return PaceSnapshot.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void write(String mode, PaceSnapshot pace) {
+    _prefs.setString(keyFor(mode), jsonEncode(pace.toJson()));
   }
 }
 
