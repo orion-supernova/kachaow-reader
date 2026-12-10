@@ -1,6 +1,7 @@
 package com.example.kachaow_reader
 
 import com.kachaow.reader.OcrPlugin
+import com.kachaow.reader.LookupPlugin
 import com.kachaow.reader.TtsPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -10,5 +11,6 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.plugins.add(TtsPlugin())
         flutterEngine.plugins.add(OcrPlugin())
+        flutterEngine.plugins.add(LookupPlugin())
     }
 }

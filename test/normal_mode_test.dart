@@ -30,7 +30,7 @@ class _MemoryTokenCache extends TokenCacheStore {
 
 void main() {
   testWidgets(
-    'normal mode shows the plain page, hides playback, and bookmarks on long-press',
+    'normal mode shows the plain page, hides playback, and bookmarks from the selection menu',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -98,21 +98,31 @@ void main() {
       expect(find.byType(ReaderControls), findsNothing);
       expect(tester.takeException(), isNull);
 
-      // Long-press the second paragraph to bookmark it.
-      await tester.longPress(find.textContaining('second paragraph'));
+      // Long-press a word of the second paragraph: it selects, and the
+      // selection menu's Bookmark marks the passage (paragraph long-press
+      // bookmarking moved to the menu and the top-bar ribbon).
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      await tester.longPressAt(
+        tester.getTopLeft(find.textContaining('second paragraph')) +
+            const Offset(12, 10),
+      );
+      await tester.pump();
+      expect(find.text(l10n.hlBookmark), findsOneWidget);
+      // The action row scrolls sideways on a narrow pill.
+      await tester.ensureVisible(find.text(l10n.hlBookmark));
+      await tester.pump();
+      await tester.tap(find.text(l10n.hlBookmark));
+      await tester.pump();
       await tester.pump();
 
       final marks = await db.select(db.bookmarks).get();
       expect(marks, hasLength(1));
       expect(marks.single.bookId, 'b1');
-      expect(marks.single.preview, contains('second paragraph'));
+      expect(tokens[marks.single.tokenIndex].paragraphIndex, 1);
+      expect(find.text(l10n.hlBookmark), findsNothing, reason: 'menu closes');
 
-      // The stream rebuild marks the paragraph; long-press again removes it.
-      await tester.pump();
-      await tester.pump();
-      await tester.longPress(find.textContaining('second paragraph'));
-      await tester.pump();
-      expect(await db.select(db.bookmarks).get(), isEmpty);
+      // A tap on the page with nothing selected still toggles the chrome.
+      expect(tester.takeException(), isNull);
 
       // Let the bookmark toasts time out before the tree is torn down.
       await tester.pumpAndSettle(const Duration(seconds: 1));

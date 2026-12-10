@@ -18,5 +18,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OcrPlugin") {
       OcrPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LookupPlugin") {
+      LookupPlugin.register(with: registrar)
+    }
   }
 }

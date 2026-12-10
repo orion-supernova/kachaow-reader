@@ -8,14 +8,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants.dart';
 import '../../../core/haptics.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
-import '../../../core/theme/ka_toast.dart';
 import '../../../data/db/app_database.dart';
 import '../../../engine/rsvp_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/app_settings.dart';
 import '../../../providers.dart';
+import '../annotations/annotation_painting.dart';
+import '../annotations/reader_selection.dart';
+import '../annotations/selection_handles.dart';
+import '../annotations/selection_menu.dart';
 import '../book_typography.dart';
 import '../line_guide.dart';
 import '../normal_book_view.dart';
@@ -31,7 +33,11 @@ import 'page_turn.dart';
 ///  * tap the middle — show or hide the reader chrome
 ///  * swipe — the page follows the finger; release past ~⅓ (or flick) to
 ///    turn, otherwise it settles back
-///  * long-press — bookmark the paragraph under the finger
+///  * long-press — select the word under the finger (keep holding and
+///    drag to extend); handles then adjust it word by word, across lines
+///    and — held at the page edge — onto the next or previous page
+///  * tap a highlight — its edit menu; tap anywhere else — clear the
+///    selection (page turns pause while something is selected)
 ///
 /// With the Line Guide on, taps above / below the band move it, a tap on
 /// it toggles chrome (or auto-pace), and a long-press on it drags it. The
@@ -51,6 +57,7 @@ class PagedBookView extends ConsumerStatefulWidget {
     this.onActivity,
     this.onPageTurned,
     this.highlightQuery,
+    this.annotationHost,
   });
 
   final Book book;
@@ -66,6 +73,9 @@ class PagedBookView extends ConsumerStatefulWidget {
 
   /// A search term to wash on the page (after a search jump).
   final String? highlightQuery;
+
+  /// Search and chrome hooks for the selection menu.
+  final AnnotationHost? annotationHost;
 
   @override
   ConsumerState<PagedBookView> createState() => _PagedBookViewState();
@@ -177,6 +187,30 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   /// listener doesn't treat our own seek as an outside jump.
   bool _ownSeek = false;
 
+  // ---- Selection state ----
+  final ReaderSelection _selection = ReaderSelection();
+  final OverlayPortalController _menuPortal = OverlayPortalController();
+
+  /// The word a long-press landed on, while the finger is still down.
+  int? _pressAnchor;
+
+  /// Which handle is being dragged (true = start), and the offset from the
+  /// finger to the caret it holds, so the text under the knob — not under
+  /// the fingertip — decides the word.
+  bool? _dragStartHandle;
+  Offset _grabDelta = Offset.zero;
+
+  /// Set from a handle's pointer-down until the gesture arena has settled,
+  /// so the surface's own tap/long-press never react to a handle touch.
+  bool _handleTouched = false;
+
+  /// Holding a handle at the page edge turns the page after a beat.
+  Timer? _edgeTurn;
+
+  /// The book's highlights in reading order, from the live provider.
+  List<Highlight> _highlights = const [];
+  List<PaintedMark> _paintedMarks = const [];
+
   RsvpController get _c => widget.controller;
 
   @override
@@ -189,6 +223,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     );
     _c.currentIndex.addListener(_onCursor);
     widget.normalController?.attach(this, _hooks());
+    _selection.addListener(_onSelectionChanged);
   }
 
   BookSurfaceHooks _hooks() => BookSurfaceHooks(
@@ -214,6 +249,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _c.currentIndex.removeListener(_onCursor);
     _paginate?.cancel();
     _guideTimer?.cancel();
+    _edgeTurn?.cancel();
+    _selection.dispose();
     _settle.dispose();
     _turn?.dispose();
     _layout?.dispose();
@@ -336,6 +373,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   void _reveal(int token) {
     final layout = _layout;
     if (layout == null || layout.isEmpty) return;
+    _selection.clear();
     _cancelTurn();
     setState(() {
       _ref = layout.refForToken(token);
@@ -380,6 +418,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   }
 
   void _step(int direction) {
+    _selection.clear();
     final s = ref.read(settingsProvider);
     if (s.lineGuideEnabled) {
       _moveGuide(direction);
@@ -491,6 +530,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         furniture: _furniture(r, p),
         pixelRatio: dpr,
         highlightQuery: widget.highlightQuery,
+        marks: _marks(ka),
       );
       turn
         ..frontImage = forward ? render(current, _ref) : render(other, target)
@@ -606,7 +646,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _onTapUp(TapUpDetails d) {
     final frame = _frame;
-    if (frame == null) return;
+    if (frame == null || _handleTouched) return;
+    // While something is selected a tap only puts it down again.
+    if (_selection.isActive) {
+      _selection.clear();
+      return;
+    }
+    if (_openHighlightAt(d.localPosition)) return;
     final s = ref.read(settingsProvider);
     final x = d.localPosition.dx;
     final w = frame.size.width;
@@ -696,7 +742,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   void _onLongPressStart(LongPressStartDetails d) {
     final frame = _frame;
     final page = _page;
-    if (frame == null || page == null || _turn != null) return;
+    if (frame == null || page == null || _turn != null || _handleTouched) {
+      return;
+    }
     final s = ref.read(settingsProvider);
     if (s.lineGuideEnabled) {
       final band = _bandRect(page, s);
@@ -708,16 +756,28 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         return;
       }
     }
-    final y = d.localPosition.dy - frame.content.top;
-    for (final slot in page.slots) {
-      if (y >= slot.top - 6 && y <= slot.top + slot.height + 6) {
-        unawaited(_toggleBookmark(slot.paragraph));
-        return;
-      }
-    }
+    final token = _tokenAt(d.localPosition, strict: true);
+    if (token == null) return;
+    Haptics.press();
+    _pressAnchor = token;
+    _selection
+      ..select(TokenRange(token, token + 1))
+      ..menuHidden = true;
+    widget.annotationHost?.onSelectionStarted?.call();
   }
 
   void _onLongPressMove(LongPressMoveUpdateDetails d) {
+    final anchor = _pressAnchor;
+    if (anchor != null) {
+      final token = _tokenAt(d.localPosition);
+      if (token == null) return;
+      final next = rangeBetween(anchor, token);
+      if (next != _selection.range) {
+        Haptics.tick();
+        _selection.extend(next);
+      }
+      return;
+    }
     if (!_guideDragging) return;
     final frame = _frame;
     final page = _page;
@@ -732,49 +792,279 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   }
 
   void _onLongPressEnd(LongPressEndDetails d) {
+    if (_pressAnchor != null) {
+      _pressAnchor = null;
+      _selection.menuHidden = false;
+      return;
+    }
     if (!_guideDragging) return;
     setState(() => _guideDragging = false);
     _syncCursor();
     if (_guidePlaying) _armGuideTimer();
   }
 
-  Future<void> _toggleBookmark(int paragraph) async {
-    final repo = ref.read(libraryRepositoryProvider);
-    final bookmarks =
-        ref.read(bookmarksProvider(widget.book.id)).value ?? const <Bookmark>[];
-    final slice = widget.paragraphs[paragraph];
-    final existing = bookmarks
-        .where((b) => slice.contains(b.tokenIndex))
-        .firstOrNull;
-    final l10n = AppLocalizations.of(context)!;
-    final icons = context.icons;
-    if (existing != null) {
-      Haptics.tick();
-      await repo.removeBookmark(existing.id);
-      if (mounted) {
-        KaToast.show(
-          context,
-          message: l10n.bookmarkRemoved,
-          icon: icons.bookmark,
-        );
-      }
-    } else {
-      Haptics.press();
-      final text = slice.text;
-      await repo.addBookmark(
-        bookId: widget.book.id,
-        tokenIndex: slice.startToken,
-        preview: text.length <= 96 ? text : '${text.substring(0, 96)}…',
-      );
-      if (mounted) {
-        KaToast.show(
-          context,
-          message: l10n.bookmarkAdded,
-          icon: icons.bookmarkFilled,
-        );
+  // ---- Selection ---------------------------------------------------------
+
+  void _onSelectionChanged() {
+    if (!mounted) return;
+    final show = _selection.menuVisible;
+    if (show && !_menuPortal.isShowing) {
+      _menuPortal.show();
+    } else if (!show && _menuPortal.isShowing) {
+      _menuPortal.hide();
+    }
+    setState(() {});
+  }
+
+  /// The token under [p] (surface coordinates) on the current page.
+  ///
+  /// [strict] demands the point actually be on a word (long-press, taps);
+  /// otherwise the nearest word on the page is returned, which is what a
+  /// handle dragged into a margin or a paragraph gap wants.
+  int? _tokenAt(Offset p, {bool strict = false}) {
+    final layout = _layout;
+    final frame = _frame;
+    final page = _page;
+    if (layout == null || frame == null || page == null) return null;
+    final slots = [
+      for (final s in page.slots)
+        if (s.height > 0) s,
+    ];
+    if (slots.isEmpty) return null;
+    final y = p.dy - frame.content.top;
+    final x = p.dx - frame.content.left;
+    var slot = slots.last;
+    for (var i = 0; i < slots.length; i++) {
+      final s = slots[i];
+      if (y < s.top + s.height) {
+        // In the gap above this slot: take whichever neighbour is nearer.
+        final prevBottom = i > 0
+            ? slots[i - 1].top + slots[i - 1].height
+            : double.negativeInfinity;
+        slot = y < s.top && (s.top - y) > (y - prevBottom) ? slots[i - 1] : s;
+        break;
       }
     }
+    final laid = layout.paragraph(slot.paragraph);
+    final ly =
+        (y - slot.top).clamp(0.5, math.max(0.5, slot.height - 0.5)) +
+        slot.sourceTop;
+    final pos = laid.painter.getPositionForOffset(
+      Offset(x.clamp(0.0, frame.content.width), ly),
+    );
+    final token = laid
+        .tokenAtChar(pos.offset)
+        .clamp(slot.startToken, slot.endToken - 1);
+    if (strict) {
+      final hit = pageRangeRects(
+        layout,
+        page,
+        frame,
+        token,
+        token + 1,
+      ).any((r) => r.inflate(10).contains(p));
+      if (!hit) return null;
+    }
+    return token;
   }
+
+  /// A tap on a highlight opens it for editing.
+  bool _openHighlightAt(Offset p) {
+    if (_highlights.isEmpty) return false;
+    final token = _tokenAt(p, strict: true);
+    if (token == null) return false;
+    for (final h in _highlights) {
+      if (h.startToken > token) break;
+      if (token < h.endToken) {
+        Haptics.tick();
+        _selection.select(
+          TokenRange(h.startToken, h.endToken),
+          highlightId: h.id,
+        );
+        widget.annotationHost?.onSelectionStarted?.call();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The selection's line rects on the current page (surface coordinates).
+  List<Rect> _selectionRects() {
+    final range = _selection.range;
+    final layout = _layout;
+    final frame = _frame;
+    final page = _page;
+    if (range == null || layout == null || frame == null || page == null) {
+      return const [];
+    }
+    return pageRangeRects(layout, page, frame, range.start, range.end);
+  }
+
+  /// The visible selection's bounds in global coordinates.
+  Rect? _selectionAnchor() {
+    final rects = _selectionRects();
+    final box = context.findRenderObject() as RenderBox?;
+    if (rects.isEmpty || box == null || !box.hasSize) return null;
+    final bounds = rects.reduce((a, b) => a.expandToInclude(b));
+    return Rect.fromPoints(
+      box.localToGlobal(bounds.topLeft),
+      box.localToGlobal(bounds.bottomRight),
+    );
+  }
+
+  void _onHandleDown(bool start, Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    final rects = _selectionRects();
+    if (box == null || rects.isEmpty) return;
+    _handleTouched = true;
+    _dragStartHandle = start;
+    final local = box.globalToLocal(global);
+    final caret = start
+        ? Offset(rects.first.left + 1, rects.first.center.dy)
+        : Offset(rects.last.right - 1, rects.last.center.dy);
+    _grabDelta = caret - local;
+    _selection.menuHidden = true;
+  }
+
+  void _onHandleMove(Offset global) {
+    final start = _dragStartHandle;
+    final range = _selection.range;
+    final box = context.findRenderObject() as RenderBox?;
+    final frame = _frame;
+    if (start == null || range == null || box == null || frame == null) {
+      return;
+    }
+    if (_turn != null) return; // the page is turning under the finger
+    final local = box.globalToLocal(global);
+    _armEdgeTurn(start, local, frame);
+    final token = _tokenAt(local + _grabDelta);
+    if (token == null) return;
+    final next = dragHandle(range, start: start, token: token);
+    if (next != range) {
+      Haptics.tick();
+      _selection.extend(next);
+    }
+  }
+
+  void _onHandleUp() {
+    _dragStartHandle = null;
+    _edgeTurn?.cancel();
+    _edgeTurn = null;
+    _selection.menuHidden = false;
+    // Let this pointer's tap / long-press resolve (and be ignored) first.
+    scheduleMicrotask(() => _handleTouched = false);
+  }
+
+  /// Holding the end handle against the right edge (or below the text)
+  /// turns forward; the start handle against the left edge (or above the
+  /// text) turns back. The selection simply carries on onto the new page.
+  void _armEdgeTurn(bool start, Offset local, PageFrame frame) {
+    final w = frame.size.width;
+    final atEdge = start
+        ? local.dx < 28 || local.dy < frame.content.top - 14
+        : local.dx > w - 28 || local.dy > frame.content.bottom + 14;
+    if (!atEdge) {
+      _edgeTurn?.cancel();
+      _edgeTurn = null;
+      return;
+    }
+    _edgeTurn ??= Timer(const Duration(milliseconds: 650), () {
+      _edgeTurn = null;
+      final layout = _layout;
+      final range = _selection.range;
+      if (!mounted || _dragStartHandle == null) return;
+      if (layout == null || range == null) return;
+      if (start) {
+        final prev = layout.previous(_ref);
+        if (prev == null) return;
+        _selection.extend(
+          TokenRange(layout.page(prev).endToken - 1, range.end),
+        );
+        _turnByTap(forward: false);
+      } else {
+        final next = layout.next(_ref);
+        if (next == null) return;
+        _selection.extend(
+          TokenRange(range.start, layout.page(next).startToken + 1),
+        );
+        _turnByTap(forward: true);
+      }
+    });
+  }
+
+  /// The live selection, for tests.
+  @visibleForTesting
+  ReaderSelection get debugSelection => _selection;
+
+  /// Line rects of `[start, end)` on the current page, for tests.
+  @visibleForTesting
+  List<Rect> debugRangeRects(int start, int end) {
+    final layout = _layout;
+    final frame = _frame;
+    final page = _page;
+    if (layout == null || frame == null || page == null) return const [];
+    return pageRangeRects(layout, page, frame, start, end);
+  }
+
+  AnnotationActions _actions() => AnnotationActions(
+    ref: ref,
+    context: context,
+    book: widget.book,
+    tokens: _c.tokens,
+    selection: _selection,
+    host: widget.annotationHost,
+    anchor: _selectionAnchor,
+  );
+
+  Widget _menu(BuildContext overlayContext) {
+    final anchor = _selectionAnchor();
+    if (anchor == null || _turn != null) return const SizedBox.shrink();
+    return SelectionMenuOverlay(
+      anchor: anchor,
+      child: SelectionMenuAppear(
+        key: ValueKey(_selection.highlightId ?? -1),
+        child: _actions().buildMenu(),
+      ),
+    );
+  }
+
+  List<Widget> _handles(KaTheme ka) {
+    final range = _selection.range;
+    final page = _page;
+    if (range == null || page == null || _selection.isEditing) return const [];
+    if (_turn != null) return const [];
+    final rects = _selectionRects();
+    if (rects.isEmpty) return const [];
+    return [
+      if (range.start >= page.startToken)
+        SelectionHandle(
+          start: true,
+          line: rects.first,
+          color: ka.accent,
+          onDragStart: (g) => _onHandleDown(true, g),
+          onDragUpdate: _onHandleMove,
+          onDragEnd: _onHandleUp,
+        ),
+      if (range.end <= page.endToken)
+        SelectionHandle(
+          start: false,
+          line: rects.last,
+          color: ka.accent,
+          onDragStart: (g) => _onHandleDown(false, g),
+          onDragUpdate: _onHandleMove,
+          onDragEnd: _onHandleUp,
+        ),
+    ];
+  }
+
+  PageMarks _marks(KaTheme ka) => PageMarks(
+    highlights: _paintedMarks,
+    selection: _selection.isEditing ? null : _selection.range,
+    style: MarkStyle(
+      paper: ka.brightness,
+      selection: ka.accent.withValues(alpha: 0.24),
+    ),
+  );
 
   // ---- Painting ----------------------------------------------------------
 
@@ -846,6 +1136,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         visuals: _visuals(ka),
         furniture: _furniture(r, page),
         highlightQuery: widget.highlightQuery,
+        marks: _marks(ka),
       ),
     );
   }
@@ -937,8 +1228,15 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final settings = ref.watch(settingsProvider);
-    // Repaint the ribbon when bookmarks change.
+    // Repaint the ribbon when bookmarks change, the page when highlights do.
     ref.watch(bookmarksProvider(widget.book.id));
+    final highlights =
+        ref.watch(highlightsProvider(widget.book.id)).value ??
+        const <Highlight>[];
+    if (!identical(highlights, _highlights)) {
+      _highlights = highlights;
+      _paintedMarks = [for (final h in highlights) PaintedMark.of(h)];
+    }
     if (!settings.lineGuideEnabled && _guidePlaying) {
       _guidePlaying = false;
       _guideTimer?.cancel();
@@ -957,6 +1255,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
             ? _bandRect(page, settings)
             : null;
         final l10n = AppLocalizations.of(context)!;
+        final selecting = _selection.isActive;
         return RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
@@ -965,15 +1264,18 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                   TapGestureRecognizer.new,
                   (t) => t.onTapUp = _onTapUp,
                 ),
-            _EdgeAwareDrag:
-                GestureRecognizerFactoryWithHandlers<_EdgeAwareDrag>(
-                  _EdgeAwareDrag.new,
-                  (d) => d
-                    ..onStart = _onDragStart
-                    ..onUpdate = _onDragUpdate
-                    ..onEnd = _onDragEnd
-                    ..onCancel = _onDragCancel,
-                ),
+            // No page turns while something is selected: a drag then
+            // belongs to the handles (and a stray swipe can't lose it).
+            if (!selecting)
+              _EdgeAwareDrag:
+                  GestureRecognizerFactoryWithHandlers<_EdgeAwareDrag>(
+                    _EdgeAwareDrag.new,
+                    (d) => d
+                      ..onStart = _onDragStart
+                      ..onUpdate = _onDragUpdate
+                      ..onEnd = _onDragEnd
+                      ..onCancel = _onDragCancel,
+                  ),
             LongPressGestureRecognizer:
                 GestureRecognizerFactoryWithHandlers<
                   LongPressGestureRecognizer
@@ -993,7 +1295,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
             onScrollRight: () => _turnByTap(forward: false),
             child: Stack(
               children: [
-                Positioned.fill(child: RepaintBoundary(child: _surface(ka))),
+                Positioned.fill(
+                  child: OverlayPortal(
+                    controller: _menuPortal,
+                    overlayChildBuilder: _menu,
+                    child: RepaintBoundary(child: _surface(ka)),
+                  ),
+                ),
                 if (band != null)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -1009,6 +1317,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                       ),
                     ),
                   ),
+                ..._handles(ka),
               ],
             ),
           ),

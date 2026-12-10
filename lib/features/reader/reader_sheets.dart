@@ -11,9 +11,11 @@ import '../../core/theme/ka_theme.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
+import '../../models/token.dart';
 import '../../providers.dart';
 import '../settings/settings_screen.dart';
 import '../settings/settings_widgets.dart';
+import 'annotations/notebook.dart';
 import 'book_search.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
@@ -190,18 +192,25 @@ class _MenuTile extends StatelessWidget {
   }
 }
 
-// ---- Contents & Bookmarks ------------------------------------------------
+// ---- Contents, Bookmarks & Notes ------------------------------------------
 
-/// Chapters and bookmarks in one sheet, like the contents page of a book
-/// with its ribbon list on the facing page.
+/// The Contents sheet's three faces.
+enum ContentsTab { contents, bookmarks, notes }
+
+/// Chapters, bookmarks and the notebook (highlights & notes) in one sheet,
+/// like the contents page of a book with its ribbon list and margin notes
+/// on the facing pages.
 Future<void> showContentsSheet(
   BuildContext context, {
   required String bookId,
+  required String title,
+  required String author,
+  required List<Token> tokens,
   required List<BookChapter> chapters,
   required int currentToken,
   required void Function(int tokenIndex) onJump,
   int? Function(int chapter)? pageForChapter,
-  bool startOnBookmarks = false,
+  ContentsTab initialTab = ContentsTab.contents,
 }) {
   final ka = KaTheme.of(context);
   return showModalBottomSheet<void>(
@@ -212,10 +221,13 @@ Future<void> showContentsSheet(
     shape: _sheetShape,
     builder: (sheet) => _ContentsSheet(
       bookId: bookId,
+      title: title,
+      author: author,
+      tokens: tokens,
       chapters: chapters,
       currentToken: currentToken,
       pageForChapter: pageForChapter,
-      startOnBookmarks: startOnBookmarks,
+      initialTab: initialTab,
       onJump: (t) {
         Haptics.tap();
         Navigator.of(sheet).pop();
@@ -228,26 +240,32 @@ Future<void> showContentsSheet(
 class _ContentsSheet extends ConsumerStatefulWidget {
   const _ContentsSheet({
     required this.bookId,
+    required this.title,
+    required this.author,
+    required this.tokens,
     required this.chapters,
     required this.currentToken,
     required this.onJump,
     required this.pageForChapter,
-    required this.startOnBookmarks,
+    required this.initialTab,
   });
 
   final String bookId;
+  final String title;
+  final String author;
+  final List<Token> tokens;
   final List<BookChapter> chapters;
   final int currentToken;
   final void Function(int) onJump;
   final int? Function(int chapter)? pageForChapter;
-  final bool startOnBookmarks;
+  final ContentsTab initialTab;
 
   @override
   ConsumerState<_ContentsSheet> createState() => _ContentsSheetState();
 }
 
 class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
-  late bool _bookmarks = widget.startOnBookmarks;
+  late ContentsTab _tab = widget.initialTab;
   final ScrollController _scroll = ScrollController();
 
   int get _currentChapter {
@@ -264,7 +282,9 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
     super.initState();
     // Open with the current chapter in view, not the top of a long list.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients || _bookmarks) return;
+      if (!mounted || !_scroll.hasClients || _tab != ContentsTab.contents) {
+        return;
+      }
       final target = (_currentChapter - 2) * 56.0;
       _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
     });
@@ -290,30 +310,43 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
               child: SizedBox(
                 width: double.infinity,
-                child: SegmentedButton<bool>(
+                child: SegmentedButton<ContentsTab>(
                   showSelectedIcon: false,
                   segments: [
                     ButtonSegment(
-                      value: false,
+                      value: ContentsTab.contents,
                       label: Text(l10n.readerContents),
                     ),
                     ButtonSegment(
-                      value: true,
+                      value: ContentsTab.bookmarks,
                       label: Text(l10n.readerBookmarks),
                     ),
+                    ButtonSegment(
+                      value: ContentsTab.notes,
+                      label: Text(l10n.hlNotesTab),
+                    ),
                   ],
-                  selected: {_bookmarks},
+                  selected: {_tab},
                   onSelectionChanged: (s) {
                     Haptics.tick();
-                    setState(() => _bookmarks = s.first);
+                    setState(() => _tab = s.first);
                   },
                 ),
               ),
             ),
             Expanded(
-              child: _bookmarks
-                  ? _bookmarkList(ka, l10n)
-                  : _chapterList(ka, l10n),
+              child: switch (_tab) {
+                ContentsTab.contents => _chapterList(ka, l10n),
+                ContentsTab.bookmarks => _bookmarkList(ka, l10n),
+                ContentsTab.notes => NotebookView(
+                  bookId: widget.bookId,
+                  title: widget.title,
+                  author: widget.author,
+                  tokens: widget.tokens,
+                  chapters: widget.chapters,
+                  onJump: widget.onJump,
+                ),
+              },
             ),
           ],
         ),

@@ -1175,4 +1175,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiPagePreviewText => 'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.';
+
+  @override
+  String get hlHighlight => 'Highlight';
+
+  @override
+  String get hlUnderline => 'Underline';
+
+  @override
+  String get hlNote => 'Note';
+
+  @override
+  String get hlAddNote => 'Add note';
+
+  @override
+  String get hlEditNote => 'Edit note';
+
+  @override
+  String get hlCopy => 'Copy';
+
+  @override
+  String get hlLookUp => 'Look Up';
+
+  @override
+  String get hlTranslate => 'Translate';
+
+  @override
+  String get hlShare => 'Share';
+
+  @override
+  String get hlSearch => 'Search';
+
+  @override
+  String get hlBookmark => 'Bookmark';
+
+  @override
+  String get hlDelete => 'Delete';
+
+  @override
+  String get hlColorYellow => 'Yellow';
+
+  @override
+  String get hlColorGreen => 'Green';
+
+  @override
+  String get hlColorBlue => 'Blue';
+
+  @override
+  String get hlColorPink => 'Pink';
+
+  @override
+  String get hlColorPurple => 'Purple';
+
+  @override
+  String hlColorSemantics(String color) {
+    return '$color highlight';
+  }
+
+  @override
+  String get hlCopied => 'Copied';
+
+  @override
+  String get hlHighlightRemoved => 'Highlight removed';
+
+  @override
+  String get hlNoteHint => 'Write a note…';
+
+  @override
+  String get hlDone => 'Done';
+
+  @override
+  String get hlNotesTab => 'Notes';
+
+  @override
+  String get hlNotesEmpty => 'Highlights and notes you make while reading gather here. Long-press a word to begin.';
+
+  @override
+  String get hlNotesFilterAll => 'All';
+
+  @override
+  String get hlNotesFilteredEmpty => 'No highlights in this colour.';
+
+  @override
+  String get hlExport => 'Export notes';
+
+  @override
+  String get hlExportShare => 'Share as Markdown';
+
+  @override
+  String get hlExportCopy => 'Copy as Markdown';
+
+  @override
+  String get hlExportCopied => 'Notes copied as Markdown';
+
+  @override
+  String hlCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count highlights',
+      one: '1 highlight',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hlLookupUnavailable => 'Look Up isn\'t available on this device';
+
+  @override
+  String get hlTranslateUnavailable => 'Translate isn\'t available on this device';
+
+  @override
+  String get hlSelectionMenu => 'Selection actions';
+
+  @override
+  String get hlDeleteNote => 'Delete note';
 }

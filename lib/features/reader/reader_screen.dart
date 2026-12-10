@@ -24,6 +24,7 @@ import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import '../library/cover_art.dart';
+import 'annotations/reader_selection.dart';
 import 'audio_narrator.dart';
 import 'cruise_mode.dart';
 import 'speech_engine.dart' show narrationEngineProvider;
@@ -472,6 +473,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             chapters: _chapters,
             normalController: _normalController,
             highlightQuery: _highlightQuery,
+            annotationHost: _annotationHost,
             onSurfaceTap: _toggleReadChrome,
             onActivity: _recorder.touch,
             onPageTurned: _onPageTurned,
@@ -494,6 +496,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 onScrollState: _saveBookScroll,
                 onSurfaceTap: _toggleReadChrome,
                 onActivity: _recorder.touch,
+                annotationHost: _annotationHost,
               ),
             ),
           )
@@ -870,11 +873,23 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
   }
 
+  /// What the Read-mode surfaces' selection menu needs from the reader.
+  late final AnnotationHost _annotationHost = AnnotationHost(
+    onSearch: (q) => _showSearch(query: q),
+    onSelectionStarted: () {
+      // Selecting is reading: give the page (and the menu) the screen.
+      if (!_normalFocus && mounted) setState(() => _normalFocus = true);
+    },
+  );
+
   void _showContents() {
     _normalController.flushPosition();
     showContentsSheet(
       context,
       bookId: widget.book.id,
+      title: widget.book.title,
+      author: widget.book.author,
+      tokens: widget.tokens,
       chapters: _chapters,
       currentToken: _controller.index,
       pageForChapter: _normalController.chapterPage,
@@ -882,13 +897,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
   }
 
-  void _showSearch() {
+  void _showSearch({String? query}) {
     if (_controller.isPlaying) _controller.pause();
     showSearchSheet(
       context,
       paragraphs: _paragraphs,
       chapters: _chapters,
-      initialQuery: _highlightQuery ?? '',
+      initialQuery: query ?? _highlightQuery ?? '',
       onJump: (hit, query) {
         setState(() => _highlightQuery = query);
         _jumpTo(hit.token);

@@ -54,6 +54,18 @@ class AppIconSet {
   IconData get locate =>
       _pick(PhosphorRegular.navigationArrow, Icons.my_location_rounded);
   IconData get notes => _pick(PhosphorRegular.note, Icons.notes_rounded);
+  IconData get highlighter =>
+      _pick(PhosphorRegular.highlighter, Icons.border_color_outlined);
+  IconData get underline =>
+      _pick(PhosphorRegular.textUnderline, Icons.format_underlined_rounded);
+  IconData get noteEdit =>
+      _pick(PhosphorRegular.notePencil, Icons.edit_note_rounded);
+  IconData get copy => _pick(PhosphorRegular.copy, Icons.copy_rounded);
+  IconData get lookUp =>
+      _pick(PhosphorRegular.bookOpenText, Icons.menu_book_outlined);
+  IconData get translate =>
+      _pick(PhosphorRegular.translate, Icons.translate_rounded);
+  IconData get share => _pick(PhosphorRegular.export, Icons.ios_share_rounded);
   IconData get pause => _pick(PhosphorRegular.pause, Icons.pause_rounded);
   IconData get play =>
       _pick(PhosphorRegular.play, Icons.play_arrow_rounded);

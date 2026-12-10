@@ -10,6 +10,8 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     OcrPlugin.register(with: flutterViewController.registrar(forPlugin: "OcrPlugin"))
+    LookupPlugin.register(
+      with: flutterViewController.registrar(forPlugin: "LookupPlugin"))
 
     super.awakeFromNib()
   }

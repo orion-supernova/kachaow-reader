@@ -271,7 +271,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.readerContents));
     await tester.pumpAndSettle();
-    expect(find.byType(SegmentedButton<bool>), findsOneWidget);
+    expect(find.byType(SegmentedButton<ContentsTab>), findsOneWidget);
+    expect(find.text(l10n.hlNotesTab), findsOneWidget);
     await tester.tap(find.text('Chapter 2'));
     await tester.pumpAndSettle();
     expect(_status(tester)!.chapterTitle, 'Chapter 2');

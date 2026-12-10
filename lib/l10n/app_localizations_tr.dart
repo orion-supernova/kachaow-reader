@@ -1175,4 +1175,119 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get uiPagePreviewText => 'Masadaki lamba sönmeye yüz tutmuştu ama o okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekti; sonunda dışarıdaki şehir, yağmur ve geç saat silinip gitti, geriye yalnızca hikâye kaldı.';
+
+  @override
+  String get hlHighlight => 'Vurgula';
+
+  @override
+  String get hlUnderline => 'Altını çiz';
+
+  @override
+  String get hlNote => 'Not';
+
+  @override
+  String get hlAddNote => 'Not ekle';
+
+  @override
+  String get hlEditNote => 'Notu düzenle';
+
+  @override
+  String get hlCopy => 'Kopyala';
+
+  @override
+  String get hlLookUp => 'Sözlükte bak';
+
+  @override
+  String get hlTranslate => 'Çevir';
+
+  @override
+  String get hlShare => 'Paylaş';
+
+  @override
+  String get hlSearch => 'Kitapta ara';
+
+  @override
+  String get hlBookmark => 'Yer imi';
+
+  @override
+  String get hlDelete => 'Sil';
+
+  @override
+  String get hlColorYellow => 'Sarı';
+
+  @override
+  String get hlColorGreen => 'Yeşil';
+
+  @override
+  String get hlColorBlue => 'Mavi';
+
+  @override
+  String get hlColorPink => 'Pembe';
+
+  @override
+  String get hlColorPurple => 'Mor';
+
+  @override
+  String hlColorSemantics(String color) {
+    return '$color vurgu';
+  }
+
+  @override
+  String get hlCopied => 'Kopyalandı';
+
+  @override
+  String get hlHighlightRemoved => 'Vurgu kaldırıldı';
+
+  @override
+  String get hlNoteHint => 'Notunuzu yazın…';
+
+  @override
+  String get hlDone => 'Bitti';
+
+  @override
+  String get hlNotesTab => 'Notlar';
+
+  @override
+  String get hlNotesEmpty => 'Okurken aldığınız vurgular ve notlar burada birikir. Başlamak için bir kelimeye basılı tutun.';
+
+  @override
+  String get hlNotesFilterAll => 'Tümü';
+
+  @override
+  String get hlNotesFilteredEmpty => 'Bu renkte vurgu yok.';
+
+  @override
+  String get hlExport => 'Notları dışa aktar';
+
+  @override
+  String get hlExportShare => 'Markdown olarak paylaş';
+
+  @override
+  String get hlExportCopy => 'Markdown olarak kopyala';
+
+  @override
+  String get hlExportCopied => 'Notlar Markdown olarak kopyalandı';
+
+  @override
+  String hlCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vurgu',
+      one: '1 vurgu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hlLookupUnavailable => 'Sözlük bu cihazda kullanılamıyor';
+
+  @override
+  String get hlTranslateUnavailable => 'Çeviri bu cihazda kullanılamıyor';
+
+  @override
+  String get hlSelectionMenu => 'Seçim seçenekleri';
+
+  @override
+  String get hlDeleteNote => 'Notu sil';
 }

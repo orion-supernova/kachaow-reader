@@ -9,6 +9,7 @@ import 'package:kachaow_reader/data/db/app_database.dart';
 /// then opens it with the real AppDatabase and verifies the 4→5 migration
 /// creates the new tables without touching existing rows.
 void main() {
+  _v5ToV6();
   test('migrating a v4 database to v5 keeps books and adds new tables',
       () async {
     final dir = await Directory.systemTemp.createTemp('kachow_migration');
@@ -93,6 +94,79 @@ void main() {
     expect(await db.select(db.readingSessions).get(), hasLength(1));
     expect(await db.select(db.collections).get(), hasLength(1));
     expect(await db.select(db.collectionBooks).get(), hasLength(1));
+    await db.close();
+  });
+}
+
+/// v5 → v6 adds the highlights table (with its book index) and leaves
+/// books and bookmarks untouched.
+void _v5ToV6() {
+  test('migrating a v5 database to v6 adds highlights', () async {
+    final dir = await Directory.systemTemp.createTemp('kachow_migration6');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v5.sqlite');
+
+    // Produce a genuine v5 file: let the real database create everything,
+    // then drop the v6 table and rewind the version — exactly what an
+    // install from before highlights holds.
+    final fresh = AppDatabase.forTesting(NativeDatabase(file));
+    await fresh
+        .into(fresh.books)
+        .insert(
+          BooksCompanion.insert(
+            id: 'b1',
+            title: 'Kept book',
+            format: 'epub',
+            tokenCount: 100,
+            sentenceCount: 10,
+            paragraphCount: 5,
+            importedAt: DateTime(2026, 7, 1),
+          ),
+        );
+    await fresh
+        .into(fresh.bookmarks)
+        .insert(
+          BookmarksCompanion.insert(
+            bookId: 'b1',
+            tokenIndex: 7,
+            createdAt: DateTime(2026, 7, 1),
+          ),
+        );
+    await fresh.customStatement('DROP INDEX IF EXISTS idx_highlights_book');
+    await fresh.customStatement('DROP TABLE highlights');
+    await fresh.customStatement('PRAGMA user_version = 5');
+    await fresh.close();
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    expect((await db.select(db.books).get()).single.title, 'Kept book');
+    expect((await db.select(db.bookmarks).get()).single.tokenIndex, 7);
+
+    await db
+        .into(db.highlights)
+        .insert(
+          HighlightsCompanion.insert(
+            bookId: 'b1',
+            startToken: 3,
+            endToken: 9,
+            color: HighlightColor.green,
+            note: const Value('A thought'),
+            createdAt: DateTime(2026, 7, 2),
+            updatedAt: DateTime(2026, 7, 2),
+          ),
+        );
+    final h = (await db.select(db.highlights).get()).single;
+    expect((h.startToken, h.endToken), (3, 9));
+    expect(h.color, HighlightColor.green);
+    expect(h.underline, isFalse);
+    expect(h.note, 'A thought');
+
+    final index = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND name = 'idx_highlights_book'",
+        )
+        .get();
+    expect(index, hasLength(1));
     await db.close();
   });
 }

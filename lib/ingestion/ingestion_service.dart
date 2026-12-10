@@ -12,9 +12,14 @@ import 'enrichment/frequency_set.dart';
 import 'extractors/docx_extractor.dart';
 import 'extractors/epub_extractor.dart';
 import 'extractors/extractor.dart';
+import 'extractors/html_extractor.dart';
+import 'extractors/fb2_extractor.dart';
 import 'extractors/markdown_extractor.dart';
+import 'extractors/mobi_extractor.dart';
+import 'extractors/odt_extractor.dart';
 import 'extractors/pdf/pdf_import.dart';
 import 'extractors/pdf_extractor.dart';
+import 'extractors/rtf_extractor.dart';
 import 'extractors/txt_extractor.dart';
 import 'tokenizer/tokenizer.dart';
 
@@ -66,7 +71,27 @@ class IngestionService {
     'markdown': () => const MarkdownExtractor(),
     'epub': () => const EpubExtractor(),
     'docx': () => const DocxExtractor(),
+    'docm': () => const DocxExtractor(),
+    'dotx': () => const DocxExtractor(),
+    'dotm': () => const DocxExtractor(),
     'pdf': () => const PdfExtractor(),
+    'html': () => const HtmlExtractor(),
+    'htm': () => const HtmlExtractor(),
+    'xhtml': () => const HtmlExtractor(),
+    'rtf': () => const RtfExtractor(),
+    'odt': () => const OdtExtractor(),
+    'ott': () => const OdtExtractor(),
+    'fodt': () => const OdtExtractor(),
+    'fb2': () => const Fb2Extractor(),
+    'fbz': () => const Fb2Extractor(),
+    // A bare .zip is only accepted as a zipped FB2 (the extractor says so
+    // clearly when it isn't one); "x.fb2.zip" resolves to fb2 below.
+    'zip': () => const Fb2Extractor(),
+    'mobi': () => const MobiExtractor(),
+    'azw': () => const MobiExtractor(),
+    'azw3': () => const MobiExtractor(),
+    'prc': () => const MobiExtractor(),
+    'pdb': () => const MobiExtractor(),
   };
 
   static void registerExtractor(
@@ -126,6 +151,7 @@ class IngestionService {
   }
 
   String _extensionOf(String fileName) {
+    if (fileName.toLowerCase().endsWith('.fb2.zip')) return 'fb2';
     final dot = fileName.lastIndexOf('.');
     if (dot < 0 || dot == fileName.length - 1) return '';
     return fileName.substring(dot + 1).toLowerCase();
@@ -163,9 +189,9 @@ IngestionResult processExtraction({
     stats.footnoteMarkersStripped += extraction.footnoteMarkersDropped;
     stats.pagesRecognized += extraction.pagesRecognized;
     stats.unreadablePages += extraction.unreadablePages;
-    stats.warnings.addAll(extraction.warnings);
   }
 
+  stats.warnings.addAll(extraction.warnings);
   final pipeline = CleanupPipeline.forFormat(format, frequencySet);
   final blocks = pipeline.run(extraction.blocks, stats);
   final tokens = Tokenizer(frequencySet).tokenize(blocks);

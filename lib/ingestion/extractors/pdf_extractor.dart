@@ -99,8 +99,8 @@ class PdfScan {
   );
 }
 
-/// What the PDF path adds to [ExtractionResult]: counters and warnings
-/// for the quality report.
+/// What the PDF path adds to [ExtractionResult]: counters for the
+/// quality report (warnings travel in the base class).
 class PdfExtractionResult extends ExtractionResult {
   const PdfExtractionResult({
     required super.blocks,
@@ -108,16 +108,15 @@ class PdfExtractionResult extends ExtractionResult {
     super.author,
     super.pageCount,
     super.description,
+    super.warnings,
     this.footnoteMarkersDropped = 0,
     this.pagesRecognized = 0,
     this.unreadablePages = 0,
-    this.warnings = const [],
   });
 
   final int footnoteMarkersDropped;
   final int pagesRecognized;
   final int unreadablePages;
-  final List<String> warnings;
 }
 
 /// PDF text extractor built on Syncfusion's pure-Dart text extraction.
