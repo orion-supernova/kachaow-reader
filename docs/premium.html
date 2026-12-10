@@ -84,7 +84,7 @@ footer { margin-top: 64px; color: var(--faint); font-size: 13px; }
 <h2 id="summary">Summary</h2>
 <div class="cards">
   <div class="card"><span class="tag free">Free forever</span><h3>Read any way you like</h3><p class="sub">All four modes (Read, Listen, Guided, Ka-Chaow), every import format and OCR, highlights and notes, bookmarks, search, goals and streaks, system voices and the small on-device neural voices.</p></div>
-  <div class="card hl"><span class="tag pro">Ka-Chaow Pro</span><h3>Read further, listen better</h3><p class="sub">Advanced on-device voices, ElevenLabs voices with your own key, highlight export, the full font and page library, full stats history, unlimited collections, Live Activity.</p></div>
+  <div class="card hl"><span class="tag pro">Ka-Chaow Pro</span><h3>Read further, listen better</h3><p class="sub">Advanced on-device voices, ElevenLabs voices (hosted, with a monthly allowance), highlight export, the full font and page library, full stats history, unlimited collections, Live Activity.</p></div>
   <div class="card"><span class="tag acc">Chosen prices</span><h3>$4.99 · $29.99 · $69.99</h3><p class="sub">Monthly, yearly with a 1-week free trial (about 50% off monthly), and lifetime. The paywall reads live, localised prices from the store.</p></div>
 </div>
 <div class="callout"><strong>The principle.</strong> Do not paywall reading itself. Ka-Chaow's hook is the four modes; people need to feel them, for free, to value the app. Charge where Pro is visibly better or where we pay per use (neural voice models, API voices).</div>
@@ -141,7 +141,7 @@ footer { margin-top: 64px; color: var(--faint); font-size: 13px; }
 <tr><td>Voices</td><td>System voices (iOS / Android / macOS)</td><td><span class="tag free">Free</span></td><td>Free to us; the floor every competitor offers.</td></tr>
 <tr><td>Voices</td><td>Small on-device neural voices</td><td><span class="tag free">Free</span></td><td>Lets free users feel that Listen is good.</td></tr>
 <tr><td>Voices</td><td>Advanced on-device voices (larger models)</td><td><span class="tag pro">Pro</span> <code>advancedVoices</code></td><td>Clearly better; big downloads and battery cost.</td></tr>
-<tr><td>Voices</td><td>ElevenLabs voices (bring your own key)</td><td><span class="tag pro">Pro</span> <code>elevenLabsVoices</code></td><td>Studio quality; integration and support cost us.</td></tr>
+<tr><td>Voices</td><td>ElevenLabs voices (hosted, monthly allowance)</td><td><span class="tag pro">Pro</span> <code>elevenLabsVoices</code></td><td>Studio quality; integration and support cost us.</td></tr>
 <tr><td>System</td><td>Lock-screen / media controls</td><td><span class="tag free">Free</span></td><td>Expected platform behaviour.</td></tr>
 <tr><td>System</td><td>Live Activity / Dynamic Island progress</td><td><span class="tag pro">Pro</span> <code>liveActivity</code></td><td>Visible polish; not needed to read.</td></tr>
 </tbody></table></div>
@@ -151,12 +151,12 @@ footer { margin-top: 64px; color: var(--faint); font-size: 13px; }
   <div class="card"><span class="tag free">Free</span><h3>System voices</h3><p class="sub">The operating system's voices, including Apple's downloadable Enhanced and Premium ones. They cost us nothing and every competitor gives them away, so charging for them would only look stingy.</p></div>
   <div class="card"><span class="tag free">Free</span><h3>Small neural voices</h3><p class="sub">Compact on-device models: offline, private, and clearly better than robotic TTS. They are what turns a free user into a Listen fan, and that fan becomes a Pro buyer.</p></div>
   <div class="card hl"><span class="tag pro">Pro</span><h3>Advanced voices</h3><p class="sub">Larger on-device models with more natural prosody. Same privacy, more realism, bigger downloads. The headline Pro benefit.</p></div>
-  <div class="card hl"><span class="tag pro">Pro</span><h3>ElevenLabs</h3><p class="sub">Bring your own API key now. A hosted, metered option can come later as a separate add-on.</p></div>
+  <div class="card hl"><span class="tag pro">Pro</span><h3>ElevenLabs (in the app: “Studio Voices”)</h3><p class="sub">Included with Pro through our own server proxy (<code>server/tts-proxy</code>): we pay ElevenLabs per character, each Pro user gets a monthly allowance (default 250,000 characters) and falls back to the device voice when it runs out. No API key ever ships in the app.</p></div>
 </div>
-<h3>Why ElevenLabs is "bring your own key", not included</h3>
+<h3>ElevenLabs cost and the allowance</h3>
 <p>ElevenLabs API pricing runs about $0.04 per 1,000 characters for Flash/Turbo and $0.08 for the multilingual and v3 models (plans: Starter $6 for 75k characters, Creator $22 for 275k, Pro $99 for 1.24M). A 90,000-word novel is about 500,000 characters, which is <strong>$20–$40 for one book</strong>. A $29.99-a-year subscription cannot absorb that. So:</p>
 <ul>
-<li><strong>Now:</strong> Pro unlocks the ElevenLabs integration; the reader pays ElevenLabs directly with their own key. Store the key in the Keychain / Keystore, never in prefs, and say clearly in the UI that usage is billed by ElevenLabs.</li>
+<li><strong>Now:</strong> Pro includes ElevenLabs voices, metered per user per month on our proxy (RevenueCat entitlement check, Firestore counters, per-minute rate limit). At the prices above a user who uses the full default 250k characters costs about $10 (Flash) to $20 (multilingual) a month, so watch real usage and tune <code>MONTHLY_CHAR_QUOTA</code>. The old bring-your-own-key flow is gone and any stored key is deleted on upgrade.</li>
 <li><strong>Later:</strong> a hosted option as consumable "voice hours" or a higher tier (for example "Pro + Voices" at $9.99–$14.99 a month with a monthly character allowance), metered on our server. Do not launch it until per-user usage is measured.</li>
 <li>Why the integration itself is Pro: it is a power feature with real support cost (keys, quotas, errors), and ElevenReader users are already used to paying for these voices.</li>
 </ul>

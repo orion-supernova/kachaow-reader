@@ -3031,7 +3031,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4VoicesNeural => 'Neural voices · free';
 
   @override
-  String get ob4VoicesPro => 'Advanced & ElevenLabs · Pro';
+  String get ob4VoicesPro => 'Advanced & Studio Voices · Pro';
 
   @override
   String get ob4GuidedTitle => 'Guided: a pace-setter on the page';
@@ -3250,10 +3250,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitAdvancedVoicesBody => 'Larger on-device neural voices with richer, more human reading. Offline and private.';
 
   @override
-  String get ob4BenefitElevenLabs => 'ElevenLabs voices';
+  String get ob4BenefitElevenLabs => 'Studio Voices';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Bring your ElevenLabs key for studio-quality narration of any book.';
+  String get ob4BenefitElevenLabsBody => 'Studio-quality narration for any book, included with Pro.';
 
   @override
   String get ob4BenefitExport => 'Export highlights';
@@ -3291,7 +3291,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4HeadlineAdvancedVoices => 'Unlock Advanced voices';
 
   @override
-  String get ob4HeadlineElevenLabs => 'ElevenLabs voices for every book';
+  String get ob4HeadlineElevenLabs => 'Studio Voices for every book';
 
   @override
   String get ob4HeadlineExport => 'Take your highlights anywhere';
@@ -3633,10 +3633,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4TierAdvancedDesc => 'Larger on-device models with richer, more expressive reading. Offline and private.';
 
   @override
-  String get vo4TierCloud => 'ElevenLabs';
+  String get vo4TierCloud => 'Studio Voices';
 
   @override
-  String get vo4TierCloudDesc => 'Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.';
+  String get vo4TierCloudDesc => 'Studio-quality voices that read like a professional narrator. Included with Ka-Chaow Pro; they need an internet connection and come with a monthly allowance.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3737,45 +3737,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4Male => 'Male';
 
   @override
-  String get vo4CloudAddKey => 'Connect ElevenLabs';
-
-  @override
-  String get vo4CloudAddKeyDesc => 'Paste an API key from elevenlabs.io › Developers › API keys.';
-
-  @override
-  String get vo4CloudKeyTitle => 'ElevenLabs API key';
-
-  @override
-  String get vo4CloudKeyHint => 'sk_…';
-
-  @override
-  String get vo4CloudKeyHelp => 'Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.';
-
-  @override
-  String get vo4CloudKeyPaste => 'Paste';
-
-  @override
-  String get vo4CloudKeySave => 'Connect';
-
-  @override
-  String get vo4CloudKeyChecking => 'Checking key…';
-
-  @override
-  String get vo4CloudKeyRow => 'API key';
-
-  @override
-  String get vo4CloudRemoveKey => 'Disconnect';
-
-  @override
-  String get vo4CloudRemoveKeyTitle => 'Disconnect ElevenLabs?';
-
-  @override
-  String get vo4CloudRemoveKeyMessage => 'The key is deleted from this device. Narration switches to the automatic voice.';
-
-  @override
   String vo4CloudUsage(String left, String limit) {
-    return '$left of $limit characters left this period';
+    return '$left of $limit characters left this month';
   }
+
+  @override
+  String get vo4CloudAllowance => 'Monthly allowance';
+
+  @override
+  String get vo4CloudAllowanceUnknown => 'Shown here once you’re online';
+
+  @override
+  String vo4CloudAllowanceLeft(String left, String limit, String date) {
+    return '$left of $limit characters left · renews $date';
+  }
+
+  @override
+  String get vo4CloudGetPro => 'Get Pro';
+
+  @override
+  String get vo4ErrNotPro => 'Studio Voices come with Ka-Chaow Pro. Until then, narration uses the device voice.';
+
+  @override
+  String vo4ErrQuotaReset(String date) {
+    return 'You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews on $date.';
+  }
+
+  @override
+  String get vo4ErrUnavailable => 'Studio Voices can’t be used on this device right now. Narration continues with the device voice.';
 
   @override
   String get vo4CloudModel => 'Model';
@@ -3784,13 +3773,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4CloudModelQuality => 'Best quality';
 
   @override
-  String get vo4CloudModelFast => 'Faster, half the cost';
+  String get vo4CloudModelFast => 'Faster start';
 
   @override
-  String get vo4CloudVoicesLoading => 'Loading your voices…';
+  String get vo4CloudVoicesLoading => 'Loading voices…';
 
   @override
-  String get vo4CloudNoVoices => 'No voices in your ElevenLabs library yet.';
+  String get vo4CloudNoVoices => 'Studio Voices aren’t available right now. Please try again a little later.';
 
   @override
   String get vo4CloudRetry => 'Try again';
@@ -3804,28 +3793,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vo4ErrNoKey => 'Connect your ElevenLabs account first.';
+  String get vo4ErrQuota => 'You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews.';
 
   @override
-  String get vo4ErrInvalidKey => 'ElevenLabs didn’t accept this key. Check it, or create a new one.';
+  String get vo4ErrRateLimited => 'Studio Voices are busy right now. Narration continues with the device voice and tries again shortly.';
 
   @override
-  String get vo4ErrPermission => 'This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.';
-
-  @override
-  String get vo4ErrQuota => 'Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.';
-
-  @override
-  String get vo4ErrRateLimited => 'ElevenLabs is busy. Narration uses the device voice and tries again shortly.';
-
-  @override
-  String get vo4ErrVoiceMissing => 'This voice is no longer in your ElevenLabs library.';
+  String get vo4ErrVoiceMissing => 'This voice isn’t offered anymore. Please pick another one.';
 
   @override
   String get vo4ErrOffline => 'You’re offline. Narration uses the device voice until you reconnect.';
 
   @override
-  String get vo4ErrServer => 'ElevenLabs had a problem. Narration uses the device voice for now.';
+  String get vo4ErrServer => 'Something went wrong with Studio Voices. Narration continues with the device voice for now.';
 
   @override
   String get vo4FallbackNote => 'Narrating with the device voice';

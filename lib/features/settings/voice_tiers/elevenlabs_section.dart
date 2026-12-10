@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -10,33 +10,17 @@ import '../../../core/pro/pro.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
 import '../../../core/ui/ka_ui.dart';
-import '../../../core/widgets/ka_dialog.dart';
-import '../../../core/widgets/ka_loader.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../audio/engines/elevenlabs/elevenlabs_auth.dart';
-import '../../audio/engines/elevenlabs/elevenlabs_client.dart';
-import '../../audio/engines/elevenlabs/elevenlabs_key_store.dart';
+import '../../audio/engines/elevenlabs/cloud_voice_notices.dart';
 import '../../audio/engines/elevenlabs/elevenlabs_models.dart';
 import '../../audio/engines/elevenlabs/elevenlabs_providers.dart';
 import '../../audio/engines/voice_tier.dart';
 import 'voice_tier_kit.dart';
 
-/// User-facing copy for an ElevenLabs problem.
-String elevenLabsErrorText(AppLocalizations l10n, ElevenLabsErrorKind kind) =>
-    switch (kind) {
-      ElevenLabsErrorKind.noKey => l10n.vo4ErrNoKey,
-      ElevenLabsErrorKind.invalidKey => l10n.vo4ErrInvalidKey,
-      ElevenLabsErrorKind.missingPermission => l10n.vo4ErrPermission,
-      ElevenLabsErrorKind.quotaExceeded => l10n.vo4ErrQuota,
-      ElevenLabsErrorKind.rateLimited => l10n.vo4ErrRateLimited,
-      ElevenLabsErrorKind.voiceNotFound => l10n.vo4ErrVoiceMissing,
-      ElevenLabsErrorKind.offline => l10n.vo4ErrOffline,
-      ElevenLabsErrorKind.server ||
-      ElevenLabsErrorKind.unknown => l10n.vo4ErrServer,
-    };
-
-/// The ElevenLabs tier (Pro): connect a key, see usage, pick a model and a
-/// voice from the user's own library, with previews.
+/// The cloud tier (Pro): ElevenLabs voices that Ka-Chaow provides through
+/// its own proxy — no account or key of the user's. Everyone sees the
+/// voices and can play their free preview clips; choosing one goes through
+/// the paywall. Pro users see their monthly allowance and the model.
 class ElevenLabsSection extends ConsumerStatefulWidget {
   const ElevenLabsSection({
     super.key,
@@ -61,38 +45,19 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
   final Map<String, Uint8List> _previewBytes = {};
   Future<int>? _cacheSize;
 
+  @override
+  void initState() {
+    super.initState();
+    // The allowance, fresh each time the screen opens (Pro only).
+    unawaited(
+      Future<void>.microtask(() {
+        if (mounted) return refreshElevenLabsQuota(ref);
+      }),
+    );
+  }
+
   Future<bool> _ensurePro() =>
       ProPaywall.ensure(context, ref, ProFeature.elevenLabsVoices);
-
-  Future<void> _connect() async {
-    if (!await _ensurePro() || !mounted) return;
-    final saved = await showElevenLabsKeySheet(context);
-    if (saved == true && mounted) {
-      ref.invalidate(elevenLabsVoicesProvider);
-      ref.invalidate(elevenLabsSubscriptionProvider);
-      ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
-    }
-  }
-
-  Future<void> _disconnect() async {
-    final l10n = AppLocalizations.of(context)!;
-    final ok = await showKaDialog(
-      context,
-      title: l10n.vo4CloudRemoveKeyTitle,
-      message: l10n.vo4CloudRemoveKeyMessage,
-      confirmLabel: l10n.vo4CloudRemoveKey,
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    Haptics.tick();
-    await ref.read(elevenLabsKeyStoreProvider).clear();
-    if (!mounted) return;
-    if (VoiceSelection.parse(widget.selected).tier == VoiceTier.elevenLabs) {
-      widget.onSelect('auto');
-    }
-    ref.invalidate(elevenLabsVoicesProvider);
-    ref.invalidate(elevenLabsSubscriptionProvider);
-  }
 
   Future<void> _choose(ElevenLabsVoice voice) async {
     if (!await _ensurePro() || !mounted) return;
@@ -102,6 +67,7 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
     ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
     widget.onSelect('${VoicePrefix.elevenLabs}${voice.id}');
     unawaited(_sample(voice, toggle: false));
+    unawaited(refreshElevenLabsQuota(ref));
   }
 
   Future<void> _sample(ElevenLabsVoice voice, {bool toggle = true}) async {
@@ -115,16 +81,18 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
     final l10n = AppLocalizations.of(context)!;
     final client = ref.read(elevenLabsClientProvider);
     final engine = ref.read(elevenLabsSpeechEngineProvider);
+    final isPro = canUseProFeature(ref, ProFeature.elevenLabsVoices);
     await widget.samples.playBytes(key, () async {
       final cached = _previewBytes[voice.id];
       if (cached != null) return cached;
       Uint8List? bytes;
       final url = voice.previewUrl;
       if (url != null) {
+        // ElevenLabs' public preview clip: free, no key involved.
         bytes = await client.fetchPreview(url);
-      } else {
-        // Cloned/custom voices may have no public preview: synthesize the
-        // short preview line (a few credits).
+      } else if (isPro) {
+        // No public preview: synthesize the short preview line through
+        // the proxy (counts against the allowance).
         bytes = await engine.previewSynthesizedBytes(
           voiceId: voice.id,
           text: l10n.voicePreviewText,
@@ -137,201 +105,187 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final keys = ref.watch(elevenLabsKeyStoreProvider);
-    final pro = tierRequiresPro(VoiceTier.elevenLabs);
-
-    final header = TierHeader(
-      title: l10n.vo4TierCloud,
-      description: l10n.vo4TierCloudDesc,
-      pro: pro,
-    );
-
-    if (!keys.isLoaded) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          const KaGroup(
-            margin: EdgeInsets.zero,
-            children: [
-              SizedBox(height: 64, child: Center(child: KaLoader(size: 6))),
-            ],
-          ),
-        ],
-      );
-    }
-
-    if (!keys.hasKey) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          KaGroup(
-            margin: EdgeInsets.zero,
-            children: [
-              VoiceInfoRow(
-                icon: context.icons.globe,
-                title: l10n.vo4CloudAddKey,
-                body: l10n.vo4CloudAddKeyDesc,
-                action: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: KaButton(
-                    label: l10n.vo4CloudKeySave,
-                    style: KaButtonStyle.ink,
-                    onPressed: () => unawaited(_connect()),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-    }
-
-    final health = ref.watch(elevenLabsHealthProvider);
-    final usage = ref.watch(elevenLabsSubscriptionProvider).value;
+    final isPro = ref.watch(proStatusProvider);
+    final gated = tierRequiresPro(VoiceTier.elevenLabs);
     final voicesAsync = ref.watch(elevenLabsVoicesProvider);
-    final prefs = ref.watch(elevenLabsPrefsProvider);
-    final cache = ref.watch(elevenLabsCacheProvider);
-    _cacheSize ??= cache.sizeBytes();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        header,
+        TierHeader(
+          title: l10n.vo4TierCloud,
+          description: l10n.vo4TierCloudDesc,
+          pro: gated,
+        ),
+        if (isPro || !gated) ...[
+          _accountGroup(l10n),
+          const SizedBox(height: 12),
+        ],
         KaGroup(
           margin: EdgeInsets.zero,
-          children: [
-            KaListRow(
-              title: l10n.vo4CloudKeyRow,
-              subtitle: usage == null
-                  ? keys.maskedKey
-                  : '${keys.maskedKey} · ${_usageText(l10n, usage)}',
-              trailing: KaButton(
-                label: l10n.vo4CloudRemoveKey,
-                style: KaButtonStyle.plain,
-                destructive: true,
-                onPressed: () => unawaited(_disconnect()),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.vo4CloudModel,
-                    style: ka.ui(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: ka.inkMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _ModelPicker(
-                    value: prefs.modelId,
-                    onChanged: (m) async {
-                      Haptics.tap();
-                      await prefs.setModelId(m);
-                      ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
-                      if (mounted) setState(() {});
-                    },
-                  ),
-                ],
-              ),
-            ),
-            ValueListenableBuilder<ElevenLabsException?>(
-              valueListenable: health,
-              builder: (context, problem, _) => problem == null
-                  ? const SizedBox.shrink()
-                  : VoiceInfoRow(
-                      icon: context.icons.warning,
-                      tone: ka.accent,
-                      title: l10n.vo4FallbackNote,
-                      body: elevenLabsErrorText(l10n, problem.kind),
-                    ),
-            ),
-          ],
+          children: _voiceRows(l10n, voicesAsync),
         ),
-        KaGroup(
-          margin: const EdgeInsets.only(top: 12),
-          children: voicesAsync.when(
-            loading: () => [
-              SizedBox(
-                height: 64,
-                child: Center(
-                  child: Text(
-                    l10n.vo4CloudVoicesLoading,
-                    style: ka.ui(size: 13.5, color: ka.inkMuted),
-                  ),
-                ),
-              ),
-            ],
-            error: (e, _) => [
-              VoiceInfoRow(
-                icon: context.icons.warning,
-                tone: ka.accent,
-                title: l10n.vo4TierCloud,
-                body: e is ElevenLabsException
-                    ? elevenLabsErrorText(l10n, e.kind)
-                    : l10n.vo4ErrServer,
-                action: KaButton(
-                  label: l10n.vo4CloudRetry,
-                  style: KaButtonStyle.tonal,
-                  onPressed: () => ref.invalidate(elevenLabsVoicesProvider),
-                ),
-              ),
-            ],
-            data: (voices) => voices.isEmpty
-                ? [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        l10n.vo4CloudNoVoices,
-                        style: ka.ui(size: 13.5, color: ka.inkMuted),
-                      ),
-                    ),
-                  ]
-                : [for (final v in voices) _voiceRow(v)],
+        if (isPro || !gated) _cacheGroup(l10n),
+      ],
+    );
+  }
+
+  /// Allowance, model and the last problem (Pro).
+  Widget _accountGroup(AppLocalizations l10n) {
+    final ka = KaTheme.of(context);
+    final prefs = ref.watch(elevenLabsPrefsProvider);
+    return KaGroup(
+      margin: EdgeInsets.zero,
+      children: [
+        ValueListenableBuilder<TtsQuota?>(
+          valueListenable: ref.watch(elevenLabsQuotaProvider),
+          builder: (context, quota, _) => KaListRow(
+            title: l10n.vo4CloudAllowance,
+            subtitle: quota == null
+                ? l10n.vo4CloudAllowanceUnknown
+                : _allowanceText(l10n, quota),
           ),
         ),
-        FutureBuilder<int>(
-          future: _cacheSize,
-          builder: (context, snap) {
-            final bytes = snap.data ?? 0;
-            if (bytes < 1024 * 1024) return const SizedBox.shrink();
-            return KaGroup(
-              margin: const EdgeInsets.only(top: 12),
-              children: [
-                KaListRow(
-                  title: l10n.vo4CloudClearCache,
-                  subtitle: l10n.vo4CloudCacheSize(
-                    (bytes / (1024 * 1024)).toStringAsFixed(0),
-                  ),
-                  onTap: () async {
-                    Haptics.tick();
-                    await cache.clear();
-                    if (mounted) setState(() => _cacheSize = cache.sizeBytes());
-                  },
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.vo4CloudModel,
+                style: ka.ui(
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: ka.inkMuted,
                 ),
-              ],
-            );
-          },
+              ),
+              const SizedBox(height: 8),
+              _ModelPicker(
+                value: prefs.modelId,
+                onChanged: (m) async {
+                  Haptics.tap();
+                  await prefs.setModelId(m);
+                  ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
+                  if (mounted) setState(() {});
+                },
+              ),
+            ],
+          ),
+        ),
+        ValueListenableBuilder<ElevenLabsException?>(
+          valueListenable: ref.watch(elevenLabsHealthProvider),
+          builder: (context, problem, _) => problem == null
+              ? const SizedBox.shrink()
+              : VoiceInfoRow(
+                  icon: context.icons.warning,
+                  tone: ka.accent,
+                  title: l10n.vo4FallbackNote,
+                  body: elevenLabsErrorText(context, l10n, problem),
+                  action: problem.kind == ElevenLabsErrorKind.notPro
+                      ? KaButton(
+                          label: l10n.vo4CloudGetPro,
+                          style: KaButtonStyle.tonal,
+                          onPressed: () => unawaited(
+                            ProPaywall.presenter(
+                              context,
+                              ProFeature.elevenLabsVoices,
+                            ),
+                          ),
+                        )
+                      : null,
+                ),
         ),
       ],
     );
   }
 
-  String _usageText(AppLocalizations l10n, ElevenLabsSubscription s) {
+  List<Widget> _voiceRows(
+    AppLocalizations l10n,
+    AsyncValue<List<ElevenLabsVoice>> voicesAsync,
+  ) {
+    final ka = KaTheme.of(context);
+    return voicesAsync.when(
+      loading: () => [
+        SizedBox(
+          height: 64,
+          child: Center(
+            child: Text(
+              l10n.vo4CloudVoicesLoading,
+              style: ka.ui(size: 13.5, color: ka.inkMuted),
+            ),
+          ),
+        ),
+      ],
+      error: (e, _) => [
+        VoiceInfoRow(
+          icon: context.icons.warning,
+          tone: ka.accent,
+          title: l10n.vo4TierCloud,
+          body: e is ElevenLabsException
+              ? elevenLabsErrorText(context, l10n, e)
+              : l10n.vo4ErrServer,
+          action: KaButton(
+            label: l10n.vo4CloudRetry,
+            style: KaButtonStyle.tonal,
+            onPressed: () => ref.invalidate(elevenLabsVoicesProvider),
+          ),
+        ),
+      ],
+      data: (voices) => voices.isEmpty
+          ? [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  l10n.vo4CloudNoVoices,
+                  style: ka.ui(size: 13.5, color: ka.inkMuted),
+                ),
+              ),
+            ]
+          : [for (final v in voices) _voiceRow(v)],
+    );
+  }
+
+  Widget _cacheGroup(AppLocalizations l10n) {
+    final cache = ref.watch(elevenLabsCacheProvider);
+    _cacheSize ??= cache.sizeBytes();
+    return FutureBuilder<int>(
+      future: _cacheSize,
+      builder: (context, snap) {
+        final bytes = snap.data ?? 0;
+        if (bytes < 1024 * 1024) return const SizedBox.shrink();
+        return KaGroup(
+          margin: const EdgeInsets.only(top: 12),
+          children: [
+            KaListRow(
+              title: l10n.vo4CloudClearCache,
+              subtitle: l10n.vo4CloudCacheSize(
+                (bytes / (1024 * 1024)).toStringAsFixed(0),
+              ),
+              onTap: () async {
+                Haptics.tick();
+                await cache.clear();
+                if (mounted) setState(() => _cacheSize = cache.sizeBytes());
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _allowanceText(AppLocalizations l10n, TtsQuota q) {
     final f = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toLanguageTag(),
     );
-    return l10n.vo4CloudUsage(
-      f.format(s.remaining),
-      f.format(s.characterLimit),
-    );
+    final reset = q.resetsAt;
+    return reset == null
+        ? l10n.vo4CloudUsage(f.format(q.remaining), f.format(q.limit))
+        : l10n.vo4CloudAllowanceLeft(
+            f.format(q.remaining),
+            f.format(q.limit),
+            cloudResetDate(context, reset),
+          );
   }
 
   Widget _voiceRow(ElevenLabsVoice v) {
@@ -369,174 +323,4 @@ class _ModelPicker extends StatelessWidget {
       onChanged: onChanged,
     );
   }
-}
-
-/// The "paste your key" sheet. Verifies the key against ElevenLabs before
-/// saving it to the keychain; returns true when a key was saved.
-Future<bool?> showElevenLabsKeySheet(BuildContext context) =>
-    showKaSheet<bool>(context, builder: (_) => const _KeySheet());
-
-class _KeySheet extends ConsumerStatefulWidget {
-  const _KeySheet();
-
-  @override
-  ConsumerState<_KeySheet> createState() => _KeySheetState();
-}
-
-class _KeySheetState extends ConsumerState<_KeySheet> {
-  final _controller = TextEditingController();
-  bool _checking = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _paste() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text;
-    if (text == null || !mounted) return;
-    _controller.text = ElevenLabsKeyStore.normalizeKey(text);
-    setState(() => _error = null);
-  }
-
-  Future<void> _save() async {
-    final l10n = AppLocalizations.of(context)!;
-    final key = ElevenLabsKeyStore.normalizeKey(_controller.text);
-    if (key.isEmpty) return;
-    setState(() {
-      _checking = true;
-      _error = null;
-    });
-    // Verify with a throwaway in-memory store so a bad key never touches
-    // the keychain.
-    final probe = ElevenLabsClient(
-      auth: _StaticKeyAuth(key),
-      httpClient: ref.read(elevenLabsHttpProvider),
-    );
-    try {
-      await probe.verify();
-      await ref.read(elevenLabsKeyStoreProvider).save(key);
-      Haptics.tick();
-      if (mounted) Navigator.of(context).pop(true);
-    } on ElevenLabsException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _checking = false;
-        _error = elevenLabsErrorText(l10n, e.kind);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final insets = MediaQuery.viewInsetsOf(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: insets.bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            KaSheetHeader(
-              title: l10n.vo4CloudKeyTitle,
-              onClose: () => Navigator.of(context).pop(),
-              closeTooltip: l10n.cancel,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: _controller,
-                    autofocus: true,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    enabled: !_checking,
-                    style: ka.ui(size: 16),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                    onSubmitted: (_) => unawaited(_save()),
-                    decoration: InputDecoration(
-                      hintText: l10n.vo4CloudKeyHint,
-                      hintStyle: ka.ui(size: 16, color: ka.inkFaint),
-                      filled: true,
-                      fillColor: ka.fill,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: ka.accent.withValues(alpha: 0.7),
-                          width: 1.4,
-                        ),
-                      ),
-                      suffixIcon: Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: KaButton(
-                          label: l10n.vo4CloudKeyPaste,
-                          style: KaButtonStyle.plain,
-                          onPressed: _checking
-                              ? null
-                              : () => unawaited(_paste()),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      _error!,
-                      style: ka
-                          .ui(size: 13, color: ka.accent)
-                          .copyWith(height: 1.35),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.vo4CloudKeyHelp,
-                    style: ka
-                        .ui(size: 12.5, color: ka.inkMuted)
-                        .copyWith(height: 1.45),
-                  ),
-                  const SizedBox(height: 18),
-                  KaButton(
-                    label: _checking
-                        ? l10n.vo4CloudKeyChecking
-                        : l10n.vo4CloudKeySave,
-                    expand: true,
-                    large: true,
-                    onPressed: _checking ? null : () => unawaited(_save()),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StaticKeyAuth extends ByoKeyAuth {
-  _StaticKeyAuth(String key)
-    : super(
-        ElevenLabsKeyStore(
-          MemorySecretStore()..values[ElevenLabsKeyStore.storageKey] = key,
-        ),
-      );
 }

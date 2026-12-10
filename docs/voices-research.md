@@ -3,7 +3,7 @@
 Researched 2026-12-10. Sources are linked inline. Anything marked **unverified** could not be confirmed from a primary source on that date.
 
 Current baseline in the app: system TTS (AVSpeechSynthesizer / Android TextToSpeech) and small sherpa-onnx Piper VITS voices.
-Planned additions: ElevenLabs BYOK (Pro), Apple quality voices (enhanced / premium / Personal Voice), and larger "Advanced" local models through sherpa-onnx (Pro). English and Turkish are both required.
+Planned additions: ElevenLabs voices (Pro; originally BYOK, now hosted through our proxy, see §7), Apple quality voices (enhanced / premium / Personal Voice), and larger "Advanced" local models through sherpa-onnx (Pro). English and Turkish are both required.
 
 ---
 
@@ -197,7 +197,7 @@ LICENSE (Apache-2.0)  README.md
 
 ---
 
-## 4. ElevenLabs API (bring your own key)
+## 4. ElevenLabs API (as called by our proxy)
 
 Base URL `https://api.elevenlabs.io`. Regional hosts also exist: `api.us.elevenlabs.io`, `api.eu.residency.elevenlabs.io`, `api.in.residency…`, `api.sg.residency…`. Authenticate with the header **`xi-api-key: <key>`**.
 
@@ -315,7 +315,7 @@ Key on `detail.code`, falling back to `detail.status` (the older responses used 
 | 400 | `text_too_long`, `invalid_output_format`, `unsupported_model`, … | — |
 | 5xx | `internal_error`, `service_unavailable`, `maintenance` | Retry, then fall back |
 
-### 4.4 Keys, BYOK and terms
+### 4.4 Keys, BYOK and terms (historical: BYOK was removed, see §7)
 
 - The [ElevenAPI Terms](https://elevenlabs.io/elevenapi-terms) (updated 2026-12-08, §2.1) say: "You shall not share credentials outside your organization… expose them in third-party-accessible clients or artifacts", and "use API keys only in environments you control." §2.2 attributes activity to the account whose credential is used. The [Authentication docs](https://elevenlabs.io/docs/api-reference/authentication) say: do not "expose it in any client-side code (browsers, apps)."
 - **Never ship our own key in the app.** For a **user-supplied key** stored only on that user's device (Keychain / Android Keystore via `flutter_secure_storage`), the user is the account holder using the key on a device they control. No clause addresses BYOK explicitly, so this is **not explicitly permitted or forbidden (gray area)**. In practice BYOK consumer apps exist.
@@ -333,7 +333,7 @@ Key on `detail.code`, falling back to `detail.status` (the older responses used 
 | Tier | Voices | Why |
 |---|---|---|
 | **Free** | All system voices: Apple default/enhanced/premium, Personal Voice, and Android Google local and network voices. Existing small Piper voices (EN, plus TR `fahrettin` / `fettah`). | The OS provides them at zero marginal cost, and Turkish is covered on both platforms. Gating OS voices feels hostile and adds no value. Personal Voice is the user's own voice, so keep it free and offer it as a delight feature. |
-| **Pro** | "Advanced" local models (Supertonic 3, Kokoro), ElevenLabs BYOK, plus offline pre-rendering / export if offered. | Large downloads, noticeably better prosody, and real engineering and support cost. BYOK costs us nothing per character but is a premium power-user feature. |
+| **Pro** | "Advanced" local models (Supertonic 3, Kokoro), ElevenLabs voices ("Studio Voices" in the UI) hosted by us with a monthly allowance, plus offline pre-rendering / export if offered. | Large downloads, noticeably better prosody, and real engineering and support cost. Cloud voices cost us per character, hence the allowance (§7). |
 | **Remove / never sell** | Piper `tr_TR-dfki` | CC BY-NC-SA 4.0 dataset, so non-commercial. |
 
 Show a one-time tip explaining how to download Apple enhanced/premium voices (Settings > Accessibility > Spoken Content > Voices), with an `openSettingsURLString` fallback. Do not use `App-Prefs:`.
@@ -386,3 +386,54 @@ If the size budget matters more, use `kitten-nano-en-v0_8-int8.tar.bz2` instead 
 - **Speed, measured on an M1 under heavy load (load average ~27 on 8 cores, so pessimistic):** Supertonic 3 (5 steps, 2 threads) RTF 0.6–1.2; Kokoro int8 (2 threads) RTF 1.8–4. Unloaded numbers will be several times better, but Kokoro int8 is the one to benchmark on a real iPhone 15 before marketing it: if its RTF is not comfortably below 1 the reader will hear gaps between sentences. The engine exposes `SpeechPrefetch.prefetch(nextSentence)` so the narrator can synthesize one sentence ahead.
 - **Preview clips** for every Advanced voice are rendered from the models themselves (`assets/voice_samples/advanced/<voice>_<en|tr>.wav`, 22.05 kHz, ~1.3 MB total).
 - **ElevenLabs:** `POST /v1/text-to-speech/{voice}/stream/with-timestamps?output_format=pcm_24000` (raw PCM streams straight into SoLoud with no decoder, and 24 kHz PCM is allowed on every plan), default model `eleven_multilingual_v2`, optional `eleven_flash_v2_5`. Synthesis always runs at natural speed and the reading rate is applied at playback (pitch-compensated), so cached sentences stay valid at any rate. Cache: 200 MB LRU in the OS cache dir.
+
+---
+
+## 7. Hosted cloud voices: the proxy model (Dec 2026)
+
+Product decision: ElevenLabs voices are no longer bring-your-own-key. Ka-Chaow provides them as a Pro feature and pays ElevenLabs per character. **Our ElevenLabs key never ships in the app** (ElevenAPI Terms §2.1, §4.4 above): it lives in Google Secret Manager and is only used by our proxy.
+
+In the UI these voices are called **Studio Voices** (TR: **Stüdyo Sesler**); "ElevenLabs" appears only in code, docs and the server.
+
+### 7.1 Architecture
+
+```
+app ──(X-RC-App-User-Id, optional X-Firebase-AppCheck)──▶ Cloud Functions v2 (server/tts-proxy)
+                                                            ├─ RevenueCat REST v1  GET /v1/subscribers/{id}  (secret key; `pro` entitlement)
+                                                            ├─ Firestore ttsUsage/{id}  (monthly chars + per-minute window, in a transaction)
+                                                            └─ ElevenLabs POST /v1/text-to-speech/{voice}/stream/with-timestamps?output_format=pcm_24000
+```
+
+| Endpoint | Auth | Returns |
+|---|---|---|
+| `GET /voices` | none (it's a menu) | `{voices:[{voice_id,name,category,preview_url,labels}], models, defaultModel}`; curated by `CURATED_VOICE_IDS`, cached 6 h per instance, `Cache-Control: public, max-age=3600` |
+| `POST /tts` | Pro | `{voiceId, text, modelId?, rate?, previousText?, nextText?, languageCode?}` → NDJSON stream of `{audio_base64, alignment}` (24 kHz 16-bit PCM), the same shape the app parsed from ElevenLabs before, so the player, alignment and cache code are unchanged |
+| `GET /quota` | Pro | `{limit, used, remaining, resetsAt, maxCharsPerRequest}` |
+
+Every `/tts` and `/quota` response carries `X-Quota-Limit`, `X-Quota-Used`, `X-Quota-Remaining`, `X-Quota-Resets-At`. Errors are `{"error":{"code",…}}`: `not_pro` (402), `quota_exceeded` (429, with `resetsAt`), `rate_limited` (429, `Retry-After`), `text_too_long` (413), `voice_not_found` (404), `missing_app_user_id` / `app_check_failed` (401), `entitlement_unavailable` / `upstream_busy` / `service_unavailable` (503), `upstream_error` (502).
+
+### 7.2 Limits (Firebase params, `server/tts-proxy/.env`)
+
+| Param | Default | Notes |
+|---|---|---|
+| `MONTHLY_CHAR_QUOTA` | 250,000 | per RevenueCat customer per calendar month (UTC); resets on the 1st |
+| `MAX_CHARS_PER_REQUEST` | 2,500 | one sentence per request; longer run-on "sentences" are narrated on-device |
+| `REQUESTS_PER_MINUTE` | 30 | per customer (prefetch makes ~1 request per sentence) |
+| `APP_CHECK_ENFORCE` | false | verify App Check tokens when sent; require them when true |
+| `CURATED_VOICE_IDS` | 12 premade voices | empty = every premade voice in the account |
+| `RC_ENTITLEMENT_ID` | `pro` | |
+
+Entitlement answers are cached per instance: active for 10 minutes (never past the expiry), inactive for 60 s (so a new purchase gets in fast), and a recent active answer keeps serving for up to an hour if RevenueCat is down. Characters are reserved before calling ElevenLabs and refunded if ElevenLabs fails before streaming. `previous_text` / `next_text` are forwarded (≤1,000 chars each) and not counted.
+
+### 7.3 Cost
+
+At the API prices in docs/premium.html (≈ $0.08 per 1k characters for `eleven_multilingual_v2`, ≈ $0.04 for Flash), a user who uses the full default allowance costs **≈ $20/month (multilingual) or ≈ $10/month (Flash)**, against a Pro price of a few dollars a month. The allowance counts characters regardless of model, so a model-weighted quota or a Flash default would halve the worst case. Most listeners will use a fraction of it (250k characters ≈ half a novel), but measure real usage (Firestore `ttsUsage`) before keeping the default, and consider a lower allowance or a separate "voice hours" add-on. `maxInstances: 10` caps concurrency (and runaway cost) on the function side; also set a usage limit on the ElevenLabs workspace.
+
+### 7.4 App behaviour
+
+- The voice picker lists Studio Voices for everyone (previews are ElevenLabs' public CDN clips, free); choosing one goes through `ProPaywall.ensure(…, ProFeature.elevenLabsVoices)`. Pro users see "Monthly allowance: X of Y characters left · renews <date>" (from `/quota` and the `X-Quota-*` headers).
+- `ElevenLabsSpeechEngine` keeps `LiveRateControl` (rate applied at playback) and `SpeechPrefetch`; the narrator now prefetches two sentences ahead.
+- Fallbacks never stop narration: `not_pro` → device voice plus a "Get Pro" action; `quota_exceeded` → friendly message with the reset date and device voice until that date (no requests in between); offline / 5xx / busy → device voice, retry after 30 s–10 min; a stream that breaks mid-sentence re-speaks that sentence on the device voice. The reader shows a one-time toast for lasting fallbacks.
+- Base URL: `--dart-define=TTS_PROXY_URL=…` (default `https://us-central1-kachaow-reader.cloudfunctions.net`).
+- Migration: the old BYOK key (`elevenlabs_api_key` in the keychain) is deleted once on first launch after upgrade.
+- Identity caveat: the RevenueCat app user id is not a secret. Anyone who learns a Pro user's id could spend that user's allowance (never more). App Check (`APP_CHECK_ENFORCE=true` once the app sends tokens) closes this; it needs `firebase_core` + `firebase_app_check` and the Firebase app config files, which were left out until the Firebase project exists.

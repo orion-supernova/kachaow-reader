@@ -96,6 +96,12 @@ class FakePurchasesGateway implements PurchasesGateway {
   }
 
   @override
+  Future<String?> appUserId() async => configured ? appUserIdValue : null;
+
+  /// What [appUserId] answers when configured.
+  String appUserIdValue = r'$RCAnonymousID:test';
+
+  @override
   Future<RestoreOutcome> restore() async {
     restores++;
     if (restoreResult == RestoreResultKind.restored) {
