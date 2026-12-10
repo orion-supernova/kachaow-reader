@@ -114,7 +114,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get material => 'Material';
 
   @override
-  String get targetSpeed => 'Target speed';
+  String get targetSpeed => 'Reading speed';
 
   @override
   String get speedStep => 'Speed step';
@@ -126,13 +126,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewindOnResume => 'Rewind on resume';
 
   @override
-  String get highlightPivot => 'Highlight pivot letter';
+  String get highlightPivot => 'Red focus letter';
 
   @override
-  String get pivotPosition => 'Pivot position';
+  String get pivotPosition => 'Focus letter position';
 
   @override
-  String get crosshairs => 'Crosshairs';
+  String get crosshairs => 'Guide marks';
 
   @override
   String get readingFont => 'Reading font';
@@ -156,19 +156,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bionicStrength => 'Bionic strength';
 
   @override
-  String get sentenceEndPause => 'Sentence-end pause';
+  String get sentenceEndPause => 'End of a sentence';
 
   @override
-  String get clausePause => 'Clause pause';
+  String get clausePause => 'Commas and colons';
 
   @override
-  String get longWordSlowdown => 'Long-word slowdown';
+  String get longWordSlowdown => 'Long words';
 
   @override
-  String get commonWordSpeedup => 'Common-word speedup';
+  String get commonWordSpeedup => 'Common words';
 
   @override
-  String get nameNumberCare => 'Name & number care';
+  String get nameNumberCare => 'Names and numbers';
 
   @override
   String get transitionClicks => 'Transition clicks';
@@ -333,7 +333,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get highlightGranularitySentence => 'Sentence';
 
   @override
-  String get focusModeOnPlay => 'Focus mode on play';
+  String get focusModeOnPlay => 'Hide controls while playing';
 
   @override
   String get progressDisplayPercent => 'Percent';
@@ -348,16 +348,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mode => 'Mode';
 
   @override
-  String get bookHighlight => 'Book highlight';
+  String get bookHighlight => 'Highlight';
 
   @override
-  String get focusModeOnPlayDesc => 'Hide everything but the word while reading; tap to pause and bring the controls back.';
+  String get focusModeOnPlayDesc => 'Only the words stay on screen. Tap to pause and bring the controls back.';
 
   @override
-  String get targetSpeedDesc => 'Words per minute at full pace.';
+  String get targetSpeedDesc => 'Words per minute in Ka-Chaow and Guided.';
 
   @override
-  String get speedStepDesc => 'How much a swipe changes the pace.';
+  String get speedStepDesc => 'How much each faster or slower tap changes the speed.';
 
   @override
   String get resumeRampDesc => 'Ease back up to speed after a pause.';
@@ -366,13 +366,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewindOnResumeDesc => 'Words to replay when you continue.';
 
   @override
-  String get highlightPivotDesc => 'Anchor each word on its optimal recognition point.';
+  String get highlightPivotDesc => 'Pins every word on one letter, so your eyes don\'t have to move.';
 
   @override
-  String get pivotPositionDesc => 'How far into each word the anchor sits.';
+  String get pivotPositionDesc => 'How far into each word the red letter sits.';
 
   @override
-  String get crosshairsDesc => 'Vertical guides on the focus axis.';
+  String get crosshairsDesc => 'Small ticks above and below the focus letter.';
 
   @override
   String get readingFontDesc => '';
@@ -381,25 +381,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wordSizeDesc => '';
 
   @override
-  String get bionicReadingDesc => 'Bold the leading part of each word.';
+  String get bionicReadingDesc => 'Bolds the start of each word to lead your eye.';
 
   @override
   String get bionicStrengthDesc => '';
 
   @override
-  String get sentenceEndPauseDesc => 'Extra dwell on . ! ?';
+  String get sentenceEndPauseDesc => 'Extra time after . ! ?';
 
   @override
-  String get clausePauseDesc => 'Extra dwell on , ; :';
+  String get clausePauseDesc => 'Extra time after , ; :';
 
   @override
-  String get longWordSlowdownDesc => 'Dwell for words of 12+ letters.';
+  String get longWordSlowdownDesc => 'More time for words of 12 letters or more.';
 
   @override
-  String get commonWordSpeedupDesc => 'Race through the 2000 most frequent words.';
+  String get commonWordSpeedupDesc => 'Less time for everyday words like “the” and “of”.';
 
   @override
-  String get nameNumberCareDesc => 'Slow for proper nouns and figures.';
+  String get nameNumberCareDesc => 'More time for names and figures.';
 
   @override
   String get transitionClicksDesc => 'A soft tick as each word advances.';
@@ -420,7 +420,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restRemindersDesc => 'Every 20 min, a nudge to look 20 ft away for 20 s.';
 
   @override
-  String get pomodoroDesc => 'Structured work and break intervals.';
+  String get pomodoroDesc => 'Read in focused rounds with short breaks.';
 
   @override
   String get workIntervalDesc => '';
@@ -435,7 +435,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readingModeAudio => 'Listen';
 
   @override
-  String get kaChaowGranularity => 'Ka-Chow selection';
+  String get kaChaowGranularity => 'Flash';
 
   @override
   String get sleepTimer => 'Sleep timer';
@@ -1060,7 +1060,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiCatReading => 'Reading';
 
   @override
-  String get uiCatReadingBlurb => 'Mode, focus point, speed & resume';
+  String get uiCatReadingBlurb => 'Reading mode, speed and focus point';
 
   @override
   String get uiCatPages => 'Pages';
@@ -1072,7 +1072,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiCatPacing => 'Pacing';
 
   @override
-  String get uiCatPacingBlurb => 'Pauses for punctuation, long words, names';
+  String get uiCatPacingBlurb => 'Where words linger: pauses, long words, names';
 
   @override
   String get uiCatDisplay => 'Display';
@@ -1105,7 +1105,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiGroupAdvancedPacing => 'Advanced multipliers';
 
   @override
-  String get uiPacingIntro => 'Fine-tune how long each word lingers. The defaults suit most readers.';
+  String get uiPacingIntro => 'In Ka-Chaow and Guided, some words get a little more time. Watch the bars change as you adjust.';
 
   @override
   String get uiPageTurn => 'Page turn';
@@ -1165,10 +1165,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiThemeHint => 'Obsidian and Velocity are dark; Atelier is light.';
 
   @override
-  String get uiReadingFontDesc => 'Typeface for the flashed word and sentence.';
+  String get uiReadingFontDesc => 'The typeface of the flashed words.';
 
   @override
-  String get uiWordSizeDesc => 'Size of the flashed word.';
+  String get uiWordSizeDesc => 'How big the flashed word is.';
 
   @override
   String get uiBionicStrengthDesc => 'How much of each word is bolded.';
@@ -2308,4 +2308,236 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lg3KeySpace => 'Space';
+
+  @override
+  String get pv3TryIt => 'Try it';
+
+  @override
+  String get pv3Done => 'Done';
+
+  @override
+  String get pv3On => 'On';
+
+  @override
+  String get pv3Advanced => 'Advanced';
+
+  @override
+  String get pv3AdvancedDesc => 'Rarely needed fine-tuning';
+
+  @override
+  String get pv3HowYouRead => 'How you read';
+
+  @override
+  String get pv3HowYouReadKeywords => 'reading mode read listen guided ka-chaow';
+
+  @override
+  String get pv3ModeReadBlurb => 'Turn real pages at your own pace.';
+
+  @override
+  String get pv3ModeListenBlurb => 'The book is read aloud; each word lights up as it\'s spoken.';
+
+  @override
+  String get pv3ModeGuidedBlurb => 'A soft highlight glides through the page at your speed.';
+
+  @override
+  String get pv3ModeKaChaowBlurb => 'Words flash one at a time on a fixed point. Your eyes stay still.';
+
+  @override
+  String pv3OptionsFor(String mode) {
+    return '$mode options';
+  }
+
+  @override
+  String get pv3FlashDesc => 'One word at a time, or a whole sentence at once.';
+
+  @override
+  String get pv3GuidedHighlightDesc => 'Follow the page word by word, or a sentence at a time.';
+
+  @override
+  String get pv3PagesLink => 'Page turns and text';
+
+  @override
+  String get pv3PagesLinkDesc => 'Curl, slide or scroll; page colour, font and size.';
+
+  @override
+  String get pv3GroupSpeed => 'Speed';
+
+  @override
+  String get pv3Speed => 'Speed';
+
+  @override
+  String get pv3FocusCaption => 'The red letter stays put; every word lines up on it.';
+
+  @override
+  String get pv3TurnKeywords => 'curl slide fade scroll page turn';
+
+  @override
+  String get pv3TurnCurlBlurb => 'The page curls under your finger, like paper.';
+
+  @override
+  String get pv3TurnSlideBlurb => 'Pages glide sideways, side by side.';
+
+  @override
+  String get pv3TurnFadeBlurb => 'One page softly dissolves into the next. The calmest.';
+
+  @override
+  String get pv3TurnScrollBlurb => 'One long page you scroll, no turning at all.';
+
+  @override
+  String get pv3GroupPauses => 'Pauses at punctuation';
+
+  @override
+  String get pv3GroupTricky => 'Tricky words';
+
+  @override
+  String get pv3GroupCommon => 'Everyday words';
+
+  @override
+  String get pv3ResetPacing => 'Reset pacing to defaults';
+
+  @override
+  String get pv3LegendPause => 'Pause';
+
+  @override
+  String get pv3LegendLong => 'Long word';
+
+  @override
+  String get pv3LegendName => 'Name or number';
+
+  @override
+  String get pv3LegendCommon => 'Common word';
+
+  @override
+  String get pv3IconsDesc => 'The style of the app\'s icons.';
+
+  @override
+  String get pv3GroupGoal => 'Daily goal';
+
+  @override
+  String get pv3GroupBreaks => 'Breaks';
+
+  @override
+  String pv3GoalLine(int minutes) {
+    return '$minutes minutes a day';
+  }
+
+  @override
+  String get pv3GoalKeywords => 'daily goal minutes streak';
+
+  @override
+  String get pv3RestEvery => 'Every 20 minutes';
+
+  @override
+  String get pv3RestLook => 'look 20 feet away';
+
+  @override
+  String get pv3RestFor => 'for 20 seconds';
+
+  @override
+  String pv3PomodoroFocus(int minutes) {
+    return '$minutes min reading';
+  }
+
+  @override
+  String pv3PomodoroBreak(int minutes) {
+    return '$minutes min break';
+  }
+
+  @override
+  String get pv3NarrationVoice => 'Narration voice';
+
+  @override
+  String get pv3NarrationKeywords => 'voice speech text to speech tts listen';
+
+  @override
+  String get pv3SearchHint => 'Search settings';
+
+  @override
+  String get pv3SearchClear => 'Clear search';
+
+  @override
+  String get pv3SearchResults => 'Results';
+
+  @override
+  String pv3SearchEmpty(String query) {
+    return 'Nothing matches “$query”.';
+  }
+
+  @override
+  String get pv3DemoTurnTitle => 'Turn a page';
+
+  @override
+  String get pv3DemoTurnHint => 'Swipe the page from its right edge, or tap it.';
+
+  @override
+  String get pv3DemoSwipeTip => 'Swipe left to turn';
+
+  @override
+  String get pv3DemoScrollTip => 'Drag up to scroll';
+
+  @override
+  String pv3UseThis(String name) {
+    return 'Use $name';
+  }
+
+  @override
+  String get pv3DemoSpeedTitle => 'Find your speed';
+
+  @override
+  String get pv3DemoSpeedHint => 'Tap to play or pause, then drag the speed until it feels easy.';
+
+  @override
+  String pv3UseSpeed(int wpm) {
+    return 'Use $wpm wpm';
+  }
+
+  @override
+  String get pv3TapToPlay => 'Tap to play';
+
+  @override
+  String get pv3TapToPause => 'Tap to pause';
+
+  @override
+  String get pv3DemoFocusTitle => 'Move the focus point';
+
+  @override
+  String get pv3DemoFocusHint => 'Drag sideways to move the red letter. Tap for another word.';
+
+  @override
+  String get pv3DemoFocusTip => 'Most readers like it about a third of the way in.';
+
+  @override
+  String pv3FocusReadout(String percent, String letter) {
+    return '$percent in · “$letter”';
+  }
+
+  @override
+  String get pv3UseMode => 'Read this way';
+
+  @override
+  String get pv3DemoPacingTitle => 'Hear the rhythm';
+
+  @override
+  String get pv3DemoPacingHint => 'Each bar is how long a word stays on screen. Compare with an even beat.';
+
+  @override
+  String get pv3WithPauses => 'With pauses';
+
+  @override
+  String get pv3EvenBeat => 'Even beat';
+
+  @override
+  String get pv3SampleText3 => 'Somewhere below, a door closed and footsteps faded down the stairs. She turned the page and the lighthouse came back into view.';
+
+  @override
+  String get pv3RsvpSample => 'Reading one word at a time keeps your eyes still, so the story can move.';
+
+  @override
+  String get pv3PacingSample => 'At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.';
+
+  @override
+  String get pv3FocusWords => 'recognition the lighthouse a remarkable read extraordinarily calm';
+
+  @override
+  String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
 }

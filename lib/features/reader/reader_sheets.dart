@@ -16,6 +16,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import '../settings/previews/page_turn_previews.dart';
+import '../settings/previews/preview_paint.dart';
+import '../settings/previews/preview_widgets.dart';
 import '../settings/settings_screen.dart';
 import 'annotations/notebook.dart';
 import 'annotations/notes_export.dart' show chapterIndexFor;
@@ -1222,6 +1225,7 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                               children: [
                                 _TurnStylePicker(
                                   value: s.pageTurnStyle,
+                                  settings: s,
                                   onChanged: (v) => set(
                                     (x) => x.copyWith(
                                       pageTurnStyle: v,
@@ -1239,11 +1243,8 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                             ),
                           )
                         : Padding(
-                            padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
-                            child: Text(
-                              l10n.rs2ScrollHint,
-                              style: ka.ui(size: 13, color: ka.inkMuted),
-                            ),
+                            padding: const EdgeInsets.only(top: 12),
+                            child: _ScrollPreviewRow(settings: s),
                           ),
                   ),
                   const SizedBox(height: 18),
@@ -1509,273 +1510,99 @@ class _Disclosure extends StatelessWidget {
   }
 }
 
-/// Curl / Slide / Fade as three tiles, each with a small drawing of the
-/// motion it makes.
+/// Curl / Slide / Fade as three tiles, each a tiny page turning the way it
+/// turns in the book, in the reader's own paper and font.
 class _TurnStylePicker extends StatelessWidget {
-  const _TurnStylePicker({required this.value, required this.onChanged});
+  const _TurnStylePicker({
+    required this.value,
+    required this.settings,
+    required this.onChanged,
+  });
 
   final PageTurnStyle value;
+  final AppSettings settings;
   final ValueChanged<PageTurnStyle> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final ka = KaTheme.of(context);
     final styles = [
       (PageTurnStyle.curl, l10n.readerPageTurnCurl),
       (PageTurnStyle.slide, l10n.readerPageTurnSlide),
       (PageTurnStyle.fade, l10n.readerPageTurnFade),
     ];
-    return Semantics(
-      label: l10n.rs2TurnStyle,
-      container: true,
-      child: Row(
-        children: [
-          for (final (i, (style, label)) in styles.indexed) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(
-              child: _SelectTile(
-                selected: value == style,
-                label: label,
-                onTap: () => onChanged(style),
-                child: SizedBox(
-                  width: 46,
-                  height: 30,
-                  child: CustomPaint(
-                    painter: _TurnGlyphPainter(
-                      style: style,
-                      ka: KaTheme.of(context),
-                      selected: value == style,
-                    ),
-                  ),
-                ),
-              ),
+    return PreviewChoiceGrid(
+      columns: 3,
+      semanticLabel: l10n.rs2TurnStyle,
+      children: [
+        for (final (style, label) in styles)
+          PreviewChoiceTile(
+            compact: true,
+            selected: value == style,
+            label: label,
+            fill: readerCardColor(ka),
+            previewHeight: 46,
+            preview: PageTurnPreview(
+              style: style,
+              settings: settings,
+              pagePadding: 4,
             ),
-          ],
-        ],
-      ),
+            onTap: () {
+              if (value != style) onChanged(style);
+            },
+          ),
+      ],
     );
   }
 }
 
-/// A selectable tile: a soft card holding a preview over its label; the
-/// chosen one lifts onto the sheet's surface with an accent ring.
-class _SelectTile extends StatelessWidget {
-  const _SelectTile({
-    required this.selected,
-    required this.label,
-    required this.onTap,
-    required this.child,
-  });
+/// Scroll's counterpart to the turn tiles: a column gliding up beside the
+/// one-line hint.
+class _ScrollPreviewRow extends StatelessWidget {
+  const _ScrollPreviewRow({required this.settings});
 
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-  final Widget child;
-  double get height => 72;
+  final AppSettings settings;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    return KaPressable(
-      onTap: selected
-          ? null
-          : () {
-              Haptics.tick();
-              onTap();
-            },
-      haptic: false,
-      selected: selected,
-      semanticLabel: label,
-      pressedScale: 0.95,
-      borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        height: height,
-        decoration: BoxDecoration(
-          color: selected
-              ? (dark ? Colors.white.withValues(alpha: 0.1) : ka.surfaceRaised)
-              : readerCardColor(ka),
-          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-          border: Border.all(
-            color: selected ? ka.accent : Colors.transparent,
-            width: 1.6,
-          ),
-          boxShadow: selected && !dark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ExcludeSemantics(child: child),
-            const SizedBox(height: 6),
-            ExcludeSemantics(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(
-                  size: 12.5,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? ka.ink : ka.inkMuted,
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: readerCardColor(ka),
+        borderRadius: BorderRadius.circular(KaTheme.radiusCard + 2),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(KaTheme.radiusCard - 4),
+            child: SizedBox(
+              width: 76,
+              height: 64,
+              child: ColoredBox(
+                color: previewStageColor(ka),
+                child: PageTurnPreview(
+                  style: PageTurnStyle.scroll,
+                  settings: settings,
+                  pagePadding: 4,
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              l10n.rs2ScrollHint,
+              style: ka.ui(size: 13, color: ka.inkMuted).copyWith(height: 1.35),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
     );
   }
-}
-
-/// Little drawings of the three page turns: a page with its corner lifted,
-/// a page sliding off another, and a page dissolving into the next.
-class _TurnGlyphPainter extends CustomPainter {
-  _TurnGlyphPainter({
-    required this.style,
-    required this.ka,
-    required this.selected,
-  });
-
-  final PageTurnStyle style;
-  final KaTheme ka;
-  final bool selected;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final dark = ka.brightness == Brightness.dark;
-    final line = (selected ? ka.ink : ka.inkMuted).withValues(alpha: 0.9);
-    final paper = dark ? const Color(0xFF3A3A44) : Colors.white;
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..color = line;
-    final fill = Paint()..color = paper;
-    final text = Paint()
-      ..color = line.withValues(alpha: 0.5)
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
-
-    void lines(Rect r, {double to = 1}) {
-      for (var i = 0; i < 4; i++) {
-        final y = r.top + 7 + i * 5.0;
-        if (y > r.bottom - 5) break;
-        final w = (r.width - 10) * (i == 3 ? 0.55 : 1) * to;
-        canvas.drawLine(
-          Offset(r.left + 5, y),
-          Offset(r.left + 5 + w, y),
-          text,
-        );
-      }
-    }
-
-    RRect page(Rect r) => RRect.fromRectAndRadius(r, const Radius.circular(3));
-
-    switch (style) {
-      case PageTurnStyle.curl:
-        final r = Rect.fromLTWH(size.width / 2 - 13, 1, 26, size.height - 2);
-        const fold = 10.0;
-        final path = Path()
-          ..moveTo(r.left + 3, r.top)
-          ..lineTo(r.right - 3, r.top)
-          ..quadraticBezierTo(r.right, r.top, r.right, r.top + 3)
-          ..lineTo(r.right, r.bottom - fold)
-          ..lineTo(r.right - fold, r.bottom)
-          ..lineTo(r.left + 3, r.bottom)
-          ..quadraticBezierTo(r.left, r.bottom, r.left, r.bottom - 3)
-          ..lineTo(r.left, r.top + 3)
-          ..quadraticBezierTo(r.left, r.top, r.left + 3, r.top)
-          ..close();
-        canvas.drawPath(path, fill);
-        lines(r);
-        canvas.drawPath(path, edge);
-        // The lifted corner.
-        final flap = Path()
-          ..moveTo(r.right, r.bottom - fold)
-          ..quadraticBezierTo(
-            r.right - fold * 0.95,
-            r.bottom - fold * 0.95,
-            r.right - fold,
-            r.bottom,
-          )
-          ..close();
-        canvas.drawPath(
-          flap,
-          Paint()..color = (selected ? ka.accent : line).withValues(alpha: 0.35),
-        );
-        canvas.drawPath(flap, edge);
-      case PageTurnStyle.slide:
-        final back = Rect.fromLTWH(size.width / 2 - 6, 1, 24, size.height - 2);
-        final front = back.shift(const Offset(-13, 0));
-        canvas.drawRRect(page(back), fill);
-        lines(back);
-        canvas.drawRRect(
-          page(back),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2
-            ..color = line.withValues(alpha: 0.45),
-        );
-        canvas.drawRRect(page(front), fill);
-        lines(front);
-        canvas.drawRRect(page(front), edge);
-        // Motion marks.
-        final m = Paint()
-          ..color = (selected ? ka.accent : line).withValues(alpha: 0.8)
-          ..strokeWidth = 1.6
-          ..strokeCap = StrokeCap.round;
-        canvas.drawLine(
-          Offset(front.left - 3, size.height / 2 - 4),
-          Offset(front.left - 8, size.height / 2 - 4),
-          m,
-        );
-        canvas.drawLine(
-          Offset(front.left - 3, size.height / 2 + 2),
-          Offset(front.left - 10, size.height / 2 + 2),
-          m,
-        );
-      case PageTurnStyle.fade:
-      case PageTurnStyle.scroll:
-        // One page dissolving from left to right into scattered specks.
-        final r = Rect.fromLTWH(size.width / 2 - 15, 1, 26, size.height - 2);
-        canvas.saveLayer(r.inflate(2), Paint());
-        canvas.drawRRect(page(r), fill);
-        lines(r);
-        canvas.drawRRect(page(r), edge);
-        canvas.drawRect(
-          r.inflate(2),
-          Paint()
-            ..blendMode = BlendMode.dstIn
-            ..shader = LinearGradient(
-              colors: [Colors.white, Colors.white.withValues(alpha: 0.0)],
-              stops: const [0.25, 1],
-            ).createShader(r),
-        );
-        canvas.restore();
-        final speck = Paint()
-          ..color = (selected ? ka.accent : line).withValues(alpha: 0.8);
-        for (final (dx, dy, rad) in const [
-          (2.0, 6.0, 1.5),
-          (6.0, 12.0, 1.2),
-          (3.0, 18.0, 1.6),
-          (8.0, 23.0, 1.0),
-        ]) {
-          canvas.drawCircle(Offset(r.right - 4 + dx, r.top + dy), rad, speck);
-        }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TurnGlyphPainter old) =>
-      old.style != style || old.ka != ka || old.selected != selected;
 }
 
 /// "Pages on screen": Auto / One / Two, on one line.

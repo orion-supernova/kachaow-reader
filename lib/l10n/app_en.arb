@@ -35,13 +35,13 @@
   "icons": "Icons",
   "phosphor": "Phosphor",
   "material": "Material",
-  "targetSpeed": "Target speed",
+  "targetSpeed": "Reading speed",
   "speedStep": "Speed step",
   "resumeRamp": "Resume ramp",
   "rewindOnResume": "Rewind on resume",
-  "highlightPivot": "Highlight pivot letter",
-  "pivotPosition": "Pivot position",
-  "crosshairs": "Crosshairs",
+  "highlightPivot": "Red focus letter",
+  "pivotPosition": "Focus letter position",
+  "crosshairs": "Guide marks",
   "readingFont": "Reading font",
   "serif": "Serif",
   "sans": "Sans",
@@ -49,11 +49,11 @@
   "wordSize": "Word size",
   "bionicReading": "Bionic reading",
   "bionicStrength": "Bionic strength",
-  "sentenceEndPause": "Sentence-end pause",
-  "clausePause": "Clause pause",
-  "longWordSlowdown": "Long-word slowdown",
-  "commonWordSpeedup": "Common-word speedup",
-  "nameNumberCare": "Name & number care",
+  "sentenceEndPause": "End of a sentence",
+  "clausePause": "Commas and colons",
+  "longWordSlowdown": "Long words",
+  "commonWordSpeedup": "Common words",
+  "nameNumberCare": "Names and numbers",
   "transitionClicks": "Transition clicks",
   "clickPitch": "Click pitch",
   "backgroundNoise": "Background noise",
@@ -79,7 +79,6 @@
   "paragraphs": "paragraphs",
   "repairs": "repairs",
   "discard": "Discard",
-  "addToLibrary": "Add to library",
   "alreadyInLibrary": "Already in your library",
   "looksLikeSameBook": "looks like the same book.",
   "importAnyway": "Import anyway",
@@ -109,41 +108,41 @@
   "readingModeNormal": "Read",
   "highlightGranularityWord": "Word",
   "highlightGranularitySentence": "Sentence",
-  "focusModeOnPlay": "Focus mode on play",
+  "focusModeOnPlay": "Hide controls while playing",
   "progressDisplayPercent": "Percent",
   "progressDisplayBookTimeLeft": "Book time left",
   "progressDisplayChapterTimeLeft": "Chapter time left",
   "mode": "Mode",
-  "bookHighlight": "Book highlight",
-  "focusModeOnPlayDesc": "Hide everything but the word while reading; tap to pause and bring the controls back.",
-  "targetSpeedDesc": "Words per minute at full pace.",
-  "speedStepDesc": "How much a swipe changes the pace.",
+  "bookHighlight": "Highlight",
+  "focusModeOnPlayDesc": "Only the words stay on screen. Tap to pause and bring the controls back.",
+  "targetSpeedDesc": "Words per minute in Ka-Chaow and Guided.",
+  "speedStepDesc": "How much each faster or slower tap changes the speed.",
   "resumeRampDesc": "Ease back up to speed after a pause.",
   "rewindOnResumeDesc": "Words to replay when you continue.",
-  "highlightPivotDesc": "Anchor each word on its optimal recognition point.",
-  "pivotPositionDesc": "How far into each word the anchor sits.",
-  "crosshairsDesc": "Vertical guides on the focus axis.",
+  "highlightPivotDesc": "Pins every word on one letter, so your eyes don't have to move.",
+  "pivotPositionDesc": "How far into each word the red letter sits.",
+  "crosshairsDesc": "Small ticks above and below the focus letter.",
   "readingFontDesc": "",
   "wordSizeDesc": "",
-  "bionicReadingDesc": "Bold the leading part of each word.",
+  "bionicReadingDesc": "Bolds the start of each word to lead your eye.",
   "bionicStrengthDesc": "",
-  "sentenceEndPauseDesc": "Extra dwell on . ! ?",
-  "clausePauseDesc": "Extra dwell on , ; :",
-  "longWordSlowdownDesc": "Dwell for words of 12+ letters.",
-  "commonWordSpeedupDesc": "Race through the 2000 most frequent words.",
-  "nameNumberCareDesc": "Slow for proper nouns and figures.",
+  "sentenceEndPauseDesc": "Extra time after . ! ?",
+  "clausePauseDesc": "Extra time after , ; :",
+  "longWordSlowdownDesc": "More time for words of 12 letters or more.",
+  "commonWordSpeedupDesc": "Less time for everyday words like “the” and “of”.",
+  "nameNumberCareDesc": "More time for names and figures.",
   "transitionClicksDesc": "A soft tick as each word advances.",
   "clickPitchDesc": "",
   "backgroundNoiseDesc": "",
   "noiseVolumeDesc": "",
   "dailyGoalDesc": "",
   "restRemindersDesc": "Every 20 min, a nudge to look 20 ft away for 20 s.",
-  "pomodoroDesc": "Structured work and break intervals.",
+  "pomodoroDesc": "Read in focused rounds with short breaks.",
   "workIntervalDesc": "",
   "breakIntervalDesc": "",
   "readingModeKaChaow": "Ka-Chaow",
   "readingModeAudio": "Listen",
-  "kaChaowGranularity": "Ka-Chow selection",
+  "kaChaowGranularity": "Flash",
   "sleepTimer": "Sleep timer",
   "sleepTimerOff": "Off",
   "sleepTimerMinutes": "{minutes} min",
@@ -163,17 +162,41 @@
   "settingsWellbeingBlurb": "Daily goal, rest reminders, Pomodoro",
   "statsYourReading": "Your reading",
   "statsFailedToLoad": "Stats failed to load: {error}",
-  "@statsFailedToLoad": { "placeholders": { "error": { "type": "String" } } },
+  "@statsFailedToLoad": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "statsLast14Days": "LAST 14 DAYS",
   "statsDailyGoalTitle": "Daily goal (minutes)",
   "statsSetGoal": "Set goal",
   "statsMinToday": "MIN TODAY",
   "statsGoalMet": "Goal met — {minutes} min · edit",
-  "@statsGoalMet": { "placeholders": { "minutes": { "type": "int" } } },
+  "@statsGoalMet": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "statsOfGoal": "of a {minutes} min goal · edit",
-  "@statsOfGoal": { "placeholders": { "minutes": { "type": "int" } } },
+  "@statsOfGoal": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "statsStreakDays": "{days}-day streak",
-  "@statsStreakDays": { "placeholders": { "days": { "type": "int" } } },
+  "@statsStreakDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "statsNoStreak": "No streak yet",
   "statsStreakKeepAlive": "Read a minute each day to keep it alive.",
   "statsStreakLight": "Read for a minute today to light the flame.",
@@ -183,12 +206,27 @@
   "statsAvgWpm": "AVG WPM",
   "statsBooksFinished": "BOOKS FINISHED",
   "statsLastWeeks": "LAST {weeks} WEEKS",
-  "@statsLastWeeks": { "placeholders": { "weeks": { "type": "int" } } },
+  "@statsLastWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
   "statsTimePerBook": "TIME PER BOOK",
   "statsRemovedBooks": "Removed books",
   "statsWeekdayLetters": "M,T,W,T,F,S,S",
   "streakBadgeSemantics": "Reading stats: {days}-day streak, {minutes} minutes today",
-  "@streakBadgeSemantics": { "placeholders": { "days": { "type": "int" }, "minutes": { "type": "int" } } },
+  "@streakBadgeSemantics": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "unitHourShort": "h",
   "unitMinuteShort": "m",
   "swipeDownBook": "Swipe down · Book",
@@ -197,7 +235,13 @@
   "nowReading": "Now reading",
   "removeBookTitle": "Remove book?",
   "removeBookMessage": "“{title}” will be removed from your library. You can import the file again at any time.",
-  "@removeBookMessage": { "placeholders": { "title": { "type": "String" } } },
+  "@removeBookMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "remove": "Remove",
   "readerDataMissing": "The reading data for this book is missing.",
   "readerReimport": "Re-import the file to read it again.",
@@ -212,9 +256,21 @@
   "bookTimeLeftTapToChange": "Time left in book · tap to change",
   "chapterTimeLeftTapToChange": "Time left in chapter · tap to change",
   "timeLeftLabel": "{time} left",
-  "@timeLeftLabel": { "placeholders": { "time": { "type": "String" } } },
+  "@timeLeftLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "timeInChapterLabel": "{time} in ch",
-  "@timeInChapterLabel": { "placeholders": { "time": { "type": "String" } } },
+  "@timeInChapterLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "bookmarksHeader": "BOOKMARKS",
   "noBookmarksYet": "No bookmarks yet.\nLong-press a paragraph to keep your place.",
   "bookmarkAdded": "Bookmarked",
@@ -224,16 +280,43 @@
   "restYourEyesBody": "Look at something 20 feet away for 20 seconds.",
   "takeABreak": "Take a break",
   "takeABreakBody": "You have read for {work} minutes. Rest for {rest}.",
-  "@takeABreakBody": { "placeholders": { "work": { "type": "int" }, "rest": { "type": "int" } } },
+  "@takeABreakBody": {
+    "placeholders": {
+      "work": {
+        "type": "int"
+      },
+      "rest": {
+        "type": "int"
+      }
+    }
+  },
   "colourOverlayDesc": "A tint over the whole app to ease visual stress.",
   "settingChanged": "Setting changed",
   "settingsChangedCount": "{count} changes",
-  "@settingsChangedCount": { "placeholders": { "count": { "type": "int" } } },
+  "@settingsChangedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryFailedToLoad": "Library failed to load: {error}",
-  "@libraryFailedToLoad": { "placeholders": { "error": { "type": "String" } } },
+  "@libraryFailedToLoad": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "deleteBookTitle": "Delete book?",
   "deleteBookMessage": "“{title}” and its reading progress will be removed. Your reading history and streaks stay.",
-  "@deleteBookMessage": { "placeholders": { "title": { "type": "String" } } },
+  "@deleteBookMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "addToCollection": "Add to collection",
   "rename": "Rename",
   "deleteFromLibrary": "Delete from library",
@@ -242,7 +325,13 @@
   "create": "Create",
   "renameCollection": "Rename collection",
   "deleteCollectionTitle": "Delete “{name}”?",
-  "@deleteCollectionTitle": { "placeholders": { "name": { "type": "String" } } },
+  "@deleteCollectionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "deleteCollectionMessage": "The books stay in your library — only the collection goes.",
   "noCollectionsYet": "No collections yet — create one below.",
   "newCollectionEllipsis": "New collection…",
@@ -250,9 +339,24 @@
   "startReading": "Start reading",
   "finishedNicelyDone": "Finished — nicely done",
   "percentAboutLeft": "{percent}% · about {time} left at your pace",
-  "@percentAboutLeft": { "placeholders": { "percent": { "type": "int" }, "time": { "type": "String" } } },
+  "@percentAboutLeft": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "notStartedAbout": "Not started · about {time} at your pace",
-  "@notStartedAbout": { "placeholders": { "time": { "type": "String" } } },
+  "@notStartedAbout": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "timeInBook": "TIME IN BOOK",
   "sessionsLabel": "SESSIONS",
   "edit": "Edit",
@@ -266,9 +370,21 @@
   "ok": "OK",
   "back": "Back",
   "pagesEyebrow": "{pages} PAGES",
-  "@pagesEyebrow": { "placeholders": { "pages": { "type": "int" } } },
+  "@pagesEyebrow": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
   "chaptersEyebrow": "{count} CHAPTERS",
-  "@chaptersEyebrow": { "placeholders": { "count": { "type": "int" } } },
+  "@chaptersEyebrow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "narrationVoice": "Narration voice",
   "voiceAuto": "Automatic",
   "voiceAutoDesc": "The best voice installed on this device",
@@ -282,16 +398,35 @@
   "moreVoicesHint": "Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.",
   "qualityPremium": "PREMIUM",
   "qualityEnhanced": "ENHANCED",
-  "readerDataMissing": "The reading data for this book is missing.",
-  "readerReimport": "Re-import the file to read it again.",
   "readerPageOfTotal": "{page} of {total}",
-  "@readerPageOfTotal": { "placeholders": { "page": { "type": "int"}, "total": { "type": "int"} }},
+  "@readerPageOfTotal": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "readerPagesLeftInChapter": "{count, plural, =1{1 page left in chapter} other{{count} pages left in chapter}}",
-  "@readerPagesLeftInChapter": { "placeholders": { "count": { "type": "int"} }},
+  "@readerPagesLeftInChapter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readerLastPageInChapter": "Last page in chapter",
   "readerPageTurnHint": "Swipe, or tap the edges, to turn the page",
   "readerPageLabel": "Page {page}",
-  "@readerPageLabel": { "placeholders": { "page": { "type": "int"} }},
+  "@readerPageLabel": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "readerMenu": "Reader menu",
   "readerContents": "Contents",
   "readerBookmarks": "Bookmarks",
@@ -299,9 +434,21 @@
   "readerSearchHint": "Search this book",
   "readerSearchNoResults": "No matches",
   "readerSearchResults": "{count, plural, =1{1 match} other{{count} matches}}",
-  "@readerSearchResults": { "placeholders": { "count": { "type": "int"} }},
+  "@readerSearchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readerSearchManyResults": "{count}+ matches",
-  "@readerSearchManyResults": { "placeholders": { "count": { "type": "int"} }},
+  "@readerSearchManyResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readerSearchTooShort": "Type at least two letters",
   "readerAppearance": "Themes & Settings",
   "readerTextSize": "Text size",
@@ -319,7 +466,13 @@
   "readerLineGuideDim": "Dimming",
   "readerLineGuideAutoPace": "Advance at my pace",
   "readerLineGuideAutoPaceDesc": "Moves the guide on by itself at {wpm} wpm. Tap the band to start or pause.",
-  "@readerLineGuideAutoPaceDesc": { "placeholders": { "wpm": { "type": "int"} }},
+  "@readerLineGuideAutoPaceDesc": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
   "readerAllSettings": "All settings",
   "readerBookmarkPage": "Bookmark this page",
   "readerRemoveBookmark": "Remove bookmark",
@@ -333,7 +486,13 @@
   "readerListenModeDesc": "Narrated, with the text following along",
   "readerScrubToPage": "Drag to move through the book",
   "readerUndoPageSkip": "Back to page {page}",
-  "@readerUndoPageSkip": { "placeholders": { "page": { "type": "int"} }},
+  "@readerUndoPageSkip": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "uiNavLibrary": "Library",
   "uiNavStats": "Stats",
   "uiNavSettings": "Settings",
@@ -342,19 +501,76 @@
   "uiDemoWords": "reading,faster,flows,kachaow",
   "uiContinueReadingEyebrow": "CONTINUE READING",
   "uiPercentRead": "{percent}% read",
-  "@uiPercentRead": {"placeholders": {"percent": {"type": "int"}}},
+  "@uiPercentRead": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "uiContinueReadingSemantics": "Continue reading {title}, {percent}% read",
-  "@uiContinueReadingSemantics": {"placeholders": {"title": {"type": "String"}, "percent": {"type": "int"}}},
+  "@uiContinueReadingSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "uiManageCollection": "Manage {name}",
-  "@uiManageCollection": {"placeholders": {"name": {"type": "String"}}},
+  "@uiManageCollection": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "uiStatsEditGoal": "Edit goal",
   "uiStatsLoading": "Loading your reading…",
   "uiStatsBarChartSemantics": "Bar chart of reading time over the last 14 days. {daysRead} days with reading, {daysMet} met the {goal}-minute goal. Today: {today} minutes.",
-  "@uiStatsBarChartSemantics": {"placeholders": {"daysRead": {"type": "int"}, "daysMet": {"type": "int"}, "goal": {"type": "int"}, "today": {"type": "int"}}},
+  "@uiStatsBarChartSemantics": {
+    "placeholders": {
+      "daysRead": {
+        "type": "int"
+      },
+      "daysMet": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      },
+      "today": {
+        "type": "int"
+      }
+    }
+  },
   "uiStatsHeatmapSemantics": "Reading calendar for the last {weeks} weeks. {daysRead} days with reading, {daysMet} met the daily goal.",
-  "@uiStatsHeatmapSemantics": {"placeholders": {"weeks": {"type": "int"}, "daysRead": {"type": "int"}, "daysMet": {"type": "int"}}},
+  "@uiStatsHeatmapSemantics": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      },
+      "daysRead": {
+        "type": "int"
+      },
+      "daysMet": {
+        "type": "int"
+      }
+    }
+  },
   "uiStatsRingSemantics": "{minutes} of {goal} minutes read today",
-  "@uiStatsRingSemantics": {"placeholders": {"minutes": {"type": "int"}, "goal": {"type": "int"}}},
+  "@uiStatsRingSemantics": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
   "uiVoiceStopSample": "Stop sample",
   "uiVoiceDownload": "Download voice",
   "uiVoiceRetry": "Retry download",
@@ -366,11 +582,11 @@
   "uiLicensesDesc": "Open-source software and fonts, including OpenDyslexic (OFL).",
   "uiAboutTagline": "An offline reader that paces words to your eye.",
   "uiCatReading": "Reading",
-  "uiCatReadingBlurb": "Mode, focus point, speed & resume",
+  "uiCatReadingBlurb": "Reading mode, speed and focus point",
   "uiCatPages": "Pages",
   "uiCatPagesBlurb": "Page turns, text size, margins, Line Guide",
   "uiCatPacing": "Pacing",
-  "uiCatPacingBlurb": "Pauses for punctuation, long words, names",
+  "uiCatPacingBlurb": "Where words linger: pauses, long words, names",
   "uiCatDisplay": "Display",
   "uiCatDisplayBlurb": "Theme, overlay, fonts, language",
   "uiCatAudio": "Audio",
@@ -381,7 +597,7 @@
   "uiGroupText": "Text",
   "uiGroupFlashWord": "Flash word",
   "uiGroupAdvancedPacing": "Advanced multipliers",
-  "uiPacingIntro": "Fine-tune how long each word lingers. The defaults suit most readers.",
+  "uiPacingIntro": "In Ka-Chaow and Guided, some words get a little more time. Watch the bars change as you adjust.",
   "uiPageTurn": "Page turn",
   "uiPageTurnDesc": "How Read mode moves through the book.",
   "uiPageTurnCurl": "Curl",
@@ -401,8 +617,8 @@
   "uiLineGuideAutoPace": "Auto-pace",
   "uiLineGuideAutoPaceDesc": "Moves the band on its own at your target speed.",
   "uiThemeHint": "Obsidian and Velocity are dark; Atelier is light.",
-  "uiReadingFontDesc": "Typeface for the flashed word and sentence.",
-  "uiWordSizeDesc": "Size of the flashed word.",
+  "uiReadingFontDesc": "The typeface of the flashed words.",
+  "uiWordSizeDesc": "How big the flashed word is.",
   "uiBionicStrengthDesc": "How much of each word is bolded.",
   "uiPagePreviewText": "The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.",
   "hlHighlight": "Highlight",
@@ -423,7 +639,13 @@
   "hlColorPink": "Pink",
   "hlColorPurple": "Purple",
   "hlColorSemantics": "{color} highlight",
-  "@hlColorSemantics": { "placeholders": { "color": { "type": "String"} }},
+  "@hlColorSemantics": {
+    "placeholders": {
+      "color": {
+        "type": "String"
+      }
+    }
+  },
   "hlCopied": "Copied",
   "hlHighlightRemoved": "Highlight removed",
   "hlNoteHint": "Write a note…",
@@ -437,13 +659,31 @@
   "hlExportCopy": "Copy as Markdown",
   "hlExportCopied": "Notes copied as Markdown",
   "hlCount": "{count, plural, =1{1 highlight} other{{count} highlights}}",
-  "@hlCount": { "placeholders": { "count": { "type": "int"} }},
+  "@hlCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hlLookupUnavailable": "Look Up isn't available on this device",
   "hlTranslateUnavailable": "Translate isn't available on this device",
   "hlSelectionMenu": "Selection actions",
   "hlDeleteNote": "Delete note",
   "rdPagesOfTotal": "{first}–{last} of {total}",
-  "@rdPagesOfTotal": { "placeholders": { "first": { "type": "int"}, "last": { "type": "int"}, "total": { "type": "int"} }},
+  "@rdPagesOfTotal": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "rdLight": "Light",
   "rdBrightness": "Brightness",
   "rdBrightnessDesc": "Dims the page inside the app only.",
@@ -461,7 +701,13 @@
   "rdDimmer": "Dimmer",
   "rdBrighter": "Brighter",
   "impUnsupportedFormat": "Files of type “.{ext}” can’t be imported.",
-  "@impUnsupportedFormat": { "placeholders": { "ext": { "type": "String"} }},
+  "@impUnsupportedFormat": {
+    "placeholders": {
+      "ext": {
+        "type": "String"
+      }
+    }
+  },
   "impFileUnreadable": "Could not read the selected file.",
   "impNoReadableText": "No readable text could be recovered from this file. If it is a scanned PDF, it contains images rather than text.",
   "impLittleText": "Very little text was recovered — the file may be mostly images or unsupported layout.",
@@ -473,16 +719,46 @@
   "impPdfNoPages": "This PDF has no pages.",
   "impPdfRecovered": "The file is damaged; it was read in recovery mode.",
   "impPdfOcrPages": "{count, plural, =1{1 page was read with text recognition; expect occasional misread words.} other{{count} pages were read with text recognition; expect occasional misread words.}}",
-  "@impPdfOcrPages": { "placeholders": { "count": { "type": "int"} }},
+  "@impPdfOcrPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impPdfOcrCapped": "{count, plural, =1{Only the first scanned page was recognized.} other{Only the first {count} scanned pages were recognized.}}",
-  "@impPdfOcrCapped": { "placeholders": { "count": { "type": "int"} }},
+  "@impPdfOcrCapped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impPdfImagePagesSkipped": "{count, plural, =1{1 page is an image; text recognition isn’t available on this device, so it was skipped.} other{{count} pages are images; text recognition isn’t available on this device, so they were skipped.}}",
-  "@impPdfImagePagesSkipped": { "placeholders": { "count": { "type": "int"} }},
+  "@impPdfImagePagesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impPdfScannedNothingRecognized": "This PDF is scanned images, and no text could be recognized in them.",
   "impPdfGarbledPages": "{count, plural, =1{1 page uses a font without a text map; its text may be garbled or missing.} other{{count} pages use fonts without a text map; their text may be garbled or missing.}}",
-  "@impPdfGarbledPages": { "placeholders": { "count": { "type": "int"} }},
+  "@impPdfGarbledPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impPdfUnreadablePages": "{count, plural, =1{1 damaged page could not be read.} other{{count} damaged pages could not be read.}}",
-  "@impPdfUnreadablePages": { "placeholders": { "count": { "type": "int"} }},
+  "@impPdfUnreadablePages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impNotesMoved": "Footnotes, margin notes and captions were moved to the end of their section.",
   "impHtmlNoText": "This page has no readable text.",
   "impEpubOpenFailed": "This EPUB could not be opened. The file may be damaged or not actually an EPUB.",
@@ -504,7 +780,13 @@
   "impNoFb2InArchive": "This archive does not contain a FictionBook (FB2) book.",
   "impFb2Damaged": "This FB2 book is damaged and could not be read.",
   "impPalmUnsupported": "This Palm e-book format ({type}) is not supported.",
-  "@impPalmUnsupported": { "placeholders": { "type": { "type": "String"} }},
+  "@impPalmUnsupported": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
   "impKindleDrm": "This Kindle book is DRM-protected and cannot be imported.",
   "impEbookDrm": "This e-book is DRM-protected and cannot be imported.",
   "impKindleDamaged": "This Kindle book is damaged and could not be read.",
@@ -514,7 +796,16 @@
   "impMobiUnsupportedCompression": "This MOBI uses an unsupported compression.",
   "impReadingPages": "Reading pages…",
   "impRecognizing": "Recognizing text (page {done} of {total})…",
-  "@impRecognizing": { "placeholders": { "done": { "type": "int"}, "total": { "type": "int"} }},
+  "@impRecognizing": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "impRepairing": "Repairing…",
   "impChapters": "chapters",
   "impPagesRecognized": "Pages read with text recognition",
@@ -523,30 +814,84 @@
   "impGarbledRemoved": "Garbled characters removed",
   "impUnreadablePagesRow": "Unreadable pages",
   "impRepHeaders": "{count, plural, =1{1 running header/footer removed} other{{count} running headers/footers removed}}",
-  "@impRepHeaders": { "placeholders": { "count": { "type": "int"} }},
+  "@impRepHeaders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impRepPageNumbers": "{count, plural, =1{1 page number removed} other{{count} page numbers removed}}",
-  "@impRepPageNumbers": { "placeholders": { "count": { "type": "int"} }},
+  "@impRepPageNumbers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impRepTocLines": "{count, plural, =1{1 TOC line removed} other{{count} TOC lines removed}}",
-  "@impRepTocLines": { "placeholders": { "count": { "type": "int"} }},
+  "@impRepTocLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impRepFootnotes": "{count, plural, =1{1 footnote marker stripped} other{{count} footnote markers stripped}}",
-  "@impRepFootnotes": { "placeholders": { "count": { "type": "int"} }},
+  "@impRepFootnotes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impRepHyphens": "{count, plural, =1{1 broken word rejoined} other{{count} broken words rejoined}}",
-  "@impRepHyphens": { "placeholders": { "count": { "type": "int"} }},
+  "@impRepHyphens": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impRepLines": "{count, plural, =1{1 wrapped line merged into its paragraph} other{{count} wrapped lines merged into paragraphs}}",
-  "@impRepLines": { "placeholders": { "count": { "type": "int"} }},
+  "@impRepLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impDegradedTitle": "Some pages didn’t come through cleanly",
   "impDegradedBody": "{count, plural, =1{1 page may be garbled or missing. The rest of the book reads normally — you can still add it.} other{{count} pages may be garbled or missing. The rest of the book reads normally — you can still add it.}}",
-  "@impDegradedBody": { "placeholders": { "count": { "type": "int"} }},
+  "@impDegradedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "impWorthKnowing": "Worth knowing",
   "lib2LibraryTitle": "Library",
   "lib2AddBook": "Add a book",
   "lib2New": "New",
   "lib2Finished": "Finished",
   "lib2Percent": "{percent}%",
-  "@lib2Percent": { "placeholders": { "percent": { "type": "int"} }},
+  "@lib2Percent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "lib2Continue": "Continue",
   "lib2BookCount": "{count, plural, =1{1 book} other{{count} books}}",
-  "@lib2BookCount": { "placeholders": { "count": { "type": "int"} }},
+  "@lib2BookCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "lib2EmptyTitle": "Your shelf is waiting",
   "lib2EmptyBody": "Bring in a book you love, then flash through it word by word, turn its pages, or listen along.",
   "lib2AddFirstBook": "Add your first book",
@@ -559,7 +904,16 @@
   "lib2About": "About this book",
   "lib2YourReading": "Your reading",
   "lib2CardSemantics": "{title}, {status}",
-  "@lib2CardSemantics": { "placeholders": { "title": { "type": "String"}, "status": { "type": "String"} }},
+  "@lib2CardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "sh2SettingsVersion": "Version {version}",
   "@sh2SettingsVersion": {
     "placeholders": {
@@ -919,5 +1273,136 @@
     }
   },
   "lg3Desc": "A reading ruler that marks the lines you're reading.",
-  "lg3KeySpace": "Space"
+  "lg3KeySpace": "Space",
+  "pv3TryIt": "Try it",
+  "pv3Done": "Done",
+  "pv3On": "On",
+  "pv3Advanced": "Advanced",
+  "pv3AdvancedDesc": "Rarely needed fine-tuning",
+  "pv3HowYouRead": "How you read",
+  "pv3HowYouReadKeywords": "reading mode read listen guided ka-chaow",
+  "pv3ModeReadBlurb": "Turn real pages at your own pace.",
+  "pv3ModeListenBlurb": "The book is read aloud; each word lights up as it's spoken.",
+  "pv3ModeGuidedBlurb": "A soft highlight glides through the page at your speed.",
+  "pv3ModeKaChaowBlurb": "Words flash one at a time on a fixed point. Your eyes stay still.",
+  "pv3OptionsFor": "{mode} options",
+  "@pv3OptionsFor": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3FlashDesc": "One word at a time, or a whole sentence at once.",
+  "pv3GuidedHighlightDesc": "Follow the page word by word, or a sentence at a time.",
+  "pv3PagesLink": "Page turns and text",
+  "pv3PagesLinkDesc": "Curl, slide or scroll; page colour, font and size.",
+  "pv3GroupSpeed": "Speed",
+  "pv3Speed": "Speed",
+  "pv3FocusCaption": "The red letter stays put; every word lines up on it.",
+  "pv3TurnKeywords": "curl slide fade scroll page turn",
+  "pv3TurnCurlBlurb": "The page curls under your finger, like paper.",
+  "pv3TurnSlideBlurb": "Pages glide sideways, side by side.",
+  "pv3TurnFadeBlurb": "One page softly dissolves into the next. The calmest.",
+  "pv3TurnScrollBlurb": "One long page you scroll, no turning at all.",
+  "pv3GroupPauses": "Pauses at punctuation",
+  "pv3GroupTricky": "Tricky words",
+  "pv3GroupCommon": "Everyday words",
+  "pv3ResetPacing": "Reset pacing to defaults",
+  "pv3LegendPause": "Pause",
+  "pv3LegendLong": "Long word",
+  "pv3LegendName": "Name or number",
+  "pv3LegendCommon": "Common word",
+  "pv3IconsDesc": "The style of the app's icons.",
+  "pv3GroupGoal": "Daily goal",
+  "pv3GroupBreaks": "Breaks",
+  "pv3GoalLine": "{minutes} minutes a day",
+  "@pv3GoalLine": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3GoalKeywords": "daily goal minutes streak",
+  "pv3RestEvery": "Every 20 minutes",
+  "pv3RestLook": "look 20 feet away",
+  "pv3RestFor": "for 20 seconds",
+  "pv3PomodoroFocus": "{minutes} min reading",
+  "@pv3PomodoroFocus": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3PomodoroBreak": "{minutes} min break",
+  "@pv3PomodoroBreak": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3NarrationVoice": "Narration voice",
+  "pv3NarrationKeywords": "voice speech text to speech tts listen",
+  "pv3SearchHint": "Search settings",
+  "pv3SearchClear": "Clear search",
+  "pv3SearchResults": "Results",
+  "pv3SearchEmpty": "Nothing matches “{query}”.",
+  "@pv3SearchEmpty": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3DemoTurnTitle": "Turn a page",
+  "pv3DemoTurnHint": "Swipe the page from its right edge, or tap it.",
+  "pv3DemoSwipeTip": "Swipe left to turn",
+  "pv3DemoScrollTip": "Drag up to scroll",
+  "pv3UseThis": "Use {name}",
+  "@pv3UseThis": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3DemoSpeedTitle": "Find your speed",
+  "pv3DemoSpeedHint": "Tap to play or pause, then drag the speed until it feels easy.",
+  "pv3UseSpeed": "Use {wpm} wpm",
+  "@pv3UseSpeed": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3TapToPlay": "Tap to play",
+  "pv3TapToPause": "Tap to pause",
+  "pv3DemoFocusTitle": "Move the focus point",
+  "pv3DemoFocusHint": "Drag sideways to move the red letter. Tap for another word.",
+  "pv3DemoFocusTip": "Most readers like it about a third of the way in.",
+  "pv3FocusReadout": "{percent} in · “{letter}”",
+  "@pv3FocusReadout": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3UseMode": "Read this way",
+  "pv3DemoPacingTitle": "Hear the rhythm",
+  "pv3DemoPacingHint": "Each bar is how long a word stays on screen. Compare with an even beat.",
+  "pv3WithPauses": "With pauses",
+  "pv3EvenBeat": "Even beat",
+  "pv3SampleText3": "Somewhere below, a door closed and footsteps faded down the stairs. She turned the page and the lighthouse came back into view.",
+  "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
+  "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
+  "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
+  "pv3BionicSample": "The quiet room fell away and only the story remained."
 }

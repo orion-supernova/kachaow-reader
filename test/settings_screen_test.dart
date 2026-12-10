@@ -138,6 +138,19 @@ void main() {
     await _pumpSettings(tester);
     await tester.tap(find.text('Reading'));
     await tester.pumpAndSettle();
+    // The resume knobs live behind Advanced at the foot of the page.
+    expect(find.text('Resume ramp'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Advanced'),
+      300,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Resume ramp'));
     await tester.pumpAndSettle();
     // Default rampSeconds is 2.0 — it used to be labelled "2.0 min".

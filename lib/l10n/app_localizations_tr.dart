@@ -114,7 +114,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get material => 'Material';
 
   @override
-  String get targetSpeed => 'Hedef hız';
+  String get targetSpeed => 'Okuma hızı';
 
   @override
   String get speedStep => 'Hız adımı';
@@ -126,13 +126,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rewindOnResume => 'Devam edince geri sarma';
 
   @override
-  String get highlightPivot => 'Odak harfini vurgula';
+  String get highlightPivot => 'Kırmızı odak harfi';
 
   @override
-  String get pivotPosition => 'Odak harfi konumu';
+  String get pivotPosition => 'Odak harfinin yeri';
 
   @override
-  String get crosshairs => 'Kılavuz çizgileri';
+  String get crosshairs => 'Kılavuz işaretleri';
 
   @override
   String get readingFont => 'Okuma yazı tipi';
@@ -156,19 +156,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bionicStrength => 'Bionic yoğunluğu';
 
   @override
-  String get sentenceEndPause => 'Cümle sonu duraklaması';
+  String get sentenceEndPause => 'Cümle sonu';
 
   @override
-  String get clausePause => 'Cümle içi duraklama';
+  String get clausePause => 'Virgül ve iki nokta';
 
   @override
-  String get longWordSlowdown => 'Uzun kelime yavaşlatma';
+  String get longWordSlowdown => 'Uzun kelimeler';
 
   @override
-  String get commonWordSpeedup => 'Yaygın kelime hızlandırma';
+  String get commonWordSpeedup => 'Yaygın kelimeler';
 
   @override
-  String get nameNumberCare => 'İsim ve sayı dikkati';
+  String get nameNumberCare => 'İsimler ve sayılar';
 
   @override
   String get transitionClicks => 'Geçiş tıkları';
@@ -333,7 +333,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get highlightGranularitySentence => 'Cümle';
 
   @override
-  String get focusModeOnPlay => 'Oynatırken odak modu';
+  String get focusModeOnPlay => 'Oynatırken kontrolleri gizle';
 
   @override
   String get progressDisplayPercent => 'Yüzde';
@@ -348,16 +348,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get mode => 'Mod';
 
   @override
-  String get bookHighlight => 'Kitap vurgusu';
+  String get bookHighlight => 'Vurgu';
 
   @override
-  String get focusModeOnPlayDesc => 'Okurken sadece kelimeyi göster; durdurup kontrolleri getirmek için dokun.';
+  String get focusModeOnPlayDesc => 'Ekranda yalnızca kelimeler kalır. Durdurup kontrolleri geri getirmek için dokun.';
 
   @override
-  String get targetSpeedDesc => 'Tam tempoda dakikadaki kelime sayısı.';
+  String get targetSpeedDesc => 'Ka-Chaow ve Rehberli modda dakikadaki kelime sayısı.';
 
   @override
-  String get speedStepDesc => 'Her adımda hız ne kadar değişsin.';
+  String get speedStepDesc => 'Her hızlandırma ya da yavaşlatma dokunuşu hızı ne kadar değiştirsin.';
 
   @override
   String get resumeRampDesc => 'Duraklamadan sonra hedef hıza yavaşça çık.';
@@ -366,13 +366,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rewindOnResumeDesc => 'Devam ettiğinde kaç kelime geri sarılsın.';
 
   @override
-  String get highlightPivotDesc => 'Her kelimeyi en iyi tanıma noktasında sabitle.';
+  String get highlightPivotDesc => 'Her kelimeyi tek bir harfte sabitler; gözlerinin hareket etmesi gerekmez.';
 
   @override
-  String get pivotPositionDesc => 'Kelimenin ne kadar içine pivot yerleşsin.';
+  String get pivotPositionDesc => 'Kırmızı harf her kelimenin ne kadar içinde dursun.';
 
   @override
-  String get crosshairsDesc => 'Odak ekseninde dikey çizgiler.';
+  String get crosshairsDesc => 'Odak harfinin üstünde ve altında küçük çizgiler.';
 
   @override
   String get readingFontDesc => '';
@@ -381,25 +381,25 @@ class AppLocalizationsTr extends AppLocalizations {
   String get wordSizeDesc => '';
 
   @override
-  String get bionicReadingDesc => 'Her kelimenin baş kısmını kalınlaştır.';
+  String get bionicReadingDesc => 'Gözüne yol göstermek için her kelimenin başını kalın yazar.';
 
   @override
   String get bionicStrengthDesc => '';
 
   @override
-  String get sentenceEndPauseDesc => '. ! ? işaretlerinde ekstra bekleme.';
+  String get sentenceEndPauseDesc => '. ! ? sonrasında ek süre.';
 
   @override
-  String get clausePauseDesc => ', ; : işaretlerinde ekstra bekleme.';
+  String get clausePauseDesc => ', ; : sonrasında ek süre.';
 
   @override
-  String get longWordSlowdownDesc => '12+ harfli kelimelerde yavaşla.';
+  String get longWordSlowdownDesc => '12 ve daha fazla harfli kelimelere daha çok süre.';
 
   @override
-  String get commonWordSpeedupDesc => 'En yaygın 2000 kelimeden hızla geç.';
+  String get commonWordSpeedupDesc => '“ve”, “bir” gibi gündelik kelimelere daha az süre.';
 
   @override
-  String get nameNumberCareDesc => 'Özel isimler ve rakamlar için yavaşla.';
+  String get nameNumberCareDesc => 'İsimlere ve rakamlara daha çok süre.';
 
   @override
   String get transitionClicksDesc => 'Her kelime ilerlemesinde yumuşak bir tik.';
@@ -420,7 +420,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get restRemindersDesc => 'Her 20 dakikada bir, 6 metre uzağa 20 saniye bakma hatırlatması.';
 
   @override
-  String get pomodoroDesc => 'Yapılandırılmış çalışma ve mola aralıkları.';
+  String get pomodoroDesc => 'Kısa molalarla odaklı turlar halinde oku.';
 
   @override
   String get workIntervalDesc => '';
@@ -435,7 +435,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readingModeAudio => 'Dinle';
 
   @override
-  String get kaChaowGranularity => 'Ka-Chow seçimi';
+  String get kaChaowGranularity => 'Gösterim';
 
   @override
   String get sleepTimer => 'Uyku zamanlayıcısı';
@@ -1060,7 +1060,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiCatReading => 'Okuma';
 
   @override
-  String get uiCatReadingBlurb => 'Mod, odak noktası, hız ve devam';
+  String get uiCatReadingBlurb => 'Okuma modu, hız ve odak noktası';
 
   @override
   String get uiCatPages => 'Sayfalar';
@@ -1072,7 +1072,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiCatPacing => 'Tempo';
 
   @override
-  String get uiCatPacingBlurb => 'Noktalama, uzun kelime ve isimlerde duraklama';
+  String get uiCatPacingBlurb => 'Kelimeler nerede bekler: duraklar, uzun kelimeler, isimler';
 
   @override
   String get uiCatDisplay => 'Ekran';
@@ -1105,7 +1105,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiGroupAdvancedPacing => 'Gelişmiş çarpanlar';
 
   @override
-  String get uiPacingIntro => 'Her kelimenin ekranda ne kadar kalacağını ince ayarla. Varsayılanlar çoğu okuyucuya uyar.';
+  String get uiPacingIntro => 'Ka-Chaow ve Rehberli modda bazı kelimeler biraz daha uzun kalır. Ayarladıkça çubukların değiştiğini izle.';
 
   @override
   String get uiPageTurn => 'Sayfa çevirme';
@@ -1165,10 +1165,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiThemeHint => 'Obsidian ve Velocity koyu, Atelier açık bir tema.';
 
   @override
-  String get uiReadingFontDesc => 'Akan kelime ve cümlenin yazı tipi.';
+  String get uiReadingFontDesc => 'Beliren kelimelerin yazı tipi.';
 
   @override
-  String get uiWordSizeDesc => 'Akan kelimenin boyutu.';
+  String get uiWordSizeDesc => 'Beliren kelimenin boyutu.';
 
   @override
   String get uiBionicStrengthDesc => 'Her kelimenin ne kadarı kalın yazılsın.';
@@ -2295,4 +2295,236 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lg3KeySpace => 'Boşluk';
+
+  @override
+  String get pv3TryIt => 'Dene';
+
+  @override
+  String get pv3Done => 'Tamam';
+
+  @override
+  String get pv3On => 'Açık';
+
+  @override
+  String get pv3Advanced => 'Gelişmiş';
+
+  @override
+  String get pv3AdvancedDesc => 'Nadiren gereken ince ayarlar';
+
+  @override
+  String get pv3HowYouRead => 'Nasıl okursun';
+
+  @override
+  String get pv3HowYouReadKeywords => 'okuma modu oku dinle rehberli ka-chaow';
+
+  @override
+  String get pv3ModeReadBlurb => 'Gerçek sayfaları kendi hızında çevir.';
+
+  @override
+  String get pv3ModeListenBlurb => 'Kitap sesli okunur; her kelime söylenirken parlar.';
+
+  @override
+  String get pv3ModeGuidedBlurb => 'Yumuşak bir vurgu sayfada senin hızında ilerler.';
+
+  @override
+  String get pv3ModeKaChaowBlurb => 'Kelimeler sabit bir noktada tek tek belirir. Gözlerin yerinden kıpırdamaz.';
+
+  @override
+  String pv3OptionsFor(String mode) {
+    return '$mode seçenekleri';
+  }
+
+  @override
+  String get pv3FlashDesc => 'Bir seferde tek kelime ya da bütün bir cümle.';
+
+  @override
+  String get pv3GuidedHighlightDesc => 'Sayfayı kelime kelime ya da cümle cümle takip et.';
+
+  @override
+  String get pv3PagesLink => 'Sayfa çevirme ve yazı';
+
+  @override
+  String get pv3PagesLinkDesc => 'Kıvrılma, kaydırma ya da akış; sayfa rengi, yazı tipi ve boyutu.';
+
+  @override
+  String get pv3GroupSpeed => 'Hız';
+
+  @override
+  String get pv3Speed => 'Hız';
+
+  @override
+  String get pv3FocusCaption => 'Kırmızı harf yerinde durur; her kelime ona göre hizalanır.';
+
+  @override
+  String get pv3TurnKeywords => 'kıvrılma kaydırma geçiş akış sayfa çevirme';
+
+  @override
+  String get pv3TurnCurlBlurb => 'Sayfa parmağının altında kâğıt gibi kıvrılır.';
+
+  @override
+  String get pv3TurnSlideBlurb => 'Sayfalar yan yana, yana doğru kayar.';
+
+  @override
+  String get pv3TurnFadeBlurb => 'Bir sayfa yavaşça diğerine dönüşür. En sakini.';
+
+  @override
+  String get pv3TurnScrollBlurb => 'Hiç çevirmeden kaydırdığın tek, uzun bir sayfa.';
+
+  @override
+  String get pv3GroupPauses => 'Noktalamada duraklama';
+
+  @override
+  String get pv3GroupTricky => 'Zor kelimeler';
+
+  @override
+  String get pv3GroupCommon => 'Gündelik kelimeler';
+
+  @override
+  String get pv3ResetPacing => 'Tempoyu varsayılana döndür';
+
+  @override
+  String get pv3LegendPause => 'Duraklama';
+
+  @override
+  String get pv3LegendLong => 'Uzun kelime';
+
+  @override
+  String get pv3LegendName => 'İsim ya da sayı';
+
+  @override
+  String get pv3LegendCommon => 'Yaygın kelime';
+
+  @override
+  String get pv3IconsDesc => 'Uygulama simgelerinin stili.';
+
+  @override
+  String get pv3GroupGoal => 'Günlük hedef';
+
+  @override
+  String get pv3GroupBreaks => 'Molalar';
+
+  @override
+  String pv3GoalLine(int minutes) {
+    return 'Günde $minutes dakika';
+  }
+
+  @override
+  String get pv3GoalKeywords => 'günlük hedef dakika seri';
+
+  @override
+  String get pv3RestEvery => 'Her 20 dakikada';
+
+  @override
+  String get pv3RestLook => '6 metre uzağa bak';
+
+  @override
+  String get pv3RestFor => '20 saniye boyunca';
+
+  @override
+  String pv3PomodoroFocus(int minutes) {
+    return '$minutes dk okuma';
+  }
+
+  @override
+  String pv3PomodoroBreak(int minutes) {
+    return '$minutes dk mola';
+  }
+
+  @override
+  String get pv3NarrationVoice => 'Seslendirme sesi';
+
+  @override
+  String get pv3NarrationKeywords => 'ses konuşma seslendirme dinle';
+
+  @override
+  String get pv3SearchHint => 'Ayarlarda ara';
+
+  @override
+  String get pv3SearchClear => 'Aramayı temizle';
+
+  @override
+  String get pv3SearchResults => 'Sonuçlar';
+
+  @override
+  String pv3SearchEmpty(String query) {
+    return '“$query” ile eşleşen bir şey yok.';
+  }
+
+  @override
+  String get pv3DemoTurnTitle => 'Bir sayfa çevir';
+
+  @override
+  String get pv3DemoTurnHint => 'Sayfayı sağ kenarından kaydır ya da dokun.';
+
+  @override
+  String get pv3DemoSwipeTip => 'Çevirmek için sola kaydır';
+
+  @override
+  String get pv3DemoScrollTip => 'Kaydırmak için yukarı sürükle';
+
+  @override
+  String pv3UseThis(String name) {
+    return '$name kullan';
+  }
+
+  @override
+  String get pv3DemoSpeedTitle => 'Hızını bul';
+
+  @override
+  String get pv3DemoSpeedHint => 'Oynatmak ya da durdurmak için dokun, sonra rahat gelene kadar hızı kaydır.';
+
+  @override
+  String pv3UseSpeed(int wpm) {
+    return '$wpm kelime/dk kullan';
+  }
+
+  @override
+  String get pv3TapToPlay => 'Oynatmak için dokun';
+
+  @override
+  String get pv3TapToPause => 'Durdurmak için dokun';
+
+  @override
+  String get pv3DemoFocusTitle => 'Odak noktasını taşı';
+
+  @override
+  String get pv3DemoFocusHint => 'Kırmızı harfi taşımak için yana sürükle. Başka bir kelime için dokun.';
+
+  @override
+  String get pv3DemoFocusTip => 'Çoğu okuyucu onu kelimenin üçte birinde sever.';
+
+  @override
+  String pv3FocusReadout(String percent, String letter) {
+    return '$percent içeride · “$letter”';
+  }
+
+  @override
+  String get pv3UseMode => 'Böyle oku';
+
+  @override
+  String get pv3DemoPacingTitle => 'Ritmi gör';
+
+  @override
+  String get pv3DemoPacingHint => 'Her çubuk, bir kelimenin ekranda ne kadar kaldığıdır. Düz bir ritimle karşılaştır.';
+
+  @override
+  String get pv3WithPauses => 'Duraklamalı';
+
+  @override
+  String get pv3EvenBeat => 'Düz ritim';
+
+  @override
+  String get pv3SampleText3 => 'Aşağıda bir yerde bir kapı kapandı, ayak sesleri merdivenlerde kayboldu. Sayfayı çevirdi ve deniz feneri yeniden göründü.';
+
+  @override
+  String get pv3RsvpSample => 'Bir seferde tek kelime okumak gözlerini sabit tutar, böylece hikâye akar.';
+
+  @override
+  String get pv3PacingSample => 'Şafakta Kaptan Elena Ruiz, sorumluluklarını unutmadan 1.200 mil kuzeye yelken açtı. Deniz sakindi.';
+
+  @override
+  String get pv3FocusWords => 'tanıma ve deniz bir olağanüstü oku sorumluluklarını sakin';
+
+  @override
+  String get pv3BionicSample => 'Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.';
 }
