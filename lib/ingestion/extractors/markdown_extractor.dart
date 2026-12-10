@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:markdown/markdown.dart' as md;
 
 import 'extractor.dart';
@@ -17,7 +18,7 @@ class MarkdownExtractor implements Extractor {
     Uint8List bytes, {
     required String fileName,
   }) async {
-    final source = decodeTextBytes(bytes);
+    final source = stripFrontMatter(decodeTextBytes(bytes));
     final document = md.Document(
       extensionSet: md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
@@ -27,28 +28,47 @@ class MarkdownExtractor implements Extractor {
     final blocks = <RawBlock>[];
     String? firstHeading;
 
-    for (final node in nodes) {
-      if (node is! md.Element) continue;
+    void add(List<md.Node>? children, BlockKind kind) {
+      final block = _blockFromInline(children ?? const [], kind);
+      if (block == null) return;
+      blocks.add(block);
+      if (kind == BlockKind.heading) firstHeading ??= block.text;
+    }
+
+    void visit(md.Element node) {
       switch (node.tag) {
-        case 'p' || 'blockquote':
-          final block = _blockFromInline(node, BlockKind.paragraph);
-          if (block != null) blocks.add(block);
+        case 'p':
+          add(node.children, BlockKind.paragraph);
         case 'h1' || 'h2' || 'h3' || 'h4' || 'h5' || 'h6':
-          final block = _blockFromInline(node, BlockKind.heading);
-          if (block != null) {
-            blocks.add(block);
-            firstHeading ??= block.text;
+          add(node.children, BlockKind.heading);
+        case 'blockquote' || 'ul' || 'ol':
+          // Containers: each inner paragraph/item is its own block, so
+          // "end." and "Start" of adjacent ones never fuse.
+          for (final child in node.children ?? const <md.Node>[]) {
+            if (child is md.Element) visit(child);
           }
-        case 'ul' || 'ol':
-          for (final item in node.children ?? const <md.Node>[]) {
-            if (item is md.Element && item.tag == 'li') {
-              final block = _blockFromInline(item, BlockKind.paragraph);
-              if (block != null) blocks.add(block);
+        case 'li':
+          // Tight items hold inline content directly; loose items and
+          // nested lists hold blocks. Inline runs between blocks become
+          // paragraphs of their own.
+          final inline = <md.Node>[];
+          for (final child in node.children ?? const <md.Node>[]) {
+            if (child is md.Element && _blockTags.contains(child.tag)) {
+              add([...inline], BlockKind.paragraph);
+              inline.clear();
+              visit(child);
+            } else {
+              inline.add(child);
             }
           }
+          add(inline, BlockKind.paragraph);
         default:
           break; // pre, hr, table, html — skipped by design
       }
+    }
+
+    for (final node in nodes) {
+      if (node is md.Element) visit(node);
     }
 
     return ExtractionResult(
@@ -57,8 +77,42 @@ class MarkdownExtractor implements Extractor {
     );
   }
 
+  static const _blockTags = {
+    'p',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'blockquote',
+    'ul',
+    'ol',
+    'li',
+    'pre',
+    'hr',
+    'table',
+  };
+
+  static final RegExp _frontMatter = RegExp(
+    r'^---[ \t]*\r?\n((?:[\w-]+[ \t]*:.*|[ \t#-].*|)\r?\n)*?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)',
+  );
+
+  static final RegExp _yamlKey = RegExp(r'^[\w-]+[ \t]*:', multiLine: true);
+
+  /// Drops a leading YAML front-matter block (`---` … `---`), as written by
+  /// Jekyll, Hugo, Obsidian and friends — metadata, not prose. Only a block
+  /// whose lines look like YAML (`key: value`, list items, comments) is
+  /// removed, so a document that merely opens with a `---` rule survives.
+  @visibleForTesting
+  static String stripFrontMatter(String source) {
+    final match = _frontMatter.firstMatch(source);
+    if (match == null || !_yamlKey.hasMatch(match[0]!)) return source;
+    return source.substring(match.end);
+  }
+
   /// Flattens an inline tree to text + style spans.
-  RawBlock? _blockFromInline(md.Element element, BlockKind kind) {
+  RawBlock? _blockFromInline(List<md.Node> children, BlockKind kind) {
     final buffer = StringBuffer();
     final spans = <StyleSpan>[];
 
@@ -94,7 +148,7 @@ class MarkdownExtractor implements Extractor {
       }
     }
 
-    for (final child in element.children ?? const <md.Node>[]) {
+    for (final child in children) {
       walk(child);
     }
 
