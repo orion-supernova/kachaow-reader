@@ -34,10 +34,7 @@ import 'pdf_layout.dart';
 class PdfPageAnalyzer {
   const PdfPageAnalyzer();
 
-  static final RegExp _capText = RegExp(
-    r'''^["“‘'«(]?\p{L}$''',
-    unicode: true,
-  );
+  static final RegExp _capText = RegExp(r'''^["“‘'«(]?\p{L}$''', unicode: true);
   static final RegExp _markerText = RegExp(r'^[\d*†‡§¶,]{1,3}$');
   static final RegExp _singleLetter = RegExp(r'^\p{L}$', unicode: true);
   static final RegExp _whitespace = RegExp(r'^\s*$');
@@ -415,6 +412,25 @@ class PdfPageAnalyzer {
       bottom: bottom,
       fontSize: size,
       column: _columnOf(left, right, gutters),
+      leadInitial: _leadInitial(seg),
+    );
+  }
+
+  /// Size and gap of a lone capital opening the line ("A long…"), for the
+  /// drop-cap pass to tell a raised initial from the word "A".
+  static LeadInitial? _leadInitial(List<PdfWord> seg) {
+    if (seg.length < 2 || !_capText.hasMatch(seg.first.text)) return null;
+    final rest = seg.sublist(1);
+    final restSize = _bodySize(rest);
+    if (restSize <= 0) return null;
+    final gap = seg[1].left - seg[0].right;
+    final gaps = [
+      for (var k = 2; k < seg.length; k++) seg[k].left - seg[k - 1].right,
+    ]..sort();
+    final typical = gaps.isEmpty ? restSize * 0.3 : gaps[gaps.length ~/ 2];
+    return LeadInitial(
+      scale: seg.first.fontSize / restSize,
+      wideGap: gap > math.max(typical * 2.5, restSize * 0.8),
     );
   }
 
