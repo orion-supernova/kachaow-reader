@@ -1622,4 +1622,73 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get impWorthKnowing => 'Bilmekte fayda var';
+
+  @override
+  String get lib2LibraryTitle => 'Kütüphane';
+
+  @override
+  String get lib2AddBook => 'Kitap ekle';
+
+  @override
+  String get lib2New => 'Yeni';
+
+  @override
+  String get lib2Finished => 'Bitti';
+
+  @override
+  String lib2Percent(int percent) {
+    return '%$percent';
+  }
+
+  @override
+  String get lib2Continue => 'Devam et';
+
+  @override
+  String lib2BookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kitap',
+      one: '1 kitap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lib2EmptyTitle => 'Rafın seni bekliyor';
+
+  @override
+  String get lib2EmptyBody => 'Sevdiğin bir kitabı ekle; kelime kelime hızla oku, sayfalarını çevir ya da dinle.';
+
+  @override
+  String get lib2AddFirstBook => 'İlk kitabını ekle';
+
+  @override
+  String get lib2WorksWith => 'Desteklenen biçimler';
+
+  @override
+  String get lib2EmptyCover1 => 'Birinci Bölüm';
+
+  @override
+  String get lib2EmptyCover2 => 'Bir Varmış Bir Yokmuş';
+
+  @override
+  String get lib2EmptyCover3 => 'Uzun Bir Öğleden Sonra';
+
+  @override
+  String get lib2EmptyCollectionTitle => 'Henüz boş';
+
+  @override
+  String get lib2Details => 'Ayrıntılar';
+
+  @override
+  String get lib2About => 'Bu kitap hakkında';
+
+  @override
+  String get lib2YourReading => 'Okuman';
+
+  @override
+  String lib2CardSemantics(String title, String status) {
+    return '$title, $status';
+  }
 }

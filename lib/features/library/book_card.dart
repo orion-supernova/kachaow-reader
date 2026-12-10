@@ -1,8 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/constants.dart';
-import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -12,13 +14,15 @@ import '../../l10n/app_localizations.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
 import 'format_label.dart';
+import 'library_menu.dart';
 
 /// Rough page estimate for a book — a standard printed page is ~275 words.
 int estimatePages(int words) => words < 1 ? 0 : (words / 275).ceil();
 
-/// A single library tile: hero-tagged cover with a thin progress bar, and
-/// title/author beneath. Tapping opens the book's detail screen (the cover
-/// flies there); long-press (or right-click) opens the context menu.
+/// A single library tile: the hero-tagged cover on top (the star of the
+/// tile), then a calm caption — title, author, and a slim progress line or a
+/// "New" / "Finished" state. Tapping opens the book's detail screen (the
+/// cover flies there); long-press (or right-click) opens the context menu.
 class BookCard extends StatefulWidget {
   const BookCard({
     super.key,
@@ -33,13 +37,37 @@ class BookCard extends StatefulWidget {
   final VoidCallback onDelete;
   final ValueChanged<String> onRename;
 
+  /// Gap between the cover and the caption.
+  static const double coverGap = 12;
+
+  static const double _titleSize = 14;
+  static const double _titleHeight = 1.25;
+  static const double _authorSize = 13;
+  static const double _statusHeight = 18;
+
+  /// Height of the caption under the cover at the current text scale: two
+  /// reserved title lines, one author line and the status row, so every
+  /// tile in a row lines up whatever its title length.
+  static double captionHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final title = (scaler.scale(_titleSize) * _titleHeight * 2).ceilToDouble();
+    final author = scaler.scale(_authorSize) * 1.3;
+    return (title + 3 + author + 8 + statusHeight(context)).ceilToDouble() +
+        1;
+  }
+
+  /// The status row's box: room for the "New" tag at the current scale.
+  static double statusHeight(BuildContext context) => math
+      .max(_statusHeight, MediaQuery.textScalerOf(context).scale(11) * 1.4 + 6)
+      .ceilToDouble();
+
   @override
   State<BookCard> createState() => _BookCardState();
 }
 
 class _BookCardState extends State<BookCard> {
-  /// Press feedback: the whole tile dips to 97% while touched.
   bool _pressed = false;
+  bool _hovered = false;
 
   Book get book => widget.book;
 
@@ -50,12 +78,21 @@ class _BookCardState extends State<BookCard> {
     if (_pressed != value && mounted) setState(() => _pressed = value);
   }
 
+  String _status(AppLocalizations l10n) {
+    final p = _progress;
+    if (p >= 0.999) return l10n.lib2Finished;
+    if (p > 0.001) return l10n.lib2Percent((p * 100).round());
+    return l10n.lib2New;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final reduce = MediaQuery.disableAnimationsOf(context);
     // RawGestureDetector because GestureDetector can't shorten the 500 ms
     // long-press default — the context menu should come up quickly.
-    return RawGestureDetector(
+    final gestures = RawGestureDetector(
       behavior: HitTestBehavior.opaque,
       gestures: {
         TapGestureRecognizer:
@@ -91,112 +128,126 @@ class _BookCardState extends State<BookCard> {
               },
             ),
       },
-      child: AnimatedScale(
-        scale: _pressed ? 0.965 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Cover fills all space left over by the fixed-height caption, so
-            // every card's cover is identical regardless of title length.
-            Expanded(child: BookCoverHero(book: book)),
-            const SizedBox(height: 8),
-            _caption(context, ka),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: AnimatedScale(
+              scale: _pressed ? 0.96 : (_hovered && !reduce ? 1.025 : 1.0),
+              duration: Duration(milliseconds: _pressed ? 110 : 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.bottomCenter,
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: BookCoverHero(book: book),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: BookCard.coverGap),
+          SizedBox(
+            height: BookCard.captionHeight(context),
+            child: _caption(context, ka),
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: l10n.lib2CardSemantics(book.title, _status(l10n)),
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (v) => setState(() => _hovered = v),
+        onShowFocusHighlight: (v) => setState(() => _hovered = v),
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onOpen();
+              return null;
+            },
+          ),
+        },
+        child: ExcludeSemantics(child: gestures),
       ),
     );
   }
 
-  /// Title type metrics. A forced strut pins every line to exactly
-  /// [_titleSize] × [_titleHeight], so the two-line box below can be sized
-  /// from them rather than guessed.
-  static const double _titleSize = 13;
-  static const double _titleHeight = 1.22;
-
   Widget _caption(BuildContext context, KaTheme ka) {
-    // Reserve exactly two lines so 1- and 2-line titles leave the cover at
-    // the same height — and neither clips. The box follows the system text
-    // scale (a fixed 34pt broke at 1.3×).
-    final line =
-        MediaQuery.textScalerOf(context).scale(_titleSize) * _titleHeight;
+    final scaler = MediaQuery.textScalerOf(context);
+    final titleBox =
+        (scaler.scale(BookCard._titleSize) * BookCard._titleHeight * 2)
+            .ceilToDouble();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: (line * 2).ceilToDouble(),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: titleBox),
           child: Text(
             book.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             strutStyle: const StrutStyle(
               fontFamily: kUiFamily,
-              fontSize: _titleSize,
-              height: _titleHeight,
+              fontSize: BookCard._titleSize,
+              height: BookCard._titleHeight,
               forceStrutHeight: true,
             ),
             style: ka
-                .ui(size: _titleSize, weight: FontWeight.w600)
-                .copyWith(height: _titleHeight),
+                .ui(size: BookCard._titleSize, weight: FontWeight.w600)
+                .copyWith(height: BookCard._titleHeight),
           ),
         ),
         const SizedBox(height: 3),
         Text(
-          book.author.isNotEmpty ? book.author : ' ',
+          book.author.isNotEmpty ? book.author : formatLabel(book.format),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
+          style: ka
+              .ui(size: BookCard._authorSize, color: ka.inkMuted)
+              .copyWith(height: 1.3),
         ),
-        const SizedBox(height: 2),
-        Text(
-          _progress > 0.001
-              ? '${(_progress * 100).round()}% · ${formatLabel(book.format)}'
-              : formatLabel(book.format),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: ka.mono(size: 9.5).copyWith(color: ka.inkFaint),
-        ),
-        Text(
-          formatShortDate(context, book.importedAt),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: ka.ui(size: 9.5).copyWith(color: ka.inkFaint),
+        // Status pinned to the bottom, so it lines up across a row however
+        // many lines the title took.
+        const Spacer(),
+        SizedBox(
+          height: BookCard.statusHeight(context),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _StatusLine(progress: _progress),
+          ),
         ),
       ],
     );
   }
 
   Future<void> _showMenu(BuildContext context, {Offset? at}) async {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (overlay == null) return;
-    final position = at ?? _cardCenter(context);
-    final action = await showMenu<String>(
-      context: context,
-      color: ka.surface,
-      elevation: 12,
-      shadowColor: Colors.black.withValues(alpha: 0.3),
-      // Clip item highlights to the rounded shape — without this the first
-      // and last items flash square corners.
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: ka.hairline),
-      ),
-      constraints: const BoxConstraints(minWidth: 208),
-      position: RelativeRect.fromLTRB(
-        position.dx,
-        position.dy,
-        overlay.size.width - position.dx,
-        overlay.size.height - position.dy,
-      ),
+    final action = await showLibraryMenu<String>(
+      context,
+      at: at ?? _cardCenter(context),
       items: [
-        _menuItem(ka, value: 'collection', icon: context.icons.add, label: l10n.addToCollection),
-        _menuItem(ka, value: 'rename', icon: context.icons.rename, label: l10n.rename),
-        _menuItem(ka, value: 'delete', icon: context.icons.delete, label: l10n.deleteFromLibrary, destructive: true),
+        LibraryMenuItem(
+          value: 'collection',
+          icon: context.icons.add,
+          label: l10n.addToCollection,
+        ),
+        LibraryMenuItem(
+          value: 'rename',
+          icon: context.icons.rename,
+          label: l10n.rename,
+        ),
+        LibraryMenuItem(
+          value: 'delete',
+          icon: context.icons.delete,
+          label: l10n.deleteFromLibrary,
+          destructive: true,
+        ),
       ],
     );
     if (action == 'delete') {
@@ -207,30 +258,6 @@ class _BookCardState extends State<BookCard> {
       final name = await _promptRename(context);
       if (name != null && name != book.title) widget.onRename(name);
     }
-  }
-
-  PopupMenuItem<String> _menuItem(
-    KaTheme ka, {
-    required String value,
-    required IconData icon,
-    required String label,
-    bool destructive = false,
-  }) {
-    final color = destructive ? ka.accent : ka.ink;
-    return PopupMenuItem<String>(
-      value: value,
-      height: 46,
-      child: Row(
-        children: [
-          Icon(icon, size: 19, color: color),
-          const SizedBox(width: 13),
-          Text(
-            label,
-            style: ka.ui(size: 14, weight: FontWeight.w500).copyWith(color: color),
-          ),
-        ],
-      ),
-    );
   }
 
   Offset _cardCenter(BuildContext context) {
@@ -247,6 +274,99 @@ class _BookCardState extends State<BookCard> {
       initial: book.title,
       hint: l10n.title,
       confirmLabel: l10n.rename,
+    );
+  }
+}
+
+/// The tile's quiet status: a slim progress line with its percentage while
+/// reading, or a small "New" / "Finished" label.
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final numbers = ka
+        .ui(size: 12, weight: FontWeight.w500, color: ka.inkMuted)
+        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    if (progress >= 0.999) {
+      return Row(
+        children: [
+          Icon(context.icons.check, size: 13, color: ka.inkMuted),
+          const SizedBox(width: 4),
+          Flexible(child: Text(l10n.lib2Finished, style: numbers, maxLines: 1)),
+        ],
+      );
+    }
+    if (progress <= 0.001) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: ka.accent.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            l10n.lib2New,
+            maxLines: 1,
+            style: ka.ui(size: 11, weight: FontWeight.w700, color: ka.accent),
+          ),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: LibraryProgressBar(value: progress)),
+        const SizedBox(width: 8),
+        Text(l10n.lib2Percent((progress * 100).round()), style: numbers),
+      ],
+    );
+  }
+}
+
+/// A slim rounded progress line: accent fill over a faint ink track.
+class LibraryProgressBar extends StatelessWidget {
+  const LibraryProgressBar({
+    super.key,
+    required this.value,
+    this.height = 3,
+    this.color,
+    this.track,
+  });
+
+  final double value;
+  final double height;
+  final Color? color;
+  final Color? track;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(height),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: track ?? ka.ink.withValues(alpha: 0.10)),
+            FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: value.clamp(0.0, 1.0),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color ?? ka.accent,
+                  borderRadius: BorderRadius.circular(height),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

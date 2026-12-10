@@ -1634,4 +1634,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impWorthKnowing => 'Worth knowing';
+
+  @override
+  String get lib2LibraryTitle => 'Library';
+
+  @override
+  String get lib2AddBook => 'Add a book';
+
+  @override
+  String get lib2New => 'New';
+
+  @override
+  String get lib2Finished => 'Finished';
+
+  @override
+  String lib2Percent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get lib2Continue => 'Continue';
+
+  @override
+  String lib2BookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lib2EmptyTitle => 'Your shelf is waiting';
+
+  @override
+  String get lib2EmptyBody => 'Bring in a book you love, then flash through it word by word, turn its pages, or listen along.';
+
+  @override
+  String get lib2AddFirstBook => 'Add your first book';
+
+  @override
+  String get lib2WorksWith => 'Works with';
+
+  @override
+  String get lib2EmptyCover1 => 'Chapter One';
+
+  @override
+  String get lib2EmptyCover2 => 'Once Upon a Time';
+
+  @override
+  String get lib2EmptyCover3 => 'The Long Afternoon';
+
+  @override
+  String get lib2EmptyCollectionTitle => 'Nothing here yet';
+
+  @override
+  String get lib2Details => 'Details';
+
+  @override
+  String get lib2About => 'About this book';
+
+  @override
+  String get lib2YourReading => 'Your reading';
+
+  @override
+  String lib2CardSemantics(String title, String status) {
+    return '$title, $status';
+  }
 }

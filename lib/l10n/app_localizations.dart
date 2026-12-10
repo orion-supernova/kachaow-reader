@@ -2968,6 +2968,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Worth knowing'**
   String get impWorthKnowing;
+
+  /// No description provided for @lib2LibraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get lib2LibraryTitle;
+
+  /// No description provided for @lib2AddBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a book'**
+  String get lib2AddBook;
+
+  /// No description provided for @lib2New.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get lib2New;
+
+  /// No description provided for @lib2Finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get lib2Finished;
+
+  /// No description provided for @lib2Percent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String lib2Percent(int percent);
+
+  /// No description provided for @lib2Continue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get lib2Continue;
+
+  /// No description provided for @lib2BookCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 book} other{{count} books}}'**
+  String lib2BookCount(int count);
+
+  /// No description provided for @lib2EmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shelf is waiting'**
+  String get lib2EmptyTitle;
+
+  /// No description provided for @lib2EmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring in a book you love, then flash through it word by word, turn its pages, or listen along.'**
+  String get lib2EmptyBody;
+
+  /// No description provided for @lib2AddFirstBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first book'**
+  String get lib2AddFirstBook;
+
+  /// No description provided for @lib2WorksWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Works with'**
+  String get lib2WorksWith;
+
+  /// No description provided for @lib2EmptyCover1.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter One'**
+  String get lib2EmptyCover1;
+
+  /// No description provided for @lib2EmptyCover2.
+  ///
+  /// In en, this message translates to:
+  /// **'Once Upon a Time'**
+  String get lib2EmptyCover2;
+
+  /// No description provided for @lib2EmptyCover3.
+  ///
+  /// In en, this message translates to:
+  /// **'The Long Afternoon'**
+  String get lib2EmptyCover3;
+
+  /// No description provided for @lib2EmptyCollectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get lib2EmptyCollectionTitle;
+
+  /// No description provided for @lib2Details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get lib2Details;
+
+  /// No description provided for @lib2About.
+  ///
+  /// In en, this message translates to:
+  /// **'About this book'**
+  String get lib2About;
+
+  /// No description provided for @lib2YourReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading'**
+  String get lib2YourReading;
+
+  /// No description provided for @lib2CardSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {status}'**
+  String lib2CardSemantics(String title, String status);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
