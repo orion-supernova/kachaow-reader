@@ -160,9 +160,7 @@ void main() {
           uri: 'OEBPS/fonts/Body.otf',
         ),
       );
-      archive.addFile(
-        ArchiveFile('META-INF/encryption.xml', xml.length, xml),
-      );
+      archive.addFile(ArchiveFile('META-INF/encryption.xml', xml.length, xml));
       final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
 
       final result = await const EpubExtractor().extract(
@@ -254,13 +252,96 @@ void main() {
   });
 
   group('DocxExtractor', () {
-    Uint8List docx(String bodyXml) => _zip({
+    Uint8List docx(String bodyXml, {String? stylesXml}) => _zip({
       '[Content_Types].xml': '<Types/>',
       'word/document.xml':
           '''<?xml version="1.0" encoding="UTF-8"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
   <w:body>$bodyXml</w:body>
 </w:document>''',
+      if (stylesXml != null)
+        'word/styles.xml':
+            '''<?xml version="1.0" encoding="UTF-8"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  $stylesXml
+</w:styles>''',
+    });
+
+    Future<List<RawBlock>> blocksOf(Uint8List bytes) async =>
+        (await const DocxExtractor().extract(
+          bytes,
+          fileName: 'doc.docx',
+        )).blocks;
+
+    test('reads runs inside hyperlinks, insertions, sdt and fields', () async {
+      final blocks = await blocksOf(
+        docx('''
+        <w:p>
+          <w:r><w:t xml:space="preserve">See </w:t></w:r>
+          <w:hyperlink><w:r><w:t>the site</w:t></w:r></w:hyperlink>
+          <w:ins><w:r><w:t xml:space="preserve"> now</w:t></w:r></w:ins>
+          <w:smartTag><w:r><w:t xml:space="preserve"> in</w:t></w:r></w:smartTag>
+          <w:sdt><w:sdtContent><w:r><w:t xml:space="preserve"> Paris</w:t></w:r></w:sdtContent></w:sdt>
+          <w:fldSimple><w:r><w:t xml:space="preserve"> today</w:t></w:r></w:fldSimple>
+          <w:del><w:r><w:delText> GONE</w:delText><w:t> GONE</w:t></w:r></w:del>
+          <w:r><w:t>.</w:t></w:r>
+        </w:p>'''),
+      );
+      expect(blocks.single.text, 'See the site now in Paris today.');
+    });
+
+    test('text boxes are read once, not again from mc:Fallback', () async {
+      final blocks = await blocksOf(
+        docx('''
+        <w:p>
+          <w:r><w:t>Body text.</w:t></w:r>
+          <w:r><mc:AlternateContent>
+            <mc:Choice><w:drawing><w:txbxContent>
+              <w:p><w:r><w:t>Boxed.</w:t></w:r></w:p>
+            </w:txbxContent></w:drawing></mc:Choice>
+            <mc:Fallback><w:pict><w:txbxContent>
+              <w:p><w:r><w:t>Boxed.</w:t></w:r></w:p>
+            </w:txbxContent></w:pict></mc:Fallback>
+          </mc:AlternateContent></w:r>
+        </w:p>'''),
+      );
+      expect(blocks.map((b) => b.text), ['Body text.', 'Boxed.']);
+    });
+
+    test('headings via outline level and localized style ids', () async {
+      final blocks = await blocksOf(
+        docx(
+          '''
+          <w:p><w:pPr><w:pStyle w:val="berschrift1"/></w:pPr>
+            <w:r><w:t>Kapitel Eins</w:t></w:r></w:p>
+          <w:p><w:pPr><w:outlineLvl w:val="1"/></w:pPr>
+            <w:r><w:t>Direct outline</w:t></w:r></w:p>
+          <w:p><w:pPr><w:outlineLvl w:val="9"/></w:pPr>
+            <w:r><w:t>Body level text.</w:t></w:r></w:p>
+          <w:p><w:pPr><w:pStyle w:val="KonuBal"/></w:pPr>
+            <w:r><w:t>Başlık</w:t></w:r></w:p>''',
+          stylesXml: '''
+          <w:style w:type="paragraph" w:styleId="berschrift1">
+            <w:name w:val="heading 1"/></w:style>
+          <w:style w:type="paragraph" w:styleId="KonuBal">
+            <w:name w:val="Title"/></w:style>''',
+        ),
+      );
+      expect(blocks.map((b) => b.kind), [
+        BlockKind.heading,
+        BlockKind.heading,
+        BlockKind.paragraph,
+        BlockKind.heading,
+      ]);
+    });
+
+    test('damaged document.xml fails with an extraction message', () async {
+      final bytes = _zip({'word/document.xml': '<w:document><w:body>'});
+      expect(
+        () => const DocxExtractor().extract(bytes, fileName: 'x.docx'),
+        throwsA(isA<ExtractionException>()),
+      );
     });
 
     test('reads paragraphs with bold/italic runs', () async {
