@@ -1,9 +1,15 @@
 # Ka-Chaow Reader — design brief (Dec 2026 overhaul)
 
-The owner's verdict: the app "looks too Androidy". The goal is a custom,
-premium, *native-feeling* design on iOS, iPadOS and macOS (Android gets the
-same design, not Material): clean, simple, calm, yet attractive. Think Apple
-Books, Things 3 and Craft rather than a Material template.
+The owner's verdict: the app "looks too Androidy". The goal is **one custom
+design system, a single source of truth for every platform** (iOS, iPadOS,
+Android, macOS, Windows, Linux). It must not imitate Apple, and it must not be
+Material. It is Ka-Chaow's own identity: clean, simple, calm, yet attractive
+and distinctive. Apple Books, Things 3, Craft, Linear and Arc are references
+for the *quality bar* and craft, not looks to copy. Every screen looks and
+behaves the same on every platform, except where input differs: hover,
+cursor and keyboard on desktop, touch sizes on mobile. Wherever the notes
+below mention iOS patterns ("large title", "inset grouped"), read them as
+"our version of that idea", styled by the Ka tokens.
 
 ## The kit (use it — don't reinvent)
 
