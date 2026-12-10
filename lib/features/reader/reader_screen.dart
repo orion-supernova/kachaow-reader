@@ -893,6 +893,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       chapters: _chapters,
       currentToken: _controller.index,
       pageForChapter: _normalController.chapterPage,
+      pageForToken: _normalController.tokenPage,
       onJump: _jumpTo,
     );
   }

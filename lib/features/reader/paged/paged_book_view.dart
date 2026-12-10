@@ -850,7 +850,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         (y - slot.top).clamp(0.5, math.max(0.5, slot.height - 0.5)) +
         slot.sourceTop;
     final pos = laid.painter.getPositionForOffset(
-      Offset(x.clamp(0.0, frame.content.width), ly),
+      Offset((x - laid.dx).clamp(0.0, laid.painter.width), ly),
     );
     final token = laid
         .tokenAtChar(pos.offset)

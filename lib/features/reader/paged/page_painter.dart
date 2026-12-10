@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 
 import '../annotations/annotation_painting.dart';
+import '../book_paragraph.dart';
 import '../book_search.dart';
 import 'book_layout.dart';
 
@@ -118,8 +119,7 @@ void paintBookPage(
   ];
   final selection = marks.selection;
   final selectionHere =
-      selection != null &&
-      selection.overlaps(page.startToken, page.endToken);
+      selection != null && selection.overlaps(page.startToken, page.endToken);
   List<Rect> rectsFor(int start, int end) =>
       pageRangeRects(layout, page, frame, start, end);
   if (style != null && (visibleMarks.isNotEmpty || selectionHere)) {
@@ -137,9 +137,18 @@ void paintBookPage(
   final query = highlightQuery == null
       ? null
       : foldForSearch(highlightQuery.trim());
+  for (final y in page.ornaments) {
+    paintSectionOrnament(
+      canvas,
+      Offset(origin.dx + frame.content.width / 2, origin.dy + y),
+      color: layout.typography.ornament,
+      em: layout.typography.em,
+    );
+  }
   for (final slot in page.slots) {
     if (slot.height <= 0) continue;
     final laid = layout.paragraph(slot.paragraph);
+    final dx = origin.dx + laid.dx;
     final dy = origin.dy + slot.top - slot.sourceTop;
     canvas.save();
     // A little horizontal bleed so italic overhangs and justified edges are
@@ -153,15 +162,9 @@ void paintBookPage(
       ),
     );
     if (query != null && query.isNotEmpty) {
-      _paintMatches(
-        canvas,
-        laid,
-        query,
-        Offset(origin.dx, dy),
-        visuals.highlight,
-      );
+      _paintMatches(canvas, laid, query, Offset(dx, dy), visuals.highlight);
     }
-    laid.painter.paint(canvas, Offset(origin.dx, dy));
+    laid.painter.paint(canvas, Offset(dx, dy));
     canvas.restore();
   }
 
@@ -192,11 +195,7 @@ void paintBookPage(
 
 /// Highlights and the live selection to draw on a page.
 class PageMarks {
-  const PageMarks({
-    this.highlights = const [],
-    this.selection,
-    this.style,
-  });
+  const PageMarks({this.highlights = const [], this.selection, this.style});
 
   static const none = PageMarks();
 
@@ -254,7 +253,7 @@ List<Rect> pageRangeRects(
     final top = slot.sourceTop - 0.5;
     final bottom = slot.sourceTop + slot.height + 0.5;
     final shift = Offset(
-      frame.content.left,
+      frame.content.left + laid.dx,
       frame.content.top + slot.top - slot.sourceTop,
     );
     for (final r in mergeLineBoxes(boxes)) {

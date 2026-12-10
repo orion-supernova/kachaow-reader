@@ -22,6 +22,7 @@ import 'annotations/annotation_painting.dart';
 import 'annotations/reader_selection.dart';
 import 'annotations/selection_handles.dart';
 import 'annotations/selection_menu.dart';
+import 'book_paragraph.dart';
 import 'book_typography.dart';
 import 'line_guide.dart';
 import 'reader_context.dart';
@@ -58,6 +59,7 @@ class BookSurfaceHooks {
     this.step,
     this.toggleGuidePlayback,
     this.chapterPage,
+    this.tokenPage,
   });
 
   final void Function(int tokenIndex)? revealToken;
@@ -69,6 +71,9 @@ class BookSurfaceHooks {
 
   /// 0-based first page of a chapter, once paginated (paged surface only).
   final int? Function(int chapter)? chapterPage;
+
+  /// 0-based page showing a token, once paginated (paged surface only).
+  final int? Function(int token)? tokenPage;
 }
 
 /// Bridges the Read-mode surface and its host, so the top bar's sheets can
@@ -106,6 +111,8 @@ class NormalBookController {
   void toggleGuidePlayback() => _hooks?.toggleGuidePlayback?.call();
 
   int? chapterPage(int chapter) => _hooks?.chapterPage?.call(chapter);
+
+  int? tokenPage(int token) => _hooks?.tokenPage?.call(token);
 
   void dispose() => status.dispose();
 }
@@ -553,7 +560,10 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     final pos = bestBox.getPositionForOffset(clamped);
     final int token = index
         .tokenAtChar(pos.offset)
-        .clamp(index.firstToken, math.max(index.firstToken, index.endToken - 1));
+        .clamp(
+          index.firstToken,
+          math.max(index.firstToken, index.endToken - 1),
+        );
     if (strict) {
       final self = _selfBox;
       if (self == null) return null;
@@ -808,12 +818,15 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           return _NormalParagraphTile(
             index: i,
             slice: slice,
+            previous: i > 0 ? _paragraphs[i - 1] : null,
+            next: i + 1 < _paragraphs.length ? _paragraphs[i + 1] : null,
+            tokens: _tokens,
             bookmarked: marked.containsKey(i),
             settings: settings,
             ka: ka,
             registry: _tiles,
             textKeys: _textKeys,
-            charIndex: _charIndexFor(i),
+            charIndexes: _charIndex,
             marks: marksIn(highlights, slice.startToken, slice.endToken),
             selection:
                 selection != null &&
@@ -901,12 +914,15 @@ class _NormalParagraphTile extends StatefulWidget {
   const _NormalParagraphTile({
     required this.index,
     required this.slice,
+    required this.previous,
+    required this.next,
+    required this.tokens,
     required this.bookmarked,
     required this.settings,
     required this.ka,
     required this.registry,
     required this.textKeys,
-    required this.charIndex,
+    required this.charIndexes,
     required this.marks,
     required this.selection,
     required this.markStyle,
@@ -917,6 +933,9 @@ class _NormalParagraphTile extends StatefulWidget {
 
   final int index;
   final ParagraphSlice slice;
+  final ParagraphSlice? previous;
+  final ParagraphSlice? next;
+  final List<Token> tokens;
   final bool bookmarked;
   final AppSettings settings;
   final KaTheme ka;
@@ -929,7 +948,10 @@ class _NormalParagraphTile extends StatefulWidget {
   /// Shared index → text key map, registered the same way.
   final Map<int, GlobalKey> textKeys;
 
-  final TokenCharIndex charIndex;
+  /// Shared index → token/char map. The tile writes the map of its text
+  /// *as laid out* (a wrapped verse line carries an indent placeholder), so
+  /// the view's hit-testing and highlight geometry read the same offsets.
+  final Map<int, TokenCharIndex> charIndexes;
   final List<PaintedMark> marks;
   final TokenRange? selection;
   final MarkStyle markStyle;
@@ -982,28 +1004,43 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
   Widget build(BuildContext context) {
     final ka = widget.ka;
     final slice = widget.slice;
-    final style = slice.isHeading
-        ? bookHeadingStyle(widget.settings, color: ka.readerInk)
-        : bookBodyStyle(widget.settings, color: ka.readerInk);
+    final scaler = MediaQuery.textScalerOf(context);
     final hasMarks = widget.marks.isNotEmpty || widget.selection != null;
 
-    _TileMarksPainter painter(bool over) => _TileMarksPainter(
-      textKey: _textKey,
-      charIndex: widget.charIndex,
-      marks: widget.marks,
-      selection: widget.selection,
-      style: widget.markStyle,
-      over: over,
-    );
+    _TileMarksPainter painter(TokenCharIndex index, bool over) =>
+        _TileMarksPainter(
+          textKey: _textKey,
+          charIndex: index,
+          marks: widget.marks,
+          selection: widget.selection,
+          style: widget.markStyle,
+          over: over,
+        );
 
-    final text = Text(
-      slice.text,
-      key: _textKey,
-      style: style,
-      textAlign: slice.isHeading
-          ? TextAlign.start
-          : bookTextAlign(widget.settings),
+    final text = BookParagraphText(
+      slice: slice,
+      tokens: widget.tokens,
+      settings: widget.settings,
+      color: ka.readerInk,
+      textKey: _textKey,
+      decorate: (text, index) {
+        widget.charIndexes[widget.index] = index;
+        if (!hasMarks) return text;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(child: CustomPaint(painter: painter(index, false))),
+            text,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(painter: painter(index, true)),
+              ),
+            ),
+          ],
+        );
+      },
     );
+    final ornament = bookOrnamentAbove(slice, widget.settings, ka, scaler);
 
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1019,50 +1056,45 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
                 ..onLongPressEnd = ((_) => widget.onLongPressEnd()),
             ),
       },
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: BoxDecoration(
-          color: widget.bookmarked ? ka.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: widget.bookmarked
-              ? Border(left: BorderSide(color: ka.accent, width: 2.5))
-              : null,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: hasMarks
-                  ? Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned.fill(
-                          child: CustomPaint(painter: painter(false)),
-                        ),
-                        text,
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(painter: painter(true)),
-                          ),
-                        ),
-                      ],
-                    )
-                  : text,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?ornament,
+          Container(
+            margin: bookTileMargin(
+              slice,
+              previous: widget.previous,
+              next: widget.next,
+              em: scaler.scale(widget.settings.bookFontSize),
             ),
-            if (widget.bookmarked) ...[
-              const SizedBox(width: 10),
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Icon(
-                  context.icons.bookmarkFilled,
-                  size: 16,
-                  color: ka.accent,
-                ),
-              ),
-            ],
-          ],
-        ),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: BoxDecoration(
+              color: widget.bookmarked ? ka.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: widget.bookmarked
+                  ? Border(left: BorderSide(color: ka.accent, width: 2.5))
+                  : null,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: text),
+                if (widget.bookmarked) ...[
+                  const SizedBox(width: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Icon(
+                      context.icons.bookmarkFilled,
+                      size: 16,
+                      color: ka.accent,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1081,6 +1113,7 @@ class _TileMarksPainter extends CustomPainter {
   });
 
   final GlobalKey textKey;
+
   final TokenCharIndex charIndex;
   final List<PaintedMark> marks;
   final TokenRange? selection;

@@ -88,38 +88,59 @@ class MarkStyle {
 
   @override
   bool operator ==(Object other) =>
-      other is MarkStyle && other.paper == paper && other.selection == selection;
+      other is MarkStyle &&
+      other.paper == paper &&
+      other.selection == selection;
 
   @override
   int get hashCode => Object.hash(paper, selection);
 }
 
-/// Where each token of one paragraph starts in its text. The text is the
-/// paragraph's tokens joined by single spaces — exactly how
-/// [ReaderContext.paragraphs] and the paged layout build it — so character
-/// offsets from any text layout of it map back to token indices.
+/// Where each token of one paragraph starts and ends in its text.
+///
+/// The plain paragraph text is the tokens joined by one separator character
+/// each (a space, or `\n` at a verse line break) — exactly how
+/// [ReaderContext.paragraphs] builds it. A laid-out verse paragraph may
+/// carry extra characters (a hanging-indent placeholder after each wrapped
+/// line), so the composer hands over its own tables; either way character
+/// offsets from a text layout map back to token indices through here.
 class TokenCharIndex {
-  TokenCharIndex(this.starts, this.firstToken, this.textLength);
+  TokenCharIndex(
+    this.starts,
+    this.firstToken,
+    this.textLength, [
+    List<int>? ends,
+  ]) : ends = ends ?? _endsFromStarts(starts, textLength);
 
   factory TokenCharIndex.forTokens(List<Token> tokens, int start, int end) {
     final starts = <int>[];
+    final ends = <int>[];
     var at = 0;
     for (var t = start; t < end; t++) {
-      if (t > start) at += 1; // the joining space
+      if (t > start) at += 1; // the joining space or newline
       starts.add(at);
       at += tokens[t].text.length;
+      ends.add(at);
     }
-    return TokenCharIndex(starts, start, at);
+    return TokenCharIndex(starts, start, at, ends);
   }
 
+  static List<int> _endsFromStarts(List<int> starts, int textLength) => [
+    for (var i = 0; i < starts.length; i++)
+      i + 1 < starts.length ? starts[i + 1] - 1 : textLength,
+  ];
+
   final List<int> starts;
+
+  /// Exclusive end of each token's own characters (separators excluded).
+  final List<int> ends;
   final int firstToken;
   final int textLength;
 
   int get endToken => firstToken + starts.length;
 
-  /// The token containing [charOffset]; a joining space belongs to the
-  /// word before it.
+  /// The token containing [charOffset]; a separator belongs to the word
+  /// before it.
   int tokenAtChar(int charOffset) {
     if (starts.isEmpty) return firstToken;
     var lo = 0, hi = starts.length - 1;
@@ -135,11 +156,11 @@ class TokenCharIndex {
   }
 
   /// Character range `[start, end)` covering tokens `[from, to)` of this
-  /// paragraph (clamped to it), without the trailing space.
+  /// paragraph (clamped to it), without the trailing separator.
   TextSelection charSelection(int from, int to) {
     final a = (from - firstToken).clamp(0, starts.length - 1);
     final b = (to - firstToken).clamp(1, starts.length);
-    final endChar = b < starts.length ? starts[b] - 1 : textLength;
+    final endChar = ends[b - 1];
     return TextSelection(
       baseOffset: starts[a],
       extentOffset: math.max(starts[a], endChar),
@@ -156,7 +177,8 @@ List<Rect> mergeLineBoxes(Iterable<TextBox> boxes) {
     final r = b.toRect();
     if (r.width <= 0) continue;
     final i = out.indexWhere(
-      (o) => (o.center.dy - r.center.dy).abs() < math.min(o.height, r.height) / 2,
+      (o) =>
+          (o.center.dy - r.center.dy).abs() < math.min(o.height, r.height) / 2,
     );
     if (i < 0) {
       out.add(r);

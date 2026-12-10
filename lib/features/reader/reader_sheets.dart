@@ -210,6 +210,7 @@ Future<void> showContentsSheet(
   required int currentToken,
   required void Function(int tokenIndex) onJump,
   int? Function(int chapter)? pageForChapter,
+  int? Function(int token)? pageForToken,
   ContentsTab initialTab = ContentsTab.contents,
 }) {
   final ka = KaTheme.of(context);
@@ -227,6 +228,7 @@ Future<void> showContentsSheet(
       chapters: chapters,
       currentToken: currentToken,
       pageForChapter: pageForChapter,
+      pageForToken: pageForToken,
       initialTab: initialTab,
       onJump: (t) {
         Haptics.tap();
@@ -247,6 +249,7 @@ class _ContentsSheet extends ConsumerStatefulWidget {
     required this.currentToken,
     required this.onJump,
     required this.pageForChapter,
+    required this.pageForToken,
     required this.initialTab,
   });
 
@@ -258,20 +261,60 @@ class _ContentsSheet extends ConsumerStatefulWidget {
   final int currentToken;
   final void Function(int) onJump;
   final int? Function(int chapter)? pageForChapter;
+
+  /// 0-based page of a token, once paginated (sub-entries' page numbers).
+  final int? Function(int token)? pageForToken;
   final ContentsTab initialTab;
 
   @override
   ConsumerState<_ContentsSheet> createState() => _ContentsSheetState();
 }
 
+/// One row of the contents list: a chapter, or a deeper heading inside it.
+class _TocEntry {
+  const _TocEntry({
+    required this.chapter,
+    required this.title,
+    required this.startToken,
+    this.depth = 0,
+  });
+
+  final int chapter;
+  final String? title;
+  final int startToken;
+
+  /// 0 for a chapter; 1+ for sub-entries, by how much deeper they are.
+  final int depth;
+
+  bool get isChapter => depth == 0;
+}
+
 class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   late ContentsTab _tab = widget.initialTab;
   final ScrollController _scroll = ScrollController();
 
-  int get _currentChapter {
-    final cs = widget.chapters;
+  static const double _chapterExtent = 56;
+  static const double _subExtent = 44;
+
+  /// Chapters with their sub-headings, flattened in reading order.
+  late final List<_TocEntry> _entries = [
+    for (final c in widget.chapters) ...[
+      _TocEntry(chapter: c.index, title: c.title, startToken: c.startToken),
+      for (final h in c.subheadings)
+        _TocEntry(
+          chapter: c.index,
+          title: h.title,
+          startToken: h.startToken,
+          depth: (h.level - c.level).clamp(1, 4),
+        ),
+    ],
+  ];
+
+  /// The entry being read: the last one starting at or before the cursor.
+  int get _currentEntry {
     var i = 0;
-    while (i + 1 < cs.length && cs[i + 1].startToken <= widget.currentToken) {
+    while (i + 1 < _entries.length &&
+        _entries[i + 1].startToken <= widget.currentToken) {
       i++;
     }
     return i;
@@ -285,7 +328,11 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
       if (!mounted || !_scroll.hasClients || _tab != ContentsTab.contents) {
         return;
       }
-      final target = (_currentChapter - 2) * 56.0;
+      var target = 0.0;
+      final current = _currentEntry;
+      for (var i = 0; i < current - 2 && i < _entries.length; i++) {
+        target += _entries[i].isChapter ? _chapterExtent : _subExtent;
+      }
       _scroll.jumpTo(target.clamp(0.0, _scroll.position.maxScrollExtent));
     });
   }
@@ -354,10 +401,11 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
     );
   }
 
+  /// The table of contents: chapters, with deeper headings nested under
+  /// them (indented by level, a step dimmer), each with its page number
+  /// once the paged layout knows it.
   Widget _chapterList(KaTheme ka, AppLocalizations l10n) {
-    final cs = widget.chapters;
-    final current = _currentChapter;
-    final titled = cs.where((c) => c.title != null).length;
+    final titled = _entries.where((e) => e.title != null).length;
     if (titled == 0) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -367,30 +415,42 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
         ),
       );
     }
+    final current = _currentEntry;
     return ListView.builder(
       controller: _scroll,
-      itemExtent: 56,
-      itemCount: cs.length,
+      itemExtentBuilder: (i, _) => i >= _entries.length
+          ? null
+          : _entries[i].isChapter
+          ? _chapterExtent
+          : _subExtent,
+      itemCount: _entries.length,
       itemBuilder: (context, i) {
-        final c = cs[i];
+        final e = _entries[i];
         final here = i == current;
-        final page = widget.pageForChapter?.call(i);
-        final title = c.title ?? (i == 0 ? l10n.readerBeginning : '—');
+        final page = e.isChapter
+            ? widget.pageForChapter?.call(e.chapter)
+            : widget.pageForToken?.call(e.startToken);
+        final title = e.title ?? (e.chapter == 0 ? l10n.readerBeginning : '—');
+        final color = here
+            ? ka.accent
+            : e.isChapter
+            ? ka.ink
+            : ka.inkMuted;
         return InkWell(
-          onTap: () => widget.onJump(c.startToken),
+          onTap: () => widget.onJump(e.startToken),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
                 Container(
                   width: 3,
-                  height: 22,
+                  height: e.isChapter ? 22 : 16,
                   decoration: BoxDecoration(
                     color: here ? ka.accent : Colors.transparent,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12.0 + 16.0 * e.depth),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -402,12 +462,12 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                         overflow: TextOverflow.ellipsis,
                         style: ka
                             .ui(
-                              size: 14,
+                              size: e.isChapter ? 14 : 13,
                               weight: here ? FontWeight.w600 : FontWeight.w400,
                             )
-                            .copyWith(color: here ? ka.accent : ka.ink),
+                            .copyWith(color: color),
                       ),
-                      if (here)
+                      if (here && e.isChapter)
                         Text(
                           l10n.readerYouAreHere,
                           style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
@@ -419,9 +479,9 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                   Text(
                     '${page + 1}',
                     style: ka
-                        .mono(size: 12)
+                        .mono(size: e.isChapter ? 12 : 11)
                         .copyWith(
-                          color: ka.inkMuted,
+                          color: e.isChapter ? ka.inkMuted : ka.inkFaint,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                   ),

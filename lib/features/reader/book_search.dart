@@ -7,13 +7,16 @@ import 'reader_context.dart';
 ///
 /// Folding is deliberately loose for search: every dotted/dotless i
 /// variant matches every other, so "istanbul" finds "İstanbul" and
-/// "ISIK" finds "ışık".
+/// "ISIK" finds "ışık". A newline folds to a space, so a phrase finds its
+/// words across a verse line break.
 String foldForSearch(String text) {
   final out = StringBuffer();
   for (final unit in text.codeUnits) {
     switch (unit) {
       case 0x0130 || 0x0131 || 0x0049: // İ ı I
         out.writeCharCode(0x69); // i
+      case 0x0A: // a verse line break matches a typed space
+        out.writeCharCode(0x20);
       default:
         final c = String.fromCharCode(unit);
         final lower = c.toLowerCase();
@@ -22,6 +25,10 @@ String foldForSearch(String text) {
   }
   return out.toString();
 }
+
+/// Whether [unit] is the one-character separator between two tokens of a
+/// paragraph's text: a space, or the newline of a verse line break.
+bool isTokenSeparator(int unit) => unit == 0x20 || unit == 0x0A;
 
 /// One search result.
 class SearchHit {
@@ -49,9 +56,10 @@ class SearchHit {
 
 /// Finds [query] in the book, in reading order, up to [limit] hits.
 ///
-/// Paragraph text is tokens joined by single spaces (see
-/// [ReaderContext.paragraphs]) and tokens never contain whitespace, so a
-/// match's token is the paragraph's first token plus the spaces before it.
+/// Paragraph text is tokens joined by one whitespace character each — a
+/// space, or `\n` at a verse line break (see [ReaderContext.paragraphs]) —
+/// and tokens never contain whitespace, so a match's token is the
+/// paragraph's first token plus the separators before it.
 List<SearchHit> searchBook(
   List<ParagraphSlice> paragraphs,
   List<BookChapter> chapters,
@@ -71,13 +79,13 @@ List<SearchHit> searchBook(
     final text = paragraphs[p].text;
     final folded = foldForSearch(text);
     var from = 0;
-    var spaces = 0;
+    var separators = 0;
     var counted = 0;
     while (hits.length < limit) {
       final i = folded.indexOf(q, from);
       if (i < 0) break;
       for (; counted < i; counted++) {
-        if (text.codeUnitAt(counted) == 0x20) spaces++;
+        if (isTokenSeparator(text.codeUnitAt(counted))) separators++;
       }
       final start = (i - context).clamp(0, text.length);
       final end = (i + q.length + context).clamp(0, text.length);
@@ -85,10 +93,14 @@ List<SearchHit> searchBook(
       final tail = end < text.length ? '…' : '';
       hits.add(
         SearchHit(
-          token: paragraphs[p].startToken + spaces,
+          token: paragraphs[p].startToken + separators,
           paragraph: p,
           chapter: chapter,
-          snippet: '$lead${text.substring(start, end)}$tail',
+          // One line in the results list: a verse break reads as a space
+          // (same length, so the match offsets still hold).
+          snippet:
+              '$lead${text.substring(start, end).replaceAll('\n', ' ')}'
+              '$tail',
           matchStart: lead.length + (i - start),
           matchLength: q.length,
         ),
