@@ -2968,6 +2968,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Worth knowing'**
   String get impWorthKnowing;
+
+  /// No description provided for @rs2Layout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get rs2Layout;
+
+  /// No description provided for @rs2Pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get rs2Pages;
+
+  /// No description provided for @rs2Scroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get rs2Scroll;
+
+  /// No description provided for @rs2PagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn pages, like a printed book.'**
+  String get rs2PagesHint;
+
+  /// No description provided for @rs2ScrollHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One continuous page. Scroll at your own pace.'**
+  String get rs2ScrollHint;
+
+  /// No description provided for @rs2TurnStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Page turn'**
+  String get rs2TurnStyle;
+
+  /// No description provided for @rs2Theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get rs2Theme;
+
+  /// No description provided for @rs2Text.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get rs2Text;
+
+  /// No description provided for @rs2Font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get rs2Font;
+
+  /// No description provided for @rs2Smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text'**
+  String get rs2Smaller;
+
+  /// No description provided for @rs2Larger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get rs2Larger;
+
+  /// No description provided for @rs2TextSizeValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} pt'**
+  String rs2TextSizeValue(int size);
+
+  /// No description provided for @rs2Customize.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize'**
+  String get rs2Customize;
+
+  /// No description provided for @rs2CustomizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing, margins, justification'**
+  String get rs2CustomizeDesc;
+
+  /// No description provided for @rs2Close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get rs2Close;
+
+  /// No description provided for @rs2MenuContentsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters, bookmarks and notes'**
+  String get rs2MenuContentsDesc;
+
+  /// No description provided for @rs2MenuSearchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Find any word in this book'**
+  String get rs2MenuSearchDesc;
+
+  /// No description provided for @rs2MenuAppearanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, text, light and layout'**
+  String get rs2MenuAppearanceDesc;
+
+  /// No description provided for @rs2MenuLineGuideDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Dim all but the lines you’re reading'**
+  String get rs2MenuLineGuideDesc;
+
+  /// No description provided for @rs2MenuLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading layout'**
+  String get rs2MenuLayout;
+
+  /// No description provided for @rs2EmptyBookmarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmarks yet'**
+  String get rs2EmptyBookmarksTitle;
+
+  /// No description provided for @rs2EmptyBookmarksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the ribbon at the top of a page, or choose Bookmark after selecting text, to keep your place.'**
+  String get rs2EmptyBookmarksBody;
+
+  /// No description provided for @rs2EmptyNotesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebook is empty'**
+  String get rs2EmptyNotesTitle;
+
+  /// No description provided for @rs2EmptyChaptersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No chapters'**
+  String get rs2EmptyChaptersTitle;
+
+  /// No description provided for @rs2SearchEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the whole book'**
+  String get rs2SearchEmptyTitle;
+
+  /// No description provided for @rs2SearchEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches appear in reading order, each in its own sentence.'**
+  String get rs2SearchEmptyBody;
+
+  /// No description provided for @rs2SearchNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a shorter word, or check the spelling.'**
+  String get rs2SearchNoneBody;
+
+  /// No description provided for @rs2ClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get rs2ClearSearch;
+
+  /// No description provided for @rs2PageShort.
+  ///
+  /// In en, this message translates to:
+  /// **'p. {page}'**
+  String rs2PageShort(int page);
+
+  /// No description provided for @rs2Highlights.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights'**
+  String get rs2Highlights;
+
+  /// No description provided for @rs2MoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get rs2MoreActions;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -135,6 +135,7 @@ class AppSettings {
     this.progressDisplay = ProgressDisplay.percent,
     // Book page (Read mode + guided book)
     this.pageTurnStyle = PageTurnStyle.curl,
+    this.lastPagedTurnStyle = PageTurnStyle.curl,
     this.bookFontSize = 19.0,
     this.bookLineHeight = 1.55,
     this.bookMargin = 24.0,
@@ -196,6 +197,10 @@ class AppSettings {
 
   // Book page
   final PageTurnStyle pageTurnStyle;
+
+  /// The paged turn style (curl, slide or fade) last used before switching
+  /// to Scroll, so going back to Pages restores it. Never [PageTurnStyle.scroll].
+  final PageTurnStyle lastPagedTurnStyle;
 
   /// Body text size on every book surface (Read pages, scroll, guided).
   final double bookFontSize;
@@ -294,6 +299,7 @@ class AppSettings {
     bool? focusModeOnPlay,
     ProgressDisplay? progressDisplay,
     PageTurnStyle? pageTurnStyle,
+    PageTurnStyle? lastPagedTurnStyle,
     double? bookFontSize,
     double? bookLineHeight,
     double? bookMargin,
@@ -346,6 +352,7 @@ class AppSettings {
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
       progressDisplay: progressDisplay ?? this.progressDisplay,
       pageTurnStyle: pageTurnStyle ?? this.pageTurnStyle,
+      lastPagedTurnStyle: lastPagedTurnStyle ?? this.lastPagedTurnStyle,
       bookFontSize: bookFontSize ?? this.bookFontSize,
       bookLineHeight: bookLineHeight ?? this.bookLineHeight,
       bookMargin: bookMargin ?? this.bookMargin,
@@ -401,6 +408,7 @@ class AppSettings {
     'focusModeOnPlay': focusModeOnPlay,
     'progressDisplay': progressDisplay.name,
     'pageTurnStyle': pageTurnStyle.name,
+    'lastPagedTurnStyle': lastPagedTurnStyle.name,
     'bookFontSize': bookFontSize,
     'bookLineHeight': bookLineHeight,
     'bookMargin': bookMargin,
@@ -530,6 +538,14 @@ class AppSettings {
         json['pageTurnStyle'],
         defaults.pageTurnStyle,
       ),
+      lastPagedTurnStyle: () {
+        final t = enumFrom(
+          PageTurnStyle.values,
+          json['lastPagedTurnStyle'],
+          defaults.lastPagedTurnStyle,
+        );
+        return isPagedTurnStyle(t) ? t : defaults.lastPagedTurnStyle;
+      }(),
       bookFontSize: bookSize.clamp(12.0, 40.0),
       bookLineHeight: d(
         json['bookLineHeight'],

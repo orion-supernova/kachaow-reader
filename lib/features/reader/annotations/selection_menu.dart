@@ -10,9 +10,9 @@ import '../../../core/haptics.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
 import '../../../core/theme/ka_toast.dart';
+import '../../../core/ui/ka_ui.dart';
 import '../../../data/db/app_database.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../models/highlight_color.dart';
 import '../../../models/token.dart';
 import '../../../providers.dart';
 import 'annotation_painting.dart';
@@ -85,7 +85,7 @@ class SelectionMenuLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
-        maxWidth: math.min(constraints.maxWidth - margin * 2, 400),
+        maxWidth: math.min(constraints.maxWidth - margin * 2, 560),
         maxHeight: constraints.maxHeight,
       );
 
@@ -142,8 +142,26 @@ class SelectionMenuAppear extends StatelessWidget {
 
 // ---- The pill ------------------------------------------------------------
 
-/// The floating action pill: an ink row (five colour dots and the
-/// underline style, plus Delete when editing) over a row of actions.
+/// The capsule's own colours: a deep ink surface in every theme, so it
+/// reads as a tool floating over the page rather than part of it.
+class _PillColors {
+  const _PillColors(this.ka);
+
+  final KaTheme ka;
+
+  bool get _dark => ka.brightness == Brightness.dark;
+
+  Color get surface =>
+      _dark ? const Color(0xFF2E2E37) : const Color(0xFF26211C);
+  Color get text => const Color(0xFFF7F3EC);
+  Color get muted => const Color(0xFFF7F3EC).withValues(alpha: 0.62);
+  Color get rule => Colors.white.withValues(alpha: _dark ? 0.1 : 0.12);
+  Color get press => Colors.white.withValues(alpha: 0.1);
+}
+
+/// The floating selection menu: a dark capsule with the five inks (and
+/// the underline style, plus Delete when editing) over a row of labelled
+/// actions that scrolls sideways when it doesn't fit.
 ///
 /// Creating: a dot highlights in that colour; "Highlight" uses the last
 /// ink. Editing an existing highlight: the dots recolour it, Underline
@@ -184,6 +202,7 @@ class SelectionMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final pill = _PillColors(ka);
     final l10n = AppLocalizations.of(context)!;
     final icons = context.icons;
     final edit = editing;
@@ -192,30 +211,26 @@ class SelectionMenu extends StatelessWidget {
     final actions = <Widget>[
       if (edit == null)
         _ActionButton(
-          icon: icons.highlighter,
           label: l10n.hlHighlight,
-          tint: highlightStroke(lastColor, ka.brightness),
+          dot: lastColor.ink,
           onTap: onHighlight,
         ),
       _ActionButton(
-        icon: icons.noteEdit,
         label: hasNote ? l10n.hlEditNote : l10n.hlNote,
         onTap: onNote,
       ),
-      _ActionButton(icon: icons.copy, label: l10n.hlCopy, onTap: onCopy),
-      _ActionButton(icon: icons.lookUp, label: l10n.hlLookUp, onTap: onLookUp),
-      _ActionButton(
-        icon: icons.translate,
-        label: l10n.hlTranslate,
-        onTap: onTranslate,
-      ),
-      _ActionButton(icon: icons.share, label: l10n.hlShare, onTap: onShare),
-      _ActionButton(icon: icons.search, label: l10n.hlSearch, onTap: onSearch),
-      _ActionButton(
-        icon: icons.bookmark,
-        label: l10n.hlBookmark,
-        onTap: onBookmark,
-      ),
+      _ActionButton(label: l10n.hlCopy, onTap: onCopy),
+      _ActionButton(label: l10n.hlLookUp, onTap: onLookUp),
+      _ActionButton(label: l10n.hlTranslate, onTap: onTranslate),
+      _ActionButton(label: l10n.hlShare, onTap: onShare),
+      _ActionButton(label: l10n.hlSearch, onTap: onSearch),
+      _ActionButton(label: l10n.hlBookmark, onTap: onBookmark),
+    ];
+    final separated = <Widget>[
+      for (final (i, a) in actions.indexed) ...[
+        if (i > 0) Container(width: 0.6, height: 18, color: pill.rule),
+        a,
+      ],
     ];
 
     return Semantics(
@@ -224,79 +239,98 @@ class SelectionMenu extends StatelessWidget {
       label: l10n.hlSelectionMenu,
       child: Material(
         type: MaterialType.transparency,
-        child: Container(
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            color: ka.surfaceRaised,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: ka.hairline),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(
-                  alpha: ka.brightness == Brightness.dark ? 0.5 : 0.16,
+                  alpha: ka.brightness == Brightness.dark ? 0.55 : 0.22,
                 ),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 3,
+                offset: const Offset(0, 1),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 6, 6, 4),
-                  child: Row(
-                    children: [
-                      for (final c in HighlightColor.values)
-                        _ColorDot(
-                          color: c,
-                          selected:
-                              edit != null && edit.color == c && !edit.underline,
-                          label: l10n.hlColorSemantics(
-                            highlightColorName(l10n, c),
+            borderRadius: BorderRadius.circular(16),
+            child: ColoredBox(
+              color: pill.surface,
+              child: DefaultTextStyle(
+                style: ka.ui(size: 14.5, color: pill.text),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                      child: Row(
+                        children: [
+                          for (final c in HighlightColor.values)
+                            _ColorDot(
+                              color: c,
+                              ring: pill.text,
+                              selected:
+                                  edit != null &&
+                                  edit.color == c &&
+                                  !edit.underline,
+                              label: l10n.hlColorSemantics(
+                                highlightColorName(l10n, c),
+                              ),
+                              onTap: () => onColor(c),
+                            ),
+                          Container(
+                            width: 0.6,
+                            height: 20,
+                            margin: const EdgeInsets.symmetric(horizontal: 6),
+                            color: pill.rule,
                           ),
-                          onTap: () => onColor(c),
-                        ),
-                      Container(
-                        width: 1,
-                        height: 22,
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
-                        color: ka.hairline,
+                          _IconToggle(
+                            icon: icons.underline,
+                            label: l10n.hlUnderline,
+                            active: edit?.underline ?? false,
+                            color: pill.text,
+                            activeColor: (edit?.color ?? lastColor).ink,
+                            onTap: onUnderline,
+                          ),
+                          const Spacer(),
+                          if (onDelete != null)
+                            _IconToggle(
+                              icon: icons.delete,
+                              label: l10n.hlDelete,
+                              active: false,
+                              color: pill.text,
+                              activeColor: ka.accent,
+                              onTap: onDelete!,
+                            ),
+                        ],
                       ),
-                      _IconToggle(
-                        icon: icons.underline,
-                        label: l10n.hlUnderline,
-                        active: edit?.underline ?? false,
-                        activeColor: highlightStroke(
-                          edit?.color ?? lastColor,
-                          ka.brightness,
-                        ),
-                        onTap: onUnderline,
+                    ),
+                    Container(height: 0.6, color: pill.rule),
+                    ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(
+                        colors: [
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
+                        ],
+                        stops: [0, 0.9, 1],
+                      ).createShader(r),
+                      blendMode: BlendMode.dstIn,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(4, 0, 20, 0),
+                        child: Row(children: separated),
                       ),
-                      const Spacer(),
-                      if (onDelete != null)
-                        _IconToggle(
-                          icon: icons.delete,
-                          label: l10n.hlDelete,
-                          active: false,
-                          activeColor: ka.accent,
-                          onTap: onDelete!,
-                        ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                Divider(height: 1, thickness: 1, color: ka.hairline),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 4,
-                  ),
-                  child: Row(children: actions),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -306,46 +340,46 @@ class SelectionMenu extends StatelessWidget {
 }
 
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.tint,
-  });
+  const _ActionButton({required this.label, required this.onTap, this.dot});
 
-  final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color? tint;
+
+  /// A small ink dot before the label (Highlight shows the ink it'll use).
+  final Color? dot;
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 58),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 20, color: tint ?? ka.ink),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: ka
-                      .ui(size: 11, weight: FontWeight.w600)
-                      .copyWith(color: ka.inkMuted),
+    final pill = _PillColors(KaTheme.of(context));
+    return KaPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      pressedScale: 0.94,
+      pressedOpacity: 0.6,
+      hoverColor: pill.press,
+      borderRadius: BorderRadius.circular(10),
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dot != null) ...[
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
                 ),
+                const SizedBox(width: 7),
               ],
-            ),
+              Text(
+                label,
+                maxLines: 1,
+                style: DefaultTextStyle.of(
+                  context,
+                ).style.copyWith(fontWeight: FontWeight.w500),
+              ),
+            ],
           ),
         ),
       ),
@@ -356,49 +390,52 @@ class _ActionButton extends StatelessWidget {
 class _ColorDot extends StatelessWidget {
   const _ColorDot({
     required this.color,
+    required this.ring,
     required this.selected,
     required this.label,
     required this.onTap,
   });
 
   final HighlightColor color;
+  final Color ring;
   final bool selected;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     return Semantics(
       button: true,
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: InkResponse(
+      child: KaPressable(
         onTap: onTap,
-        radius: 20,
+        pressedScale: 0.85,
+        haptic: false,
+        hoverColor: Colors.transparent,
         child: SizedBox(
-          width: 36,
-          height: 36,
+          width: 38,
+          height: 40,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: 24,
-              height: 24,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutBack,
+              width: selected ? 28 : 24,
+              height: selected ? 28 : 24,
+              padding: const EdgeInsets.all(2.5),
               decoration: BoxDecoration(
-                color: color.ink,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected ? ka.surfaceRaised : Colors.transparent,
+                  color: selected ? ring : Colors.transparent,
                   width: 2,
                 ),
-                boxShadow: [
-                  if (selected)
-                    BoxShadow(
-                      color: highlightStroke(color, ka.brightness),
-                      spreadRadius: 2,
-                    ),
-                ],
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color.ink,
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
           ),
@@ -413,6 +450,7 @@ class _IconToggle extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.active,
+    required this.color,
     required this.activeColor,
     required this.onTap,
   });
@@ -420,30 +458,44 @@ class _IconToggle extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool active;
+  final Color color;
   final Color activeColor;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     return Semantics(
       button: true,
       toggled: active,
       label: label,
       excludeSemantics: true,
-      child: InkResponse(
+      child: KaPressable(
         onTap: onTap,
-        radius: 20,
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: active
-                ? activeColor.withValues(alpha: 0.18)
-                : Colors.transparent,
+        tooltip: label,
+        pressedScale: 0.85,
+        haptic: false,
+        hoverColor: Colors.transparent,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: active
+                    ? activeColor.withValues(alpha: 0.22)
+                    : Colors.transparent,
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: active ? activeColor : color,
+              ),
+            ),
           ),
-          child: Icon(icon, size: 19, color: active ? activeColor : ka.ink),
         ),
       ),
     );

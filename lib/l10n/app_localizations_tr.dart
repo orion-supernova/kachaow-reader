@@ -1622,4 +1622,101 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get impWorthKnowing => 'Bilmekte fayda var';
+
+  @override
+  String get rs2Layout => 'Düzen';
+
+  @override
+  String get rs2Pages => 'Sayfalar';
+
+  @override
+  String get rs2Scroll => 'Akış';
+
+  @override
+  String get rs2PagesHint => 'Basılı bir kitap gibi sayfa çevirin.';
+
+  @override
+  String get rs2ScrollHint => 'Tek, kesintisiz bir sayfa. Kendi hızınızda kaydırın.';
+
+  @override
+  String get rs2TurnStyle => 'Sayfa çevirme';
+
+  @override
+  String get rs2Theme => 'Tema';
+
+  @override
+  String get rs2Text => 'Metin';
+
+  @override
+  String get rs2Font => 'Yazı tipi';
+
+  @override
+  String get rs2Smaller => 'Daha küçük metin';
+
+  @override
+  String get rs2Larger => 'Daha büyük metin';
+
+  @override
+  String rs2TextSizeValue(int size) {
+    return '$size pt';
+  }
+
+  @override
+  String get rs2Customize => 'Özelleştir';
+
+  @override
+  String get rs2CustomizeDesc => 'Satır aralığı, kenar boşlukları, iki yana yaslama';
+
+  @override
+  String get rs2Close => 'Kapat';
+
+  @override
+  String get rs2MenuContentsDesc => 'Bölümler, yer imleri ve notlar';
+
+  @override
+  String get rs2MenuSearchDesc => 'Bu kitapta herhangi bir kelimeyi bulun';
+
+  @override
+  String get rs2MenuAppearanceDesc => 'Tema, metin, ışık ve düzen';
+
+  @override
+  String get rs2MenuLineGuideDesc => 'Okuduğunuz satırlar dışındakileri karartır';
+
+  @override
+  String get rs2MenuLayout => 'Okuma düzeni';
+
+  @override
+  String get rs2EmptyBookmarksTitle => 'Henüz yer imi yok';
+
+  @override
+  String get rs2EmptyBookmarksBody => 'Yerinizi tutmak için sayfanın üstündeki kurdeleye dokunun ya da metin seçip Yer imi\'ni seçin.';
+
+  @override
+  String get rs2EmptyNotesTitle => 'Not defteriniz boş';
+
+  @override
+  String get rs2EmptyChaptersTitle => 'Bölüm yok';
+
+  @override
+  String get rs2SearchEmptyTitle => 'Tüm kitapta arayın';
+
+  @override
+  String get rs2SearchEmptyBody => 'Eşleşmeler okuma sırasıyla, kendi cümleleri içinde görünür.';
+
+  @override
+  String get rs2SearchNoneBody => 'Daha kısa bir kelime deneyin ya da yazımı kontrol edin.';
+
+  @override
+  String get rs2ClearSearch => 'Aramayı temizle';
+
+  @override
+  String rs2PageShort(int page) {
+    return 's. $page';
+  }
+
+  @override
+  String get rs2Highlights => 'Vurgular';
+
+  @override
+  String get rs2MoreActions => 'Diğer işlemler';
 }

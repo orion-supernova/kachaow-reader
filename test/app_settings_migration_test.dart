@@ -165,6 +165,35 @@ void main() {
     });
   });
 
+  group('lastPagedTurnStyle', () {
+    test('defaults to curl and round-trips', () {
+      expect(decode({}).lastPagedTurnStyle, PageTurnStyle.curl);
+      const original = AppSettings(
+        pageTurnStyle: PageTurnStyle.scroll,
+        lastPagedTurnStyle: PageTurnStyle.fade,
+      );
+      final s = AppSettings.decode(original.encode());
+      expect(s.pageTurnStyle, PageTurnStyle.scroll);
+      expect(s.lastPagedTurnStyle, PageTurnStyle.fade);
+      expect(
+        original.copyWith(lastPagedTurnStyle: PageTurnStyle.slide)
+            .lastPagedTurnStyle,
+        PageTurnStyle.slide,
+      );
+    });
+
+    test('is never scroll and survives junk', () {
+      expect(
+        decode({'lastPagedTurnStyle': 'scroll'}).lastPagedTurnStyle,
+        PageTurnStyle.curl,
+      );
+      expect(
+        decode({'lastPagedTurnStyle': 'warp'}).lastPagedTurnStyle,
+        PageTurnStyle.curl,
+      );
+    });
+  });
+
   group('v4 reader light and spreads', () {
     test('a v3 blob keeps its lookback and gets the new defaults', () {
       final s = decode({

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
@@ -271,7 +272,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.readerContents));
     await tester.pumpAndSettle();
-    expect(find.byType(SegmentedButton<ContentsTab>), findsOneWidget);
+    expect(find.byType(KaSegmented<ContentsTab>), findsOneWidget);
     expect(find.text(l10n.hlNotesTab), findsOneWidget);
     await tester.tap(find.text('Chapter 2'));
     await tester.pumpAndSettle();

@@ -8,32 +8,79 @@ import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import '../settings/settings_screen.dart';
-import '../settings/settings_widgets.dart';
 import 'annotations/notebook.dart';
+import 'annotations/notes_export.dart' show chapterIndexFor;
 import 'book_search.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
+import 'reader_light.dart' show kWarmAmber;
+import 'reader_sheet_kit.dart';
 
-/// The reader's sheets: the menu, Contents & Bookmarks, Search, and
-/// Themes & Settings. They share one visual vocabulary with the rest of the
-/// app — surface sheet, drag handle, letter-spaced section caps.
-
-ShapeBorder get _sheetShape => const RoundedRectangleBorder(
-  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-);
+/// The reader's sheets: the menu, Contents / Bookmarks / Notes, Search, and
+/// Themes & Settings. One vocabulary throughout: Ka sheets (a floating
+/// panel on wide windows), soft filled cards instead of outlined boxes,
+/// Hanken Grotesk for the interface, the book's own serif where the book
+/// speaks (quotes, snippets, previews).
 
 Widget _caps(KaTheme ka, String text) => Text(
   text.toUpperCase(),
   style: ka
-      .ui(size: 11, weight: FontWeight.w600)
-      .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
+      .ui(size: 11.5, weight: FontWeight.w700, color: ka.inkFaint)
+      .copyWith(letterSpacing: 0.9),
 );
+
+const _tabular = [FontFeature.tabularFigures()];
+
+/// Pages or Scroll: the two reading layouts. Going back to Pages restores
+/// the turn style last used there.
+AppSettings _withLayout(AppSettings x, {required bool paged}) {
+  if (paged) {
+    if (isPagedTurnStyle(x.pageTurnStyle)) return x;
+    final back = isPagedTurnStyle(x.lastPagedTurnStyle)
+        ? x.lastPagedTurnStyle
+        : PageTurnStyle.curl;
+    return x.copyWith(pageTurnStyle: back);
+  }
+  if (!isPagedTurnStyle(x.pageTurnStyle)) return x;
+  return x.copyWith(
+    pageTurnStyle: PageTurnStyle.scroll,
+    lastPagedTurnStyle: x.pageTurnStyle,
+  );
+}
+
+/// The Pages / Scroll switch, shared by the menu and Themes & Settings.
+class _LayoutSwitch extends ConsumerWidget {
+  const _LayoutSwitch({this.height = 40});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final paged = isPagedTurnStyle(
+      ref.watch(settingsProvider.select((s) => s.pageTurnStyle)),
+    );
+    return Semantics(
+      label: l10n.rs2Layout,
+      container: true,
+      child: KaSegmented<bool>(
+        height: height,
+        value: paged,
+        options: [(true, l10n.rs2Pages), (false, l10n.rs2Scroll)],
+        onChanged: (v) => ref
+            .read(settingsProvider.notifier)
+            .update((x) => _withLayout(x, paged: v)),
+      ),
+    );
+  }
+}
 
 // ---- Menu ----------------------------------------------------------------
 
@@ -45,6 +92,7 @@ class ReaderMenuActions {
     required this.onAppearance,
     this.onToggleLineGuide,
     this.lineGuideOn = false,
+    this.showLayout,
   });
 
   final VoidCallback onContents;
@@ -52,18 +100,22 @@ class ReaderMenuActions {
   final VoidCallback onAppearance;
   final VoidCallback? onToggleLineGuide;
   final bool lineGuideOn;
+
+  /// Offer the Pages / Scroll switch at the top. Defaults to Read mode,
+  /// which is when the Line Guide toggle is offered too.
+  final bool? showLayout;
+
+  bool get _layout => showLayout ?? onToggleLineGuide != null;
 }
 
-/// The reader menu: big, thumb-reachable tiles for the four things you
-/// reach for mid-book, then a way into every setting.
+/// The reader menu: the reading layout up top, then four big, clearly
+/// labelled actions, then a way into every setting. A bottom sheet on
+/// phones, a popover under the reader's controls on wide windows.
 Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
-  final ka = KaTheme.of(context);
   final l10n = AppLocalizations.of(context)!;
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: ka.surface,
-    showDragHandle: true,
-    shape: _sheetShape,
+  return showReaderPanel<void>(
+    context,
+    panelWidth: 360,
     builder: (sheet) {
       void run(VoidCallback f) {
         Haptics.tap();
@@ -71,62 +123,74 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
         f();
       }
 
-      final tiles = <Widget>[
-        _MenuTile(
-          icon: sheet.icons.contents,
-          label: l10n.readerContents,
-          onTap: () => run(a.onContents),
-        ),
-        _MenuTile(
-          icon: sheet.icons.search,
-          label: l10n.readerSearch,
-          onTap: () => run(a.onSearch),
-        ),
-        _MenuTile(
-          icon: sheet.icons.catReadability,
-          label: l10n.readerAppearance,
-          onTap: () => run(a.onAppearance),
-        ),
-        if (a.onToggleLineGuide != null)
-          _MenuTile(
-            icon: sheet.icons.lineGuide,
-            label: l10n.readerLineGuide,
-            active: a.lineGuideOn,
-            onTap: () => run(a.onToggleLineGuide!),
-          ),
-      ];
+      final icons = sheet.icons;
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LayoutBuilder(
-                builder: (context, c) {
-                  final perRow = c.maxWidth < 340 ? 2 : tiles.length;
-                  final w = (c.maxWidth - (perRow - 1) * 10) / perRow;
-                  return Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final t in tiles) SizedBox(width: w, child: t),
+              if (a._layout) ...[
+                const _LayoutSwitch(height: 40),
+                const SizedBox(height: 14),
+              ],
+              ReaderCard(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  children: [
+                    _MenuRow(
+                      icon: icons.contents,
+                      title: l10n.readerContents,
+                      subtitle: l10n.rs2MenuContentsDesc,
+                      onTap: () => run(a.onContents),
+                    ),
+                    const ReaderCardDivider(indent: 66),
+                    _MenuRow(
+                      icon: icons.search,
+                      title: l10n.readerSearch,
+                      subtitle: l10n.rs2MenuSearchDesc,
+                      onTap: () => run(a.onSearch),
+                    ),
+                    const ReaderCardDivider(indent: 66),
+                    _MenuRow(
+                      icon: icons.catReadability,
+                      title: l10n.readerAppearance,
+                      subtitle: l10n.rs2MenuAppearanceDesc,
+                      onTap: () => run(a.onAppearance),
+                    ),
+                    if (a.onToggleLineGuide != null) ...[
+                      const ReaderCardDivider(indent: 66),
+                      _MenuRow(
+                        icon: icons.lineGuide,
+                        title: l10n.readerLineGuide,
+                        subtitle: l10n.rs2MenuLineGuideDesc,
+                        active: a.lineGuideOn,
+                        onTap: () => run(a.onToggleLineGuide!),
+                        trailing: IgnorePointer(
+                          child: KaSwitch(
+                            value: a.lineGuideOn,
+                            onChanged: (_) {},
+                          ),
+                        ),
+                      ),
                     ],
-                  );
-                },
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                leading: Icon(sheet.icons.tune, color: ka.inkMuted, size: 20),
-                title: Text(l10n.readerAllSettings, style: ka.ui(size: 14)),
-                trailing: Icon(
-                  sheet.icons.chevronRight,
-                  color: ka.inkFaint,
-                  size: 18,
+                  ],
                 ),
-                onTap: () => run(
-                  () => Navigator.of(context).push(
-                    KaPageRoute<void>(builder: (_) => const SettingsScreen()),
+              ),
+              const SizedBox(height: 10),
+              ReaderCard(
+                padding: EdgeInsets.zero,
+                child: _MenuRow(
+                  icon: icons.tune,
+                  title: l10n.readerAllSettings,
+                  compact: true,
+                  chevron: true,
+                  onTap: () => run(
+                    () => Navigator.of(context).push(
+                      KaPageRoute<void>(builder: (_) => const SettingsScreen()),
+                    ),
                   ),
                 ),
               ),
@@ -138,52 +202,103 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
   );
 }
 
-class _MenuTile extends StatelessWidget {
-  const _MenuTile({
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
     required this.icon,
-    required this.label,
+    required this.title,
     required this.onTap,
+    this.subtitle,
+    this.trailing,
     this.active = false,
+    this.compact = false,
+    this.chevron = false,
   });
 
   final IconData icon;
-  final String label;
+  final String title;
+  final String? subtitle;
   final VoidCallback onTap;
+  final Widget? trailing;
   final bool active;
+  final bool compact;
+  final bool chevron;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Material(
-      color: active ? ka.accent.withValues(alpha: 0.12) : ka.surfaceRaised,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          // Two label lines at the app's 1.3× text-scale cap still fit.
-          height: 90,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: active ? ka.accent.withValues(alpha: 0.45) : ka.hairline,
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+    final dark = ka.brightness == Brightness.dark;
+    final tint = active
+        ? ka.accent.withValues(alpha: dark ? 0.22 : 0.12)
+        : (dark
+              ? Colors.white.withValues(alpha: 0.08)
+              : ka.surfaceRaised);
+    return KaPressable(
+      onTap: onTap,
+      pressedScale: 0.985,
+      pressedOpacity: 0.7,
+      borderRadius: BorderRadius.circular(KaTheme.radiusCard),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: compact ? 52 : 64),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+          child: Row(
             children: [
-              Icon(icon, size: 22, color: active ? ka.accent : ka.ink),
-              const SizedBox(height: 7),
-              Text(
-                label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: ka
-                    .ui(size: 12, weight: FontWeight.w600)
-                    .copyWith(color: active ? ka.accent : ka.ink, height: 1.2),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(11),
+                  boxShadow: dark || active
+                      ? null
+                      : const [
+                          BoxShadow(
+                            color: Color(0x14000000),
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: active ? ka.accent : ka.ink,
+                ),
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ka.ui(size: 16, weight: FontWeight.w600),
+                    ),
+                    if (subtitle != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          subtitle!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: ka
+                              .ui(size: 13, color: ka.inkMuted)
+                              .copyWith(height: 1.25),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+              if (chevron)
+                Icon(
+                  context.icons.chevronRight,
+                  size: 16,
+                  color: ka.inkFaint.withValues(alpha: 0.8),
+                ),
             ],
           ),
         ),
@@ -213,13 +328,9 @@ Future<void> showContentsSheet(
   int? Function(int token)? pageForToken,
   ContentsTab initialTab = ContentsTab.contents,
 }) {
-  final ka = KaTheme.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: ka.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    shape: _sheetShape,
+  return showReaderPanel<void>(
+    context,
+    panelWidth: 440,
     builder: (sheet) => _ContentsSheet(
       bookId: bookId,
       title: title,
@@ -293,7 +404,7 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   late ContentsTab _tab = widget.initialTab;
   final ScrollController _scroll = ScrollController();
 
-  static const double _chapterExtent = 56;
+  static const double _chapterExtent = 58;
   static const double _subExtent = 44;
 
   /// Chapters with their sub-headings, flattened in reading order.
@@ -347,53 +458,78 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final height = MediaQuery.sizeOf(context).height * 0.72;
+    final height = MediaQuery.sizeOf(context).height * 0.74;
     return SafeArea(
+      top: false,
       child: SizedBox(
         height: height,
         child: Column(
           children: [
+            // The book itself heads its contents, as on a title page.
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<ContentsTab>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: ContentsTab.contents,
-                      label: Text(l10n.readerContents),
+              padding: const EdgeInsets.fromLTRB(20, 2, 10, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ka.display(size: 21),
+                        ),
+                        if (widget.author.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              widget.author,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ka.ui(size: 13.5, color: ka.inkMuted),
+                            ),
+                          ),
+                      ],
                     ),
-                    ButtonSegment(
-                      value: ContentsTab.bookmarks,
-                      label: Text(l10n.readerBookmarks),
-                    ),
-                    ButtonSegment(
-                      value: ContentsTab.notes,
-                      label: Text(l10n.hlNotesTab),
-                    ),
-                  ],
-                  selected: {_tab},
-                  onSelectionChanged: (s) {
-                    Haptics.tick();
-                    setState(() => _tab = s.first);
-                  },
-                ),
+                  ),
+                  ReaderCloseButton(tooltip: l10n.rs2Close),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: KaSegmented<ContentsTab>(
+                value: _tab,
+                options: [
+                  (ContentsTab.contents, l10n.readerContents),
+                  (ContentsTab.bookmarks, l10n.readerBookmarks),
+                  (ContentsTab.notes, l10n.hlNotesTab),
+                ],
+                onChanged: (t) => setState(() => _tab = t),
               ),
             ),
             Expanded(
-              child: switch (_tab) {
-                ContentsTab.contents => _chapterList(ka, l10n),
-                ContentsTab.bookmarks => _bookmarkList(ka, l10n),
-                ContentsTab.notes => NotebookView(
-                  bookId: widget.bookId,
-                  title: widget.title,
-                  author: widget.author,
-                  tokens: widget.tokens,
-                  chapters: widget.chapters,
-                  onJump: widget.onJump,
+              child: AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                child: KeyedSubtree(
+                  key: ValueKey(_tab),
+                  child: switch (_tab) {
+                    ContentsTab.contents => _chapterList(ka, l10n),
+                    ContentsTab.bookmarks => _bookmarkList(ka, l10n),
+                    ContentsTab.notes => NotebookView(
+                      bookId: widget.bookId,
+                      title: widget.title,
+                      author: widget.author,
+                      tokens: widget.tokens,
+                      chapters: widget.chapters,
+                      onJump: widget.onJump,
+                    ),
+                  },
                 ),
-              },
+              ),
             ),
           ],
         ),
@@ -402,22 +538,23 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   }
 
   /// The table of contents: chapters, with deeper headings nested under
-  /// them (indented by level, a step dimmer), each with its page number
-  /// once the paged layout knows it.
+  /// them (indented by level, smaller and quieter), each with its page
+  /// number once the paged layout knows it. The chapter being read sits
+  /// on a soft accent wash.
   Widget _chapterList(KaTheme ka, AppLocalizations l10n) {
     final titled = _entries.where((e) => e.title != null).length;
     if (titled == 0) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-        child: Text(
-          l10n.readerNoChapters,
-          style: ka.ui(size: 13.5).copyWith(color: ka.inkMuted, height: 1.5),
-        ),
+      return ReaderEmptyState(
+        icon: context.icons.contents,
+        title: l10n.rs2EmptyChaptersTitle,
+        body: l10n.readerNoChapters,
       );
     }
     final current = _currentEntry;
+    final dark = ka.brightness == Brightness.dark;
     return ListView.builder(
       controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 16),
       itemExtentBuilder: (i, _) => i >= _entries.length
           ? null
           : _entries[i].isChapter
@@ -436,21 +573,33 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
             : e.isChapter
             ? ka.ink
             : ka.inkMuted;
-        return InkWell(
+        return KaPressable(
           onTap: () => widget.onJump(e.startToken),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+          pressedScale: 1,
+          pressedOpacity: 0.6,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: here
+                  ? ka.accent.withValues(alpha: dark ? 0.14 : 0.075)
+                  : null,
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Row(
               children: [
-                Container(
-                  width: 3,
-                  height: e.isChapter ? 22 : 16,
-                  decoration: BoxDecoration(
-                    color: here ? ka.accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(2),
+                SizedBox(width: 18.0 * e.depth),
+                if (!e.isChapter)
+                  Container(
+                    width: 4,
+                    height: 4,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: here ? ka.accent : ka.inkFaint,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                SizedBox(width: 12.0 + 16.0 * e.depth),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -460,30 +609,48 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: ka
-                            .ui(
-                              size: e.isChapter ? 14 : 13,
-                              weight: here ? FontWeight.w600 : FontWeight.w400,
-                            )
-                            .copyWith(color: color),
+                        style: ka.ui(
+                          size: e.isChapter ? 16 : 14,
+                          weight: e.isChapter || here
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: color,
+                        ),
                       ),
                       if (here && e.isChapter)
-                        Text(
-                          l10n.readerYouAreHere,
-                          style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Text(
+                            l10n.readerYouAreHere,
+                            style: ka.ui(
+                              size: 12,
+                              weight: FontWeight.w500,
+                              color: ka.accent.withValues(alpha: 0.85),
+                            ),
+                          ),
                         ),
                     ],
                   ),
                 ),
                 if (page != null)
-                  Text(
-                    '${page + 1}',
-                    style: ka
-                        .mono(size: e.isChapter ? 12 : 11)
-                        .copyWith(
-                          color: e.isChapter ? ka.inkMuted : ka.inkFaint,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12),
+                    child: Text(
+                      '${page + 1}',
+                      style: ka
+                          .ui(
+                            size: e.isChapter ? 14 : 13,
+                            weight: e.isChapter
+                                ? FontWeight.w500
+                                : FontWeight.w400,
+                            color: here
+                                ? ka.accent
+                                : e.isChapter
+                                ? ka.inkMuted
+                                : ka.inkFaint,
+                          )
+                          .copyWith(fontFeatures: _tabular),
+                    ),
                   ),
               ],
             ),
@@ -497,29 +664,40 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
     final bookmarks =
         ref.watch(bookmarksProvider(widget.bookId)).value ?? const <Bookmark>[];
     if (bookmarks.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-        child: Text(
-          l10n.noBookmarksYet,
-          style: ka.ui(size: 13.5).copyWith(color: ka.inkMuted, height: 1.5),
-        ),
+      return ReaderEmptyState(
+        icon: context.icons.bookmark,
+        title: l10n.rs2EmptyBookmarksTitle,
+        body: l10n.rs2EmptyBookmarksBody,
       );
     }
     final sorted = [...bookmarks]
       ..sort((a, b) => a.tokenIndex.compareTo(b.tokenIndex));
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
       itemCount: sorted.length,
-      separatorBuilder: (_, _) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Divider(height: 1, color: ka.hairline),
+      separatorBuilder: (_, _) => const Padding(
+        padding: EdgeInsets.only(left: 48, right: 12),
+        child: ReaderCardDivider(),
       ),
       itemBuilder: (context, i) {
         final b = sorted[i];
-        return InkWell(
+        final c = chapterIndexFor(widget.chapters, b.tokenIndex);
+        final chapter = c == null
+            ? null
+            : (widget.chapters[c].title ?? l10n.readerBeginning);
+        final page = widget.pageForToken?.call(b.tokenIndex);
+        final meta = [
+          ?chapter,
+          if (page != null) l10n.rs2PageShort(page + 1),
+          formatShortDate(context, b.createdAt),
+        ].join('  ·  ');
+        return KaPressable(
           onTap: () => widget.onJump(b.tokenIndex),
+          pressedScale: 1,
+          pressedOpacity: 0.6,
+          borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -527,11 +705,11 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                   padding: const EdgeInsets.only(top: 2),
                   child: Icon(
                     context.icons.bookmarkFilled,
-                    size: 17,
+                    size: 20,
                     color: ka.accent,
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,27 +718,36 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                         b.preview,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: ka.ui(size: 13.5).copyWith(height: 1.35),
+                        style: readingTextStyle(
+                          ReadingFont.serif,
+                          size: 15,
+                          color: ka.ink,
+                          height: 1.4,
+                        ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 5),
                       Text(
-                        formatShortDate(context, b.createdAt),
-                        style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ka
+                            .ui(size: 12, color: ka.inkMuted)
+                            .copyWith(fontFeatures: _tabular),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
+                KaIconButton(
+                  icon: context.icons.delete,
                   tooltip: l10n.deleteBookmark,
+                  filled: false,
+                  size: 34,
+                  iconSize: 17,
+                  color: ka.inkFaint,
                   onPressed: () {
                     Haptics.tick();
                     ref.read(libraryRepositoryProvider).removeBookmark(b.id);
                   },
-                  icon: Icon(
-                    context.icons.delete,
-                    size: 18,
-                    color: ka.inkMuted,
-                  ),
                 ),
               ],
             ),
@@ -582,13 +769,9 @@ Future<void> showSearchSheet(
   required void Function(SearchHit hit, String query) onJump,
   String initialQuery = '',
 }) {
-  final ka = KaTheme.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: ka.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    shape: _sheetShape,
+  return showReaderPanel<void>(
+    context,
+    panelWidth: 480,
     builder: (sheet) => _SearchSheet(
       paragraphs: paragraphs,
       chapters: chapters,
@@ -642,6 +825,7 @@ class _SearchSheetState extends State<_SearchSheet> {
   }
 
   void _onChanged(String q) {
+    setState(() {}); // the clear button follows the text
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 180), () => _run(q));
   }
@@ -652,6 +836,12 @@ class _SearchSheetState extends State<_SearchSheet> {
       _query = q.trim();
       _hits = searchBook(widget.paragraphs, widget.chapters, q, limit: _limit);
     });
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _field.clear();
+    _run('');
   }
 
   @override
@@ -668,6 +858,37 @@ class _SearchSheetState extends State<_SearchSheet> {
         : _hits.length >= _limit
         ? l10n.readerSearchManyResults(_limit)
         : l10n.readerSearchResults(_hits.length);
+    final Widget body;
+    if (_query.isEmpty) {
+      body = ReaderEmptyState(
+        icon: context.icons.search,
+        title: l10n.rs2SearchEmptyTitle,
+        body: l10n.rs2SearchEmptyBody,
+      );
+    } else if (_query.length >= 2 && _hits.isEmpty) {
+      body = ReaderEmptyState(
+        icon: context.icons.search,
+        title: l10n.readerSearchNoResults,
+        body: l10n.rs2SearchNoneBody,
+      );
+    } else {
+      body = ListView.separated(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+        itemCount: _hits.length,
+        separatorBuilder: (_, _) => const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: ReaderCardDivider(),
+        ),
+        itemBuilder: (context, i) => _SearchRow(
+          hit: _hits[i],
+          chapter: widget.chapters.isEmpty
+              ? null
+              : widget.chapters[_hits[i].chapter].title,
+          onTap: () => widget.onJump(_hits[i], _query),
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.only(bottom: insets),
       child: SizedBox(
@@ -675,108 +896,196 @@ class _SearchSheetState extends State<_SearchSheet> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: TextField(
-                controller: _field,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                onChanged: _onChanged,
-                onSubmitted: _run,
-                style: ka.ui(size: 15),
-                decoration: InputDecoration(
-                  hintText: l10n.readerSearchHint,
-                  prefixIcon: Icon(context.icons.search, size: 19),
-                  filled: true,
-                  fillColor: ka.surfaceRaised,
-                  isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: ka.hairline),
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _SearchField(
+                      controller: _field,
+                      hint: l10n.readerSearchHint,
+                      clearLabel: l10n.rs2ClearSearch,
+                      onChanged: _onChanged,
+                      onSubmitted: _run,
+                      onClear: _clear,
+                    ),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: ka.hairline),
-                  ),
-                ),
+                  const SizedBox(width: 2),
+                  ReaderCloseButton(tooltip: l10n.rs2Close),
+                ],
               ),
             ),
             if (status != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 4, 22, 6),
+                padding: const EdgeInsets.fromLTRB(22, 6, 22, 6),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: _caps(ka, status),
                 ),
               ),
-            Expanded(
-              child: ListView.separated(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                itemCount: _hits.length,
-                separatorBuilder: (_, _) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Divider(height: 1, color: ka.hairline),
+            Expanded(child: body),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The kit's search field: a recessed rounded well, a glass glyph, no
+/// underline, a clear button once there's text.
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.hint,
+    required this.clearLabel,
+    required this.onChanged,
+    required this.onSubmitted,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final String clearLabel;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSubmitted;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: ka.fill,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      padding: const EdgeInsets.only(left: 12),
+      child: Row(
+        children: [
+          Icon(context.icons.search, size: 18, color: ka.inkMuted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              autofocus: true,
+              textInputAction: TextInputAction.search,
+              onChanged: onChanged,
+              onSubmitted: onSubmitted,
+              cursorColor: ka.accent,
+              style: ka.ui(size: 16),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: ka.ui(size: 16, color: ka.inkFaint),
+                filled: false,
+                isCollapsed: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          if (controller.text.isNotEmpty)
+            KaPressable(
+              onTap: onClear,
+              tooltip: clearLabel,
+              semanticLabel: clearLabel,
+              pressedScale: 0.85,
+              hoverColor: Colors.transparent,
+              child: SizedBox(
+                width: 40,
+                height: 44,
+                child: Center(
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: ka.inkFaint.withValues(alpha: 0.55),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      context.icons.close,
+                      size: 11,
+                      color: ka.surfaceRaised,
+                    ),
+                  ),
                 ),
-                itemBuilder: (context, i) {
-                  final h = _hits[i];
-                  final chapter = widget.chapters.isEmpty
-                      ? null
-                      : widget.chapters[h.chapter].title;
-                  final base = ka
-                      .ui(size: 13.5)
-                      .copyWith(color: ka.inkMuted, height: 1.4);
-                  final end = (h.matchStart + h.matchLength).clamp(
-                    0,
-                    h.snippet.length,
-                  );
-                  return InkWell(
-                    onTap: () => widget.onJump(h, _query),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 11, 20, 11),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (chapter != null)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
-                              child: Text(
-                                chapter,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: ka
-                                    .ui(size: 11, weight: FontWeight.w600)
-                                    .copyWith(color: ka.inkMuted),
-                              ),
-                            ),
-                          Text.rich(
-                            TextSpan(
-                              style: base,
-                              children: [
-                                TextSpan(
-                                  text: h.snippet.substring(0, h.matchStart),
-                                ),
-                                TextSpan(
-                                  text: h.snippet.substring(h.matchStart, end),
-                                  style: base.copyWith(
-                                    color: ka.ink,
-                                    fontWeight: FontWeight.w700,
-                                    backgroundColor: ka.accent.withValues(
-                                      alpha: 0.16,
-                                    ),
-                                  ),
-                                ),
-                                TextSpan(text: h.snippet.substring(end)),
-                              ],
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+              ),
+            )
+          else
+            const SizedBox(width: 12),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchRow extends StatelessWidget {
+  const _SearchRow({
+    required this.hit,
+    required this.chapter,
+    required this.onTap,
+  });
+
+  final SearchHit hit;
+  final String? chapter;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final dark = ka.brightness == Brightness.dark;
+    final h = hit;
+    final base = readingTextStyle(
+      ReadingFont.serif,
+      size: 15,
+      color: ka.inkMuted,
+      height: 1.45,
+    );
+    final end = (h.matchStart + h.matchLength).clamp(0, h.snippet.length);
+    return KaPressable(
+      onTap: onTap,
+      pressedScale: 1,
+      pressedOpacity: 0.6,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (chapter != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  chapter!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ka.ui(
+                    size: 12,
+                    weight: FontWeight.w600,
+                    color: ka.inkFaint,
+                  ),
+                ),
+              ),
+            Text.rich(
+              TextSpan(
+                style: base,
+                children: [
+                  TextSpan(text: h.snippet.substring(0, h.matchStart)),
+                  TextSpan(
+                    text: h.snippet.substring(h.matchStart, end),
+                    style: base.copyWith(
+                      color: ka.ink,
+                      fontWeight: FontWeight.w700,
+                      backgroundColor: ka.accent.withValues(
+                        alpha: dark ? 0.3 : 0.15,
                       ),
                     ),
-                  );
-                },
+                  ),
+                  TextSpan(text: h.snippet.substring(end)),
+                ],
               ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -788,229 +1097,489 @@ class _SearchSheetState extends State<_SearchSheet> {
 // ---- Themes & Settings ---------------------------------------------------
 
 /// Everything about how the page looks, changed live over the page itself
-/// (the sheet is short and see-through enough to judge the result).
+/// (the barrier is light, so the result can be judged as you go).
 Future<void> showAppearanceSheet(
   BuildContext context, {
   required bool readMode,
 }) {
-  final ka = KaTheme.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: ka.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    barrierColor: Colors.black.withValues(alpha: 0.12),
-    shape: _sheetShape,
+  return showReaderPanel<void>(
+    context,
+    panelWidth: 400,
+    maxHeightFraction: 0.88,
+    barrierColor: Colors.black.withValues(alpha: 0.08),
     builder: (_) => _AppearanceSheet(readMode: readMode),
   );
 }
 
-/// Themes & Settings, ordered like Apple Books: the light first (what
-/// you reach for in a dark room), then the page's look — theme, size,
-/// font — then the finer spacing, how pages are laid out and turned, and
-/// the Line Guide.
-class _AppearanceSheet extends ConsumerWidget {
+/// Themes & Settings: the reading layout first (Pages or Scroll, so the
+/// infinite scroll is never hidden), how pages turn, then the light, the
+/// page's look (theme, size, font) and, behind Customize, the finer
+/// spacing. The Line Guide closes the sheet.
+class _AppearanceSheet extends ConsumerStatefulWidget {
   const _AppearanceSheet({required this.readMode});
 
   final bool readMode;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AppearanceSheet> createState() => _AppearanceSheetState();
+}
+
+class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
+  bool _customize = false;
+
+  @override
+  Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final s = ref.watch(settingsProvider);
+    final readMode = widget.readMode;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final grow = Duration(milliseconds: reduce ? 0 : 240);
     void set(AppSettings Function(AppSettings) f) =>
         ref.read(settingsProvider.notifier).update(f);
-
-    String turnLabel(PageTurnStyle t) => switch (t) {
-      PageTurnStyle.curl => l10n.readerPageTurnCurl,
-      PageTurnStyle.slide => l10n.readerPageTurnSlide,
-      PageTurnStyle.fade => l10n.readerPageTurnFade,
-      PageTurnStyle.scroll => l10n.readerPageTurnScroll,
-    };
+    final paged = isPagedTurnStyle(s.pageTurnStyle);
 
     return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.62,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          children: [
-            // Light: brightness and warmth, over every reading mode.
-            ReaderLightControls(settings: s, onChanged: set),
-            const SizedBox(height: 16),
-            // Theme swatches — each one previews its own paper and ink.
-            Row(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KaSheetHeader(
+            title: l10n.readerAppearance,
+            onClose: () => Navigator.of(context).maybePop(),
+            closeTooltip: l10n.rs2Close,
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
               children: [
-                for (final id in KaThemeId.values) ...[
-                  Expanded(
-                    child: _ThemeSwatch(
-                      id: id,
-                      selected: s.themeId == id,
-                      label: switch (id) {
-                        KaThemeId.obsidian => l10n.obsidian,
-                        KaThemeId.atelier => l10n.atelier,
-                        KaThemeId.velocity => l10n.velocity,
-                      },
-                      onTap: () => set((x) => x.copyWith(themeId: id)),
-                    ),
+                if (readMode) ...[
+                  const _LayoutSwitch(height: 40),
+                  AnimatedSize(
+                    duration: grow,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: paged
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _TurnStylePicker(
+                                  value: s.pageTurnStyle,
+                                  onChanged: (v) => set(
+                                    (x) => x.copyWith(
+                                      pageTurnStyle: v,
+                                      lastPagedTurnStyle: v,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                _SpreadRow(
+                                  value: s.pageSpread,
+                                  onChanged: (v) =>
+                                      set((x) => x.copyWith(pageSpread: v)),
+                                ),
+                              ],
+                            ),
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
+                            child: Text(
+                              l10n.rs2ScrollHint,
+                              style: ka.ui(size: 13, color: ka.inkMuted),
+                            ),
+                          ),
                   ),
-                  if (id != KaThemeId.values.last) const SizedBox(width: 10),
+                  const SizedBox(height: 18),
                 ],
-              ],
-            ),
-            const SizedBox(height: 14),
-            // Text size: the most-used control gets the biggest targets.
-            Row(
-              children: [
-                _SizeButton(
-                  label: 'A',
-                  small: true,
-                  onTap: () => set(
+                // Light: brightness and warmth, over every reading mode.
+                ReaderLightControls(settings: s, onChanged: set, compact: true),
+                const SizedBox(height: 18),
+                ReaderSectionLabel(l10n.rs2Theme),
+                Row(
+                  children: [
+                    for (final id in KaThemeId.values) ...[
+                      Expanded(
+                        child: _ThemeSwatch(
+                          id: id,
+                          selected: s.themeId == id,
+                          label: switch (id) {
+                            KaThemeId.obsidian => l10n.obsidian,
+                            KaThemeId.atelier => l10n.atelier,
+                            KaThemeId.velocity => l10n.velocity,
+                          },
+                          onTap: () => set((x) => x.copyWith(themeId: id)),
+                        ),
+                      ),
+                      if (id != KaThemeId.values.last)
+                        const SizedBox(width: 10),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 18),
+                ReaderSectionLabel(l10n.rs2Text),
+                _TextSizeStepper(
+                  size: s.bookFontSize,
+                  onStep: (d) => set(
                     (x) => x.copyWith(
-                      bookFontSize: (x.bookFontSize - 1).clamp(12.0, 40.0),
+                      bookFontSize: (x.bookFontSize + d).clamp(12.0, 40.0),
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (final (f, name) in [
+                      (ReadingFont.serif, l10n.serif),
+                      (ReadingFont.sans, l10n.sans),
+                      (ReadingFont.openDyslexic, l10n.dyslexic),
+                    ]) ...[
+                      Expanded(
+                        child: _FontTile(
+                          font: f,
+                          label: name,
+                          selected: s.readingFont == f,
+                          onTap: () => set((x) => x.copyWith(readingFont: f)),
+                        ),
+                      ),
+                      if (f != ReadingFont.openDyslexic)
+                        const SizedBox(width: 10),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ReaderCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Disclosure(
+                        icon: context.icons.tune,
+                        title: l10n.rs2Customize,
+                        subtitle: l10n.rs2CustomizeDesc,
+                        open: _customize,
+                        onTap: () => setState(() => _customize = !_customize),
+                      ),
+                      AnimatedSize(
+                        duration: grow,
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: !_customize
+                            ? const SizedBox(width: double.infinity)
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const ReaderCardDivider(),
+                                  ReaderSliderRow(
+                                    label: l10n.readerLineSpacing,
+                                    value: s.bookLineHeight,
+                                    min: 1.1,
+                                    max: 2.2,
+                                    divisions: 11,
+                                    valueLabel: s.bookLineHeight
+                                        .toStringAsFixed(1),
+                                    onChanged: (v) => set(
+                                      (x) => x.copyWith(bookLineHeight: v),
+                                    ),
+                                  ),
+                                  ReaderSliderRow(
+                                    label: l10n.readerMargins,
+                                    value: s.bookMargin,
+                                    min: 8,
+                                    max: 64,
+                                    divisions: 14,
+                                    valueLabel: '${s.bookMargin.round()}',
+                                    onChanged: (v) =>
+                                        set((x) => x.copyWith(bookMargin: v)),
+                                  ),
+                                  const ReaderCardDivider(),
+                                  ReaderSwitchRow(
+                                    label: l10n.readerJustify,
+                                    value: s.bookJustify,
+                                    onChanged: (v) =>
+                                        set((x) => x.copyWith(bookJustify: v)),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (readMode) ...[
+                  const SizedBox(height: 10),
+                  ReaderCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ReaderSwitchRow(
+                          icon: context.icons.lineGuide,
+                          label: l10n.readerLineGuide,
+                          description: s.lineGuideEnabled
+                              ? l10n.readerLineGuideDesc
+                              : l10n.rs2MenuLineGuideDesc,
+                          value: s.lineGuideEnabled,
+                          onChanged: (v) =>
+                              set((x) => x.copyWith(lineGuideEnabled: v)),
+                        ),
+                        AnimatedSize(
+                          duration: grow,
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: !s.lineGuideEnabled
+                              ? const SizedBox(width: double.infinity)
+                              : Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const ReaderCardDivider(),
+                                    ReaderSliderRow(
+                                      label: l10n.readerLineGuideLines,
+                                      value: s.lineGuideLines.toDouble(),
+                                      min: 1,
+                                      max: 5,
+                                      divisions: 4,
+                                      valueLabel: '${s.lineGuideLines}',
+                                      onChanged: (v) => set(
+                                        (x) => x.copyWith(
+                                          lineGuideLines: v.round(),
+                                        ),
+                                      ),
+                                    ),
+                                    ReaderSliderRow(
+                                      label: l10n.readerLineGuideDim,
+                                      value: s.lineGuideDim,
+                                      min: 0.2,
+                                      max: 0.85,
+                                      divisions: 13,
+                                      valueLabel:
+                                          '${(s.lineGuideDim * 100).round()}%',
+                                      onChanged: (v) => set(
+                                        (x) => x.copyWith(lineGuideDim: v),
+                                      ),
+                                    ),
+                                    const ReaderCardDivider(),
+                                    ReaderSwitchRow(
+                                      label: l10n.readerLineGuideAutoPace,
+                                      description: l10n
+                                          .readerLineGuideAutoPaceDesc(
+                                            s.targetWpm,
+                                          ),
+                                      value: s.lineGuideAutoPace,
+                                      onChanged: (v) => set(
+                                        (x) =>
+                                            x.copyWith(lineGuideAutoPace: v),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A disclosure row: tap to open or close the section below it.
+class _Disclosure extends StatelessWidget {
+  const _Disclosure({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.open,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Semantics(
+      expanded: open,
+      child: KaPressable(
+        onTap: onTap,
+        pressedScale: 1,
+        pressedOpacity: 0.6,
+        hoverColor: Colors.transparent,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 19, color: ka.inkMuted),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '${s.bookFontSize.round()}',
-                        style: ka.mono(size: 15).copyWith(color: ka.ink),
-                      ),
-                      Text(
-                        l10n.readerTextSize,
-                        style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
+                      Text(title, style: ka.ui(size: 15, weight: FontWeight.w500)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          subtitle,
+                          style: ka.ui(size: 12.5, color: ka.inkMuted),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                _SizeButton(
-                  label: 'A',
-                  small: false,
-                  onTap: () => set(
-                    (x) => x.copyWith(
-                      bookFontSize: (x.bookFontSize + 1).clamp(12.0, 40.0),
-                    ),
+                AnimatedRotation(
+                  turns: open ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    context.icons.chevronRight,
+                    size: 16,
+                    color: ka.inkFaint,
                   ),
                 ),
               ],
             ),
-            SettingsSection(
-              title: l10n.readingFont,
-              children: [
-                SettingSegmented<ReadingFont>(
-                  label: l10n.readingFont,
-                  value: s.readingFont,
-                  options: [
-                    (ReadingFont.serif, l10n.serif),
-                    (ReadingFont.sans, l10n.sans),
-                    (ReadingFont.openDyslexic, l10n.dyslexic),
-                  ],
-                  onChanged: (v) => set((x) => x.copyWith(readingFont: v)),
-                ),
-              ],
-            ),
-            SettingsSection(
-              title: l10n.rdSpacing,
-              children: [
-                SettingSlider(
-                  label: l10n.readerLineSpacing,
-                  value: s.bookLineHeight,
-                  min: 1.1,
-                  max: 2.2,
-                  divisions: 11,
-                  valueLabel: s.bookLineHeight.toStringAsFixed(1),
-                  onChanged: (v) => set((x) => x.copyWith(bookLineHeight: v)),
-                ),
-                SettingSlider(
-                  label: l10n.readerMargins,
-                  value: s.bookMargin,
-                  min: 8,
-                  max: 64,
-                  divisions: 14,
-                  valueLabel: '${s.bookMargin.round()}',
-                  onChanged: (v) => set((x) => x.copyWith(bookMargin: v)),
-                ),
-                SettingSwitch(
-                  label: l10n.readerJustify,
-                  value: s.bookJustify,
-                  onChanged: (v) => set((x) => x.copyWith(bookJustify: v)),
-                ),
-              ],
-            ),
-            if (readMode)
-              SettingsSection(
-                title: l10n.rdPageLayout,
-                children: [
-                  SettingSegmented<PageTurnStyle>(
-                    label: l10n.readerPageTurn,
-                    value: s.pageTurnStyle,
-                    options: [
-                      for (final t in PageTurnStyle.values) (t, turnLabel(t)),
-                    ],
-                    onChanged: (v) => set((x) => x.copyWith(pageTurnStyle: v)),
-                  ),
-                  if (isPagedTurnStyle(s.pageTurnStyle))
-                    SettingSegmented<PageSpread>(
-                      label: l10n.rdSpread,
-                      description: l10n.rdSpreadDesc,
-                      value: s.pageSpread,
-                      options: [
-                        (PageSpread.auto, l10n.rdSpreadAuto),
-                        (PageSpread.single, l10n.rdSpreadSingle),
-                        (PageSpread.double, l10n.rdSpreadDouble),
-                      ],
-                      onChanged: (v) => set((x) => x.copyWith(pageSpread: v)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Curl / Slide / Fade as three tiles, each with a small drawing of the
+/// motion it makes.
+class _TurnStylePicker extends StatelessWidget {
+  const _TurnStylePicker({required this.value, required this.onChanged});
+
+  final PageTurnStyle value;
+  final ValueChanged<PageTurnStyle> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final styles = [
+      (PageTurnStyle.curl, l10n.readerPageTurnCurl),
+      (PageTurnStyle.slide, l10n.readerPageTurnSlide),
+      (PageTurnStyle.fade, l10n.readerPageTurnFade),
+    ];
+    return Semantics(
+      label: l10n.rs2TurnStyle,
+      container: true,
+      child: Row(
+        children: [
+          for (final (i, (style, label)) in styles.indexed) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(
+              child: _SelectTile(
+                selected: value == style,
+                label: label,
+                onTap: () => onChanged(style),
+                child: SizedBox(
+                  width: 46,
+                  height: 30,
+                  child: CustomPaint(
+                    painter: _TurnGlyphPainter(
+                      style: style,
+                      ka: KaTheme.of(context),
+                      selected: value == style,
                     ),
-                ],
+                  ),
+                ),
               ),
-            if (readMode)
-              SettingsSection(
-                title: l10n.readerLineGuide,
-                children: [
-                  SettingSwitch(
-                    label: l10n.readerLineGuide,
-                    description: l10n.readerLineGuideDesc,
-                    value: s.lineGuideEnabled,
-                    onChanged: (v) =>
-                        set((x) => x.copyWith(lineGuideEnabled: v)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A selectable tile: a soft card holding a preview over its label; the
+/// chosen one lifts onto the sheet's surface with an accent ring.
+class _SelectTile extends StatelessWidget {
+  const _SelectTile({
+    required this.selected,
+    required this.label,
+    required this.onTap,
+    required this.child,
+    this.height = 72,
+  });
+
+  final bool selected;
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final dark = ka.brightness == Brightness.dark;
+    return KaPressable(
+      onTap: selected
+          ? null
+          : () {
+              Haptics.tick();
+              onTap();
+            },
+      haptic: false,
+      selected: selected,
+      semanticLabel: label,
+      pressedScale: 0.95,
+      borderRadius: BorderRadius.circular(KaTheme.radiusCard),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        height: height,
+        decoration: BoxDecoration(
+          color: selected
+              ? (dark ? Colors.white.withValues(alpha: 0.1) : ka.surfaceRaised)
+              : readerCardColor(ka),
+          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
+          border: Border.all(
+            color: selected ? ka.accent : Colors.transparent,
+            width: 1.6,
+          ),
+          boxShadow: selected && !dark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
                   ),
-                  if (s.lineGuideEnabled) ...[
-                    SettingSlider(
-                      label: l10n.readerLineGuideLines,
-                      value: s.lineGuideLines.toDouble(),
-                      min: 1,
-                      max: 5,
-                      divisions: 4,
-                      valueLabel: '${s.lineGuideLines}',
-                      onChanged: (v) =>
-                          set((x) => x.copyWith(lineGuideLines: v.round())),
-                    ),
-                    SettingSlider(
-                      label: l10n.readerLineGuideDim,
-                      value: s.lineGuideDim,
-                      min: 0.2,
-                      max: 0.85,
-                      divisions: 13,
-                      valueLabel: '${(s.lineGuideDim * 100).round()}%',
-                      onChanged: (v) => set((x) => x.copyWith(lineGuideDim: v)),
-                    ),
-                    SettingSwitch(
-                      label: l10n.readerLineGuideAutoPace,
-                      description: l10n.readerLineGuideAutoPaceDesc(
-                        s.targetWpm,
-                      ),
-                      value: s.lineGuideAutoPace,
-                      onChanged: (v) =>
-                          set((x) => x.copyWith(lineGuideAutoPace: v)),
-                    ),
-                  ],
-                ],
+                ]
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ExcludeSemantics(child: child),
+            const SizedBox(height: 6),
+            ExcludeSemantics(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ka.ui(
+                  size: 12.5,
+                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? ka.ink : ka.inkMuted,
+                ),
               ),
+            ),
           ],
         ),
       ),
@@ -1018,18 +1587,205 @@ class _AppearanceSheet extends ConsumerWidget {
   }
 }
 
-/// Brightness (an in-app dimmer, sun to sun like Apple Books), warm light
-/// and "warm after sunset" — shared by the reader's Themes & Settings sheet
-/// and Settings → Pages.
+/// Little drawings of the three page turns: a page with its corner lifted,
+/// a page sliding off another, and a page dissolving into the next.
+class _TurnGlyphPainter extends CustomPainter {
+  _TurnGlyphPainter({
+    required this.style,
+    required this.ka,
+    required this.selected,
+  });
+
+  final PageTurnStyle style;
+  final KaTheme ka;
+  final bool selected;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dark = ka.brightness == Brightness.dark;
+    final line = (selected ? ka.ink : ka.inkMuted).withValues(alpha: 0.9);
+    final paper = dark ? const Color(0xFF3A3A44) : Colors.white;
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..color = line;
+    final fill = Paint()..color = paper;
+    final text = Paint()
+      ..color = line.withValues(alpha: 0.5)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+
+    void lines(Rect r, {double to = 1}) {
+      for (var i = 0; i < 4; i++) {
+        final y = r.top + 7 + i * 5.0;
+        if (y > r.bottom - 5) break;
+        final w = (r.width - 10) * (i == 3 ? 0.55 : 1) * to;
+        canvas.drawLine(
+          Offset(r.left + 5, y),
+          Offset(r.left + 5 + w, y),
+          text,
+        );
+      }
+    }
+
+    RRect page(Rect r) => RRect.fromRectAndRadius(r, const Radius.circular(3));
+
+    switch (style) {
+      case PageTurnStyle.curl:
+        final r = Rect.fromLTWH(size.width / 2 - 13, 1, 26, size.height - 2);
+        const fold = 10.0;
+        final path = Path()
+          ..moveTo(r.left + 3, r.top)
+          ..lineTo(r.right - 3, r.top)
+          ..quadraticBezierTo(r.right, r.top, r.right, r.top + 3)
+          ..lineTo(r.right, r.bottom - fold)
+          ..lineTo(r.right - fold, r.bottom)
+          ..lineTo(r.left + 3, r.bottom)
+          ..quadraticBezierTo(r.left, r.bottom, r.left, r.bottom - 3)
+          ..lineTo(r.left, r.top + 3)
+          ..quadraticBezierTo(r.left, r.top, r.left + 3, r.top)
+          ..close();
+        canvas.drawPath(path, fill);
+        lines(r);
+        canvas.drawPath(path, edge);
+        // The lifted corner.
+        final flap = Path()
+          ..moveTo(r.right, r.bottom - fold)
+          ..quadraticBezierTo(
+            r.right - fold * 0.95,
+            r.bottom - fold * 0.95,
+            r.right - fold,
+            r.bottom,
+          )
+          ..close();
+        canvas.drawPath(
+          flap,
+          Paint()..color = (selected ? ka.accent : line).withValues(alpha: 0.35),
+        );
+        canvas.drawPath(flap, edge);
+      case PageTurnStyle.slide:
+        final back = Rect.fromLTWH(size.width / 2 - 6, 1, 24, size.height - 2);
+        final front = back.shift(const Offset(-13, 0));
+        canvas.drawRRect(page(back), fill);
+        lines(back);
+        canvas.drawRRect(
+          page(back),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2
+            ..color = line.withValues(alpha: 0.45),
+        );
+        canvas.drawRRect(page(front), fill);
+        lines(front);
+        canvas.drawRRect(page(front), edge);
+        // Motion marks.
+        final m = Paint()
+          ..color = (selected ? ka.accent : line).withValues(alpha: 0.8)
+          ..strokeWidth = 1.6
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(
+          Offset(front.left - 3, size.height / 2 - 4),
+          Offset(front.left - 8, size.height / 2 - 4),
+          m,
+        );
+        canvas.drawLine(
+          Offset(front.left - 3, size.height / 2 + 2),
+          Offset(front.left - 10, size.height / 2 + 2),
+          m,
+        );
+      case PageTurnStyle.fade:
+      case PageTurnStyle.scroll:
+        final r = Rect.fromLTWH(size.width / 2 - 13, 1, 26, size.height - 2);
+        final shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            paper,
+            paper.withValues(alpha: 0.2),
+          ],
+        ).createShader(r);
+        canvas.drawRRect(page(r), Paint()..shader = shader);
+        lines(r, to: 0.85);
+        canvas.drawRRect(
+          page(r),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.3
+            ..shader = LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [line, line.withValues(alpha: 0.15)],
+            ).createShader(r),
+        );
+        final dot = Paint()
+          ..color = (selected ? ka.accent : line).withValues(alpha: 0.7);
+        canvas.drawCircle(Offset(r.right + 4, r.top + 5), 1.4, dot);
+        canvas.drawCircle(Offset(r.right + 7, r.top + 10), 1.0, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TurnGlyphPainter old) =>
+      old.style != style || old.ka != ka || old.selected != selected;
+}
+
+/// "Pages on screen": Auto / One / Two, on one line.
+class _SpreadRow extends StatelessWidget {
+  const _SpreadRow({required this.value, required this.onChanged});
+
+  final PageSpread value;
+  final ValueChanged<PageSpread> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Tooltip(
+      message: l10n.rdSpreadDesc,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                l10n.rdSpread,
+                style: ka.ui(size: 14.5, weight: FontWeight.w500),
+              ),
+            ),
+            SizedBox(
+              width: 172,
+              child: KaSegmented<PageSpread>(
+                height: 32,
+                value: value,
+                options: [
+                  (PageSpread.auto, l10n.rdSpreadAuto),
+                  (PageSpread.single, l10n.rdSpreadSingle),
+                  (PageSpread.double, l10n.rdSpreadDouble),
+                ],
+                onChanged: onChanged,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Brightness (an in-app dimmer, sun to sun) and warm light (sun to moon,
+/// in amber), with "warm after sunset". [compact] drops the explanatory
+/// notes for the reader's sheet.
 class ReaderLightControls extends StatelessWidget {
   const ReaderLightControls({
     super.key,
     required this.settings,
     required this.onChanged,
+    this.compact = false,
   });
 
   final AppSettings settings;
   final void Function(AppSettings Function(AppSettings)) onChanged;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -1038,80 +1794,67 @@ class ReaderLightControls extends StatelessWidget {
     final s = settings;
     // Brightness reads as "how bright", the stored value as "how dimmed".
     final brightness = 1 - s.readerDim;
-    Widget row({
-      required IconData low,
-      required IconData high,
-      required String label,
-      String? lowLabel,
-      String? highLabel,
-      required double value,
-      required double min,
-      required ValueChanged<double> onSlide,
-    }) => Row(
-      children: [
-        Icon(low, size: 16, color: ka.inkMuted, semanticLabel: lowLabel),
-        Expanded(
-          child: Semantics(
-            label: label,
-            child: Slider(
-              value: value.clamp(min, 1.0),
-              min: min,
-              max: 1,
-              divisions: 20,
-              onChanged: (v) {
-                if (v != value) Haptics.tick();
-                onSlide(v);
-              },
-            ),
-          ),
-        ),
-        Icon(high, size: 22, color: ka.ink, semanticLabel: highLabel),
-      ],
-    );
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ka.hairline),
-      ),
+    final pct = '${(brightness * 100).round()}%';
+    return ReaderCard(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row(
-            low: context.icons.brightnessLow,
-            high: context.icons.brightnessHigh,
-            label: l10n.rdBrightness,
-            lowLabel: l10n.rdDimmer,
-            highLabel: l10n.rdBrighter,
-            value: brightness,
+          KaSlider(
+            value: brightness.clamp(1 - kMaxReaderDim, 1.0),
             min: 1 - kMaxReaderDim,
-            onSlide: (v) => onChanged(
+            max: 1,
+            divisions: 20,
+            semanticLabel: l10n.rdBrightness,
+            semanticValue: pct,
+            leading: Icon(
+              context.icons.brightnessLow,
+              size: 16,
+              color: ka.inkMuted,
+              semanticLabel: l10n.rdDimmer,
+            ),
+            trailing: Icon(
+              context.icons.brightnessHigh,
+              size: 22,
+              color: ka.ink,
+              semanticLabel: l10n.rdBrighter,
+            ),
+            color: ka.ink.withValues(alpha: 0.85),
+            onChanged: (v) => onChanged(
               (x) => x.copyWith(readerDim: ((1 - v) * 20).round() / 20),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 2),
-            child: Text(
-              l10n.rdWarmLight,
-              style: ka
-                  .ui(size: 12, weight: FontWeight.w600)
-                  .copyWith(color: ka.inkMuted),
+          KaSlider(
+            value: s.warmLight.clamp(0.0, 1.0),
+            divisions: 20,
+            semanticLabel: l10n.rdWarmLight,
+            semanticValue: '${(s.warmLight * 100).round()}%',
+            leading: Icon(
+              context.icons.brightnessHigh,
+              size: 16,
+              color: ka.inkMuted,
             ),
-          ),
-          row(
-            low: context.icons.brightnessHigh,
-            high: context.icons.warmLight,
-            label: l10n.rdWarmLight,
-            value: s.warmLight,
-            min: 0,
-            onSlide: (v) =>
+            trailing: Icon(
+              context.icons.warmLight,
+              size: 20,
+              color: Color.lerp(ka.ink, kWarmAmber, 0.6),
+            ),
+            color: kWarmAmber,
+            onChanged: (v) =>
                 onChanged((x) => x.copyWith(warmLight: (v * 20).round() / 20)),
           ),
-          SettingSwitch(
+          if (!compact)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                l10n.rdWarmLightDesc,
+                style: ka.ui(size: 12.5, color: ka.inkMuted),
+              ),
+            ),
+          const ReaderCardDivider(),
+          ReaderSwitchRow(
             label: l10n.rdAutoWarm,
-            description: l10n.rdAutoWarmDesc,
+            description: compact ? null : l10n.rdAutoWarmDesc,
             value: s.autoWarm,
             onChanged: (v) => onChanged((x) => x.copyWith(autoWarm: v)),
           ),
@@ -1121,51 +1864,123 @@ class ReaderLightControls extends StatelessWidget {
   }
 }
 
-class _SizeButton extends StatelessWidget {
-  const _SizeButton({
+/// Text size: smaller and larger "A"s either side of the size itself.
+class _TextSizeStepper extends StatelessWidget {
+  const _TextSizeStepper({required this.size, required this.onStep});
+
+  final double size;
+  final ValueChanged<double> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final value = size.round();
+    Widget step(String glyph, double glyphSize, double d, String label,
+        bool enabled) => Expanded(
+      child: KaPressable(
+        onTap: enabled
+            ? () {
+                Haptics.tick();
+                onStep(d);
+              }
+            : null,
+        haptic: false,
+        semanticLabel: label,
+        tooltip: label,
+        pressedScale: 0.92,
+        borderRadius: BorderRadius.circular(KaTheme.radiusCard),
+        child: SizedBox(
+          height: 52,
+          child: Center(
+            child: Text(
+              glyph,
+              style: TextStyle(
+                fontFamily: kSerifFamily,
+                fontSize: glyphSize,
+                color: enabled ? ka.ink : ka.inkFaint.withValues(alpha: 0.5),
+                height: 1,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return ReaderCard(
+      padding: EdgeInsets.zero,
+      child: Row(
+        children: [
+          step('A', 15, -1, l10n.rs2Smaller, value > 12),
+          Container(width: 0.6, height: 26, color: ka.hairline),
+          SizedBox(
+            width: 92,
+            child: Semantics(
+              label: l10n.readerTextSize,
+              value: l10n.rs2TextSizeValue(value),
+              excludeSemantics: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$value',
+                    style: ka
+                        .ui(size: 17, weight: FontWeight.w700)
+                        .copyWith(fontFeatures: _tabular),
+                  ),
+                  Text(
+                    l10n.readerTextSize,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ka.ui(size: 10.5, color: ka.inkFaint),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(width: 0.6, height: 26, color: ka.hairline),
+          step('A', 24, 1, l10n.rs2Larger, value < 40),
+        ],
+      ),
+    );
+  }
+}
+
+/// A font choice, previewed in itself.
+class _FontTile extends StatelessWidget {
+  const _FontTile({
+    required this.font,
     required this.label,
-    required this.small,
+    required this.selected,
     required this.onTap,
   });
 
+  final ReadingFont font;
   final String label;
-  final bool small;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Material(
-      color: ka.surfaceRaised,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: () {
-          Haptics.tick();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 64,
-          height: 48,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ka.hairline),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: kSerifFamily,
-              fontSize: small ? 14 : 22,
-              color: ka.ink,
-            ),
-          ),
+    return _SelectTile(
+      selected: selected,
+      label: label,
+      onTap: onTap,
+      height: 62,
+      child: Text(
+        'Aa',
+        style: readingTextStyle(
+          font,
+          size: font == ReadingFont.openDyslexic ? 19 : 24,
+          color: ka.ink,
+          height: 1.15,
         ),
       ),
     );
   }
 }
 
+/// A theme, previewed as a little page in its own paper and ink.
 class _ThemeSwatch extends StatelessWidget {
   const _ThemeSwatch({
     required this.id,
@@ -1183,48 +1998,110 @@ class _ThemeSwatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final t = KaTheme.forId(id);
-    return GestureDetector(
+    final pageDark = t.brightness == Brightness.dark;
+    return KaPressable(
       onTap: () {
         Haptics.tick();
         onTap();
       },
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: label,
-        child: Container(
-          height: 62,
-          decoration: BoxDecoration(
-            color: t.readerCanvas,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? ka.accent : ka.hairline,
-              width: selected ? 2 : 1,
+      haptic: false,
+      selected: selected,
+      semanticLabel: label,
+      pressedScale: 0.94,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: selected ? ka.accent : Colors.transparent,
+                width: 2,
+              ),
+            ),
+            child: Container(
+              height: 56,
+              decoration: BoxDecoration(
+                color: t.readerCanvas,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: pageDark
+                      ? Colors.white.withValues(alpha: 0.1)
+                      : Colors.black.withValues(alpha: 0.1),
+                  width: 0.6,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(
+                      alpha: ka.brightness == Brightness.dark ? 0.3 : 0.08,
+                    ),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
+                children: [
+                  Text(
+                    'Aa',
+                    style: TextStyle(
+                      fontFamily: kSerifFamily,
+                      fontSize: 24,
+                      color: t.readerInk,
+                      height: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final w in const [1.0, 0.85, 1.0, 0.6])
+                          FractionallySizedBox(
+                            widthFactor: w,
+                            child: Container(
+                              height: 2.5,
+                              margin: const EdgeInsets.symmetric(vertical: 2),
+                              decoration: BoxDecoration(
+                                color: t.readerInk.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          alignment: Alignment.center,
-          child: Column(
+          const SizedBox(height: 6),
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'Aa',
-                style: TextStyle(
-                  fontFamily: kSerifFamily,
-                  fontSize: 18,
-                  color: t.readerInk,
-                ),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: kUiFamily,
-                  fontSize: 10.5,
-                  color: t.inkMuted,
+              if (selected) ...[
+                Icon(context.icons.check, size: 13, color: ka.accent),
+                const SizedBox(width: 3),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ka.ui(
+                    size: 12.5,
+                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? ka.ink : ka.inkMuted,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
