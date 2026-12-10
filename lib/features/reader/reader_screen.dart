@@ -35,6 +35,7 @@ import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
 import 'reader_gesture_layer.dart';
+import 'reader_light.dart';
 import 'reader_sheets.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
@@ -722,6 +723,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   ),
                 ),
               ),
+            // The reader's own light — dimmer and warm wash — over the page
+            // and its chrome alike, like a screen filter: both darken and
+            // warm together, so text keeps its contrast against its own
+            // background. Sheets and menus open above it at full strength,
+            // and it never takes a touch.
+            Positioned.fill(child: ReaderLightOverlay(settings: settings)),
             ReaderWellbeing(controller: _controller, settings: settings),
           ],
         ),
@@ -893,6 +900,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       chapters: _chapters,
       currentToken: _controller.index,
       pageForChapter: _normalController.chapterPage,
+      pageForToken: _normalController.tokenPage,
       onJump: _jumpTo,
     );
   }
@@ -1463,10 +1471,14 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
               right = _chapterTitleAt(_tokenAt(value));
             } else {
               final page = status?.page;
+              final last = status?.lastPage;
               final total = status?.totalPages;
-              left = page != null && total != null
-                  ? l10n.readerPageOfTotal(page, total)
-                  : '${(value * 100).round()}%';
+              // A spread reads as its page range: "12–13 of 300".
+              left = page == null || total == null
+                  ? '${(value * 100).round()}%'
+                  : last != null && last != page
+                  ? l10n.rdPagesOfTotal(page, last, total)
+                  : l10n.readerPageOfTotal(page, total);
               final leftInChapter = status?.pagesLeftInChapter;
               right = leftInChapter == null
                   ? _chapterTitleAt(index)

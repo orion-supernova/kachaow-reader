@@ -154,6 +154,23 @@ void main() {
     await tester.pump();
     expect(ref.read(settingsProvider).pageTurnStyle, PageTurnStyle.scroll);
 
+    // Pages on screen and the reader's light are mirrored here.
+    await tester.tap(find.text('Two'));
+    await tester.pump();
+    expect(ref.read(settingsProvider).pageSpread, PageSpread.double);
+    final warm = find.ancestor(
+      of: find.text('Warm after sunset'),
+      matching: find.byType(Row),
+    );
+    final warmSwitch = find.descendant(of: warm, matching: find.byType(Switch));
+    await tester.ensureVisible(warmSwitch.first);
+    await tester.pumpAndSettle();
+    await tester.tap(warmSwitch.first);
+    await tester.pumpAndSettle();
+    expect(ref.read(settingsProvider).autoWarm, isTrue);
+    expect(find.text('Brightness'), findsOneWidget);
+    expect(find.text('Warm light'), findsOneWidget);
+
     // The band's own controls appear only once the guide is on.
     expect(find.text('Lines in the band'), findsNothing);
     final guideRow = find.ancestor(

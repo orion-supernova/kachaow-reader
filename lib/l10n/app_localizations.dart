@@ -2488,6 +2488,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete note'**
   String get hlDeleteNote;
+
+  /// No description provided for @rdPagesOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}–{last} of {total}'**
+  String rdPagesOfTotal(int first, int last, int total);
+
+  /// No description provided for @rdLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get rdLight;
+
+  /// No description provided for @rdBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get rdBrightness;
+
+  /// No description provided for @rdBrightnessDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Dims the page inside the app only.'**
+  String get rdBrightnessDesc;
+
+  /// No description provided for @rdWarmLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm light'**
+  String get rdWarmLight;
+
+  /// No description provided for @rdWarmLightDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'An amber wash that is gentler on the eyes at night. Text stays crisp.'**
+  String get rdWarmLightDesc;
+
+  /// No description provided for @rdAutoWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm after sunset'**
+  String get rdAutoWarm;
+
+  /// No description provided for @rdAutoWarmDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm light comes on by itself from 19:00 to 07:00, fading in over ten minutes.'**
+  String get rdAutoWarmDesc;
+
+  /// No description provided for @rdSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacing'**
+  String get rdSpacing;
+
+  /// No description provided for @rdPageLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Page layout'**
+  String get rdPageLayout;
+
+  /// No description provided for @rdSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages on screen'**
+  String get rdSpread;
+
+  /// No description provided for @rdSpreadDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto shows two facing pages, like an open book, on a wide landscape screen.'**
+  String get rdSpreadDesc;
+
+  /// No description provided for @rdSpreadAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get rdSpreadAuto;
+
+  /// No description provided for @rdSpreadSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'One'**
+  String get rdSpreadSingle;
+
+  /// No description provided for @rdSpreadDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Two'**
+  String get rdSpreadDouble;
+
+  /// No description provided for @rdDimmer.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimmer'**
+  String get rdDimmer;
+
+  /// No description provided for @rdBrighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Brighter'**
+  String get rdBrighter;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

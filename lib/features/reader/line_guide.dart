@@ -19,6 +19,8 @@ class LineGuideVeil extends StatelessWidget {
     required this.accent,
     this.left = 0,
     this.right,
+    this.bandLeft,
+    this.bandRight,
     this.playing = false,
     this.animate = true,
   });
@@ -37,6 +39,12 @@ class LineGuideVeil extends StatelessWidget {
   /// Horizontal extent of the band's accent marker.
   final double left;
   final double? right;
+
+  /// Horizontal extent of the lit band (null = the full width). On a
+  /// two-page spread the band lights only its own page; the facing page
+  /// stays veiled.
+  final double? bandLeft;
+  final double? bandRight;
   final bool playing;
   final bool animate;
 
@@ -54,6 +62,8 @@ class LineGuideVeil extends StatelessWidget {
           veil: veil,
           accent: accent,
           markerX: left,
+          bandLeft: bandLeft,
+          bandRight: bandRight,
           playing: playing,
         ),
         size: Size.infinite,
@@ -78,6 +88,8 @@ class _VeilPainter extends CustomPainter {
     required this.accent,
     required this.markerX,
     required this.playing,
+    this.bandLeft,
+    this.bandRight,
   });
 
   final double top;
@@ -87,11 +99,21 @@ class _VeilPainter extends CustomPainter {
   final Color accent;
   final double markerX;
   final bool playing;
+  final double? bandLeft;
+  final double? bandRight;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = veil.withValues(alpha: dim.clamp(0.0, 1.0));
     final bottom = top + height;
+    // Beside a band confined to one page, the band's rows stay veiled too.
+    final l = bandLeft, r = bandRight;
+    if (l != null && l > 0) {
+      canvas.drawRect(Rect.fromLTRB(0, top, l, bottom), paint);
+    }
+    if (r != null && r < size.width) {
+      canvas.drawRect(Rect.fromLTRB(r, top, size.width, bottom), paint);
+    }
     // Feathered edges: a hard veil edge slicing through ascenders reads as
     // a rendering glitch; a 6px ramp reads as light.
     const feather = 6.0;
@@ -146,7 +168,9 @@ class _VeilPainter extends CustomPainter {
       old.veil != veil ||
       old.accent != accent ||
       old.playing != playing ||
-      old.markerX != markerX;
+      old.markerX != markerX ||
+      old.bandLeft != bandLeft ||
+      old.bandRight != bandRight;
 }
 
 /// How long the guide rests on a band of [words] at [wpm], with a little

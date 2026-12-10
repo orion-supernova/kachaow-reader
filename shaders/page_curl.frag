@@ -1,22 +1,27 @@
 #version 460 core
 
 // Page curl: the turning page wraps around a cylinder whose axis lies on the
-// fold line. Everything is in logical pixels of the page rect.
+// fold line. Everything is in logical pixels of the canvas.
 //
 //   uOrigin  a point on the fold line (the cylinder's contact line)
 //   uDir     unit vector pointing from the fold toward the lifted edge
 //   uRadius  cylinder radius
+//   uSheet   the turning sheet's rect on the canvas (left, top, w, h) — the
+//            whole canvas for a single page, the right half of a spread
 //
 // For a fragment p at signed distance d from the fold (along uDir):
 //   d > r       → only the page underneath shows, shaded by the curl
 //   0 <= d <= r → two cylinder surfaces project here: the page's front,
 //                 rising (arc r·θ), and its back, rolling over the top
 //                 (arc r·(π−θ)); the top one wins wherever it exists
-//   d < 0       → the flat front of the turning page, unless the part that
-//                 has rolled all the way over lies on top of it
+//   d < 0       → the flat front of the turning page (where the sheet is),
+//                 unless the part that has rolled all the way over lies on
+//                 top of it
 //
-// The backside shows the front texture mirrored (it is the same sheet seen
-// from behind) washed toward the paper colour, like thin real paper.
+// The backside: with uBackMode 0 it shows the front texture mirrored (the
+// same sheet seen from behind) washed toward the paper colour, like thin
+// real paper. With uBackMode 1 it shows uBack — the page printed on the
+// back of the leaf (a spread's next left-hand page), the right way round.
 
 #include <flutter/runtime_effect.glsl>
 
@@ -29,25 +34,39 @@ uniform float uRadius;
 uniform vec4 uPaper;
 uniform float uShadow;
 uniform float uDark;
+uniform vec4 uSheet;
+uniform float uBackMode;
 
 uniform sampler2D uFront;
 uniform sampler2D uUnder;
+uniform sampler2D uBack;
 
 out vec4 fragColor;
 
 const float PI = 3.14159265359;
 
-vec4 front(vec2 q) { return texture(uFront, q / uSize); }
+// The sheet's own textures are addressed in sheet space; the page beneath
+// spans the whole canvas.
+vec4 front(vec2 q) { return texture(uFront, (q - uSheet.xy) / uSheet.zw); }
 vec4 under(vec2 q) { return texture(uUnder, q / uSize); }
 
-// Anti-aliased coverage of the page rect at source point q (1 inside, 0
+// Anti-aliased coverage of the sheet at canvas point q (1 inside, 0
 // outside, a one-pixel ramp at the edge).
 float cover(vec2 q) {
-  vec2 e = min(q, uSize - q);
+  vec2 a = q - uSheet.xy;
+  vec2 e = min(a, uSheet.zw - a);
   return clamp(min(e.x, e.y) + 0.5, 0.0, 1.0);
 }
 
 vec3 backside(vec2 q, float light) {
+  if (uBackMode > 0.5) {
+    // The leaf's verso, seen from its own side once it has turned over: a
+    // sheet point u in from the spine edge lands u to the left of it, so
+    // the back page is read mirrored back to the right way round.
+    vec2 a = (q - uSheet.xy) / uSheet.zw;
+    vec3 c = texture(uBack, vec2(1.0 - a.x, a.y)).rgb;
+    return c * light;
+  }
   vec3 c = front(q).rgb;
   // Show-through: a faint mirrored ghost of the printed side. Light ink on
   // dark paper survives a wash far better than dark on light, so the dark
@@ -61,20 +80,19 @@ vec3 backside(vec2 q, float light) {
 
 void main() {
   vec2 p = FlutterFragCoord().xy;
-  float r = max(uRadius, 1.0);
+  float r = max(uRadius, 0.5);
   float d = dot(p - uOrigin, uDir);
   vec2 foot = p - uDir * d;
 
-  vec3 col;
-
-  // Layer 0: what lies flat at p.
+  // Layer 0: what lies flat at p — the page beneath, and the turning
+  // sheet's flat part over it.
+  vec3 col = under(p).rgb;
   if (d < 0.0) {
-    col = front(p).rgb;
+    float cp = cover(p);
     // Soft occlusion where the rolled-over sheet hovers just above.
     float occ = exp(d / (r * 0.9));
-    col *= 1.0 - uShadow * 0.18 * occ;
+    col = mix(col, front(p).rgb * (1.0 - uShadow * 0.18 * occ), cp);
   } else {
-    col = under(p).rgb;
     // Shadow cast by the curl onto the revealed page; strongest under the
     // cylinder, fading away from it.
     float s = d <= r ? 1.0 : exp(-(d - r) / (r * 1.6 + 8.0));
@@ -108,7 +126,8 @@ void main() {
     }
   } else if (d < 0.0) {
     // Layer 2 on the flat side: sheet that has rolled fully over, lying
-    // face-down on top of the turning page's own front.
+    // face-down on top of the turning page's own front (or, in a spread,
+    // on the facing page).
     vec2 qFlat = foot + uDir * (PI * r - d);
     float cf = cover(qFlat);
     if (cf > 0.0) {

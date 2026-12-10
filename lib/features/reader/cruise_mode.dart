@@ -7,6 +7,7 @@ import '../../engine/rsvp_controller.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import 'book_paragraph.dart';
 import 'book_typography.dart';
 import 'reader_context.dart';
 
@@ -311,6 +312,8 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
             return _ParagraphTile(
               key: isActive ? _activeKey : null,
               slice: para,
+              previous: i > 0 ? _paragraphs[i - 1] : null,
+              next: i + 1 < _paragraphs.length ? _paragraphs[i + 1] : null,
               tokens: _tokens,
               settings: settings,
               granularity: settings.bookGranularity,
@@ -345,10 +348,16 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   }
 }
 
+/// One paragraph of the guided view. Built from the same pieces as the
+/// scroll view's tile ([BookParagraphText], [bookTileMargin], the ornament
+/// band), so the two lists lay out pixel-identically and a scroll offset
+/// hands over between them exactly.
 class _ParagraphTile extends StatelessWidget {
   const _ParagraphTile({
     super.key,
     required this.slice,
+    required this.previous,
+    required this.next,
     required this.tokens,
     required this.settings,
     required this.granularity,
@@ -359,6 +368,8 @@ class _ParagraphTile extends StatelessWidget {
   });
 
   final ParagraphSlice slice;
+  final ParagraphSlice? previous;
+  final ParagraphSlice? next;
   final List<Token> tokens;
   final AppSettings settings;
   final HighlightGranularity granularity;
@@ -369,36 +380,32 @@ class _ParagraphTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
     final baseColor = isActive ? ka.readerInk : ka.inkMuted;
-    final style = slice.isHeading
-        ? bookHeadingStyle(settings, color: baseColor)
-        : bookBodyStyle(settings, color: baseColor);
-    final align = slice.isHeading ? TextAlign.start : bookTextAlign(settings);
 
     // The active paragraph renders per-token so the pace cursor can be lit.
     // Only the COLOUR changes on the active word — never the weight — so the
     // paragraph never reflows as the highlight moves.
-    final Widget text;
+    TextStyle Function(TextStyle, int)? styleOf;
     if (isActive && !slice.isHeading) {
       final activeSentence =
           tokens[currentIndex.clamp(0, tokens.length - 1)].sentenceIndex;
-      final spans = <TextSpan>[];
-      for (var i = slice.startToken; i < slice.endToken; i++) {
-        final lit = granularity == HighlightGranularity.word
+      final lit = ka.accent;
+      styleOf = (base, i) {
+        final on = granularity == HighlightGranularity.word
             ? i == currentIndex
             : tokens[i].sentenceIndex == activeSentence;
-        final last = i == slice.endToken - 1;
-        spans.add(
-          TextSpan(
-            text: last ? tokens[i].text : '${tokens[i].text} ',
-            style: lit ? style.copyWith(color: ka.accent) : style,
-          ),
-        );
-      }
-      text = Text.rich(TextSpan(children: spans), textAlign: align);
-    } else {
-      text = Text(slice.text, style: style, textAlign: align);
+        return on ? base.copyWith(color: lit) : base;
+      };
     }
+    final text = BookParagraphText(
+      slice: slice,
+      tokens: tokens,
+      settings: settings,
+      color: baseColor,
+      styleOf: styleOf,
+    );
+    final ornament = bookOrnamentAbove(slice, settings, ka, scaler);
 
     return GestureDetector(
       // Null while playing so the surface tap (pause) wins; opaque only when
@@ -407,17 +414,29 @@ class _ParagraphTile extends StatelessWidget {
       behavior: onTap == null
           ? HitTestBehavior.deferToChild
           : HitTestBehavior.opaque,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: BoxDecoration(
-          color: isActive ? ka.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          border: isActive
-              ? Border(left: BorderSide(color: ka.accent, width: 2.5))
-              : null,
-        ),
-        child: text,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?ornament,
+          Container(
+            margin: bookTileMargin(
+              slice,
+              previous: previous,
+              next: next,
+              em: scaler.scale(settings.bookFontSize),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: BoxDecoration(
+              color: isActive ? ka.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              border: isActive
+                  ? Border(left: BorderSide(color: ka.accent, width: 2.5))
+                  : null,
+            ),
+            child: text,
+          ),
+        ],
       ),
     );
   }

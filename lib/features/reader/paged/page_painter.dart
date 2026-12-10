@@ -1,8 +1,10 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
 import '../annotations/annotation_painting.dart';
+import '../book_paragraph.dart';
 import '../book_search.dart';
 import 'book_layout.dart';
 
@@ -34,9 +36,13 @@ class PageVisuals {
     required this.accent,
     required this.highlight,
     required this.furnitureStyle,
+    this.gutter = const Color(0x1F000000),
   });
 
   final Color paper;
+
+  /// The shade a spread's binding throws onto each page's inner edge.
+  final Color gutter;
 
   /// Running header and folio colour.
   final Color furniture;
@@ -62,20 +68,55 @@ class PageFurniture {
   final bool bookmarked;
 }
 
+/// Which edge of a page is bound into a spread's spine.
+enum PageGutter { none, left, right }
+
+/// Paints the soft shade where a page curves into the spine, on its
+/// [side] edge.
+void paintGutter(Canvas canvas, Size size, PageGutter side, Color shade) {
+  if (side == PageGutter.none) return;
+  final w = math.min(36.0, size.width * 0.06);
+  final atLeft = side == PageGutter.left;
+  final rect = atLeft
+      ? Rect.fromLTWH(0, 0, w, size.height)
+      : Rect.fromLTWH(size.width - w, 0, w, size.height);
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..shader = ui.Gradient.linear(
+        atLeft ? rect.topLeft : rect.topRight,
+        atLeft ? rect.topRight : rect.topLeft,
+        [
+          shade,
+          shade.withValues(alpha: shade.a * 0.35),
+          shade.withValues(alpha: 0),
+        ],
+        const [0, 0.35, 1],
+      ),
+  );
+}
+
 /// Paints one complete page — paper, header, text, folio, ribbon — so the
 /// very same pixels can be shown live or rendered into the curl's textures.
+/// On a spread, [gutter] shades the edge bound into the spine; a null
+/// [page] is the blank facing page of a book's first (or last) spread.
 void paintBookPage(
   Canvas canvas, {
   required BookLayout layout,
-  required BookPage page,
+  required BookPage? page,
   required PageFrame frame,
   required PageVisuals visuals,
   required PageFurniture furniture,
   String? highlightQuery,
   PageMarks marks = PageMarks.none,
+  PageGutter gutter = PageGutter.none,
 }) {
   final full = Offset.zero & frame.size;
   canvas.drawRect(full, Paint()..color = visuals.paper);
+  if (page == null) {
+    paintGutter(canvas, frame.size, gutter, visuals.gutter);
+    return;
+  }
 
   // Running header (chapter title) and folio.
   void furnitureText(String text, double centerY, TextAlign align) {
@@ -118,8 +159,7 @@ void paintBookPage(
   ];
   final selection = marks.selection;
   final selectionHere =
-      selection != null &&
-      selection.overlaps(page.startToken, page.endToken);
+      selection != null && selection.overlaps(page.startToken, page.endToken);
   List<Rect> rectsFor(int start, int end) =>
       pageRangeRects(layout, page, frame, start, end);
   if (style != null && (visibleMarks.isNotEmpty || selectionHere)) {
@@ -137,9 +177,18 @@ void paintBookPage(
   final query = highlightQuery == null
       ? null
       : foldForSearch(highlightQuery.trim());
+  for (final y in page.ornaments) {
+    paintSectionOrnament(
+      canvas,
+      Offset(origin.dx + frame.content.width / 2, origin.dy + y),
+      color: layout.typography.ornament,
+      em: layout.typography.em,
+    );
+  }
   for (final slot in page.slots) {
     if (slot.height <= 0) continue;
     final laid = layout.paragraph(slot.paragraph);
+    final dx = origin.dx + laid.dx;
     final dy = origin.dy + slot.top - slot.sourceTop;
     canvas.save();
     // A little horizontal bleed so italic overhangs and justified edges are
@@ -153,15 +202,9 @@ void paintBookPage(
       ),
     );
     if (query != null && query.isNotEmpty) {
-      _paintMatches(
-        canvas,
-        laid,
-        query,
-        Offset(origin.dx, dy),
-        visuals.highlight,
-      );
+      _paintMatches(canvas, laid, query, Offset(dx, dy), visuals.highlight);
     }
-    laid.painter.paint(canvas, Offset(origin.dx, dy));
+    laid.painter.paint(canvas, Offset(dx, dy));
     canvas.restore();
   }
 
@@ -174,6 +217,8 @@ void paintBookPage(
       rectsFor: rectsFor,
     );
   }
+
+  paintGutter(canvas, frame.size, gutter, visuals.gutter);
 
   if (furniture.bookmarked) {
     // A ribbon hanging from the top edge, right of the header.
@@ -192,11 +237,7 @@ void paintBookPage(
 
 /// Highlights and the live selection to draw on a page.
 class PageMarks {
-  const PageMarks({
-    this.highlights = const [],
-    this.selection,
-    this.style,
-  });
+  const PageMarks({this.highlights = const [], this.selection, this.style});
 
   static const none = PageMarks();
 
@@ -254,7 +295,7 @@ List<Rect> pageRangeRects(
     final top = slot.sourceTop - 0.5;
     final bottom = slot.sourceTop + slot.height + 0.5;
     final shift = Offset(
-      frame.content.left,
+      frame.content.left + laid.dx,
       frame.content.top + slot.top - slot.sourceTop,
     );
     for (final r in mergeLineBoxes(boxes)) {
@@ -295,82 +336,147 @@ void _paintMatches(
   }
 }
 
-/// Renders a page into an image at [pixelRatio], for the curl shader.
-ui.Image renderPageImage({
+/// One page placed on the surface: which page, its furniture, and which
+/// edge (if any) is bound into a spread's spine. A null [page] is a blank
+/// facing page.
+class PlacedPage {
+  const PlacedPage({
+    required this.page,
+    required this.furniture,
+    this.gutter = PageGutter.none,
+  });
+
+  final BookPage? page;
+  final PageFurniture furniture;
+  final PageGutter gutter;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlacedPage &&
+      other.page == page &&
+      other.gutter == gutter &&
+      other.furniture.header == furniture.header &&
+      other.furniture.footerLeft == furniture.footerLeft &&
+      other.furniture.footerRight == furniture.footerRight &&
+      other.furniture.bookmarked == furniture.bookmarked;
+
+  @override
+  int get hashCode => Object.hash(
+    page,
+    gutter,
+    furniture.header,
+    furniture.footerLeft,
+    furniture.footerRight,
+    furniture.bookmarked,
+  );
+}
+
+/// Paints [pages] side by side, each [frame] wide — one page, or the two
+/// facing pages of a spread with a hairline spine between them.
+void paintBookPages(
+  Canvas canvas, {
   required BookLayout layout,
-  required BookPage page,
+  required List<PlacedPage> pages,
   required PageFrame frame,
   required PageVisuals visuals,
-  required PageFurniture furniture,
+  String? highlightQuery,
+  PageMarks marks = PageMarks.none,
+}) {
+  for (var i = 0; i < pages.length; i++) {
+    canvas.save();
+    canvas.translate(frame.size.width * i, 0);
+    canvas.clipRect(Offset.zero & frame.size);
+    paintBookPage(
+      canvas,
+      layout: layout,
+      page: pages[i].page,
+      frame: frame,
+      visuals: visuals,
+      furniture: pages[i].furniture,
+      highlightQuery: highlightQuery,
+      marks: marks,
+      gutter: pages[i].gutter,
+    );
+    canvas.restore();
+  }
+  if (pages.length == 2) {
+    final x = frame.size.width;
+    canvas.drawRect(
+      Rect.fromLTWH(x - 0.5, 0, 1, frame.size.height),
+      Paint()..color = visuals.gutter,
+    );
+  }
+}
+
+/// Renders [pages] (one page, or a spread) into an image at [pixelRatio],
+/// for the curl shader.
+ui.Image renderPagesImage({
+  required BookLayout layout,
+  required List<PlacedPage> pages,
+  required PageFrame frame,
+  required PageVisuals visuals,
   required double pixelRatio,
   String? highlightQuery,
   PageMarks marks = PageMarks.none,
 }) {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(pixelRatio);
-  paintBookPage(
+  paintBookPages(
     canvas,
     layout: layout,
-    page: page,
+    pages: pages,
     frame: frame,
     visuals: visuals,
-    furniture: furniture,
     highlightQuery: highlightQuery,
     marks: marks,
   );
   final picture = recorder.endRecording();
   final image = picture.toImageSync(
-    (frame.size.width * pixelRatio).ceil(),
+    (frame.size.width * pages.length * pixelRatio).ceil(),
     (frame.size.height * pixelRatio).ceil(),
   );
   picture.dispose();
   return image;
 }
 
-/// A [CustomPainter] for showing a page live.
-class BookPagePainter extends CustomPainter {
-  BookPagePainter({
+/// A [CustomPainter] for showing one page, or a spread, live.
+class BookPagesPainter extends CustomPainter {
+  BookPagesPainter({
     required this.layout,
-    required this.page,
+    required this.pages,
     required this.frame,
     required this.visuals,
-    required this.furniture,
     this.highlightQuery,
     this.marks = PageMarks.none,
   });
 
   final BookLayout layout;
-  final BookPage page;
+  final List<PlacedPage> pages;
   final PageFrame frame;
   final PageVisuals visuals;
-  final PageFurniture furniture;
   final String? highlightQuery;
   final PageMarks marks;
 
   @override
-  void paint(Canvas canvas, Size size) => paintBookPage(
+  void paint(Canvas canvas, Size size) => paintBookPages(
     canvas,
     layout: layout,
-    page: page,
+    pages: pages,
     frame: frame,
     visuals: visuals,
-    furniture: furniture,
     highlightQuery: highlightQuery,
     marks: marks,
   );
 
   @override
-  bool shouldRepaint(BookPagePainter old) =>
+  bool shouldRepaint(BookPagesPainter old) =>
       old.layout != layout ||
-      old.page != page ||
+      !_listEquals(old.pages, pages) ||
       old.frame.size != frame.size ||
       old.frame.content != frame.content ||
       old.visuals.paper != visuals.paper ||
       old.visuals.furniture != visuals.furniture ||
-      old.furniture.header != furniture.header ||
-      old.furniture.footerLeft != furniture.footerLeft ||
-      old.furniture.footerRight != furniture.footerRight ||
-      old.furniture.bookmarked != furniture.bookmarked ||
+      old.visuals.gutter != visuals.gutter ||
       old.highlightQuery != highlightQuery ||
       old.marks != marks;
 }

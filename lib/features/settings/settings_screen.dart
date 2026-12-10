@@ -577,6 +577,54 @@ class _SettingsCategoryScreenState
             ],
             onChanged: (v) => _set((x) => x.copyWith(pageTurnStyle: v)),
           ),
+          SettingSegmented<PageSpread>(
+            label: l10n.rdSpread,
+            description: l10n.rdSpreadDesc,
+            value: s.pageSpread,
+            options: [
+              (PageSpread.auto, l10n.rdSpreadAuto),
+              (PageSpread.single, l10n.rdSpreadSingle),
+              (PageSpread.double, l10n.rdSpreadDouble),
+            ],
+            onChanged: (v) => _set((x) => x.copyWith(pageSpread: v)),
+          ),
+        ],
+      ),
+      (
+        l10n.rdLight,
+        [
+          SettingSlider(
+            label: l10n.rdBrightness,
+            description: l10n.rdBrightnessDesc,
+            value: 1 - s.readerDim,
+            min: 1 - kMaxReaderDim,
+            max: 1,
+            divisions: 12,
+            valueLabel: _pct(1 - s.readerDim),
+            onChanged: (v) => _set(
+              (x) => x.copyWith(readerDim: ((1 - v) * 20).round() / 20),
+              burst: true,
+            ),
+          ),
+          SettingSlider(
+            label: l10n.rdWarmLight,
+            description: l10n.rdWarmLightDesc,
+            value: s.warmLight,
+            min: 0,
+            max: 1,
+            divisions: 20,
+            valueLabel: _pct(s.warmLight),
+            onChanged: (v) => _set(
+              (x) => x.copyWith(warmLight: (v * 20).round() / 20),
+              burst: true,
+            ),
+          ),
+          SettingSwitch(
+            label: l10n.rdAutoWarm,
+            description: l10n.rdAutoWarmDesc,
+            value: s.autoWarm,
+            onChanged: (v) => _set((x) => x.copyWith(autoWarm: v)),
+          ),
         ],
       ),
       (

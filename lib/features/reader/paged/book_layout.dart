@@ -1,10 +1,31 @@
 import 'dart:collection';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 
 import '../../../models/token.dart';
+import '../book_paragraph.dart';
+import '../book_typography.dart';
 import '../reader_context.dart';
+
+/// A heading inside a chapter that is deeper than the chapter's own level
+/// — a sub-entry of the table of contents.
+class BookSubheading {
+  const BookSubheading({
+    required this.title,
+    required this.level,
+    required this.paragraph,
+    required this.startToken,
+  });
+
+  final String title;
+
+  /// The heading's own level (deeper than its chapter's).
+  final int level;
+  final int paragraph;
+  final int startToken;
+}
 
 /// A chapter of the book: a run of paragraphs opened by one or more heading
 /// paragraphs (front matter before the first heading is its own chapter).
@@ -16,6 +37,8 @@ class BookChapter {
     required this.endParagraph,
     required this.startToken,
     required this.endToken,
+    this.level = 1,
+    this.subheadings = const [],
   });
 
   final int index;
@@ -27,6 +50,12 @@ class BookChapter {
   final int startToken;
   final int endToken; // exclusive
 
+  /// The heading level chapters split at (the shallowest in the book).
+  final int level;
+
+  /// Deeper headings inside the chapter, in reading order.
+  final List<BookSubheading> subheadings;
+
   bool containsToken(int t) => t >= startToken && t < endToken;
 }
 
@@ -36,18 +65,59 @@ class BookChapter {
 /// slice seam — roughly every hundred pages.
 const int kMaxParagraphsPerSection = 160;
 
-/// Splits paragraphs into chapters at heading runs. Pure, so the table of
-/// contents can be built without laying anything out.
+/// Heading text on one line (a heading with a source line break reads as
+/// one title in a list).
+String _oneLine(String text) => text.replaceAll('\n', ' ').trim();
+
+/// Splits paragraphs into chapters. Pure, so the table of contents can be
+/// built without laying anything out.
+///
+/// Chapters open only at runs of headings of the *shallowest* level the
+/// book uses — a book of `h1` parts with `h2` chapters splits into parts —
+/// and every heading of that opening run joins the title ("Chapter 1 · The
+/// Boy Who Lived"). Deeper headings later in a chapter don't split it; they
+/// become its [BookChapter.subheadings].
 List<BookChapter> buildChapters(List<ParagraphSlice> paragraphs) {
   final chapters = <BookChapter>[];
   if (paragraphs.isEmpty) return chapters;
+  var top = 7;
+  for (final p in paragraphs) {
+    if (p.isHeading) top = math.min(top, math.max(1, p.headingLevel));
+  }
+  if (top == 7) top = 1;
+  bool opens(int i) =>
+      paragraphs[i].isHeading && math.max(1, paragraphs[i].headingLevel) <= top;
+
   var start = 0;
   void close(int end) {
     String? title;
-    for (var i = start; i < end && paragraphs[i].isHeading; i++) {
-      final t = paragraphs[i].text.trim();
+    var i = start;
+    for (; i < end && paragraphs[i].isHeading; i++) {
+      final t = _oneLine(paragraphs[i].text);
       if (t.isEmpty) continue;
       title = title == null ? t : '$title · $t';
+    }
+    // Front matter (no opening heading) keeps its headings as sub-entries.
+    if (!opens(start)) {
+      i = start;
+      title = null;
+    }
+    final subs = <BookSubheading>[];
+    for (var j = i; j < end; j++) {
+      final p = paragraphs[j];
+      if (!p.isHeading) continue;
+      // Only the first of a run of sub-headings — the rest belong to it.
+      if (j > i && paragraphs[j - 1].isHeading) continue;
+      final t = _oneLine(p.text);
+      if (t.isEmpty) continue;
+      subs.add(
+        BookSubheading(
+          title: t,
+          level: math.max(1, p.headingLevel),
+          paragraph: j,
+          startToken: p.startToken,
+        ),
+      );
     }
     chapters.add(
       BookChapter(
@@ -57,12 +127,16 @@ List<BookChapter> buildChapters(List<ParagraphSlice> paragraphs) {
         endParagraph: end,
         startToken: paragraphs[start].startToken,
         endToken: paragraphs[end - 1].endToken,
+        level: top,
+        subheadings: subs,
       ),
     );
   }
 
   for (var i = 1; i < paragraphs.length; i++) {
-    final opensRun = paragraphs[i].isHeading && !paragraphs[i - 1].isHeading;
+    final opensRun = opens(i) && !opens(i - 1);
+    // A top-level heading right after deeper ones still opens a chapter
+    // (the deeper heads just before it are the previous chapter's tail).
     if (opensRun) {
       close(i);
       start = i;
@@ -122,15 +196,57 @@ class BookTypography {
     required this.paragraphGap,
     required this.headingGapAbove,
     required this.headingGapBelow,
+    this.quote,
+    this.quoteIndent,
+    this.verseHang,
+    this.sectionGap,
+    this.ornament = const Color(0x80808080),
+    this.headingLevels = const [],
   });
 
   final TextStyle body;
+
+  /// Level-1 heading style; deeper levels come from [headingLevels].
   final TextStyle heading;
   final TextAlign textAlign;
   final TextScaler textScaler;
   final double paragraphGap;
   final double headingGapAbove;
   final double headingGapBelow;
+
+  /// Block-quotation type (null = body, a touch smaller).
+  final TextStyle? quote;
+
+  /// Block-quotation indent on each side (null = 1.5 em).
+  final double? quoteIndent;
+
+  /// A wrapped verse line's continuation indent (null = 1.5 em).
+  final double? verseHang;
+
+  /// Space a scene break opens between paragraphs (null = 2.2 lines).
+  final double? sectionGap;
+
+  /// Scene-break ornament colour.
+  final Color ornament;
+
+  /// Heading styles for levels 1–6 (empty = derived from [heading]).
+  final List<TextStyle> headingLevels;
+
+  double get em => textScaler.scale(body.fontSize ?? 14);
+
+  TextStyle headingFor(int level) {
+    final l = level.clamp(1, 6);
+    if (l - 1 < headingLevels.length) return headingLevels[l - 1];
+    if (l == 1) return heading;
+    final size = (body.fontSize ?? 14) * headingScale(l);
+    return heading.copyWith(fontSize: size);
+  }
+
+  TextStyle get quoteStyle =>
+      quote ?? body.copyWith(fontSize: (body.fontSize ?? 14) * kQuoteScale);
+  double get quoteInsetPx => quoteIndent ?? em * kQuoteIndentEm;
+  double get verseHangPx => verseHang ?? em * kVerseHangEm;
+  double get sectionGapPx => sectionGap ?? em * (body.height ?? 1.4) * 2.2;
 
   @override
   bool operator ==(Object other) =>
@@ -141,7 +257,21 @@ class BookTypography {
       other.textScaler == textScaler &&
       other.paragraphGap == paragraphGap &&
       other.headingGapAbove == headingGapAbove &&
-      other.headingGapBelow == headingGapBelow;
+      other.headingGapBelow == headingGapBelow &&
+      other.quote == quote &&
+      other.quoteIndent == quoteIndent &&
+      other.verseHang == verseHang &&
+      other.sectionGap == sectionGap &&
+      other.ornament == ornament &&
+      _sameStyles(other.headingLevels, headingLevels);
+
+  static bool _sameStyles(List<TextStyle> a, List<TextStyle> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
   int get hashCode => Object.hash(
@@ -152,6 +282,12 @@ class BookTypography {
     paragraphGap,
     headingGapAbove,
     headingGapBelow,
+    quote,
+    quoteIndent,
+    verseHang,
+    sectionGap,
+    ornament,
+    Object.hashAll(headingLevels),
   );
 }
 
@@ -200,6 +336,7 @@ class BookPage {
     required this.indexInSection,
     required this.slots,
     required this.lines,
+    this.ornaments = const [],
   });
 
   final int section;
@@ -207,6 +344,9 @@ class BookPage {
   final int indexInSection;
   final List<PageSlot> slots;
   final List<PageLine> lines;
+
+  /// Vertical centres (page-content coordinates) of scene-break ornaments.
+  final List<double> ornaments;
 
   int get startToken => slots.isEmpty ? 0 : slots.first.startToken;
   int get endToken => slots.isEmpty ? 0 : slots.last.endToken;
@@ -232,6 +372,41 @@ class PageRef {
   String toString() => 'PageRef($section:$page)';
 }
 
+/// Two facing pages. [left] is null on the book's first spread (page 1 is
+/// a right-hand page) and [right] is null when the book ends on a left page.
+@immutable
+class Spread {
+  const Spread(this.left, this.right);
+
+  final PageRef? left;
+  final PageRef? right;
+
+  /// The first page shown — the spread's anchor.
+  PageRef? get first => left ?? right;
+
+  List<PageRef> get pages => [?left, ?right];
+
+  @override
+  bool operator ==(Object other) =>
+      other is Spread && other.left == left && other.right == right;
+
+  @override
+  int get hashCode => Object.hash(left, right);
+
+  @override
+  String toString() => 'Spread($left | $right)';
+}
+
+/// The spread that shows 0-based global page [page]: page 0 (folio 1)
+/// opens spread 0 alone on the right; after that 1|2 is spread 1, 3|4
+/// spread 2, and so on.
+int spreadIndexOf(int page) => (page + 1) ~/ 2;
+
+/// 0-based global pages of spread [spread]: (left, right). The left page
+/// is null for spread 0.
+(int?, int) spreadPages(int spread) =>
+    (spread == 0 ? null : spread * 2 - 1, spread * 2);
+
 /// One line box of a laid-out paragraph: its stacked top, height, and the
 /// first character it shows.
 class LineBox {
@@ -243,12 +418,34 @@ class LineBox {
 
 /// A paragraph laid out at the page width, plus where each token starts in
 /// its text so layout positions map back to the token stream.
+///
+/// The painter's coordinates are the paragraph's own; it is drawn [dx] in
+/// from the text block's left edge (block quotations are indented).
 class LaidOutParagraph {
-  LaidOutParagraph(this.painter, this.tokenCharStarts, this.firstToken);
+  LaidOutParagraph(
+    this.painter,
+    this.tokenCharStarts,
+    this.firstToken, {
+    List<int>? tokenCharEnds,
+    this.dx = 0,
+  }) : tokenCharEnds =
+           tokenCharEnds ??
+           [
+             for (var i = 0; i < tokenCharStarts.length; i++)
+               i + 1 < tokenCharStarts.length
+                   ? tokenCharStarts[i + 1] - 1
+                   : painter.plainText.length,
+           ];
 
   final TextPainter painter;
   final List<int> tokenCharStarts;
+
+  /// Exclusive end of each token's own characters.
+  final List<int> tokenCharEnds;
   final int firstToken;
+
+  /// Horizontal offset of the painter inside the text block.
+  final double dx;
 
   List<LineBox>? _lines;
 
@@ -257,20 +454,29 @@ class LaidOutParagraph {
 
   List<LineBox> _computeLines() {
     final metrics = painter.computeLineMetrics();
+    final text = painter.plainText;
     final out = <LineBox>[];
     var top = 0.0;
     for (final m in metrics) {
       final mid = Offset(painter.width / 2, top + m.height / 2);
       final pos = painter.getPositionForOffset(mid);
       final range = painter.getLineBoundary(pos);
-      out.add(LineBox(top, m.height, range.start));
+      // A verse continuation opens with its indent placeholder: the line's
+      // first *word* is what follows it.
+      var first = range.start;
+      while (first < text.length &&
+          (text.codeUnitAt(first) == 0xFFFC ||
+              text.codeUnitAt(first) == 0x0A)) {
+        first++;
+      }
+      out.add(LineBox(top, m.height, first));
       top += m.height;
     }
     return out;
   }
 
-  /// The token that contains (or, for an inter-word gap, follows)
-  /// [charOffset].
+  /// The token that contains [charOffset] (a separator belongs to the token
+  /// before it).
   int tokenAtChar(int charOffset) {
     var lo = 0, hi = tokenCharStarts.length - 1;
     while (lo < hi) {
@@ -288,10 +494,7 @@ class LaidOutParagraph {
   TextRange charRangeOf(int token) {
     final i = (token - firstToken).clamp(0, tokenCharStarts.length - 1);
     final start = tokenCharStarts[i];
-    final end = i + 1 < tokenCharStarts.length
-        ? tokenCharStarts[i + 1] - 1
-        : painter.plainText.length;
-    return TextRange(start: start, end: math.max(start, end));
+    return TextRange(start: start, end: math.max(start, tokenCharEnds[i]));
   }
 
   double get height => painter.height;
@@ -473,6 +676,77 @@ class BookLayout {
     return left;
   }
 
+  /// Lays out every section up to and including [section], so global page
+  /// numbers through it are known.
+  void ensureThrough(int section) {
+    for (var s = 0; s <= section && s < sections.length; s++) {
+      ensureSection(s);
+    }
+  }
+
+  /// The page at global index [index], laying sections out as needed; null
+  /// past the end of the book.
+  PageRef? refAtGlobal(int index) {
+    if (index < 0) return null;
+    var n = 0;
+    for (var s = 0; s < sections.length; s++) {
+      final pages = ensureSection(s);
+      if (index < n + pages.length) return PageRef(s, index - n);
+      n += pages.length;
+    }
+    return null;
+  }
+
+  /// The two-page spread showing [ref].
+  ///
+  /// Spreads pair pages by their global number like a printed book: page 1
+  /// is a right-hand page on its own, then 2|3, 4|5… — odd pages always on
+  /// the right. That pairing needs the global number, so the sections
+  /// before [ref] are laid out first (spreads only appear on big screens,
+  /// where that is quick).
+  Spread spreadOf(PageRef ref) {
+    if (sections.isEmpty) return const Spread(null, null);
+    ensureThrough(ref.section);
+    final g = globalPageIndex(ref)!;
+    final (left, right) = spreadPages(spreadIndexOf(g));
+    return Spread(left == null ? null : refAtGlobal(left), refAtGlobal(right));
+  }
+
+  /// The spread after [s], or null on the last one.
+  Spread? nextSpread(Spread s) {
+    final last = s.right ?? s.left;
+    if (last == null) return null;
+    final n = next(last);
+    return n == null ? null : spreadOf(n);
+  }
+
+  /// The spread before [s], or null on the first one.
+  Spread? previousSpread(Spread s) {
+    final first = s.left ?? s.right;
+    if (first == null) return null;
+    final p = previous(first);
+    return p == null ? null : spreadOf(p);
+  }
+
+  /// 0-based global page of [token], only if its section (and every one
+  /// before it) is already paginated — never lays anything out.
+  int? pageOfTokenIfKnown(int token) {
+    if (sections.isEmpty) return null;
+    final s = sectionForToken(token);
+    final pages = _sectionPages[s];
+    if (pages == null) return null;
+    var lo = 0, hi = pages.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (pages[mid].startToken <= token) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return globalPageIndex(PageRef(s, lo));
+  }
+
   /// The first global page index of each chapter, when known.
   int? chapterStartPage(int chapter) {
     final s = sections.indexWhere((x) => x.chapter == chapter);
@@ -500,42 +774,100 @@ class BookLayout {
 
   LaidOutParagraph _layoutParagraph(int index) {
     final slice = paragraphs[index];
-    final starts = <int>[];
-    final buffer = StringBuffer();
-    for (var t = slice.startToken; t < slice.endToken; t++) {
-      if (buffer.isNotEmpty) buffer.write(' ');
-      starts.add(buffer.length);
-      buffer.write(tokens[t].text);
-    }
+    final t = typography;
+    final style = slice.isHeading
+        ? t.headingFor(slice.headingLevel)
+        : slice.isBlockquote
+        ? t.quoteStyle
+        : t.body;
+    final inset = slice.isBlockquote && !slice.isHeading ? t.quoteInsetPx : 0.0;
+    final width = math.max(40.0, pageSize.width - inset * 2);
+    final align = slice.isCentered
+        ? TextAlign.center
+        : slice.isHeading || slice.hasLineBreaks
+        ? TextAlign.start
+        : t.textAlign;
+    final hang = t.verseHangPx;
+    final composed = composeParagraph(
+      tokens: tokens,
+      start: slice.startToken,
+      end: slice.endToken,
+      style: style,
+      hang: hang,
+      wraps: slice.hasLineBreaks
+          ? verseWraps(
+              tokens: tokens,
+              start: slice.startToken,
+              end: slice.endToken,
+              style: style,
+              width: width,
+              hang: hang,
+              scaler: t.textScaler,
+            )
+          : const {},
+    );
     final painter = TextPainter(
-      text: TextSpan(
-        text: buffer.toString(),
-        style: slice.isHeading ? typography.heading : typography.body,
-      ),
-      textAlign: slice.isHeading ? TextAlign.start : typography.textAlign,
+      text: composed.span,
+      textAlign: align,
       textDirection: TextDirection.ltr,
-      textScaler: typography.textScaler,
-    )..layout(maxWidth: pageSize.width);
-    return LaidOutParagraph(painter, starts, slice.startToken);
+      textScaler: t.textScaler,
+    );
+    if (composed.placeholders > 0) {
+      painter.setPlaceholderDimensions(composed.placeholderDimensions);
+    }
+    painter.layout(minWidth: width, maxWidth: width);
+    return LaidOutParagraph(
+      painter,
+      composed.charIndex.starts,
+      slice.startToken,
+      tokenCharEnds: composed.charIndex.ends,
+      dx: inset,
+    );
   }
 
-  double _gapBefore(int paragraph, bool pageTop) {
-    if (pageTop) return 0;
+  /// Space above [paragraph]: none at the top of a page (but a scene break
+  /// there keeps one plain line of air — never an ornament alone at the
+  /// head of a page); a scene break's band elsewhere; heading air by
+  /// level; tighter between the paragraphs of one block quotation.
+  double _gapBefore(int paragraph, bool pageTop, {bool opensSection = false}) {
     final slice = paragraphs[paragraph];
-    final prevHeading = paragraph > 0 && paragraphs[paragraph - 1].isHeading;
-    if (slice.isHeading) {
-      return prevHeading
-          ? typography.paragraphGap * 0.5
-          : typography.headingGapAbove;
+    final t = typography;
+    if (pageTop) {
+      return slice.sectionBreakBefore && !opensSection
+          ? t.em * (t.body.height ?? 1.4)
+          : 0;
     }
-    return prevHeading ? typography.headingGapBelow : typography.paragraphGap;
+    final prev = paragraph > 0 ? paragraphs[paragraph - 1] : null;
+    final prevHeading = prev?.isHeading ?? false;
+    double gap;
+    if (slice.isHeading) {
+      gap = prevHeading
+          ? t.paragraphGap * 0.5
+          : slice.headingLevel >= 3
+          ? t.headingGapAbove * 0.6
+          : t.headingGapAbove;
+    } else if (prevHeading) {
+      gap = t.headingGapBelow;
+    } else if (slice.isBlockquote && (prev?.isBlockquote ?? false)) {
+      gap = t.paragraphGap * 0.45;
+    } else {
+      gap = t.paragraphGap;
+    }
+    if (slice.sectionBreakBefore) gap = math.max(gap, t.sectionGapPx);
+    return gap;
   }
+
+  /// Whether a scene-break ornament is drawn above [paragraph] when it is
+  /// placed below other text on the page.
+  bool _ornamentBefore(int paragraph, bool pageTop) =>
+      !pageTop && paragraphs[paragraph].sectionBreakBefore;
 
   List<BookPage> _paginate(BookSection section) {
     final pages = <BookPage>[];
     final maxH = pageSize.height;
     var slots = <PageSlot>[];
     var lines = <PageLine>[];
+    var ornaments = <double>[];
     var y = 0.0;
 
     void flush() {
@@ -547,10 +879,12 @@ class BookLayout {
           indexInSection: pages.length,
           slots: slots,
           lines: lines,
+          ornaments: ornaments,
         ),
       );
       slots = <PageSlot>[];
       lines = <PageLine>[];
+      ornaments = <double>[];
       y = 0;
     }
 
@@ -576,7 +910,15 @@ class BookLayout {
 
       var line = 0;
       while (line < boxes.length) {
-        final gap = _gapBefore(p, slots.isEmpty);
+        // Only a paragraph's first line takes the space above it; the rest of
+        // a split paragraph starts flush at the head of its new page.
+        final gap = line == 0
+            ? _gapBefore(
+                p,
+                slots.isEmpty,
+                opensSection: p == section.firstParagraph,
+              )
+            : 0.0;
         final top = y + gap;
         final srcTop = boxes[line].top;
 
@@ -604,6 +946,9 @@ class BookLayout {
           fit = 1; // a single line taller than the page — place it anyway
         }
 
+        if (line == 0 && _ornamentBefore(p, slots.isEmpty)) {
+          ornaments.add(y + gap / 2);
+        }
         final last = boxes[line + fit - 1];
         final height = last.top + last.height - srcTop;
         final startTok = laid.tokenAtChar(boxes[line].firstChar);

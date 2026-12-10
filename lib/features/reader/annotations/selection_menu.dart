@@ -673,6 +673,7 @@ class AnnotationActions {
       range.start,
       math.min(tokens.length, math.max(range.end, range.start + 18)),
       paragraphBreak: ' ',
+      lineBreak: ' ',
     );
     selection.clear();
     await ref

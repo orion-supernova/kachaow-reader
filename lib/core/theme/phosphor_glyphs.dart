@@ -117,6 +117,16 @@ abstract final class PhosphorRegular {
     fontPackage: 'phosphor_flutter',
     matchTextDirection: true,
   );
+  static const sun = IconData(
+    0xe472,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
+  static const sunDim = IconData(
+    0xe474,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
   static const navigationArrow = IconData(
     0xeade,
     fontFamily: 'PhosphorRegular',

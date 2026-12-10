@@ -1290,4 +1290,57 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hlDeleteNote => 'Notu sil';
+
+  @override
+  String rdPagesOfTotal(int first, int last, int total) {
+    return '$first–$last / $total';
+  }
+
+  @override
+  String get rdLight => 'Işık';
+
+  @override
+  String get rdBrightness => 'Parlaklık';
+
+  @override
+  String get rdBrightnessDesc => 'Yalnızca uygulamadaki sayfayı karartır.';
+
+  @override
+  String get rdWarmLight => 'Sıcak ışık';
+
+  @override
+  String get rdWarmLightDesc => 'Gece gözü daha az yoran kehribar bir ton. Yazı net kalır.';
+
+  @override
+  String get rdAutoWarm => 'Gün batımından sonra sıcak';
+
+  @override
+  String get rdAutoWarmDesc => 'Sıcak ışık 19.00 ile 07.00 arasında kendiliğinden açılır ve on dakikada yavaşça gelir.';
+
+  @override
+  String get rdSpacing => 'Aralıklar';
+
+  @override
+  String get rdPageLayout => 'Sayfa düzeni';
+
+  @override
+  String get rdSpread => 'Ekrandaki sayfa';
+
+  @override
+  String get rdSpreadDesc => 'Otomatik: geniş ve yatay ekranda, açık bir kitap gibi karşılıklı iki sayfa gösterir.';
+
+  @override
+  String get rdSpreadAuto => 'Otomatik';
+
+  @override
+  String get rdSpreadSingle => 'Tek';
+
+  @override
+  String get rdSpreadDouble => 'İki';
+
+  @override
+  String get rdDimmer => 'Daha loş';
+
+  @override
+  String get rdBrighter => 'Daha parlak';
 }

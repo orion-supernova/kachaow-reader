@@ -3,12 +3,14 @@ import '../../../models/token.dart';
 import '../paged/book_layout.dart';
 
 /// The words of `[start, end)` as plain text: tokens joined by spaces,
-/// paragraphs separated by [paragraphBreak].
+/// verse line breaks kept as [lineBreak], paragraphs separated by
+/// [paragraphBreak].
 String passageText(
   List<Token> tokens,
   int start,
   int end, {
   String paragraphBreak = '\n\n',
+  String lineBreak = '\n',
 }) {
   final b = StringBuffer();
   final to = end.clamp(0, tokens.length);
@@ -17,6 +19,8 @@ String passageText(
       b.write(
         tokens[i].paragraphIndex != tokens[i - 1].paragraphIndex
             ? paragraphBreak
+            : tokens[i].breaksLineBefore
+            ? lineBreak
             : ' ',
       );
     }
