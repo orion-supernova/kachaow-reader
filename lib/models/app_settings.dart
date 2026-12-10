@@ -46,6 +46,17 @@ enum HighlightGranularity { word, sentence }
 ///  * [chapterTimeLeft] — minutes left until the next chapter heading.
 enum ProgressDisplay { percent, bookTimeLeft, chapterTimeLeft }
 
+/// How the self-paced Read mode moves through the book.
+///
+///  * [curl] — real pages with a finger-tracked paper curl.
+///  * [slide] — real pages that slide sideways like a carousel.
+///  * [fade] — real pages that cross-fade (quickest, calmest).
+///  * [scroll] — one continuous, endlessly scrolling column.
+enum PageTurnStyle { curl, slide, fade, scroll }
+
+/// Paged layouts only (scroll is always single-column).
+bool isPagedTurnStyle(PageTurnStyle s) => s != PageTurnStyle.scroll;
+
 /// Version of the persisted settings blob. Bump when a stored value's
 /// meaning or default changes in a way that existing installs must follow;
 /// handle the upgrade in [AppSettings.fromJson].
@@ -53,7 +64,13 @@ enum ProgressDisplay { percent, bookTimeLeft, chapterTimeLeft }
 ///  * 1 — implicit (pre-versioning).
 ///  * 2 — `lookbackWords` now defaults to 0: the rewind-on-resume jump was
 ///    unwanted, so installs that never touched the slider are moved to 0.
-const int kSettingsSchemaVersion = 2;
+///  * 3 — the book surfaces got their own text size (`bookFontSize`). It
+///    used to be derived as 44% of the flash word size, so blobs without it
+///    inherit that derived value rather than snapping to the new default.
+const int kSettingsSchemaVersion = 3;
+
+/// The book page text size used to be `readingFontSize * this`.
+const double kLegacyBookFontRatio = 0.44;
 
 /// Every user-tunable knob in the app. Immutable; persisted as one JSON
 /// blob in SharedPreferences. All pacing weights live here so they can be
@@ -89,6 +106,16 @@ class AppSettings {
     this.bookGranularity = HighlightGranularity.word,
     this.focusModeOnPlay = true,
     this.progressDisplay = ProgressDisplay.percent,
+    // Book page (Read mode + guided book)
+    this.pageTurnStyle = PageTurnStyle.curl,
+    this.bookFontSize = 19.0,
+    this.bookLineHeight = 1.55,
+    this.bookMargin = 24.0,
+    this.bookJustify = false,
+    this.lineGuideEnabled = false,
+    this.lineGuideLines = 1,
+    this.lineGuideAutoPace = false,
+    this.lineGuideDim = 0.55,
     // Audio
     this.clicksEnabled = false,
     this.clickPitch = 1.0,
@@ -135,6 +162,37 @@ class AppSettings {
   final HighlightGranularity bookGranularity;
   final bool focusModeOnPlay;
   final ProgressDisplay progressDisplay;
+
+  // Book page
+  final PageTurnStyle pageTurnStyle;
+
+  /// Body text size on every book surface (Read pages, scroll, guided).
+  final double bookFontSize;
+
+  /// Line height multiplier for book body text.
+  final double bookLineHeight;
+
+  /// Horizontal page margin, in logical pixels.
+  final double bookMargin;
+
+  /// Justify body text on the book surfaces.
+  final bool bookJustify;
+
+  /// Line Guide: a reading ruler that keeps one band of lines lit and dims
+  /// the rest of the page.
+  final bool lineGuideEnabled;
+
+  /// How many lines the Line Guide band spans (1–5).
+  final int lineGuideLines;
+
+  /// How dark the dimmed area outside the Line Guide band is (0.2–0.85).
+  final double lineGuideDim;
+
+  /// Line Guide advances on its own at the target WPM.
+  final bool lineGuideAutoPace;
+
+  bool get isPagedRead =>
+      readingMode == ReaderMode.normal && isPagedTurnStyle(pageTurnStyle);
 
   /// True when the reader shows the guided book page (Ka-Chaow · Book).
   bool get isGuidedBook =>
@@ -191,6 +249,15 @@ class AppSettings {
     HighlightGranularity? bookGranularity,
     bool? focusModeOnPlay,
     ProgressDisplay? progressDisplay,
+    PageTurnStyle? pageTurnStyle,
+    double? bookFontSize,
+    double? bookLineHeight,
+    double? bookMargin,
+    bool? bookJustify,
+    bool? lineGuideEnabled,
+    int? lineGuideLines,
+    bool? lineGuideAutoPace,
+    double? lineGuideDim,
     bool? clicksEnabled,
     double? clickPitch,
     NoiseType? noiseType,
@@ -230,6 +297,15 @@ class AppSettings {
       bookGranularity: bookGranularity ?? this.bookGranularity,
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
       progressDisplay: progressDisplay ?? this.progressDisplay,
+      pageTurnStyle: pageTurnStyle ?? this.pageTurnStyle,
+      bookFontSize: bookFontSize ?? this.bookFontSize,
+      bookLineHeight: bookLineHeight ?? this.bookLineHeight,
+      bookMargin: bookMargin ?? this.bookMargin,
+      bookJustify: bookJustify ?? this.bookJustify,
+      lineGuideEnabled: lineGuideEnabled ?? this.lineGuideEnabled,
+      lineGuideLines: lineGuideLines ?? this.lineGuideLines,
+      lineGuideAutoPace: lineGuideAutoPace ?? this.lineGuideAutoPace,
+      lineGuideDim: lineGuideDim ?? this.lineGuideDim,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
       clickPitch: clickPitch ?? this.clickPitch,
       noiseType: noiseType ?? this.noiseType,
@@ -272,6 +348,15 @@ class AppSettings {
     'bookGranularity': bookGranularity.name,
     'focusModeOnPlay': focusModeOnPlay,
     'progressDisplay': progressDisplay.name,
+    'pageTurnStyle': pageTurnStyle.name,
+    'bookFontSize': bookFontSize,
+    'bookLineHeight': bookLineHeight,
+    'bookMargin': bookMargin,
+    'bookJustify': bookJustify,
+    'lineGuideEnabled': lineGuideEnabled,
+    'lineGuideLines': lineGuideLines,
+    'lineGuideAutoPace': lineGuideAutoPace,
+    'lineGuideDim': lineGuideDim,
     'clicksEnabled': clicksEnabled,
     'clickPitch': clickPitch,
     'noiseType': noiseType.name,
@@ -320,6 +405,15 @@ class AppSettings {
         ? defaults.lookbackWords
         : i(json['lookbackWords'], defaults.lookbackWords);
 
+    // v2 → v3: book text was 44% of the flash word size. Keep whatever the
+    // reader was actually looking at instead of resetting it.
+    final readingSize = d(json['readingFontSize'], defaults.readingFontSize);
+    final bookSize = json['bookFontSize'] is num
+        ? d(json['bookFontSize'], defaults.bookFontSize)
+        : version < 3 && json.containsKey('readingFontSize')
+        ? (readingSize * kLegacyBookFontRatio).roundToDouble()
+        : defaults.bookFontSize;
+
     return AppSettings(
       targetWpm: i(json['targetWpm'], defaults.targetWpm),
       wpmStep: i(json['wpmStep'], defaults.wpmStep),
@@ -342,7 +436,7 @@ class AppSettings {
         json['readingFont'],
         defaults.readingFont,
       ),
-      readingFontSize: d(json['readingFontSize'], defaults.readingFontSize),
+      readingFontSize: readingSize,
       themeId: enumFrom(KaThemeId.values, json['themeId'], defaults.themeId),
       irlenTint: enumFrom(
         IrlenTint.values,
@@ -375,6 +469,31 @@ class AppSettings {
         json['progressDisplay'],
         defaults.progressDisplay,
       ),
+      pageTurnStyle: enumFrom(
+        PageTurnStyle.values,
+        json['pageTurnStyle'],
+        defaults.pageTurnStyle,
+      ),
+      bookFontSize: bookSize.clamp(12.0, 40.0),
+      bookLineHeight: d(
+        json['bookLineHeight'],
+        defaults.bookLineHeight,
+      ).clamp(1.1, 2.2),
+      bookMargin: d(json['bookMargin'], defaults.bookMargin).clamp(8.0, 64.0),
+      bookJustify: b(json['bookJustify'], defaults.bookJustify),
+      lineGuideEnabled: b(json['lineGuideEnabled'], defaults.lineGuideEnabled),
+      lineGuideLines: i(
+        json['lineGuideLines'],
+        defaults.lineGuideLines,
+      ).clamp(1, 5),
+      lineGuideAutoPace: b(
+        json['lineGuideAutoPace'],
+        defaults.lineGuideAutoPace,
+      ),
+      lineGuideDim: d(
+        json['lineGuideDim'],
+        defaults.lineGuideDim,
+      ).clamp(0.2, 0.85),
       clicksEnabled: b(json['clicksEnabled'], defaults.clicksEnabled),
       clickPitch: d(json['clickPitch'], defaults.clickPitch),
       noiseType: enumFrom(
