@@ -1016,3 +1016,9 @@ class _Walker {
     0x3C5, 0x3D6, 0x3C9, 0x3BE, 0x3C8, 0x3B6, //
   ];
 }
+
+/// A character in a symbol font (Symbol, Wingdings, Webdings) as Unicode,
+/// or '' for an unmappable dingbat. Shared with the RTF reader, where the
+/// same fonts appear as `\f` + `\'hh`.
+String symbolFontChar(String? font, int code) =>
+    _Walker._symbol(font, code.toRadixString(16));
