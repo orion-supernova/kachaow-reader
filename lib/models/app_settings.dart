@@ -135,6 +135,8 @@ class AppSettings {
     this.progressDisplay = ProgressDisplay.percent,
     // Book page (Read mode + guided book)
     this.pageTurnStyle = PageTurnStyle.curl,
+    this.lastPagedTurnStyle = PageTurnStyle.curl,
+    this.fullscreenHintSeen = false,
     this.bookFontSize = 19.0,
     this.bookLineHeight = 1.55,
     this.bookMargin = 24.0,
@@ -196,6 +198,14 @@ class AppSettings {
 
   // Book page
   final PageTurnStyle pageTurnStyle;
+
+  /// The paged turn (curl / slide / fade) to restore when the reader flips
+  /// back from scrolling to pages. Never [PageTurnStyle.scroll].
+  final PageTurnStyle lastPagedTurnStyle;
+
+  /// The one-time "tap the middle of the page to show controls" hint has
+  /// been shown on entering full screen.
+  final bool fullscreenHintSeen;
 
   /// Body text size on every book surface (Read pages, scroll, guided).
   final double bookFontSize;
@@ -294,6 +304,8 @@ class AppSettings {
     bool? focusModeOnPlay,
     ProgressDisplay? progressDisplay,
     PageTurnStyle? pageTurnStyle,
+    PageTurnStyle? lastPagedTurnStyle,
+    bool? fullscreenHintSeen,
     double? bookFontSize,
     double? bookLineHeight,
     double? bookMargin,
@@ -346,6 +358,8 @@ class AppSettings {
       focusModeOnPlay: focusModeOnPlay ?? this.focusModeOnPlay,
       progressDisplay: progressDisplay ?? this.progressDisplay,
       pageTurnStyle: pageTurnStyle ?? this.pageTurnStyle,
+      lastPagedTurnStyle: lastPagedTurnStyle ?? this.lastPagedTurnStyle,
+      fullscreenHintSeen: fullscreenHintSeen ?? this.fullscreenHintSeen,
       bookFontSize: bookFontSize ?? this.bookFontSize,
       bookLineHeight: bookLineHeight ?? this.bookLineHeight,
       bookMargin: bookMargin ?? this.bookMargin,
@@ -401,6 +415,8 @@ class AppSettings {
     'focusModeOnPlay': focusModeOnPlay,
     'progressDisplay': progressDisplay.name,
     'pageTurnStyle': pageTurnStyle.name,
+    'lastPagedTurnStyle': lastPagedTurnStyle.name,
+    'fullscreenHintSeen': fullscreenHintSeen,
     'bookFontSize': bookFontSize,
     'bookLineHeight': bookLineHeight,
     'bookMargin': bookMargin,
@@ -529,6 +545,20 @@ class AppSettings {
         PageTurnStyle.values,
         json['pageTurnStyle'],
         defaults.pageTurnStyle,
+      ),
+      // New keys only; absent means "never toggled" / "never shown". A
+      // stored scroll value is meaningless here, so it falls back too.
+      lastPagedTurnStyle: () {
+        final v = enumFrom(
+          PageTurnStyle.values,
+          json['lastPagedTurnStyle'],
+          defaults.lastPagedTurnStyle,
+        );
+        return isPagedTurnStyle(v) ? v : defaults.lastPagedTurnStyle;
+      }(),
+      fullscreenHintSeen: b(
+        json['fullscreenHintSeen'],
+        defaults.fullscreenHintSeen,
       ),
       bookFontSize: bookSize.clamp(12.0, 40.0),
       bookLineHeight: d(

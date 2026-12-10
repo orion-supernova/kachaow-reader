@@ -67,22 +67,39 @@ class OrpWordPainter extends CustomPainter {
     double axisX,
     double centerY,
   ) {
-    final paint = Paint()
-      ..color = ka.accent.withValues(alpha: 0.55)
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round;
     final gap = settings.readingFontSize * 1.15;
-    const tick = 12.0;
-    // Top tick
+    const tick = 9.0;
+    // The reticle: two hairline rails above and below the word that fade
+    // out toward their ends, so the eye has a calm frame and the ticks a
+    // line to stand on.
+    final reach = (size.width * 0.42).clamp(80.0, 340.0);
+    for (final y in [centerY - gap, centerY + gap]) {
+      final rail = Paint()
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          colors: [
+            ka.readerInk.withValues(alpha: 0),
+            ka.readerInk.withValues(alpha: 0.14),
+            ka.readerInk.withValues(alpha: 0.14),
+            ka.readerInk.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.3, 0.7, 1],
+        ).createShader(Rect.fromLTRB(axisX - reach, y, axisX + reach, y + 1));
+      canvas.drawLine(Offset(axisX - reach, y), Offset(axisX + reach, y), rail);
+    }
+    final paint = Paint()
+      ..color = ka.accent.withValues(alpha: 0.8)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    // Ticks drop from each rail toward the pivot letter.
     canvas.drawLine(
-      Offset(axisX, centerY - gap - tick),
       Offset(axisX, centerY - gap),
+      Offset(axisX, centerY - gap + tick),
       paint,
     );
-    // Bottom tick
     canvas.drawLine(
+      Offset(axisX, centerY + gap - tick),
       Offset(axisX, centerY + gap),
-      Offset(axisX, centerY + gap + tick),
       paint,
     );
   }

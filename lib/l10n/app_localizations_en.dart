@@ -1634,4 +1634,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get impWorthKnowing => 'Worth knowing';
+
+  @override
+  String get rc2LayoutPages => 'Pages';
+
+  @override
+  String get rc2LayoutScroll => 'Scroll';
+
+  @override
+  String get rc2LayoutLabel => 'Page layout';
+
+  @override
+  String get rc2LayoutNowPages => 'Pages — swipe or tap the edges to turn';
+
+  @override
+  String get rc2LayoutNowScroll => 'Scrolling — one continuous page';
+
+  @override
+  String get rc2EnterFullscreen => 'Full screen';
+
+  @override
+  String get rc2ExitFullscreen => 'Exit full screen';
+
+  @override
+  String get rc2FullscreenHintPage => 'Tap the middle of the page to show controls';
+
+  @override
+  String get rc2FullscreenHintAny => 'Tap the screen to show controls';
+
+  @override
+  String get rc2CloseBook => 'Close book';
+
+  @override
+  String get rc2Speed => 'Reading speed';
+
+  @override
+  String get rc2Slower => 'Slower';
+
+  @override
+  String get rc2Faster => 'Faster';
+
+  @override
+  String get rc2Play => 'Play';
+
+  @override
+  String get rc2Pause => 'Pause';
+
+  @override
+  String get rc2PrevSentence => 'Previous sentence';
+
+  @override
+  String get rc2NextSentence => 'Next sentence';
+
+  @override
+  String get rc2FlashStyle => 'Flash style';
+
+  @override
+  String get rc2Dismiss => 'Dismiss';
+
+  @override
+  String get rc2NowListening => 'Now listening';
 }

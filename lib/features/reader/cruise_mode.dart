@@ -427,12 +427,24 @@ class _ParagraphTile extends StatelessWidget {
               em: scaler.scale(settings.bookFontSize),
             ),
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            // The paragraph being read sits on a faint accent wash with a
+            // soft rule at its edge. Same box either way, so lighting it
+            // never moves a line.
             decoration: BoxDecoration(
-              color: isActive ? ka.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: isActive
-                  ? Border(left: BorderSide(color: ka.accent, width: 2.5))
-                  : null,
+              color: isActive
+                  ? ka.accent.withValues(
+                      alpha: ka.brightness == Brightness.dark ? 0.09 : 0.055,
+                    )
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: Border(
+                left: BorderSide(
+                  color: isActive
+                      ? ka.accent.withValues(alpha: 0.75)
+                      : Colors.transparent,
+                  width: 2.5,
+                ),
+              ),
             ),
             child: text,
           ),
