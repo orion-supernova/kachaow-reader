@@ -3,9 +3,13 @@ import 'dart:math' as math;
 /// A resume speed ramp: after the reader unpauses, playback rewinds a few
 /// words and eases back up to the target WPM over [rampSeconds] so the
 /// visual cortex isn't slammed with full-speed delivery cold.
+///
+/// The start is half the target with a 100 WPM floor — but never above the
+/// target itself, or a slow reader (< 100 WPM) would get an inverted ramp
+/// that starts fast and decelerates.
 class SpeedRamp {
   SpeedRamp({required this.targetWpm, required this.rampSeconds})
-    : startWpm = math.max(100.0, 0.5 * targetWpm);
+    : startWpm = math.min(targetWpm, math.max(100.0, 0.5 * targetWpm));
 
   final double targetWpm;
   final double rampSeconds;
