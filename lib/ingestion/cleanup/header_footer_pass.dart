@@ -25,8 +25,9 @@ import 'cleanup_pass.dart';
 class HeaderFooterPass implements CleanupPass {
   const HeaderFooterPass();
 
-  /// Fraction of page height treated as the top / bottom band.
-  static const double _bandFraction = 0.12;
+  /// Fraction of page height treated as the top / bottom band. Small
+  /// trade paperbacks put running feet 14–15% up from the edge.
+  static const double _bandFraction = 0.15;
 
   /// A normalized line recurring on more than this fraction of pages
   /// (within its band) is treated as a running header/footer.

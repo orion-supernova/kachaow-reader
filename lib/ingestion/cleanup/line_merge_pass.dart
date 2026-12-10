@@ -255,6 +255,7 @@ class LineMergePass implements CleanupPass {
               gap >= 1.8 &&
               gap <= 6 &&
               _sentenceEnd.hasMatch(blocks[prev].text.trim()) &&
+              _startsUpper.hasMatch(text) &&
               (g.fontSizeOf(k) - g.bodySize).abs() < 0.6 &&
               (g.fontSizeOf(prev) - g.bodySize).abs() < 0.6) {
             pendingBreak = true;
@@ -299,6 +300,14 @@ class LineMergePass implements CleanupPass {
     final fsB = g.fontSizeOf(b);
     if ((fsA - fsB).abs() > math.max(0.6, 0.12 * math.max(fsA, fsB))) {
       return true;
+    }
+    // A sentence visibly running on — no sentence end above, a lower-case
+    // start below — is one paragraph whatever the white space says: a
+    // figure, a footnote block or a page turn sits in between.
+    if (!_sentenceEnd.hasMatch(aText) &&
+        !aText.endsWith(':') &&
+        _startsLower.hasMatch(bText)) {
+      return false;
     }
     final em = fsB;
     final boxA = g.boxOf(a);
@@ -454,7 +463,7 @@ class LineMergePass implements CleanupPass {
         if (b.kind == BlockKind.line && b.text.trim().isNotEmpty)
           b.text.trimRight().length.toDouble(),
     ];
-    if (lengths.length < 8) return null;
+    if (lengths.length < 5) return null;
     final sorted = [...lengths]..sort();
     final p90 = sorted[((sorted.length - 1) * 0.9).round()];
     if (p90 < 40 || p90 > 110) return null;

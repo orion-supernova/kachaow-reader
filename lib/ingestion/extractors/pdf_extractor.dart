@@ -274,8 +274,22 @@ List<PdfWord> _wordsOf(List<TextLine> lines) {
   final words = <PdfWord>[];
   for (final line in lines) {
     final vertical = _isVertical(line);
+    final lastWord = line.wordCollection.lastWhere(
+      (w) => w.text.trim().isNotEmpty,
+      orElse: () => line.wordCollection.first,
+    );
     for (final w in line.wordCollection) {
       if (w.text.trim().isEmpty) continue;
+      // A lone line-end hyphen sometimes gets a bogus x position (left of
+      // the word it ends); in content order it follows that word, so glue
+      // it on rather than trusting its box.
+      if (identical(w, lastWord) &&
+          _hyphenOnly.hasMatch(w.text.trim()) &&
+          words.isNotEmpty) {
+        final prev = words.removeLast();
+        words.add(prev.copyWith(text: '${prev.text}-'));
+        continue;
+      }
       final name = w.fontName.toLowerCase();
       final bold =
           w.fontStyle.contains(PdfFontStyle.bold) ||
@@ -287,8 +301,23 @@ List<PdfWord> _wordsOf(List<TextLine> lines) {
           w.fontStyle.contains(PdfFontStyle.italic) ||
           name.contains('italic') ||
           name.contains('oblique');
-      final fontSize = w.fontSize > 0 ? w.fontSize : w.bounds.height;
+      // Producers that scale text through the matrix (Tf 1 + a scaled Tm)
+      // report a nominal size of 1; the box height is the real size then.
+      final boxHeight = w.bounds.height.abs();
+      final fontSize = w.fontSize > 0 && w.fontSize >= boxHeight * 0.5
+          ? w.fontSize
+          : (boxHeight > 0 ? boxHeight : 10.0);
       final glyphs = w.glyphs;
+      // A real gap stands out from the word's own glyph spacing: tracking
+      // or imprecise glyph widths shift every gap a little, a missing
+      // space glyph leaves one gap much wider than the rest.
+      final gaps = <double>[
+        for (var k = 1; k < glyphs.length; k++)
+          glyphs[k].bounds.left - glyphs[k - 1].bounds.right,
+      ]..sort();
+      final typicalGap = gaps.isEmpty ? 0.0 : gaps[gaps.length ~/ 2];
+      final splitGap = [fontSize * 0.18, typicalGap * 2.5 + fontSize * 0.05]
+          .reduce((a, b) => a > b ? a : b);
       if (glyphs.isEmpty || glyphs.length != w.text.length) {
         final b = w.bounds;
         words.add(
@@ -336,7 +365,7 @@ List<PdfWord> _wordsOf(List<TextLine> lines) {
           continue;
         }
         final gb = g.bounds;
-        if (r != null && gb.left - r! > fontSize * 0.12) emit();
+        if (r != null && gb.left - r! > splitGap) emit();
         buf.write(g.text);
         l = l == null ? gb.left : (gb.left < l! ? gb.left : l);
         t = t == null ? gb.top : (gb.top < t! ? gb.top : t);
@@ -349,6 +378,8 @@ List<PdfWord> _wordsOf(List<TextLine> lines) {
   }
   return words;
 }
+
+final RegExp _hyphenOnly = RegExp(r'^[-\u00AD\u2010\u2011]$', unicode: true);
 
 /// Text drawn rotated (spine text, sideways labels): Syncfusion reports
 /// unrotated glyph boxes that step down or up the page instead of across.

@@ -46,6 +46,7 @@ class PdfFlowAssembler {
   );
   static final RegExp _noteMarker = RegExp(r'^[\d*†‡§¶]{1,3}[.)]?\s?\S');
   static final RegExp _numericOnly = RegExp(r'^[\d\s.,]+$');
+  static final RegExp _leadingDigits = RegExp(r'^\d+');
   static final RegExp _norm = RegExp(r'[^\p{L}\p{N}]', unicode: true);
 
   late double _bodySize;
@@ -299,6 +300,8 @@ class PdfFlowAssembler {
       final l = lines[i];
       final newNote =
           r != role ||
+          // Another segment of the same row (folio vs. running foot).
+          (prev != null && l.top < prev.bottom - 1) ||
           prev == null ||
           l.top - prev.bottom > l.fontSize * 0.6 ||
           (r == _Role.footnote && _noteMarker.hasMatch(l.text)) ||
@@ -417,13 +420,25 @@ class PdfFlowAssembler {
         if (used.contains('${page.pageIndex}:${i + n}')) break;
         concat += _normalize(lines[i + n].text);
         if (concat.isEmpty) continue;
+        // Section numbers are often in the text but not the bookmark
+        // ("3.2.1 Scaled Dot-Product Attention" vs "Scaled Dot-Product
+        // Attention") — and a numbered line beats an unnumbered figure
+        // label with the same words.
+        final unnumbered = concat.replaceFirst(_leadingDigits, '');
         double score;
         if (concat == title) {
           score = 3;
-        } else if (n == 0 && concat.startsWith(title) && title.length >= 4) {
+        } else if (unnumbered == title && unnumbered.length < concat.length) {
+          score = 3.5;
+        } else if (n == 0 &&
+            concat.startsWith(title) &&
+            title.length >= 4 &&
+            concat.length <= title.length * 2) {
           // The line carries the title plus more ("Chapter 1: Title").
-          score = concat.length <= title.length * 2 ? 2 : 0;
-        } else if (title.startsWith(concat) && concat.length >= 3) {
+          score = 2;
+        } else if ((title.startsWith(concat) ||
+                title.startsWith(unnumbered)) &&
+            concat.length >= 3) {
           continue; // partial: maybe the next line completes it
         } else {
           break;

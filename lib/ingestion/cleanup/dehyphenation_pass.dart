@@ -20,55 +20,63 @@ class DehyphenationPass implements CleanupPass {
   static final RegExp _leadingWord = RegExp(r'^(\p{Ll}+)', unicode: true);
   static final RegExp _nonLetter = RegExp(r'[^\p{L}]', unicode: true);
 
+  static final RegExp _firstToken = RegExp(r'^\S+');
+
+  /// The rest of the broken word moves *up* to the hyphenated line
+  /// ("Inspi-" / "rited by" → "Inspirited" / "by"), rather than the two
+  /// lines being fused: both keep their own position, so the paragraph
+  /// pass still sees the true line spacing and widths.
   @override
   List<RawBlock> run(List<RawBlock> blocks, CleanupStats stats) {
-    final result = <RawBlock>[];
-    var i = 0;
-    while (i < blocks.length) {
-      var block = blocks[i];
-      // Chained repair: a paragraph's last line can end hyphenated too.
-      while (block.kind == BlockKind.line && i + 1 < blocks.length) {
-        final match = _trailingHyphen.firstMatch(block.text.trimRight());
-        if (match == null) break;
-        final next = blocks[i + 1];
-        if (next.kind != BlockKind.line) break;
-        final nextMatch = _leadingWord.firstMatch(next.text.trimLeft());
-        if (nextMatch == null) break;
+    final result = [...blocks];
+    for (var i = 0; i + 1 < result.length; i++) {
+      final block = result[i];
+      if (block.kind != BlockKind.line) continue;
+      final trimmed = block.text.trimRight();
+      final match = _trailingHyphen.firstMatch(trimmed);
+      if (match == null) continue;
+      final next = result[i + 1];
+      if (next.kind != BlockKind.line) continue;
+      final nextText = next.text.trimLeft();
+      final lead = _leadingWord.firstMatch(nextText);
+      if (lead == null) continue;
+      final token = _firstToken.firstMatch(nextText)!.group(0)!;
 
-        final head = match.group(1)!;
-        final tail = nextMatch.group(1)!;
-        final joinedKeepsHyphen = _shouldKeepHyphen(head, tail);
-
-        // Merge the two lines; drop or keep the hyphen at the seam.
-        final trimmed = block.text.trimRight();
-        final seamText = joinedKeepsHyphen
-            ? trimmed
-            : trimmed.substring(0, trimmed.length - 1);
-        block = block
-            .withText(
-              seamText,
-              newSpans: block.spans
-                  .map(
-                    (s) => StyleSpan(
-                      s.start.clamp(0, seamText.length),
-                      s.end.clamp(0, seamText.length),
-                      italic: s.italic,
-                      bold: s.bold,
-                    ),
-                  )
-                  .toList(),
-            )
-            .join(
-              next.withText(next.text.trimLeft(), newSpans: next.spans),
-              '',
-            );
-        stats.hyphensRepaired++;
-        i++;
-      }
-      result.add(block);
-      i++;
+      final keep = _shouldKeepHyphen(match.group(1)!, lead.group(1)!);
+      final head = keep ? trimmed : trimmed.substring(0, trimmed.length - 1);
+      result[i] = block.withText(
+        '$head$token',
+        newSpans: [
+          for (final s in block.spans)
+            StyleSpan(
+              s.start.clamp(0, head.length),
+              s.end.clamp(0, head.length),
+              italic: s.italic,
+              bold: s.bold,
+            ),
+        ],
+      );
+      final offset = next.text.length - nextText.length + token.length;
+      final rest = next.text.substring(offset).trimLeft();
+      final cut = next.text.length - rest.length;
+      result[i + 1] = next.withText(rest, newSpans: [
+        for (final s in next.spans)
+          if (s.end > cut) StyleSpan(
+            (s.start - cut).clamp(0, rest.length),
+            s.end - cut,
+            italic: s.italic,
+            bold: s.bold,
+          ),
+      ]);
+      stats.hyphensRepaired++;
     }
-    return result;
+    // A line that held only the end of the word is now empty: drop it,
+    // keeping real blank lines (TXT paragraph breaks) where they were.
+    return [
+      for (var i = 0; i < result.length; i++)
+        if (result[i].text.trim().isNotEmpty || blocks[i].text.trim().isEmpty)
+          result[i],
+    ];
   }
 
   /// Keep the hyphen when the fused word looks wrong but both halves look

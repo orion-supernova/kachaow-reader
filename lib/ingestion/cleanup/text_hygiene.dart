@@ -234,7 +234,7 @@ abstract final class TextHygiene {
   /// A run needs at least four single letters, or three when they are all
   /// capitals, so ordinary prose containing "a" or "I" never matches.
   static String collapseLetterSpacing(String input) {
-    if (!input.contains(' ')) return input;
+    if (!input.contains(' ') || input.trim().isEmpty) return input;
     // Tokens and the space-run lengths between them.
     final tokens = <String>[];
     final gaps = <int>[]; // gaps[i] = spaces between tokens[i] and [i+1]
