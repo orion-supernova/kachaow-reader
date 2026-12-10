@@ -4624,6 +4624,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The quiet room fell away and only the story remained.'**
   String get pv3BionicSample;
+
+  /// No description provided for @au4ChapterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {current} of {total}'**
+  String au4ChapterOf(int current, int total);
+
+  /// No description provided for @au4Wpm.
+  ///
+  /// In en, this message translates to:
+  /// **'{wpm} wpm'**
+  String au4Wpm(int wpm);
+
+  /// No description provided for @au4SleepIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep in {minutes} min'**
+  String au4SleepIn(int minutes);
+
+  /// No description provided for @au4SleepAtChapterEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeps at chapter end'**
+  String get au4SleepAtChapterEnd;
+
+  /// No description provided for @au4SleepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No sleep timer'**
+  String get au4SleepOff;
+
+  /// No description provided for @au4Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get au4Play;
+
+  /// No description provided for @au4Pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get au4Pause;
+
+  /// No description provided for @au4SkipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 15 seconds'**
+  String get au4SkipBack;
+
+  /// No description provided for @au4SkipForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 15 seconds'**
+  String get au4SkipForward;
+
+  /// No description provided for @au4SleepMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer minus 5 minutes'**
+  String get au4SleepMinus;
+
+  /// No description provided for @au4SleepPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer plus 5 minutes'**
+  String get au4SleepPlus;
+
+  /// No description provided for @au4Speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Change speed'**
+  String get au4Speed;
+
+  /// No description provided for @au4Close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get au4Close;
+
+  /// No description provided for @au4ChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get au4ChannelName;
+
+  /// No description provided for @au4SleepTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get au4SleepTimer;
+
+  /// No description provided for @au4SleepFineTune.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-tune'**
+  String get au4SleepFineTune;
+
+  /// No description provided for @au4SleepLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String au4SleepLeft(String time);
+
+  /// No description provided for @au4SleepAddMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'+{minutes} min'**
+  String au4SleepAddMinutes(int minutes);
+
+  /// No description provided for @au4SleepRemoveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'−{minutes} min'**
+  String au4SleepRemoveMinutes(int minutes);
+
+  /// No description provided for @au4SleepLockScreenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also adjust it from the lock screen.'**
+  String get au4SleepLockScreenHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

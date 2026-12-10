@@ -23,6 +23,13 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     /// to overwrite the paused card with a stale "playing" rate.
     private var nowPlayingIsPlaying = false
 
+    /// The book title from configureNowPlaying (the album once a chapter
+    /// title takes the title line).
+    private var nowPlayingBookTitle = ""
+
+    /// Renders calibration utterances silently (never the narrating one).
+    private var measuringSynthesizer: AVSpeechSynthesizer?
+
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "ka_chow_reader/tts", binaryMessenger: registrar.messenger())
         let instance = TtsPlugin()
@@ -102,6 +109,8 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             updateNowPlaying(call: call, result: result)
         case "clearNowPlaying":
             clearNowPlaying(result: result)
+        case "measureSpeech":
+            measureSpeech(call: call, result: result)
         case "isSpeaking":
             result(isSpeaking)
         default:
@@ -156,11 +165,14 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             utterance.voice = voice
         }
 
-        // Rate (0.0 to 1.0, AVSpeechUtterance uses 0.0 to AVSpeechUtteranceMaximumSpeechRate)
+        // Rate: the NATIVE AVSpeechUtterance rate (0…1, 0.5 = the voice's
+        // natural pace). Dart maps WPM onto it with the measured, non-linear
+        // curve in lib/features/audio/speech_rate.dart.
         if let rate = args["rate"] as? Double {
+            let clamped = min(max(Float(rate), 0), 1)
             let maxRate = AVSpeechUtteranceMaximumSpeechRate
             let minRate = AVSpeechUtteranceMinimumSpeechRate
-            utterance.rate = minRate + (maxRate - minRate) * Float(rate)
+            utterance.rate = minRate + (maxRate - minRate) * clamped
         }
 
         // Pitch (0.5 to 2.0)
@@ -324,12 +336,19 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         let durationSec = args["durationSec"] as? Double ?? 0
         let positionSec = args["positionSec"] as? Double ?? 0
 
+        nowPlayingBookTitle = title
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyAlbumTitle: title,
             MPMediaItemPropertyArtist: author,
             MPMediaItemPropertyPlaybackDuration: durationSec,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: positionSec,
             MPNowPlayingInfoPropertyPlaybackRate: 0.0,
+            // Positions are listening time at the current WPM, so the
+            // card's clock advances 1 s per second while playing.
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyIsLiveStream: false,
         ]
         if let coverPath = args["coverPath"] as? String,
            let image = UIImage(contentsOfFile: coverPath) {
@@ -356,6 +375,11 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         if let isPlaying = args["isPlaying"] as? Bool {
             nowPlayingIsPlaying = isPlaying
             info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        }
+        if let chapter = args["chapter"] as? String {
+            // Audiobook convention: chapter as the title, book as album.
+            info[MPMediaItemPropertyTitle] = chapter.isEmpty ? nowPlayingBookTitle : chapter
+            info[MPMediaItemPropertyAlbumTitle] = nowPlayingBookTitle
         }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         result(true)
@@ -384,18 +408,19 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
             self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "toggle"])
             return .success
         }
-        // Podcast-style circular skip arrows on the lock screen (nicer than
-        // track-change icons for a book) — both map to sentence skips.
+        // Podcast-style circular 15 s skip arrows on the lock screen; the
+        // Listen session moves ~15 s of words at the current pace, landing
+        // on a sentence start (lib/features/audio/listen_session.dart).
         center.skipForwardCommand.isEnabled = true
         center.skipForwardCommand.preferredIntervals = [15]
         center.skipForwardCommand.addTarget { [weak self] _ in
-            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "next"])
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "skipForward"])
             return .success
         }
         center.skipBackwardCommand.isEnabled = true
         center.skipBackwardCommand.preferredIntervals = [15]
         center.skipBackwardCommand.addTarget { [weak self] _ in
-            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "previous"])
+            self?.channel?.invokeMethod("onRemoteCommand", arguments: ["command": "skipBackward"])
             return .success
         }
         // Headphone/car controls still send track commands — honor them too.
@@ -421,6 +446,76 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
         center.skipBackwardCommand.removeTarget(nil)
         center.nextTrackCommand.removeTarget(nil)
         center.previousTrackCommand.removeTarget(nil)
+    }
+
+    // MARK: - Pace calibration
+
+    /// Renders the text at rate 0.5 (the voice's natural pace) without
+    /// playing it and returns the seconds of speech, silence trimmed.
+    private func measureSpeech(call: FlutterMethodCall, result: @escaping FlutterResult) {
+        guard let args = call.arguments as? [String: Any],
+              let text = args["text"] as? String, !text.isEmpty else {
+            result(nil)
+            return
+        }
+        let utterance = AVSpeechUtterance(string: text)
+        if let language = args["language"] as? String {
+            utterance.voice = AVSpeechSynthesisVoice(language: language)
+        }
+        if let voiceId = args["voiceId"] as? String,
+           let voice = AVSpeechSynthesisVoice(identifier: voiceId) {
+            utterance.voice = voice
+        }
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        let synth = AVSpeechSynthesizer()
+        measuringSynthesizer = synth
+        var frames = 0.0
+        var sampleRate = 0.0
+        var first = -1.0
+        var last = 0.0
+        var replied = false
+        var idleWork: DispatchWorkItem?
+        let finish: () -> Void = { [weak self] in
+            guard !replied else { return }
+            replied = true
+            self?.measuringSynthesizer = nil
+            if sampleRate > 0, first >= 0, last > first {
+                result((last - first) / sampleRate)
+            } else {
+                result(nil)
+            }
+        }
+        // write() reports the end with an empty buffer, but some voices
+        // deliver more than one segment — settle on a short idle instead.
+        func armIdle() {
+            idleWork?.cancel()
+            let work = DispatchWorkItem { finish() }
+            idleWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: work)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { finish() }
+        synth.write(utterance) { buffer in
+            DispatchQueue.main.async {
+                guard !replied else { return }
+                if let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0 {
+                    sampleRate = pcm.format.sampleRate
+                    let n = Int(pcm.frameLength)
+                    if let f = pcm.floatChannelData?[0] {
+                        for i in 0..<n where abs(f[i]) > 0.01 {
+                            if first < 0 { first = frames + Double(i) }
+                            last = frames + Double(i)
+                        }
+                    } else if let s = pcm.int16ChannelData?[0] {
+                        for i in 0..<n where abs(Int(s[i])) > 300 {
+                            if first < 0 { first = frames + Double(i) }
+                            last = frames + Double(i)
+                        }
+                    }
+                    frames += Double(n)
+                }
+                armIdle()
+            }
+        }
     }
 
     private func setNowPlayingRate(_ rate: Double) {

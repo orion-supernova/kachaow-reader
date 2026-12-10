@@ -28,6 +28,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import '../audio/listen_hooks.dart';
 import '../library/cover_art.dart';
 import 'annotations/reader_selection.dart';
 import 'audio_narrator.dart';
@@ -186,6 +187,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Audio mode's sleep timer; pauses playback when it fires.
   late final SleepTimerController _sleepTimer;
 
+  /// Listen mode's lock-screen surfaces (Live Activity, media notification).
+  late final ListenSession _listen;
+
   /// True only between an interruption's start and end, and only if WE were
   /// the ones playing when it arrived. iOS sends `shouldResume` on every
   /// interruption end — it means "the other app is done", not "you were
@@ -285,7 +289,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       engine: ref.read(narrationEngineProvider),
       isActive: () =>
           ref.read(settingsProvider).readingMode == ReaderMode.audio,
-      speechRate: () => ref.read(settingsProvider).targetWpm / 350.0,
+      speechRate: () => speechRateForWpm(ref.read(settingsProvider).targetWpm),
       locale: () => ref.read(settingsProvider).localeCode,
       onSentenceAdvanced: _updateNowPlaying,
     );
@@ -296,13 +300,25 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         _controller.pause();
       },
     );
+    _listen = createReaderListenSession(
+      ref: ref,
+      state: this,
+      book: widget.book,
+      chapters: _chapters,
+      controller: _controller,
+      sleepTimer: _sleepTimer,
+      tts: _tts,
+    );
     // Rebuild chrome (Focus Mode, gesture lock) on play/pause.
     _controller.addListener(_onPlaybackChanged);
     // Persist user WPM changes so they survive mode switches and restarts.
     _controller.onUserSettingsChange = _persistUserSettings;
     _setupTtsListeners();
     _initAudio(settings);
-    if (settings.readingMode == ReaderMode.audio) _configureNowPlaying();
+    if (settings.readingMode == ReaderMode.audio) {
+      _configureNowPlaying();
+      activateListenSessionAfterFrame(this, _listen);
+    }
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -483,6 +499,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     }
     _hintTimer?.cancel();
     _undoTimer?.cancel();
+    _listen.dispose();
     _sleepTimer.dispose();
     _bookController.dispose();
     _normalController.dispose();
@@ -509,6 +526,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       (_, next) => _normalController.pace.seed(next.value?.avgWpm),
     );
     _normalController.pace.seed(ref.read(readingStatsProvider).value?.avgWpm);
+    // Pro unlocks the Live Activity / lock-screen sleep edit live.
+    ref.listen(proStatusProvider, (_, _) => _listen.refresh());
     // Live-apply settings changes to the running engine and audio bed.
     ref.listen(settingsProvider, (_, next) {
       _controller.updateSettings(next);
@@ -516,11 +535,6 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       // switching modes has to acquire or release the audio device, not only
       // start and stop the noise voice.
       unawaited(_initAudio(next));
-      if (next.readingMode == ReaderMode.audio) {
-        ref
-            .read(ttsNotifierProvider.notifier)
-            .setSpeechRate(next.targetWpm / 350.0);
-      }
       if (next.readingMode == ReaderMode.kaChaow &&
           next.kaChaowStyle != KaChaowStyle.book) {
         _flashStyle = next.kaChaowStyle;
@@ -1114,9 +1128,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         // Otherwise speech would keep narrating over the new surface.
         _narrator.stop();
         _tts.clearNowPlaying();
+        _listen.deactivate();
       }
     } else if (!wasAudio) {
       _configureNowPlaying();
+      _listen.activate();
     }
     // Entering or leaving Read always starts with the chrome shown.
     _normalFocus = false;

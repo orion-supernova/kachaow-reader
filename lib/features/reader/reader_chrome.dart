@@ -13,6 +13,7 @@ import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import '../audio/sleep_timer_sheet.dart';
 import 'reader_icons.dart';
 import 'sleep_timer.dart';
 import 'wpm_gauge.dart';
@@ -1071,7 +1072,7 @@ class _ReaderControlsState extends State<ReaderControls> {
           _SleepChip(
             timer: widget.sleepTimer!,
             onTap: () =>
-                showSleepTimerSheet(context, timer: widget.sleepTimer!),
+                showListenSleepSheet(context, timer: widget.sleepTimer!),
           ),
         ],
       ],

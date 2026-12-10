@@ -27,6 +27,12 @@ import 'tts_service.dart';
 ///    scrubber, undo, remote commands) re-speak.
 ///  * Every utterance carries a requestId; events from superseded requests
 ///    are ignored.
+///  * A speed change applies to the sentence being spoken, not just the
+///    next one: engines that can retime live audio
+///    ([LiveRateSpeechEngine]) do so at once; otherwise the narrator
+///    re-queues the rest of the sentence at the new rate exactly at the
+///    next word boundary — the word just finished is not repeated and the
+///    word about to start is not skipped.
 class AudioNarrator {
   AudioNarrator({
     required this.controller,
@@ -35,11 +41,16 @@ class AudioNarrator {
     required this.speechRate,
     required this.locale,
     this.onSentenceAdvanced,
-  }) {
+    this.rateSettle = const Duration(milliseconds: 150),
+    DateTime Function()? clock,
+  }) : _now = clock ?? DateTime.now {
     _wordSub = engine.onWordBoundary.listen(_onWordBoundary);
     _finishSub = engine.onFinish.listen(_onFinish);
     _errorSub = engine.onError.listen(_onError);
     controller.currentIndex.addListener(_onCursorMoved);
+    // WPM edits (the +/- buttons, settings) notify the controller; check
+    // whether the narration rate moved.
+    controller.addListener(_checkRate);
   }
 
   final RsvpController controller;
@@ -49,8 +60,15 @@ class AudioNarrator {
   /// reader's concern, not the narrator's).
   final bool Function() isActive;
 
-  /// TTS rate (unclamped; the narrator clamps to the engine's range).
+  /// Engine-neutral speech rate (see `speechRateForWpm`; 1.0 = 175 WPM).
+  /// Unclamped; the engines clamp to their own ranges. Read live: a change
+  /// while speaking is applied to the current sentence (see class docs).
   final double Function() speechRate;
+
+  /// A requeued rate change waits until the rate has been stable this long,
+  /// so a burst of +/- taps restarts the voice once, not once per tap.
+  final Duration rateSettle;
+  final DateTime Function() _now;
 
   /// BCP-47-ish locale code for the voice.
   final String Function() locale;
@@ -67,6 +85,18 @@ class AudioNarrator {
   bool _speaking = false;
   int _requestSerial = 0;
   int? _activeRequestId;
+
+  /// The rate the live utterance is playing at (null when idle).
+  double? _spokenRate;
+
+  /// A rate change waiting for the next word boundary, and when it was
+  /// last edited (the settle clock).
+  double? _pendingRate;
+  DateTime? _pendingSince;
+  bool _applyingLiveRate = false;
+
+  /// True while the narrator itself moves the cursor (word boundaries).
+  bool _selfSeek = false;
 
   /// The sentence currently being narrated, if any (visible for tests).
   @visibleForTesting
@@ -91,9 +121,13 @@ class AudioNarrator {
     await engine.prepare(locale());
     if (_activeRequestId != requestId || !controller.isPlaying) return;
 
+    final rate = speechRate();
+    _spokenRate = rate;
+    _pendingRate = null;
+    _pendingSince = null;
     final didSpeak = await engine.speak(
       text: spoken.text,
-      rate: speechRate().clamp(0.1, 2.5),
+      rate: rate,
       requestId: requestId,
     );
 
@@ -114,15 +148,90 @@ class AudioNarrator {
     _activeRequestId = null;
     _speaking = false;
     _current = null;
+    _spokenRate = null;
+    _pendingRate = null;
+    _pendingSince = null;
+  }
+
+  /// Notices a rate edit while speaking. Live-retiming engines get it at
+  /// once; for the rest it is parked until the next word boundary.
+  void _checkRate() {
+    if (!_speaking || !isActive() || !controller.isPlaying) return;
+    final spokenRate = _spokenRate;
+    if (spokenRate == null) return;
+    final rate = speechRate();
+    if ((rate - spokenRate).abs() < 1e-6) {
+      // Back where it started (e.g. + then -): nothing to do.
+      _pendingRate = null;
+      _pendingSince = null;
+      return;
+    }
+    if (_pendingRate != null && (rate - _pendingRate!).abs() < 1e-6) return;
+    _pendingRate = rate;
+    _pendingSince = _now();
+    if (engine is LiveRateSpeechEngine) unawaited(_applyLiveRate(rate));
+  }
+
+  Future<void> _applyLiveRate(double rate) async {
+    if (_applyingLiveRate) return;
+    _applyingLiveRate = true;
+    final requestId = _activeRequestId;
+    try {
+      final applied = await (engine as LiveRateSpeechEngine).setLiveRate(rate);
+      if (applied && requestId == _activeRequestId) {
+        _spokenRate = rate;
+        if (_pendingRate == rate) {
+          _pendingRate = null;
+          _pendingSince = null;
+        }
+      }
+    } catch (_) {
+      // Leave it pending: the boundary path re-queues instead.
+    } finally {
+      _applyingLiveRate = false;
+    }
+    // A newer edit that arrived while this one was in flight.
+    final pending = _pendingRate;
+    if (pending != null && pending != rate && requestId == _activeRequestId) {
+      unawaited(_applyLiveRate(pending));
+    }
   }
 
   void _onWordBoundary(TtsWordBoundary wb) {
     if (!isActive() || !controller.isPlaying) return;
     if (wb.requestId != _activeRequestId) return;
     final spoken = _current;
-    if (spoken != null) {
-      controller.seekTo(spoken.findTokenIndexForCharOffset(wb.start));
+    if (spoken == null) return;
+    final token = spoken.findTokenIndexForCharOffset(wb.start);
+    _selfSeek = true;
+    try {
+      controller.seekTo(token);
+    } finally {
+      _selfSeek = false;
     }
+    _maybeRequeueForRate();
+  }
+
+  /// At a word boundary — the previous word is done, this one is just
+  /// starting — re-speak the rest of the sentence from here at the new
+  /// rate. Live-retiming engines never get here (their rate already
+  /// matches), so this is the system-TTS path.
+  void _maybeRequeueForRate() {
+    final pending = _pendingRate;
+    final since = _pendingSince;
+    if (pending == null || since == null || _applyingLiveRate) return;
+    // Re-read: the setting may have moved again since it was parked.
+    final rate = speechRate();
+    if (_spokenRate != null && (rate - _spokenRate!).abs() < 1e-6) {
+      _pendingRate = null;
+      _pendingSince = null;
+      return;
+    }
+    if (_now().difference(since) < rateSettle) return;
+    // The cursor already sits on the word that is starting; start() speaks
+    // from the cursor.
+    stop();
+    unawaited(start());
   }
 
   void _onFinish(int? requestId) {
@@ -158,24 +267,24 @@ class AudioNarrator {
   }
 
   /// Detects EXTERNAL jumps while narrating (transport buttons, scrubber,
-  /// undo, remote next/previous): any cursor position outside the spoken
-  /// sentence's token range re-speaks from the new spot. Word-boundary
-  /// seeks stay inside the range; the narrator's own advance runs while
-  /// [_current] is null — neither triggers this.
+  /// undo, remote next/previous, lock-screen 15 s skips): any cursor move
+  /// the narrator didn't make itself re-speaks from the new spot — even
+  /// one that lands inside the sentence being spoken (a 15 s rewind within
+  /// a long sentence must still be heard again). Word-boundary seeks are
+  /// flagged as the narrator's own; its advance runs while [_current] is
+  /// null — neither triggers this.
   void _onCursorMoved() {
+    if (_selfSeek) return;
     if (!isActive() || !controller.isPlaying) return;
     final spoken = _current;
     if (spoken == null || spoken.tokenIndices.isEmpty) return;
-    final i = controller.index;
-    if (i >= spoken.tokenIndices.first && i <= spoken.tokenIndices.last) {
-      return;
-    }
     stop();
     start();
     onSentenceAdvanced?.call();
   }
 
   void dispose() {
+    controller.removeListener(_checkRate);
     controller.currentIndex.removeListener(_onCursorMoved);
     _wordSub?.cancel();
     _finishSub?.cancel();

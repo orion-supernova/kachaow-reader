@@ -2527,4 +2527,76 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.';
+
+  @override
+  String au4ChapterOf(int current, int total) {
+    return 'Bölüm $current / $total';
+  }
+
+  @override
+  String au4Wpm(int wpm) {
+    return '$wpm kelime/dk';
+  }
+
+  @override
+  String au4SleepIn(int minutes) {
+    return '$minutes dk sonra uyku';
+  }
+
+  @override
+  String get au4SleepAtChapterEnd => 'Bölüm sonunda durur';
+
+  @override
+  String get au4SleepOff => 'Uyku zamanlayıcısı yok';
+
+  @override
+  String get au4Play => 'Oynat';
+
+  @override
+  String get au4Pause => 'Duraklat';
+
+  @override
+  String get au4SkipBack => '15 saniye geri';
+
+  @override
+  String get au4SkipForward => '15 saniye ileri';
+
+  @override
+  String get au4SleepMinus => 'Uyku zamanlayıcısı eksi 5 dakika';
+
+  @override
+  String get au4SleepPlus => 'Uyku zamanlayıcısı artı 5 dakika';
+
+  @override
+  String get au4Speed => 'Hızı değiştir';
+
+  @override
+  String get au4Close => 'Kapat';
+
+  @override
+  String get au4ChannelName => 'Dinleme';
+
+  @override
+  String get au4SleepTimer => 'Uyku zamanlayıcısı';
+
+  @override
+  String get au4SleepFineTune => 'İnce ayar';
+
+  @override
+  String au4SleepLeft(String time) {
+    return '$time kaldı';
+  }
+
+  @override
+  String au4SleepAddMinutes(int minutes) {
+    return '+$minutes dk';
+  }
+
+  @override
+  String au4SleepRemoveMinutes(int minutes) {
+    return '−$minutes dk';
+  }
+
+  @override
+  String get au4SleepLockScreenHint => 'Kilit ekranından da ayarlayabilirsin.';
 }

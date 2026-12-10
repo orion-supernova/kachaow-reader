@@ -7,6 +7,7 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../../providers.dart';
+import '../audio/speech_rate.dart';
 import 'neural_voices.dart';
 import 'speech_engine.dart';
 import 'tts_service.dart';
@@ -23,7 +24,12 @@ import 'tts_service.dart';
 /// length and emitted from timers. Per the [SpeechEngine] contract, a
 /// [stop]ped utterance emits nothing — all timers echo a generation token
 /// and go silent once displaced.
-class NeuralSpeechEngine implements SpeechEngine {
+///
+/// Speed changes mid-sentence ([setLiveRate]) retime the playing audio in
+/// place — SoLoud play speed plus a pitch-compensating shift filter, so the
+/// voice doesn't chipmunk — and reschedule the remaining word boundaries.
+/// The next sentence is synthesized at the new speed natively.
+class NeuralSpeechEngine implements SpeechEngine, LiveRateSpeechEngine {
   NeuralSpeechEngine({required this.store, required this.selectedVoiceId});
 
   final NeuralVoiceStore store;
@@ -59,6 +65,21 @@ class NeuralSpeechEngine implements SpeechEngine {
   SoundHandle? _handle;
   AudioSource? _source;
   int _sourceCounter = 0;
+
+  /// The live utterance's timeline, for retiming on a speed change: cue
+  /// times are in SOURCE milliseconds (position in the synthesized audio).
+  List<_Cue> _cues = const [];
+  int _cueGen = -1;
+
+  /// Speed the live audio was synthesized at, and the relative play speed
+  /// applied on top of it (1.0 until a live change).
+  double _synthSpeed = 1.0;
+  double _playSpeed = 1.0;
+
+  /// Source position (ms) at the last retime and the wall clock since.
+  double _anchorSourceMs = 0;
+  final Stopwatch _sinceAnchor = Stopwatch();
+  bool _pitchFilterReady = false;
 
   @override
   Future<void> prepare(String locale) async {
@@ -104,9 +125,9 @@ class NeuralSpeechEngine implements SpeechEngine {
 
     try {
       final client = await isolateFuture;
-      // App rate convention: ~wpm/350, 1.0 is normal — matches piper's
-      // speed (1.0 normal), just clamp to piper's sane range.
-      final speed = rate.clamp(0.5, 2.0).toDouble();
+      // Engine-neutral rate → piper speed, calibrated so a WPM setting
+      // sounds the same as on the system voices (speech_rate.dart).
+      final speed = neuralSpeed(rate);
       final audio = await client.generate(text: text, speed: speed);
       if (gen != _generation) return false; // stopped mid-synthesis
       if (audio.samples.isEmpty || audio.sampleRate <= 0) {
@@ -131,22 +152,29 @@ class NeuralSpeechEngine implements SpeechEngine {
         return false;
       }
       _source = source;
-      _handle = soloud.play(source);
+      // The pitch filter must be attached before play; it idles dry
+      // (wet 0) until a live speed change needs it.
+      _pitchFilterReady = _attachPitchFilter(source);
+      final handle = soloud.play(source);
+      _handle = handle;
+      if (_pitchFilterReady) _setPitchWet(handle, 0);
 
       final durationMs =
           (audio.samples.length / audio.sampleRate * 1000).round();
-      _scheduleWordBoundaries(
+      _synthSpeed = speed;
+      _playSpeed = 1.0;
+      _cues = _buildCues(
         text: text,
         durationMs: durationMs,
         requestId: requestId,
         gen: gen,
       );
-      _timers.add(Timer(Duration(milliseconds: durationMs), () {
-        if (gen != _generation) return;
-        _activeRequestId = null;
-        unawaited(_releasePlayback());
-        _onFinish.add(requestId);
-      }));
+      _cueGen = gen;
+      _anchorSourceMs = 0;
+      _sinceAnchor
+        ..reset()
+        ..start();
+      _scheduleCues(fromSourceMs: 0, playSpeed: 1.0, gen: gen);
       return true;
     } catch (e) {
       if (gen == _generation) {
@@ -174,6 +202,8 @@ class NeuralSpeechEngine implements SpeechEngine {
       t.cancel();
     }
     _timers.clear();
+    _cues = const [];
+    _sinceAnchor.stop();
     await _releasePlayback();
   }
 
@@ -195,26 +225,24 @@ class NeuralSpeechEngine implements SpeechEngine {
   }
 
   /// Estimated word boundaries: [durationMs] split across the words
-  /// proportionally to `word.length + 1`. The first word is emitted
-  /// immediately at playback start.
-  void _scheduleWordBoundaries({
+  /// proportionally to `word.length + 1`, followed by the finish cue.
+  List<_Cue> _buildCues({
     required String text,
     required int durationMs,
     required int? requestId,
     required int gen,
   }) {
+    final cues = <_Cue>[];
     final words = RegExp(r'\S+').allMatches(text).toList();
-    if (words.isEmpty) return;
     var totalWeight = 0;
     for (final w in words) {
       totalWeight += (w.end - w.start) + 1;
     }
     var accumulated = 0;
-    for (var i = 0; i < words.length; i++) {
-      final word = words[i];
-      final startMs = (durationMs * accumulated / totalWeight).round();
+    for (final word in words) {
+      final startMs = durationMs * accumulated / totalWeight;
       accumulated += (word.end - word.start) + 1;
-      void emit() {
+      cues.add(_Cue(startMs, () {
         if (gen != _generation) return;
         _onWordBoundary.add(TtsWordBoundary(
           start: word.start,
@@ -222,14 +250,85 @@ class NeuralSpeechEngine implements SpeechEngine {
           text: text.substring(word.start, word.end),
           requestId: requestId,
         ));
-      }
+      }));
+    }
+    cues.add(_Cue(durationMs.toDouble(), () {
+      if (gen != _generation) return;
+      _activeRequestId = null;
+      _cues = const [];
+      unawaited(_releasePlayback());
+      _onFinish.add(requestId);
+    }));
+    return cues;
+  }
 
-      if (i == 0) {
-        emit();
+  /// (Re)arms timers for every cue after [fromSourceMs], at [playSpeed]
+  /// source-ms per wall-ms. A cue at the very start fires synchronously.
+  void _scheduleCues({
+    required double fromSourceMs,
+    required double playSpeed,
+    required int gen,
+  }) {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    _timers.clear();
+    for (final cue in _cues) {
+      if (cue.sourceMs < fromSourceMs) continue;
+      final wallMs = (cue.sourceMs - fromSourceMs) / playSpeed;
+      if (wallMs <= 0 && fromSourceMs == 0) {
+        cue.fire();
       } else {
-        _timers.add(Timer(Duration(milliseconds: startMs), emit));
+        _timers.add(Timer(Duration(milliseconds: wallMs.round()), cue.fire));
       }
     }
+  }
+
+  @override
+  Future<bool> setLiveRate(double rate) async {
+    final handle = _handle;
+    final gen = _generation;
+    if (handle == null || _cueGen != gen || _cues.isEmpty) return false;
+    final soloud = SoLoud.instance;
+    // Without the pitch filter a speed change would chipmunk the voice;
+    // let the narrator re-queue instead.
+    if (!soloud.isInitialized || !_pitchFilterReady) return false;
+    final playSpeed = (neuralSpeed(rate) / _synthSpeed).clamp(0.5, 2.0);
+    if ((playSpeed - _playSpeed).abs() < 1e-3) return true;
+    // Where the audio is now, in source time.
+    final positionMs =
+        _anchorSourceMs + _sinceAnchor.elapsedMilliseconds * _playSpeed;
+    try {
+      soloud.setRelativePlaySpeed(handle, playSpeed);
+      _setPitchWet(handle, (playSpeed - 1.0).abs() < 1e-3 ? 0 : 1);
+      _source?.filters.pitchShiftFilter.shift(soundHandle: handle).value =
+          1.0 / playSpeed;
+    } catch (_) {
+      return false; // the narrator re-queues instead
+    }
+    _playSpeed = playSpeed;
+    _anchorSourceMs = positionMs;
+    _sinceAnchor
+      ..reset()
+      ..start();
+    _scheduleCues(fromSourceMs: positionMs, playSpeed: playSpeed, gen: gen);
+    return true;
+  }
+
+  bool _attachPitchFilter(AudioSource source) {
+    try {
+      final filter = source.filters.pitchShiftFilter;
+      if (!filter.isActive) filter.activate();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _setPitchWet(SoundHandle handle, double wet) {
+    try {
+      _source?.filters.pitchShiftFilter.wet(soundHandle: handle).value = wet;
+    } catch (_) {}
   }
 
   /// Wraps float samples [-1, 1] at [sampleRate] into a 16-bit PCM mono
@@ -276,6 +375,13 @@ class NeuralSpeechEngine implements SpeechEngine {
     }
     return buffer.buffer.asUint8List();
   }
+}
+
+/// One timed event on an utterance's timeline (source milliseconds).
+class _Cue {
+  _Cue(this.sourceMs, this.fire);
+  final double sourceMs;
+  final void Function() fire;
 }
 
 /// Handle to the long-lived synthesis isolate. sherpa-onnx FFI objects can't

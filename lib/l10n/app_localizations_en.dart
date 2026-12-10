@@ -2540,4 +2540,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
+
+  @override
+  String au4ChapterOf(int current, int total) {
+    return 'Chapter $current of $total';
+  }
+
+  @override
+  String au4Wpm(int wpm) {
+    return '$wpm wpm';
+  }
+
+  @override
+  String au4SleepIn(int minutes) {
+    return 'Sleep in $minutes min';
+  }
+
+  @override
+  String get au4SleepAtChapterEnd => 'Sleeps at chapter end';
+
+  @override
+  String get au4SleepOff => 'No sleep timer';
+
+  @override
+  String get au4Play => 'Play';
+
+  @override
+  String get au4Pause => 'Pause';
+
+  @override
+  String get au4SkipBack => 'Back 15 seconds';
+
+  @override
+  String get au4SkipForward => 'Forward 15 seconds';
+
+  @override
+  String get au4SleepMinus => 'Sleep timer minus 5 minutes';
+
+  @override
+  String get au4SleepPlus => 'Sleep timer plus 5 minutes';
+
+  @override
+  String get au4Speed => 'Change speed';
+
+  @override
+  String get au4Close => 'Close';
+
+  @override
+  String get au4ChannelName => 'Listening';
+
+  @override
+  String get au4SleepTimer => 'Sleep timer';
+
+  @override
+  String get au4SleepFineTune => 'Fine-tune';
+
+  @override
+  String au4SleepLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String au4SleepAddMinutes(int minutes) {
+    return '+$minutes min';
+  }
+
+  @override
+  String au4SleepRemoveMinutes(int minutes) {
+    return '−$minutes min';
+  }
+
+  @override
+  String get au4SleepLockScreenHint => 'You can also adjust it from the lock screen.';
 }

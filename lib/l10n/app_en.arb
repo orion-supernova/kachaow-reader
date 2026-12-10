@@ -1404,5 +1404,70 @@
   "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
   "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
   "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
-  "pv3BionicSample": "The quiet room fell away and only the story remained."
+  "pv3BionicSample": "The quiet room fell away and only the story remained.",
+  "au4ChapterOf": "Chapter {current} of {total}",
+  "@au4ChapterOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "au4Wpm": "{wpm} wpm",
+  "@au4Wpm": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepIn": "Sleep in {minutes} min",
+  "@au4SleepIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepAtChapterEnd": "Sleeps at chapter end",
+  "au4SleepOff": "No sleep timer",
+  "au4Play": "Play",
+  "au4Pause": "Pause",
+  "au4SkipBack": "Back 15 seconds",
+  "au4SkipForward": "Forward 15 seconds",
+  "au4SleepMinus": "Sleep timer minus 5 minutes",
+  "au4SleepPlus": "Sleep timer plus 5 minutes",
+  "au4Speed": "Change speed",
+  "au4Close": "Close",
+  "au4ChannelName": "Listening",
+  "au4SleepTimer": "Sleep timer",
+  "au4SleepFineTune": "Fine-tune",
+  "au4SleepLeft": "{time} left",
+  "@au4SleepLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "au4SleepAddMinutes": "+{minutes} min",
+  "@au4SleepAddMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepRemoveMinutes": "−{minutes} min",
+  "@au4SleepRemoveMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepLockScreenHint": "You can also adjust it from the lock screen."
 }

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers.dart';
+import '../audio/speech_rate.dart';
 import 'neural_speech_engine.dart';
 import 'neural_voices.dart';
 import 'tts_service.dart';
@@ -17,6 +19,10 @@ import 'tts_service.dart';
 ///    (the narrator maps them back to tokens).
 ///  * [onFinish] fires exactly once per utterance that plays to the end;
 ///    a [stop]ped utterance emits nothing.
+///  * `rate` is the engine-neutral speech rate from
+///    `speechRateForWpm` (lib/features/audio/speech_rate.dart): 1.0 means
+///    175 words per minute. Each engine converts it to its native scale so
+///    the same WPM sounds the same on every engine and platform.
 abstract class SpeechEngine {
   Stream<int?> get onFinish;
   Stream<TtsWordBoundary> get onWordBoundary;
@@ -35,13 +41,32 @@ abstract class SpeechEngine {
   Future<void> stop();
 }
 
+/// Optional capability: an engine that can change the speed of the
+/// utterance that is ALREADY playing (no re-synthesis, no gap). The
+/// narrator checks for it with `is`; engines without it get the narrator's
+/// requeue-at-the-next-word path instead.
+abstract interface class LiveRateSpeechEngine {
+  /// Applies [rate] (same unit as [SpeechEngine.speak]) to the live
+  /// utterance. Returns false when nothing is playing or the engine can't
+  /// change speed in place — the caller then falls back to re-speaking.
+  Future<bool> setLiveRate(double rate);
+}
+
 /// System TTS backend. When no explicit voice is selected it prefers the
 /// best-quality installed voice for the locale (premium > enhanced >
 /// default) — iOS defaults to the lowest-quality compact voice otherwise.
 class SystemSpeechEngine implements SpeechEngine {
-  SystemSpeechEngine({required this.tts, required this.selectedVoiceId});
+  SystemSpeechEngine({
+    required this.tts,
+    required this.selectedVoiceId,
+    PaceCalibration? calibration,
+  }) : calibration = calibration ?? PaceCalibration();
 
   final TtsService tts;
+
+  /// Measured natural pace per voice; filled lazily by [prepare].
+  final PaceCalibration calibration;
+  final Set<String> _measuring = {};
 
   /// The user's chosen system voice identifier, or null for auto-best.
   final String? Function() selectedVoiceId;
@@ -70,9 +95,66 @@ class SystemSpeechEngine implements SpeechEngine {
     _resolvedForSelection = selection;
     if (selection != null) {
       _resolvedVoiceId = selection;
+    } else {
+      _resolvedVoiceId = await bestVoiceFor(tts, locale);
+    }
+    _calibrateInBackground();
+  }
+
+  static String get _platformKey => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => 'apple',
+    TargetPlatform.android => 'android',
+    _ => 'other',
+  };
+
+  String get _calibrationKey =>
+      PaceCalibration.keyFor(_platformKey, _resolvedVoiceId, _locale);
+
+  /// Measures the resolved voice's natural pace once (per voice, per app
+  /// run unless the host persisted it). Never blocks speech: until the
+  /// measurement lands, the measured platform default is used.
+  void _calibrateInBackground() {
+    if (!_locale.toLowerCase().startsWith('en')) {
+      // The calibration passage is English; other languages keep the
+      // platform default rather than a skewed reading.
       return;
     }
-    _resolvedVoiceId = await bestVoiceFor(tts, locale);
+    final key = _calibrationKey;
+    if (calibration.has(key) || _measuring.contains(key)) return;
+    _measuring.add(key);
+    unawaited(() async {
+      try {
+        final seconds = await tts.measureSpeechSeconds(
+          text: kCalibrationPassage,
+          language: _locale,
+          voiceId: _resolvedVoiceId,
+        );
+        final wpm = seconds == null
+            ? null
+            : wpmFromMeasurement(words: kCalibrationWords, seconds: seconds);
+        if (wpm != null) calibration.record(key, wpm);
+      } catch (_) {
+        // Keep the default.
+      } finally {
+        _measuring.remove(key);
+      }
+    }());
+  }
+
+  /// Native rate for the engine-neutral [rate] on this platform.
+  double nativeRateFor(double rate) {
+    final measured = calibration.naturalWpm(_calibrationKey);
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => iosNativeRate(
+        rate,
+        naturalWpm: measured ?? kIosNaturalWpm,
+      ),
+      TargetPlatform.android => androidNativeRate(
+        rate,
+        naturalWpm: measured ?? kAndroidNaturalWpm,
+      ),
+      _ => rate,
+    };
   }
 
   /// Best-quality installed voice id for [locale], or null to let the
@@ -104,7 +186,7 @@ class SystemSpeechEngine implements SpeechEngine {
       text: text,
       language: _locale,
       voiceId: _resolvedVoiceId,
-      rate: rate,
+      rate: nativeRateFor(rate),
       requestId: requestId,
     );
   }
@@ -116,7 +198,7 @@ class SystemSpeechEngine implements SpeechEngine {
 /// Routes narration to whichever engine backs the selected voice, and
 /// merges both engines' event streams — the narrator filters by requestId,
 /// so events from a superseded engine are ignored like any stale event.
-class NarrationRouter implements SpeechEngine {
+class NarrationRouter implements SpeechEngine, LiveRateSpeechEngine {
   NarrationRouter({required this.engines, required this.activeEngine});
 
   /// All engines whose events should reach the narrator.
@@ -149,6 +231,15 @@ class NarrationRouter implements SpeechEngine {
     final engine = activeEngine();
     _speakingOn = engine;
     return engine.speak(text: text, rate: rate, requestId: requestId);
+  }
+
+  @override
+  Future<bool> setLiveRate(double rate) async {
+    final engine = _speakingOn;
+    if (engine is LiveRateSpeechEngine) {
+      return (engine as LiveRateSpeechEngine).setLiveRate(rate);
+    }
+    return false;
   }
 
   @override
@@ -193,6 +284,7 @@ final narrationEngineProvider = Provider<SpeechEngine>((ref) {
 final systemSpeechEngineProvider = Provider<SystemSpeechEngine>((ref) {
   return SystemSpeechEngine(
     tts: ref.watch(ttsServiceProvider),
+    calibration: ref.watch(paceCalibrationProvider),
     selectedVoiceId: () {
       final v = ref.read(settingsProvider).narrationVoice;
       return v.startsWith('system:')
