@@ -202,6 +202,7 @@ class BookTypography {
     this.sectionGap,
     this.ornament = const Color(0x80808080),
     this.headingLevels = const [],
+    this.firstLineIndent = 0,
   });
 
   final TextStyle body;
@@ -231,6 +232,10 @@ class BookTypography {
 
   /// Heading styles for levels 1–6 (empty = derived from [heading]).
   final List<TextStyle> headingLevels;
+
+  /// First-line indent of the body paragraphs that take one (see
+  /// [bookParagraphIndents]), in logical pixels; 0 = none.
+  final double firstLineIndent;
 
   double get em => textScaler.scale(body.fontSize ?? 14);
 
@@ -263,6 +268,7 @@ class BookTypography {
       other.verseHang == verseHang &&
       other.sectionGap == sectionGap &&
       other.ornament == ornament &&
+      other.firstLineIndent == firstLineIndent &&
       _sameStyles(other.headingLevels, headingLevels);
 
   static bool _sameStyles(List<TextStyle> a, List<TextStyle> b) {
@@ -288,6 +294,7 @@ class BookTypography {
     sectionGap,
     ornament,
     Object.hashAll(headingLevels),
+    firstLineIndent,
   );
 }
 
@@ -788,12 +795,17 @@ class BookLayout {
         ? TextAlign.start
         : t.textAlign;
     final hang = t.verseHangPx;
+    final indent =
+        t.firstLineIndent > 0 && bookParagraphIndents(slice, tokens)
+        ? t.firstLineIndent
+        : 0.0;
     final composed = composeParagraph(
       tokens: tokens,
       start: slice.startToken,
       end: slice.endToken,
       style: style,
       hang: hang,
+      indent: indent,
       wraps: slice.hasLineBreaks
           ? verseWraps(
               tokens: tokens,

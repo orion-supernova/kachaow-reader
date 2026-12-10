@@ -8,8 +8,39 @@ enum KaThemeId { obsidian, atelier, velocity }
 /// Irlen-style tint overlays for visual stress reduction.
 enum IrlenTint { off, peach, mint, parchment }
 
-/// Reading font choices for the RSVP word display and cruise mode.
-enum ReadingFont { serif, sans, openDyslexic }
+/// Reading font choices for every reading surface (book pages, guided
+/// view, the flashed word). Persisted by name, so new fonts are appended
+/// and an unknown stored name falls back to [serif].
+///
+///  * [serif] — Literata; [sans] — Hanken Grotesk; [openDyslexic].
+///  * The rest are named after their family.
+enum ReadingFont {
+  serif,
+  sans,
+  openDyslexic,
+  sourceSerif,
+  ebGaramond,
+  lora,
+  crimsonPro,
+  ibmPlexSerif,
+  atkinson,
+  sourceSans,
+}
+
+/// The paper and ink of the book surfaces, independent of the app's
+/// identity. [auto] follows the identity's own reading surface.
+enum PageThemeId { auto, paper, ivory, sepia, calm, gray, night, black }
+
+/// First-line indent of body paragraphs. Never after a heading, a scene
+/// break or at the start of the book — as printed books do.
+enum BookIndent { none, small, book }
+
+/// Body text weight on the book surfaces.
+enum BookWeight { light, regular, bold }
+
+/// The book text size range (Read pages, scroll, guided).
+const double kMinBookFontSize = 12;
+const double kMaxBookFontSize = 48;
 
 /// App-wide icon vocabulary. [phosphor] is a neutral, platform-agnostic set;
 /// [material] falls back to the built-in Material icons.
@@ -96,6 +127,15 @@ const double kMaxReaderDim = 0.6;
 ///    current", or every v3 install would lose its rewind setting.
 const int kSettingsSchemaVersion = 4;
 
+/// Typography ranges (ems of the body size) and the paragraph gap the book
+/// surfaces always used before it became a setting.
+const double kMinLetterSpacing = -0.03;
+const double kMaxLetterSpacing = 0.12;
+const double kMinWordSpacing = -0.1;
+const double kMaxWordSpacing = 0.5;
+const double kMaxParagraphSpacing = 2.0;
+const double kDefaultParagraphSpacing = 0.7;
+
 /// The book page text size used to be `readingFontSize * this`.
 const double kLegacyBookFontRatio = 0.44;
 
@@ -149,6 +189,13 @@ class AppSettings {
     this.readerDim = 0.0,
     this.warmLight = 0.0,
     this.autoWarm = false,
+    // Typography & page themes (ty3)
+    this.pageTheme = PageThemeId.auto,
+    this.bookLetterSpacing = 0.0,
+    this.bookWordSpacing = 0.0,
+    this.bookParagraphSpacing = kDefaultParagraphSpacing,
+    this.bookIndent = BookIndent.none,
+    this.bookWeight = BookWeight.regular,
     // Audio
     this.clicksEnabled = false,
     this.clickPitch = 1.0,
@@ -245,6 +292,27 @@ class AppSettings {
   /// fading in and out over ten minutes).
   final bool autoWarm;
 
+  // ---- Typography & page themes (ty3) ----
+
+  /// Paper and ink of the book surfaces ([PageThemeId.auto] = identity).
+  final PageThemeId pageTheme;
+
+  /// Extra space between letters, in ems of the body size
+  /// ([kMinLetterSpacing]–[kMaxLetterSpacing]).
+  final double bookLetterSpacing;
+
+  /// Extra space between words, in ems ([kMinWordSpacing]–[kMaxWordSpacing]).
+  final double bookWordSpacing;
+
+  /// Space between paragraphs, in ems (0–[kMaxParagraphSpacing]).
+  final double bookParagraphSpacing;
+
+  /// First-line indent of body paragraphs.
+  final BookIndent bookIndent;
+
+  /// Body text weight.
+  final BookWeight bookWeight;
+
   bool get isPagedRead =>
       readingMode == ReaderMode.normal && isPagedTurnStyle(pageTurnStyle);
 
@@ -318,6 +386,12 @@ class AppSettings {
     double? readerDim,
     double? warmLight,
     bool? autoWarm,
+    PageThemeId? pageTheme,
+    double? bookLetterSpacing,
+    double? bookWordSpacing,
+    double? bookParagraphSpacing,
+    BookIndent? bookIndent,
+    BookWeight? bookWeight,
     bool? clicksEnabled,
     double? clickPitch,
     NoiseType? noiseType,
@@ -372,6 +446,12 @@ class AppSettings {
       readerDim: readerDim ?? this.readerDim,
       warmLight: warmLight ?? this.warmLight,
       autoWarm: autoWarm ?? this.autoWarm,
+      pageTheme: pageTheme ?? this.pageTheme,
+      bookLetterSpacing: bookLetterSpacing ?? this.bookLetterSpacing,
+      bookWordSpacing: bookWordSpacing ?? this.bookWordSpacing,
+      bookParagraphSpacing: bookParagraphSpacing ?? this.bookParagraphSpacing,
+      bookIndent: bookIndent ?? this.bookIndent,
+      bookWeight: bookWeight ?? this.bookWeight,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
       clickPitch: clickPitch ?? this.clickPitch,
       noiseType: noiseType ?? this.noiseType,
@@ -429,6 +509,12 @@ class AppSettings {
     'readerDim': readerDim,
     'warmLight': warmLight,
     'autoWarm': autoWarm,
+    'pageTheme': pageTheme.name,
+    'bookLetterSpacing': bookLetterSpacing,
+    'bookWordSpacing': bookWordSpacing,
+    'bookParagraphSpacing': bookParagraphSpacing,
+    'bookIndent': bookIndent.name,
+    'bookWeight': bookWeight.name,
     'clicksEnabled': clicksEnabled,
     'clickPitch': clickPitch,
     'noiseType': noiseType.name,
@@ -560,7 +646,7 @@ class AppSettings {
         json['fullscreenHintSeen'],
         defaults.fullscreenHintSeen,
       ),
-      bookFontSize: bookSize.clamp(12.0, 40.0),
+      bookFontSize: bookSize.clamp(kMinBookFontSize, kMaxBookFontSize),
       bookLineHeight: d(
         json['bookLineHeight'],
         defaults.bookLineHeight,
@@ -592,6 +678,36 @@ class AppSettings {
       ).clamp(0.0, kMaxReaderDim),
       warmLight: d(json['warmLight'], defaults.warmLight).clamp(0.0, 1.0),
       autoWarm: b(json['autoWarm'], defaults.autoWarm),
+      // Typography & page themes: new keys only; absent means "as before"
+      // (identity paper, no extra spacing, the old paragraph gap, no
+      // indent, regular weight), so no version bump is needed.
+      pageTheme: enumFrom(
+        PageThemeId.values,
+        json['pageTheme'],
+        defaults.pageTheme,
+      ),
+      bookLetterSpacing: d(
+        json['bookLetterSpacing'],
+        defaults.bookLetterSpacing,
+      ).clamp(kMinLetterSpacing, kMaxLetterSpacing),
+      bookWordSpacing: d(
+        json['bookWordSpacing'],
+        defaults.bookWordSpacing,
+      ).clamp(kMinWordSpacing, kMaxWordSpacing),
+      bookParagraphSpacing: d(
+        json['bookParagraphSpacing'],
+        defaults.bookParagraphSpacing,
+      ).clamp(0.0, kMaxParagraphSpacing),
+      bookIndent: enumFrom(
+        BookIndent.values,
+        json['bookIndent'],
+        defaults.bookIndent,
+      ),
+      bookWeight: enumFrom(
+        BookWeight.values,
+        json['bookWeight'],
+        defaults.bookWeight,
+      ),
       clicksEnabled: b(json['clicksEnabled'], defaults.clicksEnabled),
       clickPitch: d(json['clickPitch'], defaults.clickPitch),
       noiseType: enumFrom(

@@ -143,7 +143,8 @@ void main() {
         'lineGuideDim': 3,
         'pageTurnStyle': 'warp',
       });
-      expect(wild.bookFontSize, 40);
+      // The book text range is 12–48 (wide enough for low vision).
+      expect(wild.bookFontSize, kMaxBookFontSize);
       expect(wild.lineGuideLines, 5);
       expect(wild.lineGuideDim, 0.85);
       expect(wild.pageTurnStyle, PageTurnStyle.curl);

@@ -136,6 +136,14 @@ void main() {
       expect(c.read(settingsProvider).bookFontSize, before - 1);
 
       expect(find.text(l10n.readerLineSpacing), findsNothing);
+      // Customize sits below the page themes, fonts and quick styles.
+      await tester.scrollUntilVisible(
+        find.text(l10n.rs2Customize),
+        200,
+        scrollable: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
       await tester.ensureVisible(find.text(l10n.rs2Customize));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.rs2Customize));

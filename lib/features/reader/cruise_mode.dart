@@ -425,6 +425,7 @@ class _ParagraphTile extends StatelessWidget {
               previous: previous,
               next: next,
               em: scaler.scale(settings.bookFontSize),
+              base: bookTileBase(settings),
             ),
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             // The paragraph being read sits on a faint accent wash with a

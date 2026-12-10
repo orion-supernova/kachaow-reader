@@ -28,6 +28,7 @@ class ComposedParagraph {
     required this.charIndex,
     required this.placeholders,
     required this.hang,
+    this.indent = 0,
   });
 
   /// Root span. Hanging indents are [WidgetSpan]s of width [hang] (one
@@ -40,14 +41,19 @@ class ComposedParagraph {
   final int placeholders;
   final double hang;
 
-  /// Placeholder dimensions for a [TextPainter] laying out [span].
-  List<PlaceholderDimensions> get placeholderDimensions => List.filled(
-    placeholders,
-    PlaceholderDimensions(
-      size: Size(hang, 0),
-      alignment: PlaceholderAlignment.middle,
-    ),
-  );
+  /// First-line indent: when > 0, the span opens with one placeholder this
+  /// wide (counted in [placeholders]).
+  final double indent;
+
+  /// Placeholder dimensions for a [TextPainter] laying out [span], in span
+  /// order: the first-line indent (if any), then the verse hangs.
+  List<PlaceholderDimensions> get placeholderDimensions => [
+    for (var i = 0; i < placeholders; i++)
+      PlaceholderDimensions(
+        size: Size(i == 0 && indent > 0 ? indent : hang, 0),
+        alignment: PlaceholderAlignment.middle,
+      ),
+  ];
 }
 
 /// The token indices (within `[start, end)`) at which a verse line wraps
@@ -122,6 +128,8 @@ Set<int> verseWraps({
 /// a `\n` at a source line break, and `\n` + a [hang]-wide indent at each of
 /// [wraps]. [styleOf] may vary a token's style (the guided view lights the
 /// word being read); separators take the style of the token after them.
+/// An [indent] > 0 opens the paragraph with a first-line indent of that
+/// width (one U+FFFC placeholder, like the verse hangs).
 ComposedParagraph composeParagraph({
   required List<Token> tokens,
   required int start,
@@ -130,6 +138,7 @@ ComposedParagraph composeParagraph({
   TextStyle Function(int token)? styleOf,
   Set<int> wraps = const {},
   double hang = 0,
+  double indent = 0,
 }) {
   final children = <InlineSpan>[];
   final starts = <int>[];
@@ -138,6 +147,17 @@ ComposedParagraph composeParagraph({
   var placeholders = 0;
   final run = StringBuffer();
   TextStyle? runStyle;
+
+  if (indent > 0) {
+    children.add(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: SizedBox(width: indent, height: 0),
+      ),
+    );
+    at += 1; // U+FFFC
+    placeholders++;
+  }
 
   void flush() {
     if (run.isEmpty) return;
@@ -182,6 +202,7 @@ ComposedParagraph composeParagraph({
     charIndex: TokenCharIndex(starts, start, at, ends),
     placeholders: placeholders,
     hang: hang,
+    indent: indent,
   );
 }
 
@@ -282,7 +303,7 @@ BookParagraphLook bookParagraphLook(
       ? TextAlign.start
       : bookTextAlign(s);
   final inset = slice.isBlockquote && !slice.isHeading
-      ? scaler.scale(s.bookFontSize) * kQuoteIndentEm
+      ? scaler.scale(bookFontSizeOf(s)) * kQuoteIndentEm
       : 0.0;
   return BookParagraphLook(style: style, align: align, inset: inset);
 }
@@ -296,8 +317,8 @@ EdgeInsets bookTileMargin(
   ParagraphSlice? previous,
   ParagraphSlice? next,
   required double em,
+  double base = 6.0,
 }) {
-  const base = 6.0;
   var top = base, bottom = base;
   if (slice.isBlockquote && previous?.isBlockquote == true) top = 0;
   if (slice.isBlockquote && next?.isBlockquote == true) bottom = 0;
@@ -358,12 +379,14 @@ class BookParagraphText extends StatelessWidget {
     TextStyle Function(int)? perToken;
     if (styleOf != null) perToken = (t) => styleOf(style, t);
 
+    final indent = bookFirstLineIndent(slice, tokens, settings, scaler);
+
     Widget build(double? width) {
       final verse = slice.hasLineBreaks && width != null;
-      final hang = scaler.scale(settings.bookFontSize) * kVerseHangEm;
+      final hang = scaler.scale(bookFontSizeOf(settings)) * kVerseHangEm;
       final Widget text;
       final TokenCharIndex index;
-      if (!verse && perToken == null) {
+      if (!verse && perToken == null && indent == 0) {
         text = Text(
           slice.text,
           key: textKey,
@@ -383,6 +406,7 @@ class BookParagraphText extends StatelessWidget {
           style: style,
           styleOf: perToken,
           hang: hang,
+          indent: indent,
           wraps: verse
               ? verseWraps(
                   tokens: tokens,
@@ -423,7 +447,7 @@ Widget? bookOrnamentAbove(
   if (!slice.sectionBreakBefore) return null;
   return SectionOrnament(
     color: ka.inkFaint,
-    em: scaler.scale(s.bookFontSize),
+    em: scaler.scale(bookFontSizeOf(s)),
     height: bookOrnamentBand(s, scaler),
   );
 }

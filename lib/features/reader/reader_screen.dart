@@ -14,6 +14,7 @@ import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
+import '../../core/theme/page_theme.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_loader.dart';
@@ -72,6 +73,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The page theme repaints the whole reader — book surfaces, the chrome
+    // over them and the sheets they open — in its paper and ink.
+    final pageTheme = ref.watch(settingsProvider.select((s) => s.pageTheme));
+    final identity = ref.watch(settingsProvider.select((s) => s.themeId));
+    return PageThemeScope(
+      identity: identity,
+      id: pageTheme,
+      child: Builder(builder: _buildBody),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final ka = KaTheme.of(context);
     return Scaffold(
       backgroundColor: ka.readerCanvas,
@@ -215,9 +228,19 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       margin: s.bookMargin,
       justify: s.bookJustify,
       font: s.readingFont,
+      typo: _typoKey(s),
       width: MediaQuery.sizeOf(context).width,
     );
   }
+
+  /// The finer typography that moves lines (spacing, indent, weight).
+  static Object _typoKey(AppSettings s) => (
+    s.bookLetterSpacing,
+    s.bookWordSpacing,
+    s.bookParagraphSpacing,
+    s.bookIndent,
+    s.bookWeight,
+  );
 
   /// The saved offset, when it still describes the current cursor and
   /// layout; null means "reveal the cursor" (entered from flash/audio, or
@@ -229,7 +252,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         b.lineHeight != s.bookLineHeight ||
         b.margin != s.bookMargin ||
         b.justify != s.bookJustify ||
-        b.font != s.readingFont) {
+        b.font != s.readingFont ||
+        b.typo != _typoKey(s)) {
       return null;
     }
     if (b.width != MediaQuery.sizeOf(context).width) return null;
@@ -1321,6 +1345,7 @@ class _BookScroll {
     required this.margin,
     required this.justify,
     required this.font,
+    required this.typo,
     required this.width,
   });
 
@@ -1331,6 +1356,7 @@ class _BookScroll {
   final double margin;
   final bool justify;
   final ReadingFont font;
+  final Object typo;
   final double width;
 }
 

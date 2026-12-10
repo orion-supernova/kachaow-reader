@@ -183,14 +183,149 @@ class KaTheme extends ThemeExtension<KaTheme> {
   );
 
   @override
-  KaTheme copyWith() => this;
+  KaTheme copyWith({
+    KaThemeId? id,
+    Brightness? brightness,
+    Color? canvas,
+    Color? surface,
+    Color? surfaceRaised,
+    Color? ink,
+    Color? inkMuted,
+    Color? inkFaint,
+    Color? accent,
+    Color? hairline,
+    Color? readerCanvas,
+    Color? readerInk,
+    Color? ghostInk,
+    double? grainOpacity,
+    bool? letterpressRules,
+    bool? velocityChrome,
+  }) => KaTheme(
+    id: id ?? this.id,
+    brightness: brightness ?? this.brightness,
+    canvas: canvas ?? this.canvas,
+    surface: surface ?? this.surface,
+    surfaceRaised: surfaceRaised ?? this.surfaceRaised,
+    ink: ink ?? this.ink,
+    inkMuted: inkMuted ?? this.inkMuted,
+    inkFaint: inkFaint ?? this.inkFaint,
+    accent: accent ?? this.accent,
+    hairline: hairline ?? this.hairline,
+    readerCanvas: readerCanvas ?? this.readerCanvas,
+    readerInk: readerInk ?? this.readerInk,
+    ghostInk: ghostInk ?? this.ghostInk,
+    grainOpacity: grainOpacity ?? this.grainOpacity,
+    letterpressRules: letterpressRules ?? this.letterpressRules,
+    velocityChrome: velocityChrome ?? this.velocityChrome,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is KaTheme &&
+      other.id == id &&
+      other.brightness == brightness &&
+      other.canvas == canvas &&
+      other.surface == surface &&
+      other.surfaceRaised == surfaceRaised &&
+      other.ink == ink &&
+      other.inkMuted == inkMuted &&
+      other.inkFaint == inkFaint &&
+      other.accent == accent &&
+      other.hairline == hairline &&
+      other.readerCanvas == readerCanvas &&
+      other.readerInk == readerInk &&
+      other.ghostInk == ghostInk &&
+      other.grainOpacity == grainOpacity &&
+      other.letterpressRules == letterpressRules &&
+      other.velocityChrome == velocityChrome;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    brightness,
+    canvas,
+    surface,
+    surfaceRaised,
+    ink,
+    inkMuted,
+    inkFaint,
+    accent,
+    hairline,
+    readerCanvas,
+    readerInk,
+    ghostInk,
+    grainOpacity,
+    letterpressRules,
+    velocityChrome,
+  );
 
   @override
   KaTheme lerp(KaTheme? other, double t) => t < 0.5 ? this : (other ?? this);
 }
 
-/// Resolves the user's reading-font choice to a TextStyle for the RSVP
-/// word display and cruise mode.
+/// Family name of each reading font (see pubspec `fonts:`).
+String readingFontFamily(ReadingFont font) => switch (font) {
+  ReadingFont.serif => kSerifFamily,
+  ReadingFont.sans => kUiFamily,
+  ReadingFont.openDyslexic => 'OpenDyslexic',
+  ReadingFont.sourceSerif => 'Source Serif 4',
+  ReadingFont.ebGaramond => 'EB Garamond',
+  ReadingFont.lora => 'Lora',
+  ReadingFont.crimsonPro => 'Crimson Pro',
+  ReadingFont.ibmPlexSerif => 'IBM Plex Serif',
+  ReadingFont.atkinson => 'Atkinson Hyperlegible Next',
+  ReadingFont.sourceSans => 'Source Sans 3',
+};
+
+/// The name a reader sees for each font: the family's own (proper) name,
+/// shortened where the full one would crowd a tile.
+String readingFontName(ReadingFont font) => switch (font) {
+  ReadingFont.serif => 'Literata',
+  ReadingFont.sans => 'Hanken Grotesk',
+  ReadingFont.openDyslexic => 'OpenDyslexic',
+  ReadingFont.sourceSerif => 'Source Serif',
+  ReadingFont.ebGaramond => 'EB Garamond',
+  ReadingFont.lora => 'Lora',
+  ReadingFont.crimsonPro => 'Crimson Pro',
+  ReadingFont.ibmPlexSerif => 'IBM Plex Serif',
+  ReadingFont.atkinson => 'Atkinson',
+  ReadingFont.sourceSans => 'Source Sans',
+};
+
+/// Whether a reading font is a sans-serif (for captions).
+bool readingFontIsSans(ReadingFont font) => switch (font) {
+  ReadingFont.sans ||
+  ReadingFont.openDyslexic ||
+  ReadingFont.atkinson ||
+  ReadingFont.sourceSans => true,
+  _ => false,
+};
+
+/// Optical size match: families with a small x-height (EB Garamond,
+/// Crimson Pro) set a touch larger and the wide OpenDyslexic a touch
+/// smaller, so "19 pt" reads about the same in every font and switching
+/// fonts doesn't make the page jump.
+double readingFontScale(ReadingFont font) => switch (font) {
+  ReadingFont.ebGaramond => 1.12,
+  ReadingFont.crimsonPro => 1.1,
+  _ => 1.0,
+};
+
+/// The OFL notices of the bundled reading fonts, as (family, file under
+/// `assets/fonts/licenses/`), for the licence page.
+const List<(String, String)> kReadingFontLicenses = [
+  ('Source Serif 4', 'OFL-SourceSerif4.txt'),
+  ('EB Garamond', 'OFL-EBGaramond.txt'),
+  ('Lora', 'OFL-Lora.txt'),
+  ('Crimson Pro', 'OFL-CrimsonPro.txt'),
+  ('IBM Plex Serif', 'OFL-IBMPlexSerif.txt'),
+  ('Atkinson Hyperlegible Next', 'OFL-AtkinsonHyperlegibleNext.txt'),
+  ('Source Sans 3', 'OFL-SourceSans3.txt'),
+];
+
+/// Resolves the user's reading-font choice to a TextStyle for every
+/// reading surface. [size] is the nominal size; the font's
+/// [readingFontScale] is applied here so all surfaces agree.
 TextStyle readingTextStyle(
   ReadingFont font, {
   required double size,
@@ -198,19 +333,18 @@ TextStyle readingTextStyle(
   FontWeight weight = FontWeight.w400,
   FontStyle style = FontStyle.normal,
   double height = 1.4,
+  double? letterSpacing,
+  double? wordSpacing,
 }) {
-  final family = switch (font) {
-    ReadingFont.serif => kSerifFamily,
-    ReadingFont.sans => kUiFamily,
-    ReadingFont.openDyslexic => 'OpenDyslexic',
-  };
   return TextStyle(
-    fontFamily: family,
-    fontSize: size,
+    fontFamily: readingFontFamily(font),
+    fontSize: size * readingFontScale(font),
     color: color,
     fontWeight: weight,
     fontStyle: style,
     height: height,
+    letterSpacing: letterSpacing,
+    wordSpacing: wordSpacing,
   );
 }
 

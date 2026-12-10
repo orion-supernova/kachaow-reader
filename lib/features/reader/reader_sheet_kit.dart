@@ -52,6 +52,12 @@ Future<T?> showReaderPanel<T>(
   final reduce = MediaQuery.disableAnimationsOf(context);
   final top = placement == ReaderPanelPlacement.topTrailing;
   final alignment = top ? Alignment.topRight : Alignment.center;
+  // Carry the reader's (page-themed) theme into the panel, as a bottom
+  // sheet does on its own.
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context).context,
+  );
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
@@ -66,7 +72,7 @@ Future<T?> showReaderPanel<T>(
         size.height * maxHeightFraction,
         size.height - pad.vertical - (top ? 76 : 48),
       );
-      return SafeArea(
+      return themes.wrap(SafeArea(
         child: Align(
           alignment: alignment,
           child: Padding(
@@ -87,7 +93,7 @@ Future<T?> showReaderPanel<T>(
             ),
           ),
         ),
-      );
+      ));
     },
     transitionBuilder: (context, animation, _, child) {
       final t = CurvedAnimation(

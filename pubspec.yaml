@@ -54,6 +54,7 @@ flutter:
   assets:
     - assets/data/
     - assets/fonts/OFL.txt
+    - assets/fonts/licenses/
     # Short clips of each downloadable neural voice, rendered from the very
     # models the catalog offers, so a voice can be auditioned before paying
     # for a ~64MB download.
@@ -85,6 +86,57 @@ flutter:
     - family: Space Mono
       fonts:
         - asset: assets/fonts/SpaceMono-Regular.ttf
+    # Reading fonts (SIL OFL 1.1, from the Google Fonts repository). Variable
+    # where the family ships one; IBM Plex Serif is static, so only the
+    # weights the reader's Lighter / Regular / Bolder and headings use are
+    # bundled. Licences: assets/fonts/licenses/.
+    - family: Source Serif 4
+      fonts:
+        - asset: assets/fonts/SourceSerif4.ttf
+        - asset: assets/fonts/SourceSerif4-Italic.ttf
+          style: italic
+    - family: EB Garamond
+      fonts:
+        - asset: assets/fonts/EBGaramond.ttf
+        - asset: assets/fonts/EBGaramond-Italic.ttf
+          style: italic
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora.ttf
+        - asset: assets/fonts/Lora-Italic.ttf
+          style: italic
+    - family: Crimson Pro
+      fonts:
+        - asset: assets/fonts/CrimsonPro.ttf
+        - asset: assets/fonts/CrimsonPro-Italic.ttf
+          style: italic
+    - family: IBM Plex Serif
+      fonts:
+        - asset: assets/fonts/IBMPlexSerif-Light.ttf
+          weight: 300
+        - asset: assets/fonts/IBMPlexSerif-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSerif-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSerif-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSerif-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/IBMPlexSerif-Italic.ttf
+          style: italic
+        - asset: assets/fonts/IBMPlexSerif-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Atkinson Hyperlegible Next
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext.ttf
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Italic.ttf
+          style: italic
+    - family: Source Sans 3
+      fonts:
+        - asset: assets/fonts/SourceSans3.ttf
+        - asset: assets/fonts/SourceSans3-Italic.ttf
+          style: italic
 
 flutter_intl:
   enabled: true

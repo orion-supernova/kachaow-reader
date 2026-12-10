@@ -3592,6 +3592,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Now listening'**
   String get rc2NowListening;
+
+  /// No description provided for @ty3Page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get ty3Page;
+
+  /// No description provided for @ty3ThemeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get ty3ThemeAuto;
+
+  /// No description provided for @ty3ThemePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get ty3ThemePaper;
+
+  /// No description provided for @ty3ThemeIvory.
+  ///
+  /// In en, this message translates to:
+  /// **'Ivory'**
+  String get ty3ThemeIvory;
+
+  /// No description provided for @ty3ThemeSepia.
+  ///
+  /// In en, this message translates to:
+  /// **'Sepia'**
+  String get ty3ThemeSepia;
+
+  /// No description provided for @ty3ThemeCalm.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get ty3ThemeCalm;
+
+  /// No description provided for @ty3ThemeGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get ty3ThemeGray;
+
+  /// No description provided for @ty3ThemeNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get ty3ThemeNight;
+
+  /// No description provided for @ty3ThemeBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get ty3ThemeBlack;
+
+  /// No description provided for @ty3AutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto uses your app theme\'s page.'**
+  String get ty3AutoDesc;
+
+  /// No description provided for @ty3Font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get ty3Font;
+
+  /// No description provided for @ty3FontDyslexia.
+  ///
+  /// In en, this message translates to:
+  /// **'Dyslexia'**
+  String get ty3FontDyslexia;
+
+  /// No description provided for @ty3FontLegible.
+  ///
+  /// In en, this message translates to:
+  /// **'Legible'**
+  String get ty3FontLegible;
+
+  /// No description provided for @ty3Presets.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick styles'**
+  String get ty3Presets;
+
+  /// No description provided for @ty3PresetClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get ty3PresetClassic;
+
+  /// No description provided for @ty3PresetComfort.
+  ///
+  /// In en, this message translates to:
+  /// **'Comfort'**
+  String get ty3PresetComfort;
+
+  /// No description provided for @ty3PresetCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get ty3PresetCompact;
+
+  /// No description provided for @ty3PresetLargePrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Large print'**
+  String get ty3PresetLargePrint;
+
+  /// No description provided for @ty3PresetDyslexia.
+  ///
+  /// In en, this message translates to:
+  /// **'Dyslexia-friendly'**
+  String get ty3PresetDyslexia;
+
+  /// No description provided for @ty3ResetDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get ty3ResetDefaults;
+
+  /// No description provided for @ty3CustomizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Spacing, indent, weight, margins'**
+  String get ty3CustomizeDesc;
+
+  /// No description provided for @ty3LetterSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter spacing'**
+  String get ty3LetterSpacing;
+
+  /// No description provided for @ty3WordSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Word spacing'**
+  String get ty3WordSpacing;
+
+  /// No description provided for @ty3ParagraphSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph spacing'**
+  String get ty3ParagraphSpacing;
+
+  /// No description provided for @ty3Indent.
+  ///
+  /// In en, this message translates to:
+  /// **'First-line indent'**
+  String get ty3Indent;
+
+  /// No description provided for @ty3IndentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Never after a heading or scene break, as in printed books.'**
+  String get ty3IndentDesc;
+
+  /// No description provided for @ty3IndentNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get ty3IndentNone;
+
+  /// No description provided for @ty3IndentSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get ty3IndentSmall;
+
+  /// No description provided for @ty3IndentBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get ty3IndentBook;
+
+  /// No description provided for @ty3Weight.
+  ///
+  /// In en, this message translates to:
+  /// **'Text weight'**
+  String get ty3Weight;
+
+  /// No description provided for @ty3WeightLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighter'**
+  String get ty3WeightLight;
+
+  /// No description provided for @ty3WeightRegular.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular'**
+  String get ty3WeightRegular;
+
+  /// No description provided for @ty3WeightBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bolder'**
+  String get ty3WeightBold;
+
+  /// No description provided for @ty3Normal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get ty3Normal;
+
+  /// No description provided for @ty3None.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get ty3None;
+
+  /// No description provided for @ty3Preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get ty3Preview;
+
+  /// No description provided for @ty3SampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The Lighthouse'**
+  String get ty3SampleTitle;
+
+  /// No description provided for @ty3SampleText1.
+  ///
+  /// In en, this message translates to:
+  /// **'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room.'**
+  String get ty3SampleText1;
+
+  /// No description provided for @ty3SampleText2.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside, the rain and the late hour had fallen away, and only the story remained, clear and close as a voice.'**
+  String get ty3SampleText2;
+
+  /// No description provided for @ty3TypeGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get ty3TypeGroup;
+
+  /// No description provided for @ty3PageThemeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The paper and ink of every reading mode.'**
+  String get ty3PageThemeDesc;
+
+  /// No description provided for @ty3PresetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get ty3PresetDefault;
+
+  /// No description provided for @ty3FontDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Used on every reading surface.'**
+  String get ty3FontDesc;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

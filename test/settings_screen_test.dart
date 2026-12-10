@@ -174,6 +174,16 @@ void main() {
 
     // The band's own controls appear only once the guide is on.
     expect(find.text('Lines in the band'), findsNothing);
+    // The guide sits below the page, font and type groups.
+    await tester.scrollUntilVisible(
+      find.text('A reading ruler: keeps a band of lines lit and dims the rest.'),
+      300,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
     final guideRow = find.ancestor(
       of: find.text(
         'A reading ruler: keeps a band of lines lit and dims the rest.',

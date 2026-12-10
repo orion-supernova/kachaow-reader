@@ -25,6 +25,13 @@ Future<void> main() async {
     final ofl = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(const ['OpenDyslexic'], ofl);
   });
+  // The bundled reading fonts, each under its own SIL OFL notice.
+  LicenseRegistry.addLicense(() async* {
+    for (final (family, file) in kReadingFontLicenses) {
+      final ofl = await rootBundle.loadString('assets/fonts/licenses/$file');
+      yield LicenseEntryWithLineBreaks([family], ofl);
+    }
+  });
 
   // Native pdfium, used to render PDF cover thumbnails.
   pdfrxFlutterInitialize();

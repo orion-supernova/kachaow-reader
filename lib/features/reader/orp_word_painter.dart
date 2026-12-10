@@ -197,6 +197,6 @@ class OrpWordPainter extends CustomPainter {
   bool shouldRepaint(covariant OrpWordPainter old) =>
       old.token?.text != token?.text ||
       old.settings != settings ||
-      old.ka.id != ka.id ||
+      old.ka != ka ||
       old.axisFraction != axisFraction;
 }

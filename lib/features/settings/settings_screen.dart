@@ -21,6 +21,8 @@ import '../../ingestion/tokenizer/tokenizer.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../reader/orp_word_painter.dart';
+import '../reader/typography_controls.dart';
+import '../reader/typography_presets.dart';
 import 'settings_widgets.dart';
 import 'theme_picker.dart';
 import 'voice_settings_screen.dart';
@@ -651,6 +653,20 @@ class _SettingsCategoryScreenState
           ),
         ],
       ),
+      // Page theme, font, presets and the finer type: the same controls as
+      // the reader's Themes & Settings sheet (typography_controls.dart).
+      (
+        l10n.ty3Page,
+        [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: PageThemePicker(
+              settings: s,
+              onChanged: (v) => _set((x) => x.copyWith(pageTheme: v)),
+            ),
+          ),
+        ],
+      ),
       (
         l10n.uiGroupText,
         [
@@ -658,44 +674,38 @@ class _SettingsCategoryScreenState
             label: l10n.uiBookTextSize,
             description: l10n.uiBookTextSizeDesc,
             value: s.bookFontSize,
-            min: 12,
-            max: 40,
-            divisions: 28,
+            min: kMinBookFontSize,
+            max: kMaxBookFontSize,
+            divisions: (kMaxBookFontSize - kMinBookFontSize).round(),
             valueLabel: '${s.bookFontSize.round()} $pt',
             onChanged: (v) => _set(
               (x) => x.copyWith(bookFontSize: v.roundToDouble()),
               burst: true,
             ),
           ),
-          SettingSlider(
-            label: l10n.uiBookLineSpacing,
-            value: s.bookLineHeight,
-            min: 1.1,
-            max: 2.2,
-            divisions: 22,
-            valueLabel: '${_dec(s.bookLineHeight, 2)}×',
-            onChanged: (v) => _set(
-              (x) => x.copyWith(bookLineHeight: (v * 20).round() / 20),
-              burst: true,
+          SettingRow(
+            stacked: true,
+            label: l10n.ty3Font,
+            description: l10n.ty3FontDesc,
+            child: ReadingFontPicker(
+              value: s.readingFont,
+              onChanged: (f) => _set((x) => x.copyWith(readingFont: f)),
             ),
           ),
-          SettingSlider(
-            label: l10n.uiBookMargins,
-            value: s.bookMargin,
-            min: 8,
-            max: 64,
-            divisions: 14,
-            valueLabel: '${s.bookMargin.round()} $pt',
-            onChanged: (v) => _set(
-              (x) => x.copyWith(bookMargin: v.roundToDouble()),
-              burst: true,
-            ),
+          SettingRow(
+            stacked: true,
+            label: l10n.ty3Presets,
+            child: TypographyPresetRow(settings: s, onApply: _set),
           ),
-          SettingSwitch(
-            label: l10n.uiBookJustify,
-            description: l10n.uiBookJustifyDesc,
-            value: s.bookJustify,
-            onChanged: (v) => _set((x) => x.copyWith(bookJustify: v)),
+        ],
+      ),
+      (
+        l10n.ty3TypeGroup,
+        [
+          ...typographySettingsRows(context, s, _set),
+          TypographyResetButton(
+            settings: s,
+            onReset: () => _set(resetTypography),
           ),
         ],
       ),
@@ -855,16 +865,14 @@ class _SettingsCategoryScreenState
       (
         l10n.uiGroupFlashWord,
         [
-          SettingSegmented<ReadingFont>(
+          SettingRow(
+            stacked: true,
             label: l10n.readingFont,
             description: l10n.uiReadingFontDesc,
-            value: s.readingFont,
-            options: [
-              (ReadingFont.serif, l10n.serif),
-              (ReadingFont.sans, l10n.sans),
-              (ReadingFont.openDyslexic, l10n.dyslexic),
-            ],
-            onChanged: (v) => _set((x) => x.copyWith(readingFont: v)),
+            child: ReadingFontPicker(
+              value: s.readingFont,
+              onChanged: (v) => _set((x) => x.copyWith(readingFont: v)),
+            ),
           ),
           SettingSlider(
             label: l10n.wordSize,
@@ -1103,60 +1111,41 @@ class _PagePreview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(settingsProvider);
-    final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    const height = 172.0;
-    const top = 16.0;
-    final style = readingTextStyle(
-      s.readingFont,
-      size: s.bookFontSize,
-      color: ka.readerInk,
-      height: s.bookLineHeight,
-    );
-    final lineExtent = s.bookFontSize * s.bookLineHeight;
-    final bandTop = top + lineExtent * _bandStartLine;
-    final bandHeight = lineExtent * s.lineGuideLines;
-    final dim = ka.readerCanvas.withValues(alpha: s.lineGuideDim);
-
-    return ExcludeSemantics(
-      child: Container(
-        height: height,
-        decoration: _previewDecoration(ka),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(s.bookMargin, top, s.bookMargin, 0),
-              child: Text(
-                l10n.uiPagePreviewText,
-                textAlign: s.bookJustify ? TextAlign.justify : TextAlign.start,
-                overflow: TextOverflow.clip,
-                // The preview shows the exact size; system text scaling is
-                // already applied to the real page by the reader.
-                textScaler: TextScaler.noScaling,
-                style: style,
-              ),
-            ),
-            if (s.lineGuideEnabled) ...[
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: bandTop,
-                child: ColoredBox(color: dim),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: bandTop + bandHeight,
-                bottom: 0,
-                child: ColoredBox(color: dim),
-              ),
-            ],
-          ],
-        ),
-      ),
+    // The shared live sample (page theme, font and every type knob), with
+    // the Line Guide band laid over it when the guide is on.
+    final page = previewKaTheme(s);
+    final dim = page.readerCanvas.withValues(alpha: s.lineGuideDim);
+    return TypographySample(
+      settings: s,
+      maxHeight: 200,
+      overlay: !s.lineGuideEnabled
+          ? null
+          : (firstLineTop, lineExtent) {
+              final bandTop = firstLineTop + lineExtent * _bandStartLine;
+              final bandHeight = lineExtent * s.lineGuideLines;
+              return Positioned.fill(
+                child: IgnorePointer(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: bandTop,
+                        child: ColoredBox(color: dim),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: bandTop + bandHeight,
+                        bottom: 0,
+                        child: ColoredBox(color: dim),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
     );
   }
 }

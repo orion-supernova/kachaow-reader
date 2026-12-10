@@ -1984,4 +1984,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rc2NowListening => 'Now listening';
+
+  @override
+  String get ty3Page => 'Page';
+
+  @override
+  String get ty3ThemeAuto => 'Auto';
+
+  @override
+  String get ty3ThemePaper => 'Paper';
+
+  @override
+  String get ty3ThemeIvory => 'Ivory';
+
+  @override
+  String get ty3ThemeSepia => 'Sepia';
+
+  @override
+  String get ty3ThemeCalm => 'Calm';
+
+  @override
+  String get ty3ThemeGray => 'Gray';
+
+  @override
+  String get ty3ThemeNight => 'Night';
+
+  @override
+  String get ty3ThemeBlack => 'Black';
+
+  @override
+  String get ty3AutoDesc => 'Auto uses your app theme\'s page.';
+
+  @override
+  String get ty3Font => 'Font';
+
+  @override
+  String get ty3FontDyslexia => 'Dyslexia';
+
+  @override
+  String get ty3FontLegible => 'Legible';
+
+  @override
+  String get ty3Presets => 'Quick styles';
+
+  @override
+  String get ty3PresetClassic => 'Classic';
+
+  @override
+  String get ty3PresetComfort => 'Comfort';
+
+  @override
+  String get ty3PresetCompact => 'Compact';
+
+  @override
+  String get ty3PresetLargePrint => 'Large print';
+
+  @override
+  String get ty3PresetDyslexia => 'Dyslexia-friendly';
+
+  @override
+  String get ty3ResetDefaults => 'Reset to defaults';
+
+  @override
+  String get ty3CustomizeDesc => 'Spacing, indent, weight, margins';
+
+  @override
+  String get ty3LetterSpacing => 'Letter spacing';
+
+  @override
+  String get ty3WordSpacing => 'Word spacing';
+
+  @override
+  String get ty3ParagraphSpacing => 'Paragraph spacing';
+
+  @override
+  String get ty3Indent => 'First-line indent';
+
+  @override
+  String get ty3IndentDesc => 'Never after a heading or scene break, as in printed books.';
+
+  @override
+  String get ty3IndentNone => 'None';
+
+  @override
+  String get ty3IndentSmall => 'Small';
+
+  @override
+  String get ty3IndentBook => 'Book';
+
+  @override
+  String get ty3Weight => 'Text weight';
+
+  @override
+  String get ty3WeightLight => 'Lighter';
+
+  @override
+  String get ty3WeightRegular => 'Regular';
+
+  @override
+  String get ty3WeightBold => 'Bolder';
+
+  @override
+  String get ty3Normal => 'Normal';
+
+  @override
+  String get ty3None => 'None';
+
+  @override
+  String get ty3Preview => 'Preview';
+
+  @override
+  String get ty3SampleTitle => 'The Lighthouse';
+
+  @override
+  String get ty3SampleText1 => 'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room.';
+
+  @override
+  String get ty3SampleText2 => 'Outside, the rain and the late hour had fallen away, and only the story remained, clear and close as a voice.';
+
+  @override
+  String get ty3TypeGroup => 'Type';
+
+  @override
+  String get ty3PageThemeDesc => 'The paper and ink of every reading mode.';
+
+  @override
+  String get ty3PresetDefault => 'Default';
+
+  @override
+  String get ty3FontDesc => 'Used on every reading surface.';
 }

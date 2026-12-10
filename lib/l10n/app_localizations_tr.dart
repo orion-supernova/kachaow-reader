@@ -1971,4 +1971,133 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rc2NowListening => 'Şimdi dinleniyor';
+
+  @override
+  String get ty3Page => 'Sayfa';
+
+  @override
+  String get ty3ThemeAuto => 'Otomatik';
+
+  @override
+  String get ty3ThemePaper => 'Kâğıt';
+
+  @override
+  String get ty3ThemeIvory => 'Fildişi';
+
+  @override
+  String get ty3ThemeSepia => 'Sepya';
+
+  @override
+  String get ty3ThemeCalm => 'Sakin';
+
+  @override
+  String get ty3ThemeGray => 'Gri';
+
+  @override
+  String get ty3ThemeNight => 'Gece';
+
+  @override
+  String get ty3ThemeBlack => 'Siyah';
+
+  @override
+  String get ty3AutoDesc => 'Otomatik, uygulama temanızın sayfasını kullanır.';
+
+  @override
+  String get ty3Font => 'Yazı tipi';
+
+  @override
+  String get ty3FontDyslexia => 'Disleksi';
+
+  @override
+  String get ty3FontLegible => 'Okunaklı';
+
+  @override
+  String get ty3Presets => 'Hazır stiller';
+
+  @override
+  String get ty3PresetClassic => 'Klasik';
+
+  @override
+  String get ty3PresetComfort => 'Rahat';
+
+  @override
+  String get ty3PresetCompact => 'Sıkı';
+
+  @override
+  String get ty3PresetLargePrint => 'Büyük baskı';
+
+  @override
+  String get ty3PresetDyslexia => 'Disleksi dostu';
+
+  @override
+  String get ty3ResetDefaults => 'Varsayılana dön';
+
+  @override
+  String get ty3CustomizeDesc => 'Aralıklar, girinti, kalınlık, kenar boşlukları';
+
+  @override
+  String get ty3LetterSpacing => 'Harf aralığı';
+
+  @override
+  String get ty3WordSpacing => 'Sözcük aralığı';
+
+  @override
+  String get ty3ParagraphSpacing => 'Paragraf aralığı';
+
+  @override
+  String get ty3Indent => 'İlk satır girintisi';
+
+  @override
+  String get ty3IndentDesc => 'Basılı kitaplardaki gibi başlık ya da sahne arasından sonra hiç girinti yok.';
+
+  @override
+  String get ty3IndentNone => 'Yok';
+
+  @override
+  String get ty3IndentSmall => 'Küçük';
+
+  @override
+  String get ty3IndentBook => 'Kitap';
+
+  @override
+  String get ty3Weight => 'Yazı kalınlığı';
+
+  @override
+  String get ty3WeightLight => 'İnce';
+
+  @override
+  String get ty3WeightRegular => 'Normal';
+
+  @override
+  String get ty3WeightBold => 'Kalın';
+
+  @override
+  String get ty3Normal => 'Normal';
+
+  @override
+  String get ty3None => 'Yok';
+
+  @override
+  String get ty3Preview => 'Önizleme';
+
+  @override
+  String get ty3SampleTitle => 'Deniz Feneri';
+
+  @override
+  String get ty3SampleText1 => 'Masadaki lamba iyice kısılmıştı ama okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekiyordu.';
+
+  @override
+  String get ty3SampleText2 => 'Dışarıdaki yağmur da geç saat de silinip gitmişti; geriye yalnızca bir ses kadar yakın ve berrak öykü kalmıştı.';
+
+  @override
+  String get ty3TypeGroup => 'Yazı';
+
+  @override
+  String get ty3PageThemeDesc => 'Tüm okuma modlarının kâğıdı ve mürekkebi.';
+
+  @override
+  String get ty3PresetDefault => 'Varsayılan';
+
+  @override
+  String get ty3FontDesc => 'Tüm okuma yüzeylerinde kullanılır.';
 }

@@ -1308,6 +1308,7 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
               previous: widget.previous,
               next: widget.next,
               em: scaler.scale(widget.settings.bookFontSize),
+              base: bookTileBase(widget.settings),
             ),
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             decoration: BoxDecoration(
