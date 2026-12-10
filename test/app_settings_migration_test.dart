@@ -246,4 +246,30 @@ void main() {
       expect(showsSpread(PageSpread.double, const Size(390, 844)), isTrue);
     });
   });
+
+  group('reader chrome fields', () {
+    test('absent keys: curl to restore, hint not yet shown', () {
+      final s = decode({'pageTurnStyle': 'scroll'});
+      expect(s.pageTurnStyle, PageTurnStyle.scroll);
+      expect(s.lastPagedTurnStyle, PageTurnStyle.curl);
+      expect(s.fullscreenHintSeen, isFalse);
+    });
+
+    test('round-trip keeps the remembered paged turn and the hint flag', () {
+      const original = AppSettings(
+        pageTurnStyle: PageTurnStyle.scroll,
+        lastPagedTurnStyle: PageTurnStyle.fade,
+        fullscreenHintSeen: true,
+      );
+      final restored = AppSettings.decode(original.encode());
+      expect(restored.pageTurnStyle, PageTurnStyle.scroll);
+      expect(restored.lastPagedTurnStyle, PageTurnStyle.fade);
+      expect(restored.fullscreenHintSeen, isTrue);
+    });
+
+    test('a stored scroll is never the paged turn to restore', () {
+      final s = decode({'lastPagedTurnStyle': 'scroll'});
+      expect(s.lastPagedTurnStyle, PageTurnStyle.curl);
+    });
+  });
 }

@@ -64,25 +64,41 @@ class _NumericWpm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ramping = isPlaying && effective < target - 2;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '${ramping ? effective : target}',
-          style: ka
-              .display(size: 30, weight: FontWeight.w600)
-              .copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: ramping ? ka.inkMuted : ka.ink,
-              ),
-        ),
-        Text(
-          AppLocalizations.of(context)!.wpm,
-          style: ka
-              .ui(size: 9.5, weight: FontWeight.w600)
-              .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
-        ),
-      ],
+    final l10n = AppLocalizations.of(context)!;
+    // One baseline: the figure large and tabular (no jitter as it ticks),
+    // the unit small beside it.
+    return Semantics(
+      label: '${ramping ? effective : target} ${l10n.wpm}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 220),
+            style: ka
+                .ui(
+                  size: 34,
+                  weight: FontWeight.w700,
+                  color: ramping ? ka.inkMuted : ka.ink,
+                )
+                .copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  letterSpacing: -0.8,
+                  height: 1.1,
+                ),
+            child: Text('${ramping ? effective : target}'),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            l10n.wpm,
+            style: ka
+                .ui(size: 12.5, weight: FontWeight.w600, color: ka.inkFaint)
+                .copyWith(letterSpacing: 0.4),
+          ),
+        ],
+      ),
     );
   }
 }

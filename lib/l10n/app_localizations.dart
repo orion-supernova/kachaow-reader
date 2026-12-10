@@ -3472,6 +3472,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More actions'**
   String get rs2MoreActions;
+
+  /// No description provided for @rc2LayoutPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get rc2LayoutPages;
+
+  /// No description provided for @rc2LayoutScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get rc2LayoutScroll;
+
+  /// No description provided for @rc2LayoutLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Page layout'**
+  String get rc2LayoutLabel;
+
+  /// No description provided for @rc2LayoutNowPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages — swipe or tap the edges to turn'**
+  String get rc2LayoutNowPages;
+
+  /// No description provided for @rc2LayoutNowScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrolling — one continuous page'**
+  String get rc2LayoutNowScroll;
+
+  /// No description provided for @rc2EnterFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get rc2EnterFullscreen;
+
+  /// No description provided for @rc2ExitFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get rc2ExitFullscreen;
+
+  /// No description provided for @rc2FullscreenHintPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the middle of the page to show controls'**
+  String get rc2FullscreenHintPage;
+
+  /// No description provided for @rc2FullscreenHintAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the screen to show controls'**
+  String get rc2FullscreenHintAny;
+
+  /// No description provided for @rc2CloseBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Close book'**
+  String get rc2CloseBook;
+
+  /// No description provided for @rc2Speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading speed'**
+  String get rc2Speed;
+
+  /// No description provided for @rc2Slower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower'**
+  String get rc2Slower;
+
+  /// No description provided for @rc2Faster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster'**
+  String get rc2Faster;
+
+  /// No description provided for @rc2Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get rc2Play;
+
+  /// No description provided for @rc2Pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get rc2Pause;
+
+  /// No description provided for @rc2PrevSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous sentence'**
+  String get rc2PrevSentence;
+
+  /// No description provided for @rc2NextSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Next sentence'**
+  String get rc2NextSentence;
+
+  /// No description provided for @rc2FlashStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash style'**
+  String get rc2FlashStyle;
+
+  /// No description provided for @rc2Dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get rc2Dismiss;
+
+  /// No description provided for @rc2NowListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Now listening'**
+  String get rc2NowListening;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

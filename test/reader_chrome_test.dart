@@ -1,0 +1,351 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/data/db/app_database.dart';
+import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
+import 'package:kachaow_reader/engine/rsvp_controller.dart';
+import 'package:kachaow_reader/features/reader/normal_book_view.dart';
+import 'package:kachaow_reader/features/reader/paged/paged_book_view.dart';
+import 'package:kachaow_reader/features/reader/reader_chrome.dart';
+import 'package:kachaow_reader/features/reader/reader_gesture_layer.dart';
+import 'package:kachaow_reader/features/reader/reader_screen.dart';
+import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
+import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
+import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
+import 'package:kachaow_reader/l10n/app_localizations.dart';
+import 'package:kachaow_reader/models/app_settings.dart';
+import 'package:kachaow_reader/models/token.dart';
+import 'package:kachaow_reader/providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _MemoryTokenCache extends TokenCacheStore {
+  _MemoryTokenCache(this.tokens);
+  final List<Token> tokens;
+  @override
+  Future<List<Token>> read(String bookId) async => tokens;
+  @override
+  Future<void> write(String bookId, List<Token> t) async {}
+}
+
+List<Token> _tokens() => Tokenizer(FrequencySet(const ['the', 'a'])).tokenize([
+  for (var c = 1; c <= 3; c++) ...[
+    RawBlock('Chapter $c', kind: BlockKind.heading),
+    for (var p = 0; p < 8; p++)
+      RawBlock([for (var w = 0; w < 40; w++) 'word$c$p$w'].join(' ')),
+  ],
+]);
+
+/// Pumps the reader on a phone-sized surface with [tweak] applied.
+Future<ProviderContainer> _pumpReader(
+  WidgetTester tester,
+  AppSettings Function(AppSettings) tweak,
+) async {
+  tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  addTearDown(db.close);
+  final tokens = _tokens();
+  final container = ProviderContainer(
+    overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      appDatabaseProvider.overrideWithValue(db),
+      tokenCacheStoreProvider.overrideWithValue(_MemoryTokenCache(tokens)),
+    ],
+  );
+  addTearDown(container.dispose);
+  container.read(settingsProvider.notifier).update(tweak);
+  await container
+      .read(libraryRepositoryProvider)
+      .insertBook(
+        BooksCompanion.insert(
+          id: 'b1',
+          title: 'Chrome Book',
+          format: 'txt',
+          tokenCount: tokens.length,
+          sentenceCount: 1,
+          paragraphCount: 27,
+          importedAt: DateTime(2026),
+        ),
+      );
+  final book = (await container.read(libraryRepositoryProvider).getBook('b1'))!;
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: buildThemeData(KaTheme.obsidian),
+        home: ReaderScreen(book: book),
+      ),
+    ),
+  );
+  addTearDown(() => tester.pumpWidget(const SizedBox()));
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  return container;
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+/// The top bar's fade, the same probe the integration test uses.
+double _topBarOpacity(WidgetTester tester) => tester
+    .widget<AnimatedOpacity>(
+      find.ancestor(
+        of: find.byType(ReaderTopBar),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    )
+    .opacity;
+
+/// The one-time hint's fade (it stays mounted so it can fade out).
+double _hintOpacity(WidgetTester tester, String message) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .ancestor(
+            of: find.text(message),
+            matching: find.byType(AnimatedOpacity),
+          )
+          .first,
+    )
+    .opacity;
+
+void main() {
+  late AppLocalizations l10n;
+  setUpAll(() async {
+    l10n = await AppLocalizations.delegate.load(const Locale('en'));
+  });
+
+  group('Pages / Scroll', () {
+    testWidgets('the bar toggle scrolls in place and pages come back with '
+        'the last turn style', (tester) async {
+      final c = await _pumpReader(
+        tester,
+        (s) => s.copyWith(
+          readingMode: ReaderMode.normal,
+          pageTurnStyle: PageTurnStyle.slide,
+        ),
+      );
+      expect(find.byType(PagedBookView), findsOneWidget);
+      // The switch is right there in the bottom bar, not buried in a sheet.
+      expect(find.text(l10n.rc2LayoutPages), findsOneWidget);
+      expect(find.text(l10n.rc2LayoutScroll), findsOneWidget);
+
+      // Read on a couple of pages, then bring the chrome back.
+      final RsvpController controller = tester
+          .widget<PagedBookView>(find.byType(PagedBookView))
+          .controller;
+      await tester.tapAt(const Offset(370, 420));
+      await _settle(tester);
+      await tester.tapAt(const Offset(370, 420));
+      await _settle(tester);
+      final at = controller.index;
+      expect(at, greaterThan(0));
+      await tester.tapAt(const Offset(195, 420));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 1.0);
+
+      await tester.tap(find.text(l10n.rc2LayoutScroll));
+      await _settle(tester);
+      expect(find.byType(NormalBookView), findsOneWidget);
+      expect(find.byType(PagedBookView), findsNothing);
+      var s = c.read(settingsProvider);
+      expect(s.pageTurnStyle, PageTurnStyle.scroll);
+      expect(s.lastPagedTurnStyle, PageTurnStyle.slide);
+      expect(controller.index, at, reason: 'scrolling opens on the same spot');
+      // A toast names the new layout.
+      expect(find.text(l10n.rc2LayoutNowScroll), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await _settle(tester);
+      expect(controller.index, at, reason: 'settling keeps the spot');
+
+      await tester.tap(find.text(l10n.rc2LayoutPages));
+      await _settle(tester);
+      expect(find.byType(PagedBookView), findsOneWidget);
+      s = c.read(settingsProvider);
+      expect(s.pageTurnStyle, PageTurnStyle.slide, reason: 'not a default');
+      expect(controller.index, at);
+      await tester.pump(const Duration(seconds: 3));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a turn picked elsewhere is the one Pages restores', (
+      tester,
+    ) async {
+      final c = await _pumpReader(
+        tester,
+        (s) => s.copyWith(
+          readingMode: ReaderMode.normal,
+          pageTurnStyle: PageTurnStyle.fade,
+        ),
+      );
+      await _settle(tester);
+      // Opening on fade records it as the paged turn to come back to.
+      expect(c.read(settingsProvider).lastPagedTurnStyle, PageTurnStyle.fade);
+      // A settings sheet flips straight to scroll…
+      c
+          .read(settingsProvider.notifier)
+          .update((s) => s.copyWith(pageTurnStyle: PageTurnStyle.scroll));
+      await _settle(tester);
+      expect(find.byType(NormalBookView), findsOneWidget);
+      // …and the bar's Pages still brings fade back.
+      await tester.tap(find.text(l10n.rc2LayoutPages));
+      await _settle(tester);
+      expect(c.read(settingsProvider).pageTurnStyle, PageTurnStyle.fade);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  });
+
+  group('full screen', () {
+    testWidgets('hides the chrome and system bars, hints once, and the '
+        'chrome comes back offering the way out', (tester) async {
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          calls.add(call);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final c = await _pumpReader(
+        tester,
+        (s) => s.copyWith(
+          readingMode: ReaderMode.normal,
+          pageTurnStyle: PageTurnStyle.slide,
+        ),
+      );
+      expect(_topBarOpacity(tester), 1.0);
+      expect(c.read(settingsProvider).fullscreenHintSeen, isFalse);
+
+      await tester.tap(find.byTooltip(l10n.rc2EnterFullscreen));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 0.0, reason: 'chrome away');
+      expect(
+        calls.where((m) => m.method == 'SystemChrome.setEnabledSystemUIMode'),
+        isNotEmpty,
+        reason: 'system bars away',
+      );
+      expect(_hintOpacity(tester, l10n.rc2FullscreenHintPage), 1.0);
+      expect(c.read(settingsProvider).fullscreenHintSeen, isTrue);
+
+      // The hint leaves on its own.
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+      expect(_hintOpacity(tester, l10n.rc2FullscreenHintPage), 0.0);
+
+      // The old tap-the-middle toggle still brings the chrome back, and now
+      // the button offers to leave full screen.
+      await tester.tapAt(const Offset(195, 420));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 1.0);
+      expect(find.byTooltip(l10n.rc2ExitFullscreen), findsOneWidget);
+      await tester.tap(find.byTooltip(l10n.rc2ExitFullscreen));
+      await _settle(tester);
+      expect(find.byTooltip(l10n.rc2EnterFullscreen), findsOneWidget);
+      expect(_topBarOpacity(tester), 1.0);
+
+      // Second time: no hint.
+      await tester.tap(find.byTooltip(l10n.rc2EnterFullscreen));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 0.0);
+      expect(_hintOpacity(tester, l10n.rc2FullscreenHintPage), 0.0);
+
+      // Esc leaves full screen before it would leave the book.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await _settle(tester);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      expect(_topBarOpacity(tester), 1.0);
+      expect(find.byTooltip(l10n.rc2EnterFullscreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on Ka-Chaow the first tap brings the controls back without '
+        'starting playback', (tester) async {
+      await _pumpReader(
+        tester,
+        (s) => s.copyWith(
+          readingMode: ReaderMode.kaChaow,
+          kaChaowStyle: KaChaowStyle.word,
+          fullscreenHintSeen: true,
+        ),
+      );
+      final controller = tester
+          .widget<ReaderGestureLayer>(find.byType(ReaderGestureLayer))
+          .controller;
+      await tester.tap(find.byTooltip(l10n.rc2EnterFullscreen));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 0.0);
+
+      await tester.tapAt(const Offset(195, 420));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 1.0);
+      expect(controller.isPlaying, isFalse);
+      expect(find.byTooltip(l10n.rc2ExitFullscreen), findsOneWidget);
+
+      // ⌃⌘F toggles it on desktop keyboards.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await _settle(tester);
+      expect(find.byTooltip(l10n.rc2EnterFullscreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('the mode switcher moves between all four surfaces', (
+    tester,
+  ) async {
+    final c = await _pumpReader(
+      tester,
+      (s) => s.copyWith(
+        readingMode: ReaderMode.normal,
+        pageTurnStyle: PageTurnStyle.slide,
+      ),
+    );
+    await tester.tap(find.text(l10n.readingModeKaChaow));
+    await _settle(tester);
+    expect(c.read(settingsProvider).readingMode, ReaderMode.kaChaow);
+    expect(c.read(settingsProvider).kaChaowStyle, KaChaowStyle.word);
+
+    await tester.tap(find.text(l10n.readingModeSentence));
+    await _settle(tester);
+    expect(c.read(settingsProvider).kaChaowStyle, KaChaowStyle.sentence);
+
+    await tester.tap(find.text(l10n.readingModeBook));
+    await _settle(tester);
+    expect(c.read(settingsProvider).isGuidedBook, isTrue);
+
+    // Back to Ka-Chaow remembers the sentence style.
+    await tester.tap(find.text(l10n.readingModeKaChaow));
+    await _settle(tester);
+    expect(c.read(settingsProvider).kaChaowStyle, KaChaowStyle.sentence);
+
+    await tester.tap(find.text(l10n.readingModeAudio));
+    await _settle(tester);
+    expect(c.read(settingsProvider).readingMode, ReaderMode.audio);
+
+    await tester.tap(find.text(l10n.readingModeNormal));
+    await _settle(tester);
+    expect(c.read(settingsProvider).readingMode, ReaderMode.normal);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
@@ -120,24 +121,26 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
       right: 16,
       child: SafeArea(
         bottom: false,
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-            decoration: BoxDecoration(
-              color: ka.surfaceRaised,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: ka.accent.withValues(alpha: 0.5)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  blurRadius: 20,
-                ),
-              ],
-            ),
+        child: KaGlass(
+          borderRadius: BorderRadius.circular(20),
+          opacity: 0.94,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
             child: Row(
               children: [
-                Icon(context.icons.wellbeing, color: ka.accent),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: ka.accent.withValues(alpha: 0.13),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    context.icons.wellbeing,
+                    size: 19,
+                    color: ka.accent,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -157,8 +160,12 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: Icon(context.icons.close, color: ka.inkMuted),
+                KaIconButton(
+                  icon: context.icons.close,
+                  tooltip: AppLocalizations.of(context)!.rc2Dismiss,
+                  size: 30,
+                  iconSize: 14,
+                  color: ka.inkMuted,
                   onPressed: () => setState(() => _nudge = null),
                 ),
               ],

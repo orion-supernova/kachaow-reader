@@ -51,13 +51,20 @@ class SentenceFlashView extends StatelessWidget {
     // Only the colour changes on the active word — never the weight — so the
     // sentence never reflows or shifts words to a new line as it advances.
     final active = base.copyWith(color: ka.accent);
+    // Words already flashed settle to full ink; those to come wait in the
+    // muted tone, so the sentence reads as a line being travelled.
+    final read = base.copyWith(color: ka.readerInk);
 
     final spans = <TextSpan>[];
     for (var i = start; i <= end; i++) {
       spans.add(
         TextSpan(
           text: i == end ? tokens[i].text : '${tokens[i].text} ',
-          style: i == index ? active : base,
+          style: i == index
+              ? active
+              : i < index
+              ? read
+              : base,
         ),
       );
     }
@@ -65,9 +72,13 @@ class SentenceFlashView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Center(
-        child: RichText(
-          textAlign: TextAlign.center,
-          text: TextSpan(children: spans),
+        child: ConstrainedBox(
+          // A readable measure on wide screens.
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: RichText(
+            textAlign: TextAlign.center,
+            text: TextSpan(children: spans),
+          ),
         ),
       ),
     );

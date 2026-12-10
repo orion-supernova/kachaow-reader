@@ -1911,4 +1911,64 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rs2MoreActions => 'Diğer işlemler';
+
+  @override
+  String get rc2LayoutPages => 'Sayfalar';
+
+  @override
+  String get rc2LayoutScroll => 'Kaydır';
+
+  @override
+  String get rc2LayoutLabel => 'Sayfa düzeni';
+
+  @override
+  String get rc2LayoutNowPages => 'Sayfalar — çevirmek için kaydırın ya da kenarlara dokunun';
+
+  @override
+  String get rc2LayoutNowScroll => 'Kaydırma — tek, kesintisiz bir sayfa';
+
+  @override
+  String get rc2EnterFullscreen => 'Tam ekran';
+
+  @override
+  String get rc2ExitFullscreen => 'Tam ekrandan çık';
+
+  @override
+  String get rc2FullscreenHintPage => 'Denetimleri göstermek için sayfanın ortasına dokunun';
+
+  @override
+  String get rc2FullscreenHintAny => 'Denetimleri göstermek için ekrana dokunun';
+
+  @override
+  String get rc2CloseBook => 'Kitabı kapat';
+
+  @override
+  String get rc2Speed => 'Okuma hızı';
+
+  @override
+  String get rc2Slower => 'Daha yavaş';
+
+  @override
+  String get rc2Faster => 'Daha hızlı';
+
+  @override
+  String get rc2Play => 'Oynat';
+
+  @override
+  String get rc2Pause => 'Duraklat';
+
+  @override
+  String get rc2PrevSentence => 'Önceki cümle';
+
+  @override
+  String get rc2NextSentence => 'Sonraki cümle';
+
+  @override
+  String get rc2FlashStyle => 'Flaş biçimi';
+
+  @override
+  String get rc2Dismiss => 'Kapat';
+
+  @override
+  String get rc2NowListening => 'Şimdi dinleniyor';
 }

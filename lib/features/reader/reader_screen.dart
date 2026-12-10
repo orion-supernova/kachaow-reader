@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
@@ -12,6 +15,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../core/widgets/ka_dialog.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/cover_paths.dart';
@@ -35,6 +39,7 @@ import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
 import 'reader_gesture_layer.dart';
+import 'reader_icons.dart';
 import 'reader_light.dart';
 import 'reader_sheets.dart';
 import 'reader_wellbeing.dart';
@@ -100,7 +105,10 @@ class _ReaderView extends ConsumerStatefulWidget {
 }
 
 class _ReaderViewState extends ConsumerState<_ReaderView>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with
+        SingleTickerProviderStateMixin,
+        WidgetsBindingObserver,
+        WindowListener {
   late final RsvpController _controller;
   // For TTS audio mode: the narrator owns the speak/advance loop; the reader
   // keeps only lock-screen and interruption wiring.
@@ -120,6 +128,40 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Normal mode's distraction-free state: a tap on the page hides the
   /// chrome, another brings it back.
   bool _normalFocus = false;
+
+  /// Full screen: the chrome and the system bars step away (and, on
+  /// desktop, the window goes natively full screen). In Read mode the
+  /// chrome comes back with a tap on the middle of the page, as always.
+  bool _fullscreen = false;
+
+  /// The pacing surfaces' full-screen veil: chrome hidden until the next
+  /// tap or play/pause (their own tap means play/pause, so the first tap
+  /// only brings the controls back).
+  bool _fsHideChrome = false;
+
+  /// The reader moved the scrolling surface by hand since it last opened
+  /// from Pages. Until they do, the cursor (a page's first word) is more
+  /// exact than the scroll surface's paragraph-top position, so flipping
+  /// back to Pages keeps it instead of flushing.
+  bool _scrolledByReader = true;
+
+  /// The one-time "tap the middle to show controls" hint is on screen.
+  bool _hintVisible = false;
+  Timer? _hintTimer;
+
+  /// Playback state at the last notification, to spot real play/pause
+  /// transitions among the controller's other notifications.
+  bool _wasPlaying = false;
+
+  /// The Ka-Chaow flash style (word / sentence) the mode switcher returns
+  /// to from another surface.
+  KaChaowStyle _flashStyle = KaChaowStyle.word;
+
+  static bool get _isDesktop =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.macOS ||
+          defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
 
   /// Undo affordance for cursor jumps: the index to return to, if any.
   int? _undoFrom;
@@ -204,6 +246,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       bookId: widget.book.id,
     );
     final settings = ref.read(settingsProvider);
+    if (settings.kaChaowStyle != KaChaowStyle.book) {
+      _flashStyle = settings.kaChaowStyle;
+    }
+    _syncLastPagedTurn(settings);
+    if (_isDesktop) windowManager.addListener(this);
     // Normal mode is self-paced; opening straight into it starts the clock.
     if (settings.readingMode == ReaderMode.normal) _recorder.touch();
     _controller = RsvpController(
@@ -263,6 +310,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // interruption auto-resume. Pausing never clears it — the interruption
     // handler's own pause must not wipe the flag it just set.
     if (_controller.isPlaying) _pausedByInterruption = false;
+    // Any real play/pause lifts the full-screen veil: playing hides the
+    // chrome on its own (Focus Mode), pausing brings the controls back.
+    if (_controller.isPlaying != _wasPlaying) {
+      _wasPlaying = _controller.isPlaying;
+      _fsHideChrome = false;
+    }
     final settings = ref.read(settingsProvider);
     if (settings.readingMode == ReaderMode.audio) {
       if (_controller.isPlaying) {
@@ -372,6 +425,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   int _lastPersisted = -1;
   void _onAdvance() {
+    _restoreHeldCursor();
     final i = _controller.index;
     // A transition click on each played word (not on scrubbing).
     final settings = ref.read(settingsProvider);
@@ -402,6 +456,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_isDesktop) windowManager.removeListener(this);
+    if (_fullscreen) {
+      // Leaving the book never strands the app without its system bars.
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+      if (_isDesktop) unawaited(_setNativeFullscreen(false));
+    }
+    _hintTimer?.cancel();
+    _holdTimer?.cancel();
     _undoTimer?.cancel();
     _sleepTimer.dispose();
     _bookController.dispose();
@@ -434,6 +496,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             .read(ttsNotifierProvider.notifier)
             .setSpeechRate(next.targetWpm / 350.0);
       }
+      if (next.readingMode == ReaderMode.kaChaow &&
+          next.kaChaowStyle != KaChaowStyle.book) {
+        _flashStyle = next.kaChaowStyle;
+      }
+      // Whoever picks a paged turn (this bar or the Themes sheet), it is
+      // the one Pages returns to after a spell of scrolling.
+      _syncLastPagedTurn(next);
     });
     final settings = ref.watch(settingsProvider);
     // The bookmark ribbon in the top bar reflects the live bookmark list.
@@ -451,9 +520,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     // never plays; there a tap toggles the chrome directly. Audio mode is
     // exempt: you're listening, not reading, and its surface has no
     // tap-to-pause — hiding the transport would leave no way to stop.
+    // Full screen always hides it while playing, and veils it on entry.
     final focus = isNormal
         ? _normalFocus
-        : playing && settings.focusModeOnPlay && !isAudio;
+        : (playing && (settings.focusModeOnPlay || _fullscreen) && !isAudio) ||
+              _fsHideChrome;
     final chromeVisible = !focus;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     // Position gestures lock while playing (Focus Mode) or when the manual
@@ -486,6 +557,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             child: NotificationListener<ScrollNotification>(
               onNotification: (n) {
                 if (n is ScrollUpdateNotification) _recorder.touch();
+                if (n is UserScrollNotification ||
+                    (n is ScrollUpdateNotification && n.dragDetails != null)) {
+                  _scrolledByReader = true;
+                }
                 return false;
               },
               child: NormalBookView(
@@ -516,9 +591,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             ),
           )
         : isAudio
-        ? SafeArea(
-            child: AudioReaderView(controller: _controller, book: widget.book),
-          )
+        ? AudioReaderView(controller: _controller, book: widget.book)
         : ReaderGestureLayer(
             controller: _controller,
             positionLocked: _positionLocked,
@@ -527,6 +600,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             onPositionJump: _showUndo,
             child: SafeArea(child: _buildStage(settings, ka)),
           );
+
+    // Where the floating pills (undo, now reading) clear the bottom chrome.
+    final chromeClearance = !chromeVisible
+        ? 40.0
+        : isNormal
+        ? 112.0
+        : 292.0;
+    final l10n = AppLocalizations.of(context)!;
 
     return CallbackShortcuts(
       bindings: {
@@ -548,33 +629,57 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           },
           const SingleActivator(LogicalKeyboardKey.keyL): _toggleLock,
           const SingleActivator(LogicalKeyboardKey.keyB): _openBook,
+          // F is Search in Read mode; on the pacing surfaces it's full
+          // screen.
+          const SingleActivator(LogicalKeyboardKey.keyF): _toggleFullscreen,
         },
         // Read mode: the keyboard turns pages (or steps the Line Guide).
         if (isNormal) ...{
           const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-              _normalController.step(1),
+              _readStep(1),
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-              _normalController.step(-1),
+              _readStep(-1),
           const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-              _normalController.step(1),
+              _readStep(1),
           const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-              _normalController.step(-1),
+              _readStep(-1),
           const SingleActivator(LogicalKeyboardKey.pageDown): () =>
-              _normalController.step(1),
-          const SingleActivator(LogicalKeyboardKey.pageUp): () =>
-              _normalController.step(-1),
+              _readStep(1),
+          const SingleActivator(LogicalKeyboardKey.pageUp): () => _readStep(-1),
           const SingleActivator(LogicalKeyboardKey.space): () =>
               settings.lineGuideEnabled && settings.lineGuideAutoPace
               ? _normalController.toggleGuidePlayback()
-              : _normalController.step(1),
+              : _readStep(1),
           const SingleActivator(LogicalKeyboardKey.keyF): _showSearch,
           const SingleActivator(LogicalKeyboardKey.keyT): _showContents,
+          // S flips between turning pages and scrolling.
+          const SingleActivator(LogicalKeyboardKey.keyS): () =>
+              _setScrollLayout(isPaged),
         },
         const SingleActivator(LogicalKeyboardKey.keyF, meta: true): _showSearch,
         const SingleActivator(LogicalKeyboardKey.keyF, control: true):
             _showSearch,
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
+        // Full screen: the macOS chord (⌃⌘F), and F11 elsewhere.
+        const SingleActivator(
+          LogicalKeyboardKey.keyF,
+          meta: true,
+          control: true,
+        ): _toggleFullscreen,
+        const SingleActivator(LogicalKeyboardKey.f11): _toggleFullscreen,
+        // ⌘1–4 / Ctrl+1–4 pick the reading surface.
+        for (final (i, key) in const [
+          LogicalKeyboardKey.digit1,
+          LogicalKeyboardKey.digit2,
+          LogicalKeyboardKey.digit3,
+          LogicalKeyboardKey.digit4,
+        ].indexed) ...{
+          SingleActivator(key, meta: true): () => _pickSurface(i),
+          SingleActivator(key, control: true): () => _pickSurface(i),
+        },
+        // Esc steps out of full screen first, then out of the book.
+        const SingleActivator(LogicalKeyboardKey.escape): () => _fullscreen
+            ? _setFullscreen(false)
+            : Navigator.of(context).maybePop(),
       },
       child: Focus(
         autofocus: true,
@@ -610,6 +715,26 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 ),
               ),
             ),
+            // Full screen on a pacing surface: the first tap only brings the
+            // controls back (or pauses, while playing) instead of starting
+            // playback under a hidden transport.
+            if (_fsHideChrome && !isNormal)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    Haptics.tap();
+                    if (playing && !isAudio) {
+                      _controller.pause();
+                    } else {
+                      setState(() {
+                        _fsHideChrome = false;
+                        _hintVisible = false;
+                      });
+                    }
+                  },
+                ),
+              ),
             // Top chrome — fades out in Focus Mode.
             Positioned(
               top: 0,
@@ -617,33 +742,37 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               right: 0,
               child: _ChromeOverlay(
                 visible: chromeVisible,
-                // Read mode lays text right up to the top; give the bar its
-                // own paper so it never sits on top of a line.
-                background: isNormal ? ka.readerCanvas : null,
-                child: SafeArea(
-                  bottom: false,
-                  child: ValueListenableBuilder<PageStatus?>(
-                    valueListenable: _normalController.status,
-                    builder: (context, _, _) => ValueListenableBuilder<int>(
-                      valueListenable: _controller.currentIndex,
-                      builder: (context, _, _) => ReaderTopBar(
-                        controller: _controller,
-                        book: widget.book,
-                        positionLocked: _positionLocked,
-                        onToggleLock: _toggleLock,
-                        readingMode: settings.readingMode,
-                        kaChaowStyle: settings.kaChaowStyle,
-                        onChangeMode: _setMode,
-                        onMenu: _showMenu,
-                        onToggleBookmark: isNormal ? _toggleBookmarkHere : null,
-                        bookmarked: isNormal && _bookmarkHere() != null,
-                      ),
+                fromTop: true,
+                child: _StatusBuilder(
+                  valueListenable: _normalController.status,
+                  builder: (context, status, _) => ValueListenableBuilder<int>(
+                    valueListenable: _controller.currentIndex,
+                    builder: (context, index, _) => ReaderTopBar(
+                      controller: _controller,
+                      book: widget.book,
+                      positionLocked: _positionLocked,
+                      onToggleLock: _toggleLock,
+                      readingMode: settings.readingMode,
+                      kaChaowStyle: settings.kaChaowStyle,
+                      flashStyle: _flashStyle,
+                      onChangeMode: _setMode,
+                      onMenu: _showMenu,
+                      onContents: _showContents,
+                      onSearch: _showSearch,
+                      onAppearance: _showAppearance,
+                      onToggleFullscreen: _toggleFullscreen,
+                      fullscreen: _fullscreen,
+                      chapterTitle: isNormal && status?.chapterTitle != null
+                          ? status!.chapterTitle
+                          : chapterTitleAt(_chapters, index),
+                      onToggleBookmark: isNormal ? _toggleBookmarkHere : null,
+                      bookmarked: isNormal && _bookmarkHere() != null,
                     ),
                   ),
                 ),
               ),
             ),
-            // Read mode: a quiet scrubber with the page readout.
+            // Read mode: layout switch, a slim scrubber and the page readout.
             if (isNormal)
               Positioned(
                 bottom: 0,
@@ -651,16 +780,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 right: 0,
                 child: _ChromeOverlay(
                   visible: chromeVisible,
-                  background: ka.readerCanvas,
-                  child: SafeArea(
-                    top: false,
-                    child: _ReadBottomBar(
-                      controller: _controller,
-                      status: _normalController.status,
-                      chapters: _chapters,
-                      ka: ka,
-                      onSeek: _jumpTo,
-                    ),
+                  child: _ReadBottomBar(
+                    controller: _controller,
+                    status: _normalController.status,
+                    chapters: _chapters,
+                    scrolling: !isPaged,
+                    onLayout: _setScrollLayout,
+                    onSeek: _jumpTo,
                   ),
                 ),
               ),
@@ -680,8 +806,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                       children: [
                         // The swipe-down-to-Book hint belongs to the flash
                         // stage only.
-                        if (!isBook && !isAudio)
-                          _BookHint(ka: ka, onTap: _openBook),
+                        if (!isBook &&
+                            !isAudio &&
+                            MediaQuery.sizeOf(context).height >= 700)
+                          _BookHint(onTap: _openBook),
                         ReaderControls(
                           controller: _controller,
                           onScrubJump: _showUndo,
@@ -699,12 +827,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             Positioned(
               left: 0,
               right: 0,
-              bottom: chromeVisible ? 128 : 48,
-              child: _UndoPill(
-                visible: _undoFrom != null,
-                ka: ka,
-                onUndo: _applyUndo,
-              ),
+              bottom: chromeClearance + safeBottom,
+              child: _UndoPill(visible: _undoFrom != null, onUndo: _applyUndo),
             ),
             // "Jump to reading" — only in Book mode, when the read paragraph
             // has scrolled off screen. Above the chrome so it stays tappable.
@@ -713,16 +837,27 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 right: 18,
                 // Sit above the controls when they're showing; drop low in
                 // Focus Mode. Rendered above the chrome so it stays tappable.
-                bottom: (chromeVisible ? 196 : 24) + safeBottom,
+                bottom: chromeClearance + 8 + safeBottom,
                 child: ValueListenableBuilder<bool>(
                   valueListenable: _bookController.activeOnScreen,
                   builder: (context, onScreen, _) => _JumpToReadingButton(
                     visible: !onScreen,
-                    ka: ka,
                     onTap: _bookController.scrollToReading,
                   ),
                 ),
               ),
+            // The one-time full-screen hint.
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 72 + safeBottom,
+              child: _FullscreenHint(
+                visible: _hintVisible,
+                message: isNormal
+                    ? l10n.rc2FullscreenHintPage
+                    : l10n.rc2FullscreenHintAny,
+              ),
+            ),
             // The reader's own light — dimmer and warm wash — over the page
             // and its chrome alike, like a screen filter: both darken and
             // warm together, so text keeps its contrast against its own
@@ -768,6 +903,174 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   }
 
   void _toggleLock() => setState(() => _positionLocked = !_positionLocked);
+
+  // ---- Full screen -------------------------------------------------------
+
+  void _toggleFullscreen() => _setFullscreen(!_fullscreen);
+
+  /// Enters or leaves full screen: chrome and system bars away (immersive),
+  /// plus a native full-screen window on desktop. [native] is false when
+  /// the window itself already changed (the OS's own full-screen control).
+  void _setFullscreen(bool on, {bool native = true}) {
+    if (on == _fullscreen || !mounted) return;
+    Haptics.tap();
+    final isNormal =
+        ref.read(settingsProvider).readingMode == ReaderMode.normal;
+    setState(() {
+      _fullscreen = on;
+      // Read mode's chrome is the tap-the-middle toggle; the pacing
+      // surfaces get a veil the next tap or play/pause lifts.
+      _normalFocus = on;
+      _fsHideChrome = on && !isNormal;
+      if (!on) _hintVisible = false;
+    });
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(
+        on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      ),
+    );
+    if (native && _isDesktop) unawaited(_setNativeFullscreen(on));
+    if (on) _maybeShowFullscreenHint();
+  }
+
+  Future<void> _setNativeFullscreen(bool on) async {
+    try {
+      await windowManager.setFullScreen(on);
+    } catch (_) {
+      // No window manager (tests, unsupported embedder): immersive only.
+    }
+  }
+
+  @override
+  void onWindowLeaveFullScreen() {
+    // The window left full screen by the OS's own control (green button,
+    // menu, gesture): follow it so the chrome comes back.
+    if (_fullscreen) _setFullscreen(false, native: false);
+  }
+
+  /// First full screen ever: say how the controls come back, once.
+  void _maybeShowFullscreenHint() {
+    if (ref.read(settingsProvider).fullscreenHintSeen) return;
+    ref
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(fullscreenHintSeen: true));
+    setState(() => _hintVisible = true);
+    _hintTimer?.cancel();
+    _hintTimer = Timer(const Duration(milliseconds: 4200), () {
+      if (mounted) setState(() => _hintVisible = false);
+    });
+  }
+
+  // ---- Pages / Scroll ----------------------------------------------------
+
+  /// Keeps [AppSettings.lastPagedTurnStyle] equal to the paged turn in use,
+  /// so a flip back from scrolling restores it whoever chose it.
+  void _syncLastPagedTurn(AppSettings s) {
+    if (!isPagedTurnStyle(s.pageTurnStyle) ||
+        s.lastPagedTurnStyle == s.pageTurnStyle) {
+      return;
+    }
+    Future.microtask(() {
+      if (!mounted) return;
+      ref
+          .read(settingsProvider.notifier)
+          .update(
+            (x) => isPagedTurnStyle(x.pageTurnStyle)
+                ? x.copyWith(lastPagedTurnStyle: x.pageTurnStyle)
+                : x,
+          );
+    });
+  }
+
+  /// Read mode's one-tap layout switch. The reading position survives: the
+  /// outgoing surface flushes its spot into the shared cursor first, and
+  /// the incoming one opens on it. Pages come back with the turn the reader
+  /// last used (curl, slide or fade), not a default.
+  void _setScrollLayout(bool scroll) {
+    final s = ref.read(settingsProvider);
+    final scrolling = !isPagedTurnStyle(s.pageTurnStyle);
+    if (scrolling == scroll) return;
+    Haptics.tick();
+    if (scroll || _scrolledByReader) _normalController.flushPosition();
+    _scrolledByReader = !scroll;
+    if (scroll) _holdCursor(_controller.index);
+    ref
+        .read(settingsProvider.notifier)
+        .update(
+          (x) => scroll
+              ? x.copyWith(
+                  pageTurnStyle: PageTurnStyle.scroll,
+                  lastPagedTurnStyle: isPagedTurnStyle(x.pageTurnStyle)
+                      ? x.pageTurnStyle
+                      : x.lastPagedTurnStyle,
+                )
+              : x.copyWith(pageTurnStyle: x.lastPagedTurnStyle),
+        );
+    final l10n = AppLocalizations.of(context)!;
+    final glyphs = context.readerGlyphs;
+    KaToast.show(
+      context,
+      message: scroll ? l10n.rc2LayoutNowScroll : l10n.rc2LayoutNowPages,
+      icon: scroll ? glyphs.layoutScroll : glyphs.layoutPages,
+      duration: const Duration(milliseconds: 2200),
+    );
+  }
+
+  /// The cursor to keep while a freshly opened scrolling surface settles.
+  int? _heldCursor;
+  Timer? _holdTimer;
+
+  /// The scrolling surface reveals the cursor by jumping, and its scroll-end
+  /// tracking can read the pre-jump layout and pull the cursor back to an
+  /// earlier paragraph. For a moment after Pages → Scroll, put the exact
+  /// page-start cursor back unless the reader has scrolled by hand.
+  void _holdCursor(int index) {
+    _heldCursor = index;
+    _holdTimer?.cancel();
+    _holdTimer = Timer(const Duration(milliseconds: 700), () {
+      _heldCursor = null;
+    });
+  }
+
+  void _restoreHeldCursor() {
+    final held = _heldCursor;
+    if (held == null || _scrolledByReader || _controller.index == held) {
+      return;
+    }
+    scheduleMicrotask(() {
+      if (mounted && _heldCursor == held && !_scrolledByReader) {
+        _controller.seekTo(held);
+      }
+    });
+  }
+
+  /// A keyboard page / line step in Read mode (counts as moving by hand).
+  void _readStep(int direction) {
+    _scrolledByReader = true;
+    _normalController.step(direction);
+  }
+
+  /// ⌘1–4: Read, Listen, Guided, Ka-Chaow.
+  void _pickSurface(int i) {
+    switch (ReaderSurface.values[i]) {
+      case ReaderSurface.read:
+        _setMode(ReaderMode.normal);
+      case ReaderSurface.listen:
+        _setMode(ReaderMode.audio);
+      case ReaderSurface.guided:
+        _setMode(ReaderMode.kaChaow, style: KaChaowStyle.book);
+      case ReaderSurface.kaChaow:
+        _setMode(ReaderMode.kaChaow, style: _flashStyle);
+    }
+  }
+
+  void _showAppearance() {
+    if (_controller.isPlaying) _controller.pause();
+    showAppearanceSheet(
+      context,
+      readMode: ref.read(settingsProvider).readingMode == ReaderMode.normal,
+    );
+  }
 
   /// Surface-tap play/pause. Under the scrub lock, taps may only PAUSE —
   /// starting playback is reserved for the explicit play button, so a stray
@@ -830,7 +1133,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   void _toggleReadChrome() {
     Haptics.tap();
     _recorder.touch();
-    setState(() => _normalFocus = !_normalFocus);
+    setState(() {
+      _normalFocus = !_normalFocus;
+      _hintVisible = false;
+    });
   }
 
   /// Turning the page is the moment you're reading again — tuck the chrome
@@ -867,7 +1173,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       ReaderMenuActions(
         onContents: _showContents,
         onSearch: _showSearch,
-        onAppearance: () => showAppearanceSheet(context, readMode: isNormal),
+        onAppearance: _showAppearance,
         onToggleLineGuide: isNormal
             ? () => ref
                   .read(settingsProvider.notifier)
@@ -1028,30 +1334,53 @@ class _BookScroll {
   final double width;
 }
 
-/// Fades and disables its child when [visible] is false (Focus Mode).
+/// The chapter holding [token], by title (null when the book has none).
+String? chapterTitleAt(List<BookChapter> chapters, int token) {
+  if (chapters.isEmpty) return null;
+  var lo = 0, hi = chapters.length - 1;
+  while (lo < hi) {
+    final mid = (lo + hi + 1) >> 1;
+    if (chapters[mid].startToken <= token) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return chapters[lo].title;
+}
+
+/// Fades (and slightly slides toward its edge) and disables its child when
+/// [visible] is false (Focus Mode, full screen).
 class _ChromeOverlay extends StatelessWidget {
   const _ChromeOverlay({
     required this.visible,
     required this.child,
-    this.background,
+    this.fromTop = false,
   });
 
   final bool visible;
   final Widget child;
 
-  /// An opaque backing (Read mode), so the bar never overlaps a line.
-  final Color? background;
+  /// Slides up out of view (top chrome) instead of down.
+  final bool fromTop;
 
   @override
   Widget build(BuildContext context) {
-    final bg = background;
+    final reduce = MediaQuery.disableAnimationsOf(context);
     return IgnorePointer(
       ignoring: !visible,
-      child: AnimatedOpacity(
-        opacity: visible ? 1 : 0,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        child: bg == null ? child : ColoredBox(color: bg, child: child),
+      child: AnimatedSlide(
+        offset: visible || reduce
+            ? Offset.zero
+            : Offset(0, fromTop ? -0.18 : 0.18),
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: child,
+        ),
       ),
     );
   }
@@ -1059,25 +1388,27 @@ class _ChromeOverlay extends StatelessWidget {
 
 /// A discreet, tappable signpost that a full-book view lives one swipe down.
 class _BookHint extends StatelessWidget {
-  const _BookHint({required this.ka, required this.onTap});
+  const _BookHint({required this.onTap});
 
-  final KaTheme ka;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final ka = KaTheme.of(context);
+    return KaPressable(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      pressedScale: 0.96,
+      borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 2),
-        child: Column(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(context.icons.chevronDown, size: 18, color: ka.inkFaint),
+            Icon(context.icons.chevronDown, size: 14, color: ka.inkFaint),
+            const SizedBox(width: 6),
             Text(
               AppLocalizations.of(context)!.swipeDownBook,
-              style: ka.ui(size: 11).copyWith(color: ka.inkFaint),
+              style: ka.ui(size: 11.5, color: ka.inkFaint),
             ),
           ],
         ),
@@ -1086,20 +1417,94 @@ class _BookHint extends StatelessWidget {
   }
 }
 
-/// A quiet, on-brand undo affordance that slides up when the cursor jumps.
-class _UndoPill extends StatelessWidget {
-  const _UndoPill({
-    required this.visible,
-    required this.ka,
-    required this.onUndo,
-  });
+/// The one-time full-screen hint: a frosted capsule that rises, says how
+/// the controls come back, and leaves on its own.
+class _FullscreenHint extends StatelessWidget {
+  const _FullscreenHint({required this.visible, required this.message});
 
   final bool visible;
-  final KaTheme ka;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return IgnorePointer(
+      child: AnimatedSlide(
+        offset: visible ? Offset.zero : const Offset(0, 0.4),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 260),
+          child: Center(
+            child: Semantics(
+              liveRegion: true,
+              child: KaGlass(
+                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                opacity: 0.94,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: ka.accent.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          // A fingertip "ripple": a dot in a ring.
+                          child: Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: ka.accent,
+                              border: Border.all(
+                                color: ka.accent.withValues(alpha: 0.35),
+                                width: 3,
+                                strokeAlign: BorderSide.strokeAlignOutside,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          message,
+                          style: ka.ui(
+                            size: 14,
+                            weight: FontWeight.w500,
+                            color: ka.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet, on-brand undo affordance that slides up when the cursor jumps.
+class _UndoPill extends StatelessWidget {
+  const _UndoPill({required this.visible, required this.onUndo});
+
+  final bool visible;
   final VoidCallback onUndo;
 
   @override
   Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
@@ -1110,46 +1515,40 @@ class _UndoPill extends StatelessWidget {
           opacity: visible ? 1 : 0,
           duration: const Duration(milliseconds: 200),
           child: Center(
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                decoration: BoxDecoration(
-                  color: ka.surface,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: ka.hairline),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 22,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
+            child: KaGlass(
+              borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+              opacity: 0.94,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(context.icons.history, size: 16, color: ka.inkMuted),
                     const SizedBox(width: 9),
                     Text(
-                      AppLocalizations.of(context)!.jumpedPosition,
-                      style: ka.ui(size: 13).copyWith(color: ka.ink),
+                      l10n.jumpedPosition,
+                      style: ka.ui(size: 13.5, color: ka.ink),
                     ),
-                    const SizedBox(width: 12),
-                    Container(width: 1, height: 18, color: ka.hairline),
-                    InkWell(
+                    const SizedBox(width: 8),
+                    KaPressable(
                       onTap: onUndo,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
+                      pressedScale: 0.94,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: ka.accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(18),
                         ),
                         child: Text(
-                          AppLocalizations.of(context)!.undo,
-                          style: ka
-                              .ui(size: 13, weight: FontWeight.w700)
-                              .copyWith(color: ka.accent),
+                          l10n.undo,
+                          style: ka.ui(
+                            size: 13.5,
+                            weight: FontWeight.w700,
+                            color: ka.accent,
+                          ),
                         ),
                       ),
                     ),
@@ -1167,18 +1566,14 @@ class _UndoPill extends StatelessWidget {
 /// Floats in (Book mode) when you've scrolled away from the paragraph being
 /// read; tapping snaps the page back to it.
 class _JumpToReadingButton extends StatelessWidget {
-  const _JumpToReadingButton({
-    required this.visible,
-    required this.ka,
-    required this.onTap,
-  });
+  const _JumpToReadingButton({required this.visible, required this.onTap});
 
   final bool visible;
-  final KaTheme ka;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
@@ -1188,37 +1583,38 @@ class _JumpToReadingButton extends StatelessWidget {
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
           duration: const Duration(milliseconds: 180),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(30),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(13, 9, 15, 9),
-                decoration: BoxDecoration(
-                  color: ka.accent,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ka.accent.withValues(alpha: 0.3),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
+          child: KaPressable(
+            onTap: onTap,
+            pressedScale: 0.94,
+            borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.fromLTRB(14, 0, 16, 0),
+              decoration: BoxDecoration(
+                color: ka.accent,
+                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                boxShadow: [
+                  BoxShadow(
+                    color: ka.accent.withValues(alpha: 0.3),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(context.icons.locate, size: 16, color: Colors.white),
+                  const SizedBox(width: 7),
+                  Text(
+                    AppLocalizations.of(context)!.nowReading,
+                    style: ka.ui(
+                      size: 13,
+                      weight: FontWeight.w600,
+                      color: Colors.white,
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(context.icons.locate, size: 16, color: Colors.white),
-                    const SizedBox(width: 7),
-                    Text(
-                      AppLocalizations.of(context)!.nowReading,
-                      style: ka
-                          .ui(size: 12.5, weight: FontWeight.w600)
-                          .copyWith(color: Colors.white),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1253,51 +1649,50 @@ class _ReaderError extends ConsumerWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(context.icons.error, color: ka.accent, size: 32),
-            const SizedBox(height: 14),
-            Text(
-              l10n.readerDataMissing,
-              style: ka.ui(size: 15, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${l10n.readerReimport}\n$message',
-              textAlign: TextAlign.center,
-              style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: ka.accent,
-                foregroundColor: Colors.white,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(context.icons.error, color: ka.accent, size: 32),
+              const SizedBox(height: 14),
+              Text(
+                l10n.readerDataMissing,
+                textAlign: TextAlign.center,
+                style: ka.ui(size: 17, weight: FontWeight.w700),
               ),
-              onPressed: () {
-                Haptics.tap();
-                _removeFromLibrary(context, ref);
-              },
-              child: Text(l10n.removeFromLibrary),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: () {
-                Haptics.tap();
-                Navigator.of(context).maybePop();
-              },
-              style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-              child: Text(l10n.backToLibrary),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                '${l10n.readerReimport}\n$message',
+                textAlign: TextAlign.center,
+                style: ka
+                    .ui(size: 13, color: ka.inkMuted)
+                    .copyWith(height: 1.4),
+              ),
+              const SizedBox(height: 22),
+              KaButton(
+                label: l10n.removeFromLibrary,
+                onPressed: () => _removeFromLibrary(context, ref),
+              ),
+              const SizedBox(height: 6),
+              KaButton(
+                label: l10n.backToLibrary,
+                style: KaButtonStyle.plain,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// Listen mode's stage: the cover on a soft wash of its own colours, the
+/// title, and the sentence being spoken on a frosted card with the spoken
+/// word lit. It keeps clear of the always-visible chrome above and below.
 class AudioReaderView extends StatelessWidget {
   const AudioReaderView({
     super.key,
@@ -1311,114 +1706,230 @@ class AudioReaderView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Padding(
-      // Audio keeps its chrome permanently visible, so the content column
-      // must clear the top bar (56) and the tall transport stack (~200,
-      // matching the jump-button clearance) instead of sitting under them.
-      padding: const EdgeInsets.fromLTRB(24, 56, 24, 200),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Center(
-              child: Container(
-                width: 200,
-                height: 280,
-                decoration: BoxDecoration(
-                  color: ka.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ka.hairline, width: 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
+    final dark = ka.brightness == Brightness.dark;
+    final pad = MediaQuery.paddingOf(context);
+
+    // The wash: the cover itself, blown up and blurred into pure colour,
+    // fading into the reader's paper toward the chrome.
+    final wash = IgnorePointer(
+      child: ExcludeSemantics(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(
+              opacity: dark ? 0.42 : 0.5,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(
+                  sigmaX: 60,
+                  sigmaY: 60,
+                  tileMode: TileMode.decal,
                 ),
-                // The real cover (or the generated one) — same art as the
-                // library grid, so the "album" is recognisably the book.
-                child: BookCoverArt(
-                  book: book,
-                  radius: 14,
-                  showProgress: false,
+                child: Center(
+                  child: FractionallySizedBox(
+                    widthFactor: 0.9,
+                    heightFactor: 0.6,
+                    child: BookCoverArt(
+                      book: book,
+                      radius: 0,
+                      showProgress: false,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 32),
-          ValueListenableBuilder<int>(
-            valueListenable: controller.currentIndex,
-            builder: (context, index, _) {
-              if (controller.tokens.isEmpty) return const SizedBox.shrink();
-              final tokens = controller.tokens;
-              final at = index.clamp(0, tokens.length - 1);
-              final currentToken = tokens[at];
-              // Sentence bounds from the token's own position — it fires on
-              // every narrated word, so it must not scan the whole book.
-              final start = at - currentToken.indexInSentence;
-              final end = (start + currentToken.sentenceLength).clamp(
-                start + 1,
-                tokens.length,
-              );
-              final sentenceTokens = tokens.sublist(start, end);
-
-              return Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: ka.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ka.hairline),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    ka.readerCanvas,
+                    ka.readerCanvas.withValues(alpha: 0),
+                    ka.readerCanvas.withValues(alpha: 0),
+                    ka.readerCanvas,
+                  ],
+                  stops: const [0.06, 0.32, 0.62, 0.92],
                 ),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    for (final t in sentenceTokens)
-                      Text(
-                        t.text,
-                        style: ka
-                            .ui(
-                              size: 16,
-                              weight: identical(t, currentToken)
-                                  ? FontWeight.w700
-                                  : FontWeight.w400,
-                            )
-                            .copyWith(
-                              color: identical(t, currentToken)
-                                  ? ka.accent
-                                  : ka.inkMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        wash,
+        Padding(
+          // The chrome stays up in Listen: clear the top bar (~104) and the
+          // transport card (~232) instead of sitting under them.
+          padding: EdgeInsets.fromLTRB(24, pad.top + 112, 24, pad.bottom + 238),
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final showCover = c.maxHeight > 300;
+              final showTitle = c.maxHeight > 220;
+              return Column(
+                children: [
+                  if (showCover)
+                    Expanded(
+                      child: Center(
+                        child: AspectRatio(
+                          aspectRatio: 2 / 3,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha: dark ? 0.55 : 0.22,
+                                  ),
+                                  blurRadius: 34,
+                                  offset: const Offset(0, 16),
+                                ),
+                              ],
                             ),
+                            // The real cover (or the generated one) — same
+                            // art as the library, so the "album" is
+                            // recognisably the book.
+                            child: BookCoverArt(
+                              book: book,
+                              radius: 12,
+                              showProgress: false,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Spacer(),
+                  if (showTitle) ...[
+                    const SizedBox(height: 18),
+                    Text(
+                      book.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: ka.display(size: 21, weight: FontWeight.w600),
+                    ),
+                    if (book.author.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Text(
+                          book.author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ka.ui(size: 13.5, color: ka.inkMuted),
+                        ),
                       ),
                   ],
-                ),
+                  const SizedBox(height: 16),
+                  // Whatever height is left decides how many lines the
+                  // sentence may take, so a short phone never overflows.
+                  Flexible(
+                    child: LayoutBuilder(
+                      builder: (context, box) => ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: _SpokenSentenceCard(
+                          controller: controller,
+                          maxLines: ((box.maxHeight - 36) / 25).floor().clamp(
+                            1,
+                            6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!showCover) const Spacer(),
+                ],
               );
             },
           ),
-          const SizedBox(height: 20),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// Read mode's bottom bar: a scrubber through the whole book and a quiet
-/// readout — page numbers once the book is paginated, the chapter title
-/// while you drag.
+/// The sentence being narrated, the spoken word lit, words already heard
+/// settling to ink and those to come waiting in a softer tone. Colour is
+/// the only change, so the sentence never reflows as the voice moves.
+class _SpokenSentenceCard extends StatelessWidget {
+  const _SpokenSentenceCard({required this.controller, this.maxLines = 6});
+
+  final RsvpController controller;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return ValueListenableBuilder<int>(
+      valueListenable: controller.currentIndex,
+      builder: (context, index, _) {
+        if (controller.tokens.isEmpty) return const SizedBox.shrink();
+        final tokens = controller.tokens;
+        final at = index.clamp(0, tokens.length - 1);
+        final current = tokens[at];
+        // Sentence bounds from the token's own position — it fires on
+        // every narrated word, so it must not scan the whole book.
+        final start = at - current.indexInSentence;
+        final end = (start + current.sentenceLength).clamp(
+          start + 1,
+          tokens.length,
+        );
+        final base = ka
+            .ui(size: 16.5, weight: FontWeight.w500, color: ka.inkMuted)
+            .copyWith(height: 1.5);
+        return KaGlass(
+          borderRadius: BorderRadius.circular(22),
+          opacity: 0.62,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  for (var i = start; i < end; i++)
+                    TextSpan(
+                      text: i == end - 1
+                          ? tokens[i].text
+                          : '${tokens[i].text} ',
+                      style: i == at
+                          ? base.copyWith(color: ka.accent)
+                          : i < at
+                          ? base.copyWith(color: ka.ink)
+                          : base,
+                    ),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              maxLines: maxLines,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Read mode's bottom bar: a slim scrubber through the whole book, the
+/// Pages / Scroll switch, and a calm readout — "9 of 20" over "1 page left
+/// in chapter" once paginated, the percentage and chapter while dragging.
 class _ReadBottomBar extends StatefulWidget {
   const _ReadBottomBar({
     required this.controller,
     required this.status,
     required this.chapters,
-    required this.ka,
+    required this.scrolling,
+    required this.onLayout,
     required this.onSeek,
   });
 
   final RsvpController controller;
   final ValueListenable<PageStatus?> status;
   final List<BookChapter> chapters;
-  final KaTheme ka;
+  final bool scrolling;
+  final ValueChanged<bool> onLayout;
   final void Function(int token) onSeek;
 
   @override
@@ -1434,119 +1945,197 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
     math.max(0, widget.controller.length - 1),
   );
 
-  String? _chapterTitleAt(int token) {
-    final cs = widget.chapters;
-    if (cs.isEmpty) return null;
-    var lo = 0, hi = cs.length - 1;
-    while (lo < hi) {
-      final mid = (lo + hi + 1) >> 1;
-      if (cs[mid].startToken <= token) {
-        lo = mid;
-      } else {
-        hi = mid - 1;
-      }
-    }
-    return cs[lo].title;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final ka = widget.ka;
+    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final c = widget.controller;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-      child: ValueListenableBuilder<PageStatus?>(
-        valueListenable: widget.status,
-        builder: (context, status, _) => ValueListenableBuilder<int>(
-          valueListenable: c.currentIndex,
-          builder: (context, index, _) {
-            final value =
-                _drag ??
-                (c.length < 2 ? 0.0 : (index / (c.length - 1)).clamp(0.0, 1.0));
-            final String left;
-            final String? right;
-            if (_drag != null) {
-              left = '${(value * 100).round()}%';
-              right = _chapterTitleAt(_tokenAt(value));
-            } else {
-              final page = status?.page;
-              final last = status?.lastPage;
-              final total = status?.totalPages;
-              // A spread reads as its page range: "12–13 of 300".
-              left = page == null || total == null
-                  ? '${(value * 100).round()}%'
-                  : last != null && last != page
-                  ? l10n.rdPagesOfTotal(page, last, total)
-                  : l10n.readerPageOfTotal(page, total);
-              final leftInChapter = status?.pagesLeftInChapter;
-              right = leftInChapter == null
-                  ? _chapterTitleAt(index)
-                  : leftInChapter == 0
-                  ? l10n.readerLastPageInChapter
-                  : l10n.readerPagesLeftInChapter(leftInChapter);
-            }
-            final caption = ka
-                .ui(size: 11.5)
-                .copyWith(
-                  color: ka.inkMuted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                );
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    activeTrackColor: ka.accent,
-                    inactiveTrackColor: ka.hairline,
-                    thumbColor: ka.accent,
-                    overlayColor: ka.accent.withValues(alpha: 0.14),
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 6,
-                    ),
-                    overlayShape: const RoundSliderOverlayShape(
-                      overlayRadius: 15,
-                    ),
-                  ),
-                  child: Semantics(
-                    label: l10n.readerScrubToPage,
-                    child: Slider(
-                      value: value,
-                      onChangeStart: (v) => setState(() => _drag = v),
-                      onChanged: (v) => setState(() => _drag = v),
-                      onChangeEnd: (v) {
-                        setState(() => _drag = null);
-                        Haptics.tick();
-                        widget.onSeek(_tokenAt(v));
-                      },
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    children: [
-                      Text(left, style: caption),
-                      const SizedBox(width: 12),
-                      if (right != null)
-                        Expanded(
-                          child: Text(
-                            right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: caption,
+    return KaGlass(
+      opacity: 0.84,
+      border: false,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: ka.hairline, width: 0.6)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 16, 10),
+                child: _StatusBuilder(
+                  valueListenable: widget.status,
+                  builder: (context, status, _) => ValueListenableBuilder<int>(
+                    valueListenable: c.currentIndex,
+                    builder: (context, index, _) {
+                      final value =
+                          _drag ??
+                          (c.length < 2
+                              ? 0.0
+                              : (index / (c.length - 1)).clamp(0.0, 1.0));
+                      final String primary;
+                      final String? secondary;
+                      if (_drag != null) {
+                        primary = '${(value * 100).round()}%';
+                        secondary = chapterTitleAt(
+                          widget.chapters,
+                          _tokenAt(value),
+                        );
+                      } else {
+                        final page = status?.page;
+                        final last = status?.lastPage;
+                        final total = status?.totalPages;
+                        // A spread reads as its page range: "12–13 of 300".
+                        primary = page == null || total == null
+                            ? '${(value * 100).round()}%'
+                            : last != null && last != page
+                            ? l10n.rdPagesOfTotal(page, last, total)
+                            : l10n.readerPageOfTotal(page, total);
+                        final leftInChapter = status?.pagesLeftInChapter;
+                        secondary = leftInChapter == null
+                            ? chapterTitleAt(widget.chapters, index)
+                            : leftInChapter == 0
+                            ? l10n.readerLastPageInChapter
+                            : l10n.readerPagesLeftInChapter(leftInChapter);
+                      }
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ReaderScrubber(
+                            value: value,
+                            semanticLabel: l10n.readerScrubToPage,
+                            onChangeStart: (v) => setState(() => _drag = v),
+                            onChanged: (v) => setState(() => _drag = v),
+                            onChangeEnd: (v) {
+                              setState(() => _drag = null);
+                              Haptics.tick();
+                              widget.onSeek(_tokenAt(v));
+                            },
                           ),
-                        ),
-                    ],
+                          const SizedBox(height: 2),
+                          LayoutBuilder(
+                            builder: (context, box) => Row(
+                              children: [
+                                ReaderLayoutToggle(
+                                  scrolling: widget.scrolling,
+                                  onChanged: widget.onLayout,
+                                  width: box.maxWidth < 330 ? 136 : 172,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _PageReadout(
+                                    primary: primary,
+                                    secondary: secondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
-              ],
-            );
-          },
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// "9 of 20" over "1 page left in chapter", right-aligned, tabular.
+class _PageReadout extends StatelessWidget {
+  const _PageReadout({required this.primary, this.secondary});
+
+  final String primary;
+  final String? secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    const tabular = [FontFeature.tabularFigures()];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          primary,
+          maxLines: 1,
+          style: ka
+              .ui(size: 13.5, weight: FontWeight.w600, color: ka.ink)
+              .copyWith(fontFeatures: tabular),
+        ),
+        if (secondary != null)
+          Text(
+            secondary!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: ka
+                .ui(size: 11.5, color: ka.inkMuted)
+                .copyWith(fontFeatures: tabular),
+          ),
+      ],
+    );
+  }
+}
+
+/// A [ValueListenableBuilder] for the page status that tolerates the
+/// status changing while the tree is locked: a book surface resets it as
+/// it detaches mid cross-fade, and that rebuild waits for the next frame.
+class _StatusBuilder extends StatefulWidget {
+  const _StatusBuilder({required this.valueListenable, required this.builder});
+
+  final ValueListenable<PageStatus?> valueListenable;
+  final Widget Function(BuildContext, PageStatus?, Widget?) builder;
+
+  @override
+  State<_StatusBuilder> createState() => _StatusBuilderState();
+}
+
+class _StatusBuilderState extends State<_StatusBuilder> {
+  bool _pending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.valueListenable.addListener(_changed);
+  }
+
+  @override
+  void didUpdateWidget(_StatusBuilder old) {
+    super.didUpdateWidget(old);
+    if (old.valueListenable != widget.valueListenable) {
+      old.valueListenable.removeListener(_changed);
+      widget.valueListenable.addListener(_changed);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.valueListenable.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (_pending) return;
+      _pending = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _pending = false;
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, widget.valueListenable.value, null);
 }

@@ -697,5 +697,25 @@
     }
   },
   "rs2Highlights": "Highlights",
-  "rs2MoreActions": "More actions"
+  "rs2MoreActions": "More actions",
+  "rc2LayoutPages": "Pages",
+  "rc2LayoutScroll": "Scroll",
+  "rc2LayoutLabel": "Page layout",
+  "rc2LayoutNowPages": "Pages — swipe or tap the edges to turn",
+  "rc2LayoutNowScroll": "Scrolling — one continuous page",
+  "rc2EnterFullscreen": "Full screen",
+  "rc2ExitFullscreen": "Exit full screen",
+  "rc2FullscreenHintPage": "Tap the middle of the page to show controls",
+  "rc2FullscreenHintAny": "Tap the screen to show controls",
+  "rc2CloseBook": "Close book",
+  "rc2Speed": "Reading speed",
+  "rc2Slower": "Slower",
+  "rc2Faster": "Faster",
+  "rc2Play": "Play",
+  "rc2Pause": "Pause",
+  "rc2PrevSentence": "Previous sentence",
+  "rc2NextSentence": "Next sentence",
+  "rc2FlashStyle": "Flash style",
+  "rc2Dismiss": "Dismiss",
+  "rc2NowListening": "Now listening"
 }
