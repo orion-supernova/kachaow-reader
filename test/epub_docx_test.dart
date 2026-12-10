@@ -167,7 +167,11 @@ void main() {
         bytes,
         fileName: 'fonts.epub',
       );
-      expect(result.blocks.single.text, 'Readable prose.');
+      // The nav's "Chapter One" label heads the untitled chapter.
+      expect(result.blocks.map((b) => b.text), [
+        'Chapter One',
+        'Readable prose.',
+      ]);
     });
 
     test('encryptsContent distinguishes fonts from content documents', () {
