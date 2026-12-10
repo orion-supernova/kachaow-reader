@@ -15,7 +15,10 @@ class DehyphenationPass implements CleanupPass {
   final FrequencySet frequencySet;
 
   static final RegExp _trailingHyphen = RegExp(r'(\S+)-$');
-  static final RegExp _leadingWord = RegExp(r'^([a-zà-öø-ÿ]+)');
+  // Any lowercase letter, not just Latin-1: Turkish (ş ğ ı), Central
+  // European (ł ő č) and the rest of extended Latin continue words too.
+  static final RegExp _leadingWord = RegExp(r'^(\p{Ll}+)', unicode: true);
+  static final RegExp _nonLetter = RegExp(r'[^\p{L}]', unicode: true);
 
   @override
   List<RawBlock> run(List<RawBlock> blocks, CleanupStats stats) {
@@ -71,7 +74,7 @@ class DehyphenationPass implements CleanupPass {
   /// Keep the hyphen when the fused word looks wrong but both halves look
   /// like real words (a genuine compound split at its own hyphen).
   bool _shouldKeepHyphen(String head, String tail) {
-    final headCore = head.toLowerCase().replaceAll(RegExp(r'[^a-zà-öø-ÿ]'), '');
+    final headCore = head.toLowerCase().replaceAll(_nonLetter, '');
     final fused = '$headCore${tail.toLowerCase()}';
     if (frequencySet.contains(fused)) return false;
     // If the fused form is unknown but both halves are common words,

@@ -31,10 +31,26 @@ abstract final class TokenCodec {
       builder.addByte(t.orpIndex.clamp(0, 255));
       builder.addByte(t.bionicBoldEnd.clamp(0, 255));
     }
-    return builder.toBytes();
+    return builder.takeBytes();
   }
 
+  /// Smallest possible encoded token: 1-byte length varint + flags u16 +
+  /// orp u8 + bionic u8 (an empty text).
+  static const int _minTokenBytes = 5;
+  static const int _headerBytes = 9;
+
+  /// Decodes a cache written by [encode]. A corrupt or truncated file
+  /// throws [FormatException] — never a [RangeError], and never a giant
+  /// allocation from a garbage token count.
   static List<Token> decode(Uint8List data) {
+    try {
+      return _decode(data);
+    } on RangeError {
+      throw const FormatException('Truncated KaChow token cache file');
+    }
+  }
+
+  static List<Token> _decode(Uint8List data) {
     final view = ByteData.sublistView(data);
     var offset = 0;
     for (final b in _magic) {
@@ -42,12 +58,21 @@ abstract final class TokenCodec {
         throw const FormatException('Not a KaChow token cache file');
       }
     }
+    if (data.length < _headerBytes) {
+      throw const FormatException('Truncated KaChow token cache file');
+    }
     final version = data[offset++];
     if (version != _version) {
       throw FormatException('Unsupported token cache version $version');
     }
     final count = view.getUint32(offset, Endian.little);
     offset += 4;
+    if (count > (data.length - offset) ~/ _minTokenBytes) {
+      throw FormatException(
+        'Corrupt token cache: header claims $count tokens but only '
+        '${data.length - offset} bytes follow',
+      );
+    }
 
     final tokens = List<Token?>.filled(count, null, growable: false);
     var paragraphIndex = -1;
@@ -128,6 +153,7 @@ abstract final class TokenCodec {
       result |= (byte & 0x7F) << shift;
       if (byte & 0x80 == 0) break;
       shift += 7;
+      if (shift > 28) throw const FormatException('Corrupt varint');
     }
     return (result, pos);
   }

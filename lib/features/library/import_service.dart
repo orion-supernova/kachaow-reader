@@ -87,10 +87,7 @@ class ImportService {
 
   /// A library book that looks like the same import (same title/format/
   /// length), or null. Checked before commit so the user can bail out.
-  Future<Book?> checkDuplicate(
-    PendingImport pending, {
-    String? titleOverride,
-  }) {
+  Future<Book?> checkDuplicate(PendingImport pending, {String? titleOverride}) {
     final override = titleOverride?.trim();
     final title = (override != null && override.isNotEmpty)
         ? override
@@ -116,50 +113,65 @@ class ImportService {
     final format = _extension(pending.fileName);
     final cache = _ref.read(tokenCacheStoreProvider);
 
-    await cache.write(id, result.tokens);
+    // Files written so far, removed again if a later step fails so a
+    // failed import leaves no orphans behind.
+    File? coverFile;
+    try {
+      await cache.write(id, result.tokens);
 
-    // Cover: embedded (EPUB) if present, else a rendered PDF page-1
-    // thumbnail. Both run on the main isolate; failures fall back to a
-    // generated cover.
-    var coverBytes = result.coverBytes;
-    if (coverBytes == null && format == 'pdf' && !kIsWeb) {
-      coverBytes = await const CoverService().renderPdfCover(pending.bytes);
+      // Cover: embedded (EPUB) if present, else a rendered PDF page-1
+      // thumbnail. Both run on the main isolate; failures fall back to a
+      // generated cover.
+      var coverBytes = result.coverBytes;
+      if (coverBytes == null && format == 'pdf' && !kIsWeb) {
+        coverBytes = await const CoverService().renderPdfCover(pending.bytes);
+      }
+
+      String? coverPath;
+      if (coverBytes != null && !kIsWeb) {
+        final dir = await cache.coversDir();
+        final file = File('${dir.path}${Platform.pathSeparator}$id.img');
+        coverFile = file;
+        await file.writeAsBytes(coverBytes, flush: true);
+        // Store only the file name: the containing directory's absolute
+        // path changes across iOS app updates. See [CoverPaths].
+        coverPath = '$id.img';
+      }
+
+      final book = result.book;
+      await _ref
+          .read(libraryRepositoryProvider)
+          .insertBook(
+            BooksCompanion.insert(
+              id: id,
+              title: title,
+              author: Value(result.author),
+              format: format,
+              coverPath: Value(coverPath),
+              coverSeed: Value(title.hashCode),
+              tokenCount: book.tokenCount,
+              sentenceCount: book.sentenceCount,
+              paragraphCount: book.paragraphCount,
+              pageCount: Value(result.pageCount),
+              chapterCount: Value(result.chapterCount),
+              language: Value(result.language),
+              publisher: Value(result.publisher),
+              description: Value(result.description),
+              importedAt: DateTime.now(),
+              qualityJson: Value(result.quality.encode()),
+            ),
+          );
+      return id;
+    } catch (_) {
+      // Best-effort cleanup; the original error is what the user sees.
+      try {
+        await cache.delete(id);
+      } catch (_) {}
+      try {
+        if (await coverFile?.exists() ?? false) await coverFile!.delete();
+      } catch (_) {}
+      rethrow;
     }
-
-    String? coverPath;
-    if (coverBytes != null && !kIsWeb) {
-      final dir = await cache.coversDir();
-      final file = File('${dir.path}${Platform.pathSeparator}$id.img');
-      await file.writeAsBytes(coverBytes, flush: true);
-      // Store only the file name: the containing directory's absolute path
-      // changes across iOS app updates. See [CoverPaths].
-      coverPath = '$id.img';
-    }
-
-    final book = result.book;
-    await _ref
-        .read(libraryRepositoryProvider)
-        .insertBook(
-          BooksCompanion.insert(
-            id: id,
-            title: title,
-            author: Value(result.author),
-            format: format,
-            coverPath: Value(coverPath),
-            coverSeed: Value(title.hashCode),
-            tokenCount: book.tokenCount,
-            sentenceCount: book.sentenceCount,
-            paragraphCount: book.paragraphCount,
-            pageCount: Value(result.pageCount),
-            chapterCount: Value(result.chapterCount),
-            language: Value(result.language),
-            publisher: Value(result.publisher),
-            description: Value(result.description),
-            importedAt: DateTime.now(),
-            qualityJson: Value(result.quality.encode()),
-          ),
-        );
-    return id;
   }
 
   String _extension(String fileName) {

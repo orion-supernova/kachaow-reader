@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/ingestion/cleanup/cleanup_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/dehyphenation_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/empty_block_pass.dart';
+import 'package:kachaow_reader/ingestion/cleanup/footnote_marker_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/line_merge_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/unicode_normalize_pass.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
@@ -67,6 +68,16 @@ void main() {
       expect(result.first.text, contains('well-known'));
     });
 
+    test('rejoins words whose tail starts with a Turkish letter', () {
+      final result = pass.run([
+        line('bir ka-'),
+        line('ğıt parçası'),
+      ], CleanupStats());
+      expect(result.first.text, startsWith('bir kağıt'));
+      final result2 = pass.run([line('çalı-'), line('şıyor')], CleanupStats());
+      expect(result2.first.text, 'çalışıyor');
+    });
+
     test('counts repairs', () {
       final stats = CleanupStats();
       pass.run([line('under-'), line('stand')], stats);
@@ -98,6 +109,29 @@ void main() {
       expect(result.length, 2);
     });
 
+    test('one-paragraph-per-line text splits on every newline', () {
+      final para = 'This paragraph was saved on a single line ' * 4;
+      final result = pass.run([
+        line('$para one'),
+        line('$para two'),
+        line('$para three'),
+        line(''), // trailing newline
+      ], CleanupStats());
+      expect(result.length, 3);
+      expect(result.last.text, endsWith('three'));
+    });
+
+    test('long lines separated by blank lines still merge normally', () {
+      final para = 'A very long line of text that keeps going on ' * 4;
+      final result = pass.run([
+        line(para),
+        line(para),
+        line(''),
+        line(para),
+      ], CleanupStats());
+      expect(result.length, 2);
+    });
+
     test('list markers start new blocks', () {
       final result = pass.run([
         line('Intro line here'),
@@ -105,6 +139,29 @@ void main() {
         line('- second bullet'),
       ], CleanupStats());
       expect(result.length, 3);
+    });
+  });
+
+  group('FootnoteMarkerPass', () {
+    final pass = const FootnoteMarkerPass();
+    String clean(String s) =>
+        pass.run([RawBlock(s)], CleanupStats()).single.text;
+
+    test('strips digits glued to a word\'s end punctuation', () {
+      expect(clean('as he said.12 Then'), 'as he said. Then');
+      expect(clean('the end.3'), 'the end.');
+      expect(clean('çok güzel.4 Sonra'), 'çok güzel. Sonra');
+    });
+
+    test('leaves numbers with their own punctuation intact', () {
+      expect(clean('It cost 1,000 dollars.'), 'It cost 1,000 dollars.');
+      expect(clean('Only \$4.99 today.'), 'Only \$4.99 today.');
+      expect(clean('Meet at 10:30 sharp.'), 'Meet at 10:30 sharp.');
+      expect(clean('Version 2.5 shipped.'), 'Version 2.5 shipped.');
+    });
+
+    test('still strips bracketed and superscript markers', () {
+      expect(clean('A claim[12] here²'), 'A claim here');
     });
   });
 

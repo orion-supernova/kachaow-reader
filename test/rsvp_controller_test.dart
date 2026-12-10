@@ -86,6 +86,13 @@ void main() {
       final ramp = SpeedRamp(targetWpm: 150, rampSeconds: 2);
       expect(ramp.startWpm, 100);
     });
+
+    test('targets below the floor start at target (no inverted ramp)', () {
+      final ramp = SpeedRamp(targetWpm: 80, rampSeconds: 2);
+      expect(ramp.startWpm, 80);
+      expect(ramp.wpmAt(0), 80);
+      expect(ramp.wpmAt(1), 80);
+    });
   });
 
   group('controller playback', () {

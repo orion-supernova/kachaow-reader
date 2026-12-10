@@ -43,8 +43,18 @@ class SonicEngine {
 
   SoLoud get _soloud => SoLoud.instance;
 
-  Future<void> ensureInitialized() async {
-    if (_initialized || _initFailed) return;
+  /// The init in flight, if any. Concurrent [ensureInitialized] calls share
+  /// it, and [release] waits for it — otherwise a release that lands mid-
+  /// init would find `_initialized` still false, return early, and the init
+  /// would then complete and hold the device with nobody left to free it.
+  Future<void>? _initFuture;
+
+  Future<void> ensureInitialized() {
+    if (_initialized || _initFailed) return Future.value();
+    return _initFuture ??= _init().whenComplete(() => _initFuture = null);
+  }
+
+  Future<void> _init() async {
     if (_inFlutterTest) {
       _initFailed = true; // no audio backend in the test host
       return;
@@ -125,6 +135,8 @@ class SonicEngine {
   /// [ensureInitialized]. `_initFailed` is deliberately NOT reset — a backend
   /// that failed once shouldn't be retried on every release/acquire cycle.
   Future<void> release() async {
+    final pendingInit = _initFuture;
+    if (pendingInit != null) await pendingInit;
     await _stopNoise();
     _currentNoise = NoiseType.off;
     _click = null;

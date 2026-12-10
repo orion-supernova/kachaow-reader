@@ -34,12 +34,22 @@ class DocxExtractor implements Extractor {
       ),
     );
 
-    final xmlString = _decode(docFile.content as List<int>);
-    final document = XmlDocument.parse(xmlString);
+    final XmlDocument document;
+    try {
+      document = XmlDocument.parse(_decode(docFile.content as List<int>));
+    } on XmlException {
+      throw const ExtractionException(
+        'This Word document is damaged and could not be read.',
+      );
+    }
+    final headingStyles = _headingStyleIds(archive);
 
     final blocks = <RawBlock>[];
     for (final p in document.findAllElements('w:p')) {
-      final block = _paragraph(p);
+      // Text boxes are stored twice: the modern shape under mc:Choice and
+      // a legacy VML copy under mc:Fallback. Read only the former.
+      if (p.ancestorElements.any((a) => a.name.local == 'Fallback')) continue;
+      final block = _paragraph(p, headingStyles);
       if (block != null) blocks.add(block);
     }
 
@@ -49,17 +59,41 @@ class DocxExtractor implements Extractor {
       );
     }
 
+    // First Title/Heading-styled paragraph, if any.
+    final title = blocks
+        .where((b) => b.kind == BlockKind.heading)
+        .firstOrNull
+        ?.text;
     return ExtractionResult(
       blocks: blocks,
-      title: _title(document) ?? titleFromFileName(fileName),
+      title: title ?? titleFromFileName(fileName),
     );
   }
 
-  RawBlock? _paragraph(XmlElement p) {
+  /// Containers whose runs are not part of the paragraph's visible text:
+  /// tracked deletions/moves-away, the legacy copy of alternate content,
+  /// and nested paragraphs (text boxes), which are emitted on their own.
+  static const _skipContainers = {'del', 'moveFrom', 'Fallback', 'p'};
+
+  /// All runs of [element] in document order, including those wrapped in
+  /// hyperlinks, tracked insertions, smart tags, content controls (sdt)
+  /// and simple fields — not just its direct `<w:r>` children.
+  Iterable<XmlElement> _runs(XmlElement element) sync* {
+    for (final child in element.childElements) {
+      final local = child.name.local;
+      if (child.name.qualified == 'w:r') {
+        yield child;
+      } else if (!_skipContainers.contains(local)) {
+        yield* _runs(child);
+      }
+    }
+  }
+
+  RawBlock? _paragraph(XmlElement p, Set<String> headingStyles) {
     final buffer = StringBuffer();
     final spans = <StyleSpan>[];
 
-    for (final run in p.findElements('w:r')) {
+    for (final run in _runs(p)) {
       final rPr = run.getElement('w:rPr');
       final bold = _hasToggle(rPr, 'w:b');
       final italic = _hasToggle(rPr, 'w:i');
@@ -88,7 +122,9 @@ class DocxExtractor implements Extractor {
     if (text.isEmpty) return null;
     return RawBlock(
       text,
-      kind: _isHeading(p) ? BlockKind.heading : BlockKind.paragraph,
+      kind: _isHeading(p, headingStyles)
+          ? BlockKind.heading
+          : BlockKind.paragraph,
       spans: _clampSpans(spans, text.length),
     );
   }
@@ -103,29 +139,54 @@ class DocxExtractor implements Extractor {
     return val != '0' && val != 'false';
   }
 
-  bool _isHeading(XmlElement p) {
-    final style = p
-        .getElement('w:pPr')
-        ?.getElement('w:pStyle')
-        ?.getAttribute('w:val');
+  /// A paragraph is a heading when it carries a direct outline level
+  /// (`<w:outlineLvl>` 0–8; 9 means body text) or a heading style.
+  bool _isHeading(XmlElement p, Set<String> headingStyles) {
+    final pPr = p.getElement('w:pPr');
+    if (_isOutlineLevel(pPr)) return true;
+    final style = pPr?.getElement('w:pStyle')?.getAttribute('w:val');
     if (style == null) return false;
+    if (headingStyles.contains(style)) return true;
     final lower = style.toLowerCase();
     return lower.startsWith('heading') || lower == 'title';
   }
 
-  String? _title(XmlDocument document) {
-    // First Title/Heading1-styled paragraph, if any.
-    for (final p in document.findAllElements('w:p')) {
-      if (_isHeading(p)) {
-        final text = p
-            .findAllElements('w:t')
-            .map((e) => e.innerText)
-            .join()
-            .trim();
-        if (text.isNotEmpty) return text;
-      }
+  static bool _isOutlineLevel(XmlElement? pPr) {
+    final val = pPr?.getElement('w:outlineLvl')?.getAttribute('w:val');
+    final level = val == null ? null : int.tryParse(val);
+    return level != null && level >= 0 && level < 9;
+  }
+
+  static final RegExp _headingName = RegExp(
+    r'^(heading\s*\d|title)$',
+    caseSensitive: false,
+  );
+
+  /// Paragraph style ids that are headings, read from `word/styles.xml`.
+  /// Ids are localized ("berschrift1", "Balk1"), but a built-in style's
+  /// `w:name` is always the English "heading N" / "Title"; custom styles
+  /// count too when they declare an outline level.
+  Set<String> _headingStyleIds(Archive archive) {
+    final file = archive.files
+        .where((f) => f.name == 'word/styles.xml')
+        .firstOrNull;
+    if (file == null) return const {};
+    try {
+      final styles = XmlDocument.parse(_decode(file.content as List<int>));
+      return {
+        for (final style in styles.findAllElements('w:style'))
+          if (style.getAttribute('w:type') == 'paragraph' &&
+              style.getAttribute('w:styleId') != null &&
+              (_headingName.hasMatch(
+                    style.getElement('w:name')?.getAttribute('w:val')?.trim() ??
+                        '',
+                  ) ||
+                  _isOutlineLevel(style.getElement('w:pPr'))))
+            style.getAttribute('w:styleId')!,
+      };
+    } on XmlException {
+      return const {};
     }
-    return null;
   }
 
   List<StyleSpan> _clampSpans(List<StyleSpan> spans, int length) {

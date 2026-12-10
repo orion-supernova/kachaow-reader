@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:epub_pro/epub_pro.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:image/image.dart' as img;
 import 'package:xml/xml.dart';
 
@@ -95,8 +96,14 @@ class EpubExtractor implements Extractor {
         ? opfPath.substring(0, opfPath.lastIndexOf('/') + 1)
         : '';
 
-    // 2. OPF manifest (id -> href) and spine (idref order).
-    final opfDoc = XmlDocument.parse(opf);
+    // 2. OPF manifest (id -> href) and spine (idref order). A malformed
+    // OPF ends the salvage attempt; the caller reports a clean message.
+    final XmlDocument opfDoc;
+    try {
+      opfDoc = XmlDocument.parse(opf);
+    } on XmlException {
+      return null;
+    }
     final hrefById = <String, String>{};
     for (final item in opfDoc.findAllElements('item')) {
       final id = item.getAttribute('id');
@@ -125,7 +132,8 @@ class EpubExtractor implements Extractor {
       final idref = ref.getAttribute('idref');
       final href = idref == null ? null : hrefById[idref];
       if (href == null) continue;
-      final html = fileText('$baseDir$href');
+      final html =
+          fileText(resolveEpubHref(baseDir, href)) ?? fileText('$baseDir$href');
       if (html == null || html.isEmpty) continue;
       blocks.addAll(_html.convert(html));
     }
@@ -211,13 +219,20 @@ class EpubExtractor implements Extractor {
 
   /// EPUB DRM leaves an `META-INF/encryption.xml`; parsing yields garbage,
   /// so detect it up front and fail with a helpful message.
+  ///
+  /// The same file is also used — far more often, by perfectly readable
+  /// retail and indie books — for *font obfuscation* (IDPF / Adobe), which
+  /// only scrambles embedded fonts we never read. So the book is rejected
+  /// only when an encrypted resource is a content document.
   void _assertNotEncrypted(Uint8List bytes) {
     try {
       final archive = ZipDecoder().decodeBytes(bytes, verify: false);
-      final hasEncryption = archive.files.any(
-        (f) => f.name.toLowerCase() == 'meta-inf/encryption.xml',
-      );
-      if (hasEncryption) {
+      final file = archive.files
+          .where((f) => f.name.toLowerCase() == 'meta-inf/encryption.xml')
+          .firstOrNull;
+      if (file == null) return;
+      final xml = utf8.decode(file.content as List<int>, allowMalformed: true);
+      if (encryptsContent(xml)) {
         throw const ExtractionException(
           'This EPUB is DRM-protected and cannot be imported.',
         );
@@ -229,8 +244,76 @@ class EpubExtractor implements Extractor {
     }
   }
 
+  /// Font-obfuscation algorithms: these never protect the text itself.
+  static const _fontObfuscation = {
+    'http://www.idpf.org/2008/embedding',
+    'http://ns.adobe.com/pdf/enc#RC',
+  };
+
+  static final RegExp _contentDocument = RegExp(
+    r'\.(x?html?|xml)$',
+    caseSensitive: false,
+  );
+
+  /// True if [encryptionXml] lists an encrypted content document (real
+  /// DRM), as opposed to only obfuscated fonts. An unparseable file is
+  /// treated as DRM — we can't prove the text is readable.
+  @visibleForTesting
+  static bool encryptsContent(String encryptionXml) {
+    final XmlDocument doc;
+    try {
+      doc = XmlDocument.parse(encryptionXml);
+    } on XmlException {
+      return true;
+    }
+    for (final data in doc.findAllElements('EncryptedData', namespace: '*')) {
+      final algorithm = data
+          .findElements('EncryptionMethod', namespace: '*')
+          .firstOrNull
+          ?.getAttribute('Algorithm');
+      if (algorithm != null && _fontObfuscation.contains(algorithm.trim())) {
+        continue;
+      }
+      for (final ref in data.findAllElements(
+        'CipherReference',
+        namespace: '*',
+      )) {
+        var uri = ref.getAttribute('URI') ?? '';
+        final hash = uri.indexOf('#');
+        if (hash >= 0) uri = uri.substring(0, hash);
+        if (_contentDocument.hasMatch(uri.trim())) return true;
+      }
+    }
+    return false;
+  }
+
   String _joinAuthors(List<String?> authors) =>
       authors.whereType<String>().where((a) => a.isNotEmpty).join(', ');
+
+  /// Resolves a manifest [href] (relative to the OPF's [baseDir]) to an
+  /// archive path: drops any fragment, percent-decodes ("Chapter%201.xhtml")
+  /// and normalizes `./` and `../` segments ("../Text/ch1.xhtml").
+  @visibleForTesting
+  static String resolveEpubHref(String baseDir, String href) {
+    var path = href;
+    final hash = path.indexOf('#');
+    if (hash >= 0) path = path.substring(0, hash);
+    try {
+      path = Uri.decodeFull(path);
+    } catch (_) {
+      // Malformed escape: use the href as written.
+    }
+    final segments = <String>[];
+    for (final part in '$baseDir$path'.split('/')) {
+      if (part.isEmpty || part == '.') continue;
+      if (part == '..') {
+        if (segments.isNotEmpty) segments.removeLast();
+      } else {
+        segments.add(part);
+      }
+    }
+    return segments.join('/');
+  }
 
   String _basename(String href) {
     final slash = href.lastIndexOf('/');

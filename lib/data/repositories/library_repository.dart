@@ -28,6 +28,9 @@ class LibraryRepository {
 
   /// A book that looks like the same import: same title (case-insensitive),
   /// format, and token count. Used to warn before importing twice.
+  ///
+  /// Titles are compared in Dart: SQLite's `lower()` only folds ASCII, so
+  /// "ÉTUDES" and "études" would never match there.
   Future<Book?> findDuplicate({
     required String title,
     required String format,
@@ -35,14 +38,20 @@ class LibraryRepository {
   }) async {
     final query = _db.select(_db.books)
       ..where(
-        (b) =>
-            b.title.lower().equals(title.toLowerCase()) &
-            b.format.equals(format) &
-            b.tokenCount.equals(tokenCount),
-      )
-      ..limit(1);
-    return query.getSingleOrNull();
+        (b) => b.format.equals(format) & b.tokenCount.equals(tokenCount),
+      );
+    final wanted = _foldTitle(title);
+    final candidates = await query.get();
+    return candidates.where((b) => _foldTitle(b.title) == wanted).firstOrNull;
   }
+
+  /// Unicode lowercase, plus folding of the Turkish dotted/dotless i pair:
+  /// Dart's locale-free lowercasing maps "I" to "i" and "İ" to "i" + U+0307,
+  /// so "ÇALIŞMA" would otherwise never equal "çalışma".
+  static String _foldTitle(String title) => title
+      .toLowerCase()
+      .replaceAll('i\u{307}', 'i')
+      .replaceAll('\u{131}', 'i');
 
   Future<void> insertBook(BooksCompanion book) =>
       _db.into(_db.books).insertOnConflictUpdate(book);
