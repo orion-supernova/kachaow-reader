@@ -19,6 +19,7 @@ import 'book_card.dart' show estimatePages;
 import 'collection_chips.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
+import 'format_label.dart';
 
 /// A book's home: the cover hero-flies here from the library grid, above
 /// progress, per-book reading stats, collections and metadata — and the
@@ -107,7 +108,7 @@ class BookDetailScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final pages = book.pageCount ?? estimatePages(book.tokenCount);
     final parts = [
-      book.format.toUpperCase(),
+      formatLabel(book.format),
       l10n.pagesEyebrow(pages),
       if (book.chapterCount case final c?) l10n.chaptersEyebrow(c),
     ];

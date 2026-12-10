@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/ka_theme.dart';
+import 'format_label.dart';
 
 /// A generated cover for books without an embedded image: a deterministic
 /// two-tone gradient (seeded per book) with the title set in the display
@@ -102,7 +103,7 @@ class GeneratedCover extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(format.toUpperCase(), style: labelStyle),
+                    Text(formatLabel(format), style: labelStyle),
                     const Spacer(),
                     // Flexible as well as the line budget: rounding in the
                     // measurement above should never be able to assert.
