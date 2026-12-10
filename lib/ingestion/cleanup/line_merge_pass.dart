@@ -14,6 +14,7 @@ import 'cleanup_pass.dart';
 ///  * next line is indented relative to the body of the page
 ///  * next line starts with a list/bullet marker
 ///  * page change without sentence continuation
+///  * every newline, in plain text written one paragraph per line
 class LineMergePass implements CleanupPass {
   const LineMergePass();
 
@@ -39,6 +40,7 @@ class LineMergePass implements CleanupPass {
     }
     final medianGap = _median(gaps);
     final medianWidth = _median(widths);
+    final onePerLine = _isOneParagraphPerLine(blocks);
 
     final result = <RawBlock>[];
     RawBlock? current;
@@ -68,7 +70,7 @@ class LineMergePass implements CleanupPass {
         continue;
       }
 
-      if (_isBoundary(current!, block, medianGap, medianWidth)) {
+      if (onePerLine || _isBoundary(current!, block, medianGap, medianWidth)) {
         flush();
         current = block.withText(text, newSpans: _trimSpans(block, text));
       } else {
@@ -123,6 +125,31 @@ class LineMergePass implements CleanupPass {
       }
     }
     return false;
+  }
+
+  /// Plain text saved with one paragraph per line (no hard wrapping, no
+  /// blank separators): lines far longer than any wrap column and never a
+  /// blank line between them. There, every newline is a paragraph break —
+  /// the ragged-last-line heuristic can't fire on such long lines, so
+  /// without this the whole file would merge into one paragraph.
+  bool _isOneParagraphPerLine(List<RawBlock> blocks) {
+    final lengths = <double>[];
+    var pendingBlank = false;
+    for (final block in blocks) {
+      if (block.kind != BlockKind.line) continue;
+      if (block.hasCoordinates) return false; // layout source (PDF)
+      final length = block.text.trim().length;
+      if (length == 0) {
+        // Only blanks *between* lines count; leading/trailing ones
+        // (e.g. a final newline) say nothing about the layout.
+        if (lengths.isNotEmpty) pendingBlank = true;
+        continue;
+      }
+      if (pendingBlank) return false;
+      lengths.add(length.toDouble());
+    }
+    if (lengths.length < 2) return false;
+    return _median(lengths)! > 120;
   }
 
   List<StyleSpan> _trimSpans(RawBlock block, String trimmed) {

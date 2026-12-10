@@ -99,6 +99,29 @@ void main() {
       expect(result.length, 2);
     });
 
+    test('one-paragraph-per-line text splits on every newline', () {
+      final para = 'This paragraph was saved on a single line ' * 4;
+      final result = pass.run([
+        line('$para one'),
+        line('$para two'),
+        line('$para three'),
+        line(''), // trailing newline
+      ], CleanupStats());
+      expect(result.length, 3);
+      expect(result.last.text, endsWith('three'));
+    });
+
+    test('long lines separated by blank lines still merge normally', () {
+      final para = 'A very long line of text that keeps going on ' * 4;
+      final result = pass.run([
+        line(para),
+        line(para),
+        line(''),
+        line(para),
+      ], CleanupStats());
+      expect(result.length, 2);
+    });
+
     test('list markers start new blocks', () {
       final result = pass.run([
         line('Intro line here'),
