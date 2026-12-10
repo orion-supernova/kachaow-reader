@@ -15,14 +15,10 @@ const double kOrpAxisFraction = 0.42;
 
 /// Supported import formats, keyed by lowercase file extension.
 const Set<String> kSupportedExtensions = {
-  'epub',
-  'pdf',
-  'docx',
-  'txt',
-  'md',
-  'html',
-  'htm',
-  'xhtml',
+  'epub', 'pdf', 'docx', 'txt', 'md', //
+  'html', 'htm', 'xhtml', //
+  'markdown', 'docm', 'dotx', 'dotm', 'rtf', 'odt', 'ott', 'fodt', //
+  'fb2', 'fbz', 'zip', 'mobi', 'azw', 'azw3', 'prc', 'pdb', //
 };
 
 /// Long-press delay for in-app context menus — noticeably quicker than the
