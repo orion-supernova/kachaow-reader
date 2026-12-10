@@ -1469,5 +1469,18 @@
   },
   "fx4LicensesFontSpecimen": "The quick brown fox jumps over the lazy dog.",
   "fx4Hyphenation": "Hyphenation",
-  "fx4HyphenationDesc": "Breaks long words at line ends so spacing stays even. On automatically with justified text."
+  "fx4HyphenationDesc": "Breaks long words at line ends so spacing stays even. On automatically with justified text.",
+  "rx4ModeButton": "Reading mode: {mode}",
+  "@rx4ModeButton": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "rx4ModeGuidedDesc": "The page lights up word by word at your pace",
+  "rx4ModeKaChaowDesc": "One word or one sentence at a time, at speed",
+  "rx4MenuFullscreenDesc": "Just the page, nothing else on screen",
+  "rx4MenuFullscreenExitDesc": "Bring back the status bar and controls",
+  "rx4ShowControls": "Show controls"
 }

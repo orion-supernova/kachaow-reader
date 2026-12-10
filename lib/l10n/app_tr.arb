@@ -1103,5 +1103,11 @@
   },
   "fx4LicensesFontSpecimen": "Pijamalı hasta yağız şoföre çabucak güvendi.",
   "fx4Hyphenation": "Heceleme",
-  "fx4HyphenationDesc": "Satır sonlarında uzun kelimeleri heceden böler, aralıklar düzgün kalır. İki yana yaslı metinde kendiliğinden açıktır."
+  "fx4HyphenationDesc": "Satır sonlarında uzun kelimeleri heceden böler, aralıklar düzgün kalır. İki yana yaslı metinde kendiliğinden açıktır.",
+  "rx4ModeButton": "Okuma modu: {mode}",
+  "rx4ModeGuidedDesc": "Sayfa, kendi hızınızda kelime kelime aydınlanır",
+  "rx4ModeKaChaowDesc": "Bir seferde tek kelime ya da tek cümle, hızla",
+  "rx4MenuFullscreenDesc": "Yalnızca sayfa, ekranda başka hiçbir şey yok",
+  "rx4MenuFullscreenExitDesc": "Durum çubuğunu ve kontrolleri geri getir",
+  "rx4ShowControls": "Kontrolleri göster"
 }

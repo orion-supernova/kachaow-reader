@@ -50,9 +50,16 @@ class _Card extends StatelessWidget {
 /// A ring that fills, the goal's minutes inside, and a week of days
 /// lighting up beside it.
 class DailyGoalPreview extends StatelessWidget {
-  const DailyGoalPreview({super.key, required this.minutes});
+  const DailyGoalPreview({
+    super.key,
+    required this.minutes,
+    this.playing = true,
+  });
 
   final int minutes;
+
+  /// False rests the ring on its filled frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +68,7 @@ class DailyGoalPreview extends StatelessWidget {
     return _Card(
       child: PreviewLoop(
         stillAt: 4.5,
+        playing: playing,
         builder: (context, time) => Row(
           children: [
             const SizedBox(width: 18),
@@ -206,6 +214,8 @@ class RestReminderPreview extends StatelessWidget {
       dimmed: !enabled,
       child: PreviewLoop(
         stillAt: 2.6,
+        // Off, it's a picture of what you'd get — no need to move.
+        playing: enabled,
         builder: (context, time) => Row(
           children: [
             Expanded(
@@ -413,6 +423,7 @@ class PomodoroPreview extends StatelessWidget {
       dimmed: !enabled,
       child: PreviewLoop(
         stillAt: 2.0,
+        playing: enabled,
         builder: (context, time) => Row(
           children: [
             const SizedBox(width: 18),

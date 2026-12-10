@@ -99,11 +99,12 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-/// The top bar's fade, the same probe the integration test uses.
+/// The top chrome's (the title line's) fade, the same probe the
+/// integration test uses.
 double _topBarOpacity(WidgetTester tester) => tester
     .widget<AnimatedOpacity>(
       find.ancestor(
-        of: find.byType(ReaderTopBar),
+        of: find.byType(ReaderTitleLine),
         matching: find.byType(AnimatedOpacity),
       ),
     )
@@ -311,7 +312,7 @@ void main() {
     });
   });
 
-  testWidgets('the mode switcher moves between all four surfaces', (
+  testWidgets('the mode picker moves between all four surfaces', (
     tester,
   ) async {
     final c = await _pumpReader(
@@ -321,31 +322,51 @@ void main() {
         pageTurnStyle: PageTurnStyle.slide,
       ),
     );
-    await tester.tap(find.text(l10n.readingModeKaChaow));
-    await _settle(tester);
+    // Each pick goes through the mode button's picker, which closes on a
+    // choice.
+    Future<void> pick(String label) async {
+      await tester.tap(find.byTooltip(l10n.tooltipReadingMode));
+      await _settle(tester);
+      expect(find.byType(ReaderModePicker), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ReaderModePicker),
+          matching: find.text(label),
+        ),
+      );
+      await _settle(tester);
+      expect(find.byType(ReaderModePicker), findsNothing);
+    }
+
+    await pick(l10n.readingModeKaChaow);
     expect(c.read(settingsProvider).readingMode, ReaderMode.kaChaow);
     expect(c.read(settingsProvider).kaChaowStyle, KaChaowStyle.word);
 
-    await tester.tap(find.text(l10n.readingModeSentence));
-    await _settle(tester);
+    // Ka-Chaow's own choice sits in its picker.
+    await pick(l10n.readingModeSentence);
     expect(c.read(settingsProvider).kaChaowStyle, KaChaowStyle.sentence);
 
-    await tester.tap(find.text(l10n.readingModeBook));
-    await _settle(tester);
+    await pick(l10n.readingModeBook);
     expect(c.read(settingsProvider).isGuidedBook, isTrue);
 
     // Back to Ka-Chaow remembers the sentence style.
-    await tester.tap(find.text(l10n.readingModeKaChaow));
-    await _settle(tester);
+    await pick(l10n.readingModeKaChaow);
     expect(c.read(settingsProvider).kaChaowStyle, KaChaowStyle.sentence);
 
-    await tester.tap(find.text(l10n.readingModeAudio));
-    await _settle(tester);
+    await pick(l10n.readingModeAudio);
     expect(c.read(settingsProvider).readingMode, ReaderMode.audio);
 
-    await tester.tap(find.text(l10n.readingModeNormal));
-    await _settle(tester);
+    await pick(l10n.readingModeNormal);
     expect(c.read(settingsProvider).readingMode, ReaderMode.normal);
+
+    // The keyboard: M opens the picker, a digit picks.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await _settle(tester);
+    expect(find.byType(ReaderModePicker), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await _settle(tester);
+    expect(find.byType(ReaderModePicker), findsNothing);
+    expect(c.read(settingsProvider).isGuidedBook, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

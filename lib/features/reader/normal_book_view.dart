@@ -24,6 +24,7 @@ import 'annotations/reader_selection.dart';
 import 'annotations/selection_handles.dart';
 import 'annotations/selection_menu.dart';
 import 'book_paragraph.dart';
+import 'book_scroll_kit.dart';
 import 'book_typography.dart';
 import 'line_guide.dart';
 import 'page_numbers.dart';
@@ -89,6 +90,7 @@ class BookSurfaceHooks {
     this.toggleGuidePlayback,
     this.chapterPage,
     this.tokenPage,
+    this.handoff,
   });
 
   final void Function(int tokenIndex)? revealToken;
@@ -103,6 +105,25 @@ class BookSurfaceHooks {
 
   /// 0-based page showing a token, once paginated (paged surface only).
   final int? Function(int token)? tokenPage;
+
+  /// The line at the top of the text block right now — the page's first
+  /// line, or the scroll's first line wholly below the header band — with
+  /// the cursor moved onto it. The other layout opens on it at the same
+  /// height (see [BookHandoff]).
+  final BookHandoff? Function()? handoff;
+}
+
+/// A Pages ⇄ Scroll handoff: the token whose line was at the top of the
+/// text block, and that line's top in global (screen) coordinates. The
+/// incoming surface sets the same line at the same height.
+class BookHandoff {
+  const BookHandoff({required this.token, required this.y});
+
+  final int token;
+  final double y;
+
+  @override
+  String toString() => 'BookHandoff($token @ $y)';
 }
 
 /// Bridges the Read-mode surface and its host, so the top bar's sheets can
@@ -138,6 +159,20 @@ class NormalBookController {
   }
 
   void revealToken(int tokenIndex) => _hooks?.revealToken?.call(tokenIndex);
+
+  /// The handoff waiting for the next surface (set by [captureHandoff]).
+  BookHandoff? _handoff;
+
+  /// Asks the outgoing surface for its top line and moves the cursor onto
+  /// it; the incoming surface claims it with [takeHandoff].
+  BookHandoff? captureHandoff() => _handoff = _hooks?.handoff?.call();
+
+  /// The pending handoff, if it still describes [cursor]; consumed.
+  BookHandoff? takeHandoff(int cursor) {
+    final h = _handoff;
+    _handoff = null;
+    return h != null && h.token == cursor ? h : null;
+  }
 
   /// Syncs the cursor to the current reading spot immediately (position
   /// tracking otherwise only runs when a scroll settles).
@@ -177,9 +212,14 @@ class NormalBookView extends ConsumerStatefulWidget {
     this.onSurfaceTap,
     this.onActivity,
     this.annotationHost,
+    this.headerVisible = true,
   });
 
   final Book book;
+
+  /// Whether the running head shows in the header band (the reader's own
+  /// title line takes its place while the chrome is up).
+  final bool headerVisible;
 
   /// The reader's shared cursor. Never played in this mode; used only to
   /// read the resume position and write the scrolled-to position back.
@@ -242,19 +282,27 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     _paragraphs = widget.paragraphs ?? ReaderContext.paragraphs(_tokens);
     // keepScrollOffset: false — the route's PageStorage would otherwise
     // override the seeded offset with a stale one on repeat mode entries.
-    _scroll = _AnchoredScrollController(
-      initialScrollOffset: widget.initialOffset ?? 0,
+    // A Pages → Scroll switch hands over the page's top line: open with
+    // that line exactly where the page showed it.
+    final handoff = widget.normalController?.takeHandoff(
+      widget.controller.index,
+    );
+    final seed = handoff == null ? widget.initialOffset : null;
+    _scroll = AnchoredScrollController(
+      initialScrollOffset: seed ?? 0,
       keepScrollOffset: false,
       correction: _anchorCorrection,
       onMoved: _releaseAnchor,
     )..addListener(_reportScroll);
-    _settled = widget.initialOffset != null;
+    _settled = seed != null;
     _attach();
     _selection.addListener(_onSelectionChanged);
     widget.controller.currentIndex.addListener(_publishStatus);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      if (widget.initialOffset != null) {
+      if (handoff != null) {
+        _revealToken(handoff.token, globalY: handoff.y, animate: false);
+      } else if (seed != null) {
         // The other surface's bottom padding differs, so an offset from the
         // very end of the book can exceed this list's extent — clamp before
         // the bouncing physics turn it into a visible settle.
@@ -263,7 +311,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           _scroll.jumpTo(pos.maxScrollExtent);
         }
       } else {
-        _revealPara(_paraIndexFor(widget.controller.index), animate: false);
+        _revealToken(widget.controller.index, animate: false);
       }
     });
   }
@@ -301,27 +349,21 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   double? _laidWidth;
 
   /// The pinned line, while a resize is live.
-  _ScrollAnchor? _anchor;
+  ScrollAnchor? _anchor;
 
   /// Releases [_anchor] once the width has held still.
   Timer? _resizeSettle;
 
   static const Duration _resizeSettleDelay = Duration(milliseconds: 200);
 
-  /// The list's viewport, the frame of reference for the pinned line.
-  RenderBox? _viewportOf(RenderObject child) {
-    final viewport = RenderAbstractViewport.maybeOf(child);
-    return viewport is RenderBox ? viewport as RenderBox : null;
-  }
-
   /// The first line of text at (or just below) the top of the viewport,
   /// read off the current layout.
-  _ScrollAnchor? _captureAnchor() {
+  ScrollAnchor? _captureAnchor() {
     final indexes = _textKeys.keys.toList()..sort();
     for (final i in indexes) {
       final para = _renderParagraph(i);
       if (para == null) continue;
-      final viewport = _viewportOf(para);
+      final viewport = viewportOf(para);
       if (viewport == null) return null;
       final top = para.localToGlobal(Offset.zero, ancestor: viewport).dy;
       final height = para.size.height;
@@ -338,7 +380,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           );
       final lineTop = _lineTopOf(para, index, token);
       if (lineTop == null) return null;
-      return _ScrollAnchor(paragraph: i, token: token, y: top + lineTop);
+      return ScrollAnchor(paragraph: i, token: token, y: top + lineTop);
     }
     return null;
   }
@@ -360,7 +402,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     final para = _renderParagraph(a.paragraph);
     final index = _charIndex[a.paragraph];
     if (para == null || index == null) return null;
-    final viewport = _viewportOf(para);
+    final viewport = viewportOf(para);
     final lineTop = _lineTopOf(para, index, a.token);
     if (viewport == null || lineTop == null) return null;
     final top = para.localToGlobal(Offset.zero, ancestor: viewport).dy;
@@ -403,7 +445,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     final para = _renderParagraph(i);
     final index = _charIndex[i];
     if (para == null || index == null) return null;
-    final viewport = _viewportOf(para);
+    final viewport = viewportOf(para);
     final lineTop = _lineTopOf(para, index, token);
     if (viewport == null || lineTop == null) return null;
     return para.localToGlobal(Offset.zero, ancestor: viewport).dy + lineTop;
@@ -425,8 +467,87 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       step: _step,
       toggleGuidePlayback: _toggleAutoScroll,
       tokenPage: (t) => _pageFlow()?.pageIndexOf(t),
+      handoff: _handoffOut,
     ),
   );
+
+  // ---- The reading line -----------------------------------------------
+  //
+  // A scroll's "top of the page" is the first line wholly below the header
+  // band — the band a page keeps for its running head. That line is where
+  // the cursor sits after a scroll, where a jump or a Pages → Scroll switch
+  // puts the line it opens on, and what Scroll → Pages hands back.
+
+  /// Paragraph indexes with a laid-out text, in reading order.
+  List<int> _builtParagraphs() => _textKeys.keys.toList()..sort();
+
+  /// The first line wholly below the header band, in this view's
+  /// coordinates.
+  ScrollLine? _readingLine() {
+    final self = _selfBox;
+    if (self == null) return null;
+    return firstLineAtOrBelow(
+      y: kBookHeaderBand,
+      built: _builtParagraphs(),
+      paragraphOf: _renderParagraph,
+      indexOf: (i) => _charIndex[i],
+      ref: self,
+    );
+  }
+
+  /// The top of [token]'s line in this view's coordinates, once its
+  /// paragraph is laid out.
+  double? _tokenTop(int token) {
+    final self = _selfBox;
+    final i = _paraIndexFor(token);
+    final rp = _renderParagraph(i);
+    final index = _charIndex[i];
+    if (self == null || rp == null || index == null) return null;
+    final top = tokenLineTop(rp, index, token);
+    if (top == null) return null;
+    return rp.localToGlobal(Offset(0, top), ancestor: self).dy;
+  }
+
+  /// The top of [token]'s line on screen (global), for tests.
+  @visibleForTesting
+  double? debugGlobalLineTopOf(int token) {
+    final self = _selfBox;
+    final y = _tokenTop(token);
+    if (self == null || y == null) return null;
+    return self.localToGlobal(Offset(0, y)).dy;
+  }
+
+  /// The reading line (token, global top), for tests.
+  @visibleForTesting
+  (int, double)? debugReadingLine() {
+    final self = _selfBox;
+    final line = _readingLine();
+    if (self == null || line == null) return null;
+    return (line.token, self.localToGlobal(Offset(0, line.top)).dy);
+  }
+
+  /// Scroll → Pages: the reading line, with the cursor moved onto it
+  /// (kept where it is when it already sits on that line).
+  BookHandoff? _handoffOut() {
+    final self = _selfBox;
+    if (self == null || !_settled) return null;
+    final line = _readingLine();
+    if (line == null) return null;
+    final c = widget.controller;
+    final cursorTop = _tokenTop(c.index);
+    final onLine =
+        cursorTop != null &&
+        (cursorTop - line.top).abs() < 1 &&
+        _paraIndexFor(c.index) == line.paragraph;
+    if (!onLine) {
+      c.seekTo(line.token);
+      _reportScroll();
+    }
+    return BookHandoff(
+      token: c.index,
+      y: self.localToGlobal(Offset(0, line.top)).dy,
+    );
+  }
 
   // ---- Estimated pages ----------------------------------------------------
   //
@@ -466,6 +587,21 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       length: _tokens.length,
       tokensPerPage: tpp,
     );
+  }
+
+  /// The chapter holding [token], for the running head.
+  String? _chapterTitleAt(int token) {
+    if (_chapters.isEmpty) return null;
+    var lo = 0, hi = _chapters.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (_chapters[mid].startToken <= token) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return _chapters[lo].title ?? widget.book.title;
   }
 
   /// Publishes the estimated page readout for the bottom bar.
@@ -510,15 +646,26 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   // ---- Line Guide (scrolling) ------------------------------------------
   //
   // On the scrolling surface the guide is a fixed reading band the text
-  // moves under. Steps scroll by exactly one body line; auto-pace becomes a
-  // smooth auto-scroll at the reader's target WPM.
+  // moves under. Steps scroll by exactly one body line; auto-pace moves
+  // the text a line at a time at the reader's target WPM — a short eased
+  // glide to the next line, then a rest while it is read — so a real line
+  // always sits in the band instead of the band straddling two.
 
   Ticker? _guideTicker;
   Duration _lastTick = Duration.zero;
 
-  /// Auto-scroll distance not yet applied: with reduced motion the text
-  /// moves a whole line at a time instead of gliding.
-  double _autoCarry = 0;
+  /// Auto-pace: the glide in flight (from, to, seconds in), or null while
+  /// a line rests in the band.
+  (double, double, double)? _glide;
+
+  /// Seconds the glide in flight takes.
+  double _glideTime = 0;
+
+  /// Seconds the line in the band still rests before the next glide.
+  double _rest = 0;
+
+  /// The side margin the text is set with (from the last layout).
+  double _textMargin = 24;
 
   /// The band's top, as a fraction of the viewport.
   static const double _bandFraction = 0.3;
@@ -531,6 +678,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   /// a real line sits exactly in the band (the band never straddles two
   /// lines). Auto-advance glides on regardless; it settles when stopped.
   void _snapToGuide() {
+    if (!mounted) return;
     final s = ref.read(settingsProvider);
     if (!s.lineGuideEnabled || _autoScrolling || !_scroll.hasClients) return;
     if (_dragStartHandle != null || _pressAnchor != null) return;
@@ -622,48 +770,90 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     final ticker = _guideTicker ??= createTicker(_onAutoScrollTick);
     if (ticker.isActive) {
       ticker.stop();
+      _glide = null;
+      // A glide stopped halfway settles onto a line.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _snapToGuide());
     } else {
       _lastTick = Duration.zero;
-      _autoCarry = 0;
+      _glide = null;
+      // A line first: the text settles into the band, then rests for as
+      // long as it takes to read before the first glide.
+      final self = _selfBox;
+      if (self != null && _scroll.hasClients) {
+        final delta = _nearestLineDelta(self, _guideLineTop(self.size.height));
+        if (delta != null && delta.abs() >= 0.5) {
+          final pos = _scroll.position;
+          _scroll.jumpTo((pos.pixels + delta).clamp(0.0, pos.maxScrollExtent));
+        }
+      }
+      _rest = _lineExtent() / _autoPixelsPerSecond();
       ticker.start();
     }
     Haptics.tap();
     setState(() {});
   }
 
+  /// The average auto-pace speed, in pixels a second, for the guide's WPM.
+  double _autoPixelsPerSecond() {
+    final s = ref.read(settingsProvider);
+    final width = _selfBox?.size.width ?? MediaQuery.sizeOf(context).width;
+    return autoScrollPixelsPerSecond(
+      wpm: s.lineGuideWpm,
+      lineExtent: _lineExtent(),
+      textWidth: width - _textMargin * 2,
+      fontSize: MediaQuery.textScalerOf(context).scale(s.bookFontSize),
+    );
+  }
+
+  /// Auto-pace, one frame: a glide eases toward the next line; a resting
+  /// line counts down, then the next glide starts. A step is as long as
+  /// the distance at the average speed — a paragraph gap takes a moment
+  /// longer, as the eye takes it — of which the glide is a short part.
   void _onAutoScrollTick(Duration elapsed) {
     if (!mounted || !_scroll.hasClients) return;
     final dt = (elapsed - _lastTick).inMicroseconds / 1e6;
     _lastTick = elapsed;
     if (dt <= 0 || dt > 0.25) return; // first frame or a stall
-    final s = ref.read(settingsProvider);
     final pos = _scroll.position;
-    final width =
-        pos.context.notificationContext?.size?.width ??
-        MediaQuery.sizeOf(context).width;
-    final pxPerSec = autoScrollPixelsPerSecond(
-      wpm: s.lineGuideWpm,
-      lineExtent: _lineExtent(),
-      textWidth: width - s.bookMargin * 2,
-      fontSize: MediaQuery.textScalerOf(context).scale(s.bookFontSize),
-    );
-    var step = pxPerSec * dt;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _autoCarry += step;
-      final line = _lineExtent();
-      if (_autoCarry < line) return;
-      step = line;
-      _autoCarry -= line;
+    final glide = _glide;
+    if (glide != null) {
+      final (from, to, t0) = glide;
+      final t = t0 + dt;
+      final f = _glideTime <= 0 ? 1.0 : (t / _glideTime).clamp(0.0, 1.0);
+      _userMoved = true;
+      _scroll.jumpTo(from + (to - from) * Curves.easeInOutCubic.transform(f));
+      if (f >= 1) {
+        _glide = null;
+      } else {
+        _glide = (from, to, t);
+      }
+      return;
     }
-    final next = pos.pixels + step;
-    if (next >= pos.maxScrollExtent) {
-      _scroll.jumpTo(pos.maxScrollExtent);
+    _rest -= dt;
+    if (_rest > 0) return;
+    final self = _selfBox;
+    if (self == null) return;
+    final band = _guideLineTop(self.size.height);
+    final next = firstLineAtOrBelow(
+      y: band + 1.5,
+      built: _builtParagraphs(),
+      paragraphOf: _renderParagraph,
+      indexOf: (i) => _charIndex[i],
+      ref: self,
+    );
+    final delta = next == null ? null : next.top - band;
+    if (delta == null || delta <= 0 || pos.pixels >= pos.maxScrollExtent) {
       _guideTicker?.stop();
       setState(() {});
       return;
     }
-    _userMoved = true;
-    _scroll.jumpTo(next);
+    final to = math.min(pos.pixels + delta, pos.maxScrollExtent);
+    final step = delta / _autoPixelsPerSecond();
+    _glideTime = MediaQuery.disableAnimationsOf(context)
+        ? 0
+        : math.min(0.32, step * 0.45);
+    _rest = math.max(0.0, step - _glideTime);
+    _glide = (pos.pixels, to, 0);
     widget.onActivity?.call();
   }
 
@@ -708,16 +898,15 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   void _revealTokenIndex(int tokenIndex) {
     _selection.clear();
     _userMoved = false;
-    _revealPara(_paraIndexFor(tokenIndex));
+    _revealToken(tokenIndex);
   }
 
   /// The reader has moved the list themselves (a drag, a fling, the wheel,
   /// a line step, auto-pace) since it was last placed programmatically.
   /// Only then does the scroll position say anything about where they are:
   /// the cold-entry reveal and a jump's converging scrolls settle on
-  /// paragraph tops that may still be laid out from estimates, and
-  /// tracking them would pull the exact cursor back to an earlier
-  /// paragraph.
+  /// lines that may still be laid out from estimates, and tracking them
+  /// would pull the exact cursor back to an earlier line.
   bool _userMoved = false;
 
   void _noteUserScroll(ScrollNotification n) {
@@ -734,11 +923,16 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   @visibleForTesting
   bool get debugUserMoved => _userMoved;
 
-  /// Scrolls paragraph [index] into view. Far targets aren't built yet, so
-  /// this estimates by list fraction and retries frame-by-frame until the
-  /// paragraph lays out — the same converging approach as the guided view.
-  void _revealPara(
-    int index, {
+  /// Scrolls so [token]'s line sits at the top of the text block — just
+  /// under the header band, as a page would open on it — or, with
+  /// [globalY], at that height on screen (a Pages → Scroll handoff). Far
+  /// targets aren't built yet, so this estimates by list fraction and
+  /// retries frame by frame until the paragraph lays out (the same
+  /// converging approach as the guided view), then places the line to the
+  /// pixel and checks it once more after the list has settled.
+  void _revealToken(
+    int token, {
+    double? globalY,
     bool animate = true,
     int attempts = 40,
     double stallStride = 1,
@@ -748,15 +942,43 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       _finishSettling();
       return;
     }
-    final ctx = _tiles[index];
-    if (ctx != null && (ctx as Element).mounted) {
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.18,
-        duration: animate ? const Duration(milliseconds: 260) : Duration.zero,
-        curve: Curves.easeOut,
-      );
-      _finishSettling();
+    final index = _paraIndexFor(token);
+    final self = _selfBox;
+    final top = _tokenTop(token);
+    if (top != null && self != null) {
+      final target = globalY == null
+          ? kBookHeaderBand
+          : self.globalToLocal(Offset(0, globalY)).dy;
+      final pos = _scroll.position;
+      final to = (pos.pixels + top - target).clamp(0.0, pos.maxScrollExtent);
+      if ((to - pos.pixels).abs() < 0.5) {
+        _finishSettling();
+        return;
+      }
+      if (animate && _settled && !MediaQuery.disableAnimationsOf(context)) {
+        _scroll.animateTo(
+          to,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
+        _finishSettling();
+        return;
+      }
+      _scroll.jumpTo(to);
+      // Paragraphs newly built above can still shift what the jump
+      // measured: look once more on the next frame.
+      if (attempts > 0) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _revealToken(
+            token,
+            globalY: globalY,
+            animate: false,
+            attempts: math.min(attempts - 1, 3),
+          ),
+        );
+      } else {
+        _finishSettling();
+      }
       return;
     }
     if (attempts <= 0) {
@@ -784,8 +1006,9 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     }
     _scroll.jumpTo(target);
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _revealPara(
-        index,
+      (_) => _revealToken(
+        token,
+        globalY: globalY,
         animate: animate,
         attempts: attempts - 1,
         stallStride: nextStride,
@@ -793,61 +1016,38 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     );
   }
 
-  /// Writes the paragraph being read back to the shared cursor. Called when
-  /// a scroll settles and when the host flushes on a mode switch.
+  /// Writes the reading line back to the shared cursor. Called when a
+  /// scroll settles and when the host flushes on a mode switch.
   ///
-  /// "Being read" = the paragraph under the SAME 18% reference line that
-  /// [_revealPara] restores to (alignment 0.18). Picking the topmost
-  /// *partially* visible paragraph instead was systematically one early —
-  /// at the 18% restore placement the previous paragraph still peeks out on
-  /// top, so every normal → ka-chaow switch started a paragraph back.
+  /// "Being read" = the first line wholly below the header band — the same
+  /// line a jump or a Pages switch opens on, so placing and tracking agree
+  /// and a switch never starts a line (or a paragraph) early. While the
+  /// cursor is still on that line its exact word is kept.
   void _trackPosition() {
     if (!_userMoved) return;
-    final selfBox = context.findRenderObject() as RenderBox?;
-    if (selfBox == null || !selfBox.attached) return;
-    final line = selfBox.size.height * 0.18 + 1;
-    int? reading;
-    var readingTop = double.negativeInfinity;
-    int? below;
-    var belowTop = double.infinity;
-    for (final entry in _tiles.entries) {
-      final element = entry.value as Element;
-      if (!element.mounted) continue;
-      final box = element.findRenderObject() as RenderBox?;
-      if (box == null || !box.attached) continue;
-      final top = box.localToGlobal(Offset.zero, ancestor: selfBox).dy;
-      if (top + box.size.height <= 0) continue; // fully above the viewport
-      if (top <= line) {
-        // Starts at/above the line: the lowest such start is the paragraph
-        // the line passes through.
-        if (top > readingTop) {
-          readingTop = top;
-          reading = entry.key;
-        }
-      } else if (top < belowTop) {
-        // Fallback when nothing crosses the line (very top of the book).
-        belowTop = top;
-        below = entry.key;
-      }
+    final line = _readingLine();
+    if (line == null) return;
+    final from = widget.controller.index;
+    final cursorTop = _tokenTop(from);
+    if (cursorTop != null &&
+        (cursorTop - line.top).abs() < 1 &&
+        _paraIndexFor(from) == line.paragraph) {
+      return;
     }
-    final tracked = reading ?? below;
-    // Still in the paragraph the cursor is in: keep its exact word.
-    if (tracked != null && tracked != _paraIndexFor(widget.controller.index)) {
-      final from = widget.controller.index;
-      final to = _paragraphs[tracked].startToken;
-      final now = DateTime.now();
-      if (to > from) {
-        widget.normalController?.pace.observe(
-          words: to - from,
-          dwell: now.difference(_trackedAt),
-        );
-      }
-      _trackedAt = now;
-      widget.controller.seekTo(to);
-      // The seek changed the cursor — re-report so the saved offset stays
-      // paired with the index it was captured at.
-      _reportScroll();
+    final to = line.token;
+    if (to == from) return;
+    final now = DateTime.now();
+    if (to > from) {
+      widget.normalController?.pace.observe(
+        words: to - from,
+        dwell: now.difference(_trackedAt),
+      );
     }
+    _trackedAt = now;
+    widget.controller.seekTo(to);
+    // The seek changed the cursor — re-report so the saved offset stays
+    // paired with the index it was captured at.
+    _reportScroll();
   }
 
   // ---- Selection ----------------------------------------------------------
@@ -1179,17 +1379,21 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       _guideTicker?.stop();
     }
 
-    final list = AnimatedOpacity(
+    final scaler = MediaQuery.textScalerOf(context);
+    final typography = bookTypographyFor(settings, ka, scaler);
+    final insets = MediaQuery.paddingOf(context);
+
+    Widget listFor(double margin) => AnimatedOpacity(
       opacity: _settled ? 1 : 0,
       duration: const Duration(milliseconds: 140),
       child: ListView.builder(
         controller: _scroll,
         scrollCacheExtent: const ScrollCacheExtent.pixels(800),
-        padding: EdgeInsets.fromLTRB(
-          bookListInset(settings),
-          56,
-          bookListInset(settings),
-          48,
+        // The page's header band above the first line, its footer band
+        // below the last: the scroll is set like a page.
+        padding: const EdgeInsets.only(
+          top: kBookHeaderBand,
+          bottom: kBookFooterBand + 8,
         ),
         itemCount: _paragraphs.length,
         itemBuilder: (context, i) {
@@ -1198,7 +1402,8 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
             index: i,
             slice: slice,
             previous: i > 0 ? _paragraphs[i - 1] : null,
-            next: i + 1 < _paragraphs.length ? _paragraphs[i + 1] : null,
+            typography: typography,
+            margin: margin,
             tokens: _tokens,
             bookmarked: marked.containsKey(i),
             settings: settings,
@@ -1225,8 +1430,16 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       onNotification: (n) {
         _noteUserScroll(n);
         if (n is ScrollEndNotification) {
-          _trackPosition();
-          _snapToGuide();
+          // A scroll ends inside the gesture that ended it, before the
+          // list has been laid out at its final offset: measure the lines
+          // once it has.
+          WidgetsBinding.instance
+            ..addPostFrameCallback((_) {
+              if (!mounted) return;
+              _trackPosition();
+              _snapToGuide();
+            })
+            ..scheduleFrame();
         }
         _onScrollForSelection(n);
         return false;
@@ -1236,13 +1449,22 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           // Runs in layout, before the list re-wraps: the old geometry is
           // still there to pin the top line to.
           _onLayoutWidth(constraints.maxWidth);
+          // The page's own margins, so a line wraps exactly as it does on
+          // a page of the same width.
+          final margin = bookPageMargin(
+            settings,
+            constraints.maxWidth,
+            insets: insets,
+          );
+          _textMargin = margin;
+          final list = listFor(margin);
           final viewport = constraints.maxHeight;
           final bandHeight =
               bookLineExtent(settings, MediaQuery.textScalerOf(context)) *
                   settings.lineGuideLines +
               settings.lineGuidePadding * 2;
-          // The text column (the tiles carry 14px of their own padding).
-          final textInset = bookListInset(settings) + 14;
+          // The text column.
+          final textInset = margin;
           // The band's first line sits on this line; the text settles so
           // a real line lands exactly in it (see [_snapToGuide]).
           final bandTop = _guideLineTop(viewport) - settings.lineGuidePadding;
@@ -1274,6 +1496,16 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
                     child: list,
                   ),
                 ),
+                // The header band (running head) and a soft foot.
+                Positioned.fill(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: widget.controller.currentIndex,
+                    builder: (context, index, _) => BookEdgeBands(
+                      header: _chapterTitleAt(index),
+                      showHeader: widget.headerVisible,
+                    ),
+                  ),
+                ),
                 if (guideOn)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -1298,103 +1530,6 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   }
 }
 
-/// A line of text pinned through a resize: [token]'s line stays [y] below
-/// the top of the viewport.
-class _ScrollAnchor {
-  const _ScrollAnchor({
-    required this.paragraph,
-    required this.token,
-    required this.y,
-  });
-  final int paragraph;
-  final int token;
-  final double y;
-}
-
-/// A scroll controller whose position can re-pin the reading line inside
-/// the viewport's own layout pass — so a re-wrapped page is corrected
-/// before it is ever painted (a post-frame jump would show one wrong frame
-/// per resize frame: jitter).
-class _AnchoredScrollController extends ScrollController {
-  _AnchoredScrollController({
-    super.initialScrollOffset,
-    super.keepScrollOffset,
-    required this.correction,
-    required this.onMoved,
-  });
-
-  final double? Function() correction;
-  final VoidCallback onMoved;
-
-  @override
-  ScrollPosition createScrollPosition(
-    ScrollPhysics physics,
-    ScrollContext context,
-    ScrollPosition? oldPosition,
-  ) => _AnchoredScrollPosition(
-    physics: physics,
-    context: context,
-    initialPixels: initialScrollOffset,
-    keepScrollOffset: keepScrollOffset,
-    oldPosition: oldPosition,
-    debugLabel: debugLabel,
-    correction: correction,
-    onMoved: onMoved,
-  );
-}
-
-class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
-  _AnchoredScrollPosition({
-    required super.physics,
-    required super.context,
-    super.initialPixels,
-    super.keepScrollOffset,
-    super.oldPosition,
-    super.debugLabel,
-    required this.correction,
-    required this.onMoved,
-  });
-
-  final double? Function() correction;
-  final VoidCallback onMoved;
-
-  /// Corrections in the current layout pass; the viewport allows only a
-  /// handful of re-layouts, and one or two always converge.
-  int _corrections = 0;
-
-  @override
-  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
-    if (!super.applyContentDimensions(minScrollExtent, maxScrollExtent)) {
-      return false;
-    }
-    final delta = _corrections < 3 ? correction() : null;
-    if (delta != null && delta.abs() > 0.5) {
-      final target = (pixels + delta).clamp(minScrollExtent, maxScrollExtent);
-      if ((target - pixels).abs() > 0.5) {
-        _corrections++;
-        correctPixels(target);
-        return false; // lay out again at the pinned offset
-      }
-    }
-    _corrections = 0;
-    return true;
-  }
-
-  // Drags and flings go through setPixels; jumps and wheel scrolls through
-  // forcePixels. A correction (correctPixels) is neither.
-  @override
-  double setPixels(double newPixels) {
-    if (newPixels != pixels) onMoved();
-    return super.setPixels(newPixels);
-  }
-
-  @override
-  void forcePixels(double value) {
-    if (value != pixels) onMoved();
-    super.forcePixels(value);
-  }
-}
-
 /// One paragraph in Normal mode. Registers its context with the list for
 /// position tracking (and its text with the selection geometry), paints its
 /// highlights under/over the text, and reports long-presses for selection.
@@ -1403,7 +1538,8 @@ class _NormalParagraphTile extends StatefulWidget {
     required this.index,
     required this.slice,
     required this.previous,
-    required this.next,
+    required this.typography,
+    required this.margin,
     required this.tokens,
     required this.bookmarked,
     required this.settings,
@@ -1422,7 +1558,8 @@ class _NormalParagraphTile extends StatefulWidget {
   final int index;
   final ParagraphSlice slice;
   final ParagraphSlice? previous;
-  final ParagraphSlice? next;
+  final BookTypography typography;
+  final double margin;
   final List<Token> tokens;
   final bool bookmarked;
   final AppSettings settings;
@@ -1492,7 +1629,6 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
   Widget build(BuildContext context) {
     final ka = widget.ka;
     final slice = widget.slice;
-    final scaler = MediaQuery.textScalerOf(context);
     final hasMarks = widget.marks.isNotEmpty || widget.selection != null;
 
     _TileMarksPainter painter(TokenCharIndex index, bool over) =>
@@ -1528,7 +1664,47 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
         );
       },
     );
-    final ornament = bookOrnamentAbove(slice, widget.settings, ka, scaler);
+    // A bookmark marks the passage in the margin — a soft wash behind the
+    // text, a rule at its edge, the ribbon in the outer margin — without
+    // narrowing the text, so a bookmarked paragraph wraps like any other.
+    final margin = widget.margin;
+    final body = widget.bookmarked
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -math.min(12.0, margin - 2),
+                right: -math.min(12.0, margin - 2),
+                top: -6,
+                bottom: -6,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: ka.surface,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border(
+                        left: BorderSide(color: ka.accent, width: 2.5),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              text,
+              if (margin >= 22)
+                Positioned(
+                  top: 3,
+                  right: -(margin - 4),
+                  child: IgnorePointer(
+                    child: Icon(
+                      context.icons.bookmarkFilled,
+                      size: 14,
+                      color: ka.accent,
+                    ),
+                  ),
+                ),
+            ],
+          )
+        : text;
 
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1544,46 +1720,13 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
                 ..onLongPressEnd = ((_) => widget.onLongPressEnd()),
             ),
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ?ornament,
-          Container(
-            margin: bookTileMargin(
-              slice,
-              previous: widget.previous,
-              next: widget.next,
-              em: scaler.scale(widget.settings.bookFontSize),
-              base: bookTileBase(widget.settings),
-            ),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-            decoration: BoxDecoration(
-              color: widget.bookmarked ? ka.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: widget.bookmarked
-                  ? Border(left: BorderSide(color: ka.accent, width: 2.5))
-                  : null,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: text),
-                if (widget.bookmarked) ...[
-                  const SizedBox(width: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Icon(
-                      context.icons.bookmarkFilled,
-                      size: 16,
-                      color: ka.accent,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+      child: BookScrollTile(
+        slice: slice,
+        previous: widget.previous,
+        typography: widget.typography,
+        margin: margin,
+        ornamentColor: ka.inkFaint,
+        child: body,
       ),
     );
   }

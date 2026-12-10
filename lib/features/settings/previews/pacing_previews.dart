@@ -443,10 +443,18 @@ class _Legend extends StatelessWidget {
 /// Words of different lengths taking turns on the focus line, each pinned
 /// on its pivot letter — so the position slider's effect is plain.
 class FocusPointPreview extends StatelessWidget {
-  const FocusPointPreview({super.key, required this.settings, this.maxSize = 30});
+  const FocusPointPreview({
+    super.key,
+    required this.settings,
+    this.maxSize = 30,
+    this.playing = true,
+  });
 
   final AppSettings settings;
   final double maxSize;
+
+  /// False rests the preview on a still frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   static const _hold = 1.2;
 
@@ -460,6 +468,7 @@ class FocusPointPreview extends StatelessWidget {
         look: look,
         child: PreviewLoop(
           stillAt: 0.5,
+          playing: playing,
           builder: (context, time) => LayoutBuilder(
             builder: (context, c) {
               final s = settings.copyWith(

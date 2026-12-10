@@ -4744,6 +4744,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Breaks long words at line ends so spacing stays even. On automatically with justified text.'**
   String get fx4HyphenationDesc;
+
+  /// No description provided for @rx4ModeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading mode: {mode}'**
+  String rx4ModeButton(String mode);
+
+  /// No description provided for @rx4ModeGuidedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The page lights up word by word at your pace'**
+  String get rx4ModeGuidedDesc;
+
+  /// No description provided for @rx4ModeKaChaowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'One word or one sentence at a time, at speed'**
+  String get rx4ModeKaChaowDesc;
+
+  /// No description provided for @rx4MenuFullscreenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Just the page, nothing else on screen'**
+  String get rx4MenuFullscreenDesc;
+
+  /// No description provided for @rx4MenuFullscreenExitDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back the status bar and controls'**
+  String get rx4MenuFullscreenExitDesc;
+
+  /// No description provided for @rx4ShowControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Show controls'**
+  String get rx4ShowControls;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

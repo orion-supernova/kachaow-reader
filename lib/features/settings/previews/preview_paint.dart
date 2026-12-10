@@ -164,6 +164,13 @@ class MiniPages {
   }
 }
 
+/// The body size on a mini page [width] wide. Big pages keep a printed
+/// page's proportions; small ones (a picker tile) set their text larger
+/// than true scale — fewer words a line, but real, legible words rather
+/// than a grey texture.
+double miniPageFontSize(double width) =>
+    math.max(6.0, width * 0.066).clamp(4.0, 9.0);
+
 /// One small book page: paper, a running head or chapter title, justified
 /// paragraphs in the reading font, and a folio.
 void paintMiniPage(
@@ -179,7 +186,7 @@ void paintMiniPage(
     return;
   }
   final margin = r.width * 0.11;
-  final fs = (r.width * 0.066).clamp(4.0, 9.0);
+  final fs = miniPageFontSize(r.width);
   final body = look.text(fs, height: 1.42);
   final inner = r.deflate(margin);
   var y = inner.top + fs * 0.2;
@@ -192,7 +199,11 @@ void paintMiniPage(
     final tp = TextPainter(
       text: TextSpan(
         text: text.title,
-        style: look.text(fs * 1.7, weight: FontWeight.w700, height: 1.1),
+        style: look.text(
+          _titleSize(text.title, look, fs * 1.7, inner.width),
+          weight: FontWeight.w700,
+          height: 1.1,
+        ),
       ),
       textDirection: TextDirection.ltr,
       maxLines: 2,
@@ -215,7 +226,17 @@ void paintMiniPage(
       textAlign: look.settings.bookJustify ? TextAlign.justify : TextAlign.left,
     );
     tp.layout(maxWidth: inner.width);
+    // Whole lines only: a paragraph running past the foot of the page
+    // stops at its last line that fits, as a printed page does.
+    var fits = 0.0;
+    for (final m in tp.computeLineMetrics()) {
+      if (y + fits + m.height > inner.bottom + 0.5) break;
+      fits += m.height;
+    }
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(r.left, y, r.right, y + fits));
     tp.paint(canvas, Offset(inner.left, y));
+    canvas.restore();
     y += tp.height + fs * 0.35;
     tp.dispose();
   }
@@ -237,6 +258,25 @@ void paintMiniPage(
     Offset(r.center.dx - folio.width / 2, r.bottom - margin * 0.55 - folio.height / 2),
   );
   folio.dispose();
+}
+
+/// The chapter title's size on a small page: [size], or smaller so its
+/// longest word fits the measure — a title never breaks mid-word.
+double _titleSize(String title, PreviewLook look, double size, double width) {
+  final longest = title
+      .split(RegExp(r'\s+'))
+      .fold('', (a, w) => w.length > a.length ? w : a);
+  if (longest.isEmpty) return size;
+  final tp = TextPainter(
+    text: TextSpan(
+      text: longest,
+      style: look.text(size, weight: FontWeight.w700, height: 1.1),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w <= width ? size : size * width / w * 0.98;
 }
 
 /// A page too small for legible type: its lines drawn as soft bars, the
@@ -334,7 +374,7 @@ double phase(double t, double a, double b, [Curve curve = Curves.easeInOutCubic]
     return (r.endRecording(), h * 2.4);
   }
   final margin = width * 0.11;
-  final fs = (width * 0.066).clamp(4.0, 9.0);
+  final fs = miniPageFontSize(width);
   final body = look.text(fs, height: 1.42);
   var y = fs * 0.6;
   for (final (i, p) in text.paragraphs.indexed) {
