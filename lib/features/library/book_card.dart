@@ -101,27 +101,44 @@ class _BookCardState extends State<BookCard> {
             // every card's cover is identical regardless of title length.
             Expanded(child: BookCoverHero(book: book)),
             const SizedBox(height: 8),
-            _caption(ka),
+            _caption(context, ka),
           ],
         ),
       ),
     );
   }
 
-  Widget _caption(KaTheme ka) {
+  /// Title type metrics. A forced strut pins every line to exactly
+  /// [_titleSize] × [_titleHeight], so the two-line box below can be sized
+  /// from them rather than guessed.
+  static const double _titleSize = 13;
+  static const double _titleHeight = 1.22;
+
+  Widget _caption(BuildContext context, KaTheme ka) {
+    // Reserve exactly two lines so 1- and 2-line titles leave the cover at
+    // the same height — and neither clips. The box follows the system text
+    // scale (a fixed 34pt broke at 1.3×).
+    final line =
+        MediaQuery.textScalerOf(context).scale(_titleSize) * _titleHeight;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Reserve exactly two lines so 1- and 2-line titles leave the cover
-        // at the same height — and neither clips.
         SizedBox(
-          height: 34,
+          height: (line * 2).ceilToDouble(),
           child: Text(
             book.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: ka.ui(size: 13, weight: FontWeight.w600).copyWith(height: 1.22),
+            strutStyle: const StrutStyle(
+              fontFamily: kUiFamily,
+              fontSize: _titleSize,
+              height: _titleHeight,
+              forceStrutHeight: true,
+            ),
+            style: ka
+                .ui(size: _titleSize, weight: FontWeight.w600)
+                .copyWith(height: _titleHeight),
           ),
         ),
         const SizedBox(height: 3),
