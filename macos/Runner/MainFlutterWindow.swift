@@ -9,6 +9,8 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    LookupPlugin.register(
+      with: flutterViewController.registrar(forPlugin: "LookupPlugin"))
 
     super.awakeFromNib()
   }
