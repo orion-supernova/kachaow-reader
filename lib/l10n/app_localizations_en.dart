@@ -1827,4 +1827,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sh2StatsDailyGoal => 'Daily goal';
+
+  @override
+  String get rs2Layout => 'Layout';
+
+  @override
+  String get rs2Pages => 'Pages';
+
+  @override
+  String get rs2Scroll => 'Scroll';
+
+  @override
+  String get rs2PagesHint => 'Turn pages, like a printed book.';
+
+  @override
+  String get rs2ScrollHint => 'One continuous page. Scroll at your own pace.';
+
+  @override
+  String get rs2TurnStyle => 'Page turn';
+
+  @override
+  String get rs2Theme => 'Theme';
+
+  @override
+  String get rs2Text => 'Text';
+
+  @override
+  String get rs2Font => 'Font';
+
+  @override
+  String get rs2Smaller => 'Smaller text';
+
+  @override
+  String get rs2Larger => 'Larger text';
+
+  @override
+  String rs2TextSizeValue(int size) {
+    return '$size pt';
+  }
+
+  @override
+  String get rs2Customize => 'Customize';
+
+  @override
+  String get rs2CustomizeDesc => 'Line spacing, margins, justification';
+
+  @override
+  String get rs2Close => 'Close';
+
+  @override
+  String get rs2MenuContentsDesc => 'Chapters, bookmarks and notes';
+
+  @override
+  String get rs2MenuSearchDesc => 'Find any word in this book';
+
+  @override
+  String get rs2MenuAppearanceDesc => 'Theme, text, light and layout';
+
+  @override
+  String get rs2MenuLineGuideDesc => 'Dim all but the lines you’re reading';
+
+  @override
+  String get rs2MenuLayout => 'Reading layout';
+
+  @override
+  String get rs2EmptyBookmarksTitle => 'No bookmarks yet';
+
+  @override
+  String get rs2EmptyBookmarksBody => 'Tap the ribbon at the top of a page, or choose Bookmark after selecting text, to keep your place.';
+
+  @override
+  String get rs2EmptyNotesTitle => 'Your notebook is empty';
+
+  @override
+  String get rs2EmptyChaptersTitle => 'No chapters';
+
+  @override
+  String get rs2SearchEmptyTitle => 'Search the whole book';
+
+  @override
+  String get rs2SearchEmptyBody => 'Matches appear in reading order, each in its own sentence.';
+
+  @override
+  String get rs2SearchNoneBody => 'Try a shorter word, or check the spelling.';
+
+  @override
+  String get rs2ClearSearch => 'Clear search';
+
+  @override
+  String rs2PageShort(int page) {
+    return 'p. $page';
+  }
+
+  @override
+  String get rs2Highlights => 'Highlights';
+
+  @override
+  String get rs2MoreActions => 'More actions';
 }

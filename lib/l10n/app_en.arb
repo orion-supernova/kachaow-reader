@@ -652,5 +652,50 @@
   "sh2StatsTrackWords": "How many words have passed before your eyes",
   "sh2StatsTrackPace": "Your average speed in words per minute",
   "sh2StatsTrackFinished": "Books you have read to the very last page",
-  "sh2StatsDailyGoal": "Daily goal"
+  "sh2StatsDailyGoal": "Daily goal",
+  "rs2Layout": "Layout",
+  "rs2Pages": "Pages",
+  "rs2Scroll": "Scroll",
+  "rs2PagesHint": "Turn pages, like a printed book.",
+  "rs2ScrollHint": "One continuous page. Scroll at your own pace.",
+  "rs2TurnStyle": "Page turn",
+  "rs2Theme": "Theme",
+  "rs2Text": "Text",
+  "rs2Font": "Font",
+  "rs2Smaller": "Smaller text",
+  "rs2Larger": "Larger text",
+  "rs2TextSizeValue": "{size} pt",
+  "@rs2TextSizeValue": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "rs2Customize": "Customize",
+  "rs2CustomizeDesc": "Line spacing, margins, justification",
+  "rs2Close": "Close",
+  "rs2MenuContentsDesc": "Chapters, bookmarks and notes",
+  "rs2MenuSearchDesc": "Find any word in this book",
+  "rs2MenuAppearanceDesc": "Theme, text, light and layout",
+  "rs2MenuLineGuideDesc": "Dim all but the lines you’re reading",
+  "rs2MenuLayout": "Reading layout",
+  "rs2EmptyBookmarksTitle": "No bookmarks yet",
+  "rs2EmptyBookmarksBody": "Tap the ribbon at the top of a page, or choose Bookmark after selecting text, to keep your place.",
+  "rs2EmptyNotesTitle": "Your notebook is empty",
+  "rs2EmptyChaptersTitle": "No chapters",
+  "rs2SearchEmptyTitle": "Search the whole book",
+  "rs2SearchEmptyBody": "Matches appear in reading order, each in its own sentence.",
+  "rs2SearchNoneBody": "Try a shorter word, or check the spelling.",
+  "rs2ClearSearch": "Clear search",
+  "rs2PageShort": "p. {page}",
+  "@rs2PageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "rs2Highlights": "Highlights",
+  "rs2MoreActions": "More actions"
 }

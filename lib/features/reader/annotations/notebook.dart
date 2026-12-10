@@ -9,6 +9,7 @@ import '../../../core/haptics.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
 import '../../../core/theme/ka_toast.dart';
+import '../../../core/ui/ka_ui.dart';
 import '../../../data/db/app_database.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/app_settings.dart';
@@ -16,6 +17,7 @@ import '../../../models/highlight_color.dart';
 import '../../../models/token.dart';
 import '../../../providers.dart';
 import '../paged/book_layout.dart';
+import '../reader_sheet_kit.dart';
 import 'lookup_service.dart';
 import 'notes_export.dart';
 import 'selection_menu.dart';
@@ -141,12 +143,10 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
         if (!_gone.contains(h.id)) h,
     ];
     if (all.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-        child: Text(
-          l10n.hlNotesEmpty,
-          style: ka.ui(size: 13.5).copyWith(color: ka.inkMuted, height: 1.5),
-        ),
+      return ReaderEmptyState(
+        icon: context.icons.highlighter,
+        title: l10n.rs2EmptyNotesTitle,
+        body: l10n.hlNotesEmpty,
       );
     }
     final shown = _filter == null
@@ -174,48 +174,65 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 6, 4),
+          padding: const EdgeInsets.fromLTRB(16, 2, 10, 4),
           child: Row(
             children: [
-              _FilterChip(
-                label: l10n.hlNotesFilterAll,
-                selected: _filter == null,
-                onTap: () => setState(() => _filter = null),
-              ),
-              for (final c in HighlightColor.values)
-                _FilterDot(
-                  color: c,
-                  selected: _filter == c,
-                  label: highlightColorName(l10n, c),
-                  onTap: () => setState(() => _filter = _filter == c ? null : c),
+              // Ink filter: All, then one dot per ink, on a recessed track.
+              Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: ka.fill,
+                  borderRadius: BorderRadius.circular(18),
                 ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _FilterChip(
+                      label: l10n.hlNotesFilterAll,
+                      selected: _filter == null,
+                      onTap: () => setState(() => _filter = null),
+                    ),
+                    for (final c in HighlightColor.values)
+                      _FilterDot(
+                        color: c,
+                        selected: _filter == c,
+                        label: highlightColorName(l10n, c),
+                        onTap: () =>
+                            setState(() => _filter = _filter == c ? null : c),
+                      ),
+                  ],
+                ),
+              ),
               const Spacer(),
               Builder(
-                builder: (buttonContext) => PopupMenuButton<_ExportKind>(
+                builder: (buttonContext) => KaIconButton(
+                  icon: context.icons.share,
                   tooltip: l10n.hlExport,
-                  color: ka.surfaceRaised,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-                    side: BorderSide(color: ka.hairline),
-                  ),
-                  icon: Icon(context.icons.share, size: 20, color: ka.ink),
-                  onSelected: (kind) {
-                    final box = buttonContext.findRenderObject() as RenderBox?;
-                    final origin = box == null
-                        ? null
-                        : box.localToGlobal(Offset.zero) & box.size;
-                    _export(kind, all, origin);
+                  size: 36,
+                  iconSize: 18,
+                  onPressed: () async {
+                    final origin = globalRectOf(buttonContext);
+                    if (origin == null) return;
+                    final kind = await showReaderChoiceMenu<_ExportKind>(
+                      context,
+                      anchor: origin,
+                      choices: [
+                        ReaderChoice(
+                          _ExportKind.share,
+                          l10n.hlExportShare,
+                          icon: context.icons.share,
+                        ),
+                        ReaderChoice(
+                          _ExportKind.copy,
+                          l10n.hlExportCopy,
+                          icon: context.icons.copy,
+                        ),
+                      ],
+                    );
+                    if (kind == null || !mounted) return;
+                    await _export(kind, all, origin);
                   },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: _ExportKind.share,
-                      child: Text(l10n.hlExportShare, style: ka.ui(size: 14)),
-                    ),
-                    PopupMenuItem(
-                      value: _ExportKind.copy,
-                      child: Text(l10n.hlExportCopy, style: ka.ui(size: 14)),
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -223,28 +240,27 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
         ),
         Expanded(
           child: shown.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                  child: Text(
-                    l10n.hlNotesFilteredEmpty,
-                    style: ka
-                        .ui(size: 13.5)
-                        .copyWith(color: ka.inkMuted, height: 1.5),
-                  ),
+              ? ReaderEmptyState(
+                  icon: context.icons.highlighter,
+                  title: l10n.hlNotesFilteredEmpty,
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
                   itemCount: rows.length,
                   itemBuilder: (context, i) => switch (rows[i]) {
                     _HeadingRow(:final title) => Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+                      padding: EdgeInsets.fromLTRB(12, i == 0 ? 10 : 18, 12, 4),
                       child: Text(
                         title.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ka
-                            .ui(size: 11, weight: FontWeight.w600)
-                            .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
+                            .ui(
+                              size: 11.5,
+                              weight: FontWeight.w700,
+                              color: ka.inkFaint,
+                            )
+                            .copyWith(letterSpacing: 0.9),
                       ),
                     ),
                     _EntryRow(:final highlight) => _NoteEntry(
@@ -282,33 +298,43 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Semantics(
-      button: true,
+    final dark = ka.brightness == Brightness.dark;
+    return KaPressable(
+      onTap: () {
+        Haptics.tick();
+        onTap();
+      },
+      haptic: false,
       selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-        onTap: () {
-          Haptics.tick();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-          margin: const EdgeInsets.only(right: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-            color: selected
-                ? ka.accent.withValues(alpha: 0.14)
-                : Colors.transparent,
-            border: Border.all(
-              color: selected ? ka.accent.withValues(alpha: 0.5) : ka.hairline,
-            ),
-          ),
-          child: Text(
-            label,
-            style: ka
-                .ui(size: 12, weight: FontWeight.w600)
-                .copyWith(color: selected ? ka.accent : ka.inkMuted),
+      pressedScale: 0.92,
+      hoverColor: Colors.transparent,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          color: selected
+              ? (dark ? Colors.white.withValues(alpha: 0.16) : Colors.white)
+              : Colors.transparent,
+          boxShadow: selected && !dark
+              ? const [
+                  BoxShadow(
+                    color: Color(0x1A000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: ka.ui(
+            size: 13,
+            weight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? ka.ink : ka.inkMuted,
           ),
         ),
       ),
@@ -337,28 +363,38 @@ class _FilterDot extends StatelessWidget {
       selected: selected,
       label: label,
       excludeSemantics: true,
-      child: InkResponse(
-        radius: 18,
+      child: KaPressable(
         onTap: () {
           Haptics.tick();
           onTap();
         },
+        haptic: false,
+        pressedScale: 0.85,
+        hoverColor: Colors.transparent,
+        tooltip: label,
         child: SizedBox(
-          width: 32,
-          height: 32,
+          width: 30,
+          height: 36,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: selected ? 20 : 16,
-              height: selected ? 20 : 16,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutBack,
+              width: selected ? 22 : 16,
+              height: selected ? 22 : 16,
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: color.ink,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: selected
                       ? highlightStroke(color, ka.brightness)
                       : Colors.transparent,
-                  width: 2,
+                  width: 1.6,
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color.ink,
+                  shape: BoxShape.circle,
                 ),
               ),
             ),
@@ -389,6 +425,7 @@ class _NoteEntry extends StatelessWidget {
     final h = highlight;
     final note = h.note?.trim();
     final stroke = highlightStroke(h.color, ka.brightness);
+    final dark = ka.brightness == Brightness.dark;
     return Dismissible(
       key: ValueKey('highlight-${h.id}'),
       direction: DismissDirection.endToStart,
@@ -396,85 +433,108 @@ class _NoteEntry extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
-        color: ka.accent.withValues(alpha: 0.14),
+        decoration: BoxDecoration(
+          color: ka.accent.withValues(alpha: dark ? 0.22 : 0.12),
+          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
+        ),
         child: Icon(context.icons.delete, color: ka.accent, size: 20),
       ),
-      child: InkWell(
+      child: KaPressable(
         onTap: onTap,
+        pressedScale: 1,
+        pressedOpacity: 0.6,
+        borderRadius: BorderRadius.circular(KaTheme.radiusCard),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 6, 10),
+          padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // The ink chip: a stripe of the highlight's own colour, drawn
-              // as an underline-style bar when that's how it's marked.
-              Container(
-                width: 4,
-                height: 40,
-                margin: const EdgeInsets.only(top: 2, right: 13),
-                decoration: BoxDecoration(
-                  color: h.underline
-                      ? Colors.transparent
-                      : h.color.ink.withValues(alpha: 0.85),
-                  border: h.underline
-                      ? Border(right: BorderSide(color: stroke, width: 2))
-                      : null,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      quote,
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: readingTextStyle(
-                        ReadingFont.serif,
-                        size: 14.5,
-                        color: ka.ink,
-                        style: FontStyle.italic,
-                        height: 1.4,
+                    // The passage, marked as it is on the page: a wash of
+                    // its ink, or an ink rule beside it when underlined.
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+                      decoration: BoxDecoration(
+                        color: h.underline
+                            ? null
+                            : highlightFill(
+                                h.color,
+                                ka.brightness,
+                              ).withValues(alpha: dark ? 0.16 : 0.22),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border(
+                          left: BorderSide(color: stroke, width: 3),
+                        ),
+                      ),
+                      child: Text(
+                        quote,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: readingTextStyle(
+                          ReadingFont.serif,
+                          size: 15,
+                          color: ka.ink,
+                          style: FontStyle.italic,
+                          height: 1.42,
+                        ).copyWith(
+                          decoration: h.underline
+                              ? TextDecoration.underline
+                              : null,
+                          decorationColor: stroke,
+                          decorationThickness: 1.6,
+                        ),
                       ),
                     ),
                     if (note != null && note.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 1, right: 6),
-                            child: Icon(
-                              context.icons.noteEdit,
-                              size: 14,
-                              color: stroke,
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 2),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2, right: 8),
+                              child: Icon(
+                                context.icons.noteEdit,
+                                size: 15,
+                                color: ka.inkMuted,
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              note,
-                              maxLines: 6,
-                              overflow: TextOverflow.ellipsis,
-                              style: ka.ui(size: 13.5).copyWith(height: 1.4),
+                            Expanded(
+                              child: Text(
+                                note,
+                                maxLines: 6,
+                                overflow: TextOverflow.ellipsis,
+                                style: ka.ui(size: 14.5).copyWith(height: 1.4),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 4),
-                    Text(
-                      '${highlightColorName(l10n, h.color)} · '
-                      '${formatShortDate(context, h.updatedAt)}',
-                      style: ka.ui(size: 11).copyWith(color: ka.inkMuted),
+                    const SizedBox(height: 6),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 2),
+                      child: Text(
+                        '${highlightColorName(l10n, h.color)}  ·  '
+                        '${formatShortDate(context, h.updatedAt)}',
+                        style: ka.ui(size: 12, color: ka.inkMuted),
+                      ),
                     ),
                   ],
                 ),
               ),
-              IconButton(
+              KaIconButton(
+                icon: context.icons.delete,
                 tooltip: l10n.hlDelete,
+                filled: false,
+                size: 34,
+                iconSize: 17,
+                color: ka.inkFaint,
                 onPressed: onDelete,
-                icon: Icon(context.icons.delete, size: 18, color: ka.inkMuted),
               ),
             ],
           ),

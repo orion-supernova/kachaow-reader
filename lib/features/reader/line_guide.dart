@@ -149,13 +149,23 @@ class _VeilPainter extends CustomPainter {
       ramp2,
     );
 
-    // A slim accent marker in the left margin anchors the band.
+    // A slim accent capsule in the left margin anchors the band; while the
+    // guide walks by itself it glows softly, so "playing" reads at a glance.
     final x = math.max(4.0, markerX - 10);
+    final marker = RRect.fromRectAndRadius(
+      Rect.fromLTWH(x, top + 4, 3, math.max(4, height - 8)),
+      const Radius.circular(1.5),
+    );
+    if (playing) {
+      canvas.drawRRect(
+        marker.inflate(2),
+        Paint()
+          ..color = accent.withValues(alpha: 0.28)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      );
+    }
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, top + 3, 3, math.max(4, height - 6)),
-        const Radius.circular(2),
-      ),
+      marker,
       Paint()..color = accent.withValues(alpha: playing ? 0.95 : 0.7),
     );
   }
