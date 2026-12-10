@@ -337,6 +337,23 @@ void main() {
     expect(ing.extraction.title, 'Palm Doc');
   });
 
+  test(
+    'a Project Gutenberg wrapper is stripped from converted blocks',
+    () async {
+      final ing = await run(
+        mobi6(
+          html:
+              '<p>The Project Gutenberg eBook of X</p><p>Title: X</p>'
+              '<p>*** START OF THE PROJECT GUTENBERG EBOOK X ***</p>'
+              '<p>The story.</p>'
+              '<p>*** END OF THE PROJECT GUTENBERG EBOOK X ***</p>'
+              '<p>Section 1. General Terms of Use.</p>',
+        ),
+      );
+      expect(ing.texts, ['The story.']);
+    },
+  );
+
   test('not a Palm database → extraction error', () {
     expect(
       () => const MobiExtractor().extract(

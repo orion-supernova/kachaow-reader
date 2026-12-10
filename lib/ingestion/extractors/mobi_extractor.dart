@@ -79,6 +79,7 @@ class MobiExtractor implements Extractor {
         'This Kindle book is damaged and could not be read. (${e.message})',
       );
     }
+    blocks = PlainTextStructurer.stripGutenbergBlocks(blocks);
     if (blocks.isEmpty) {
       throw const ExtractionException(
         'No readable text was found in this book.',

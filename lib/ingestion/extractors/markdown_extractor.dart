@@ -7,7 +7,8 @@ import 'package:markdown/markdown.dart' as md;
 import 'extractor.dart';
 import 'html_blocks.dart';
 import 'raw_block.dart';
-import 'txt_extractor.dart' show looksLikeVerse, titleFromFileName;
+import 'txt_extractor.dart'
+    show PlainTextStructurer, looksLikeVerse, titleFromFileName;
 import 'text_decoding.dart';
 
 /// Markdown via the Dart team's CommonMark/GFM AST.
@@ -43,7 +44,7 @@ class MarkdownExtractor implements Extractor {
     for (final node in nodes) {
       builder.visitBlock(node, const _Context());
     }
-    final blocks = builder.blocks;
+    final blocks = PlainTextStructurer.stripGutenbergBlocks(builder.blocks);
 
     final firstHeading = blocks
         .where((b) => b.kind == BlockKind.heading)

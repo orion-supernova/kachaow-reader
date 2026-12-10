@@ -135,6 +135,16 @@ void main() {
     expect(ing.texts, ['Name — Born', 'Ada — 1815', 'After table.']);
   });
 
+  test(
+    '\\u8232 (Unicode line separator, as TextEdit writes) is a break',
+    () async {
+      final ing = await rtf(
+        r'{\rtf1\ansi \pard Once upon a midnight,\uc0\u8232 Over many a volume.\par}',
+      );
+      expect(ing.texts.single, 'Once upon a midnight,\nOver many a volume.');
+    },
+  );
+
   test('scene break ornament → breakBefore', () async {
     final ing = await rtf(
       r'{\rtf1\ansi \pard One.\par\pard\qc * * *\par\pard Two.\par}',

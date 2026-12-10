@@ -5,7 +5,7 @@ import 'docx_extractor.dart' show symbolFontChar;
 import 'extractor.dart';
 import 'raw_block.dart';
 import 'text_decoding.dart';
-import 'txt_extractor.dart' show titleFromFileName;
+import 'txt_extractor.dart' show PlainTextStructurer, titleFromFileName;
 
 /// Rich Text Format, read with a real tokenizer rather than by stripping
 /// backslashes.
@@ -50,18 +50,19 @@ class RtfExtractor implements Extractor {
       throw const ExtractionException('This file is not a valid RTF document.');
     }
     final parser = _RtfParser(Uint8List.sublistView(bytes, start))..parse();
-    if (parser.blocks.isEmpty) {
+    final blocks = PlainTextStructurer.stripGutenbergBlocks(parser.blocks);
+    if (blocks.isEmpty) {
       throw const ExtractionException(
         'No readable text was found in this document.',
       );
     }
-    final firstHeading = parser.blocks
+    final firstHeading = blocks
         .where((b) => b.kind == BlockKind.heading)
         .firstOrNull
         ?.text
         .replaceAll('\n', ' ');
     return ExtractionResult(
-      blocks: parser.blocks,
+      blocks: blocks,
       title:
           _nonEmpty(parser.metaTitle) ??
           firstHeading ??

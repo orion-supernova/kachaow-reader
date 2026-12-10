@@ -66,7 +66,7 @@ abstract final class PlainTextStructurer {
 
     // Project Gutenberg wrapper: metadata header, licence footer.
     final gutenberg = _stripGutenberg(lines);
-    lines = gutenberg.lines;
+    lines = _blankIllustrations(gutenberg.lines);
 
     final groups = _group(lines);
     _dropFrontNoise(groups);
@@ -139,6 +139,33 @@ abstract final class PlainTextStructurer {
     caseSensitive: false,
   );
 
+  /// The Project Gutenberg wrapper removed from already-converted blocks
+  /// (a Gutenberg MOBI/AZW3 carries the same header and licence as its
+  /// TXT): everything up to the START marker (looked for near the top
+  /// only) and from the END marker on.
+  static List<RawBlock> stripGutenbergBlocks(List<RawBlock> blocks) {
+    var start = -1;
+    for (var i = 0; i < blocks.length && i < 120; i++) {
+      if (_pgStart.hasMatch(blocks[i].text)) {
+        start = i;
+        break;
+      }
+    }
+    if (start < 0) return blocks;
+    var end = blocks.length;
+    for (var i = start + 1; i < blocks.length; i++) {
+      if (_pgEnd.hasMatch(blocks[i].text)) {
+        end = i;
+        break;
+      }
+    }
+    final kept = blocks.sublist(start + 1, end);
+    if (kept.isNotEmpty && kept.first.breakBefore) {
+      kept[0] = kept.first.withStructure(breakBefore: false);
+    }
+    return kept;
+  }
+
   static ({List<String> lines, String? title, String? author, String? language})
   _stripGutenberg(List<String> lines) {
     var start = -1;
@@ -191,21 +218,94 @@ abstract final class PlainTextStructurer {
     r'Transcribed from|Updated editions will replace|\[?Transcriber)',
     caseSensitive: false,
   );
-  static final RegExp _illustration = RegExp(
-    r'^\s*\[(?:Illustration|Picture|Image)[^\]]*\]?\s*$',
+  static final RegExp _illustrationStart = RegExp(
+    r'^\s*\[(?:Illustration|Picture|Image|Frontispiece)\b',
     caseSensitive: false,
   );
 
-  /// Volunteer credits ("Produced by …") at the very top, and bare
-  /// "[Illustration]" placeholders anywhere, are not the book.
+  /// Gutenberg "[Illustration: caption]" placeholders — often spanning
+  /// several lines, with nested brackets ("[Copyright 1894.]]") — become
+  /// blank lines: a picture's caption is not the running text.
+  static List<String> _blankIllustrations(List<String> lines) {
+    for (var i = 0; i < lines.length; i++) {
+      if (!_illustrationStart.hasMatch(lines[i])) continue;
+      var depth = 0;
+      var j = i;
+      while (j < lines.length && j - i < 60) {
+        final line = lines[j];
+        for (var k = 0; k < line.length; k++) {
+          final c = line.codeUnitAt(k);
+          if (c == 0x5B) depth++;
+          if (c == 0x5D) depth--;
+        }
+        if (depth <= 0) break;
+        j++;
+      }
+      if (depth > 0) continue; // unbalanced: leave the text alone
+      for (var k = i; k <= j; k++) {
+        lines[k] = _removed;
+      }
+      i = j;
+    }
+    return lines;
+  }
+
+  /// A line that ends in a page reference: "Heading to Chapter I.   1",
+  /// "Chapter IV ........ 23", "Frontispiece iv".
+  static final RegExp _pageReference = RegExp(
+    r'(?:\.{2,}\s*|\s{2,})(?:[ivxlcdm]{1,7}|\d{1,4})\.?$',
+    caseSensitive: false,
+  );
+
+  /// Headers of a printed contents or illustrations list.
+  static final RegExp _listHeader = RegExp(
+    r'^(?:(?:TABLE OF )?CONTENTS|LIST OF (?:ILLUSTRATIONS|PLATES)|'
+    r'ILLUSTRATIONS|PAGE|CHAP(?:TER|\.)?|İÇİNDEKİLER|INHALT|'
+    r'TABLE DES MATIÈRES|ÍNDICE|INDICE|СОДЕРЖАНИЕ|ОГЛАВЛЕНИЕ|SPIS TREŚCI)\.?$',
+    caseSensitive: false,
+  );
+
+  /// Stands in for lines removed as illustrations (see [_group]).
+  static const String _removed = '\u0000';
+
+  static bool _isPageReferenceLine(String line) {
+    final t = line.trimRight();
+    return t.trim().length <= 90 && _pageReference.hasMatch(t);
+  }
+
+  /// Volunteer credits ("Produced by …") at the very top, and printed
+  /// contents/illustration lists (runs of lines ending in page numbers,
+  /// meaningless in a reflowed book) with their "CONTENTS"/"PAGE" header.
   static void _dropFrontNoise(List<_Group> groups) {
     for (var i = 0; i < math.min(groups.length, 4); i++) {
       if (_producedBy.hasMatch(groups[i].lines.first)) groups[i].lines.clear();
     }
-    for (final g in groups) {
-      if (g.lines.isNotEmpty && g.lines.every(_illustration.hasMatch)) {
-        g.lines.clear();
+    var i = 0;
+    while (i < groups.length) {
+      var j = i;
+      var lines = 0;
+      while (j < groups.length &&
+          groups[j].lines.isNotEmpty &&
+          groups[j].lines.every(_isPageReferenceLine)) {
+        lines += groups[j].lines.length;
+        j++;
       }
+      if (lines >= 3) {
+        for (var k = i; k < j; k++) {
+          groups[k].lines.clear();
+        }
+        // The list's own header line(s): "CONTENTS", "PAGE".
+        for (var k = i - 1; k >= 0 && k >= i - 2; k--) {
+          final g = groups[k];
+          final t = g.lines.length == 1 ? g.lines.first.trim() : '';
+          if (_listHeader.hasMatch(t)) {
+            g.lines.clear();
+          } else {
+            break;
+          }
+        }
+      }
+      i = j > i ? j : i + 1;
     }
     groups.removeWhere((g) => g.lines.isEmpty);
   }
@@ -218,10 +318,18 @@ abstract final class PlainTextStructurer {
     final groups = <_Group>[];
     var blanks = 0;
     var page = false;
+    var removed = false;
     _Group? current;
     for (final line in lines) {
       if (line == '\f') {
         page = true;
+        current = null;
+        continue;
+      }
+      if (line == _removed) {
+        // Where an illustration stood: a paragraph boundary, but its lines
+        // must not read as a wide (scene-break) gap.
+        removed = true;
         current = null;
         continue;
       }
@@ -232,12 +340,13 @@ abstract final class PlainTextStructurer {
       }
       if (current == null) {
         current = _Group(
-          groups.isEmpty ? 0 : blanks,
+          groups.isEmpty ? 0 : (removed && blanks > 1 ? 1 : blanks),
           pageBreakBefore: page && groups.isNotEmpty,
         );
         groups.add(current);
         blanks = 0;
         page = false;
+        removed = false;
       }
       current.lines.add(line);
     }
@@ -294,7 +403,7 @@ abstract final class PlainTextStructurer {
     r'^(?:PROLOGUE|Prologue|EPILOGUE|Epilogue|PREFACE|Preface|FOREWORD|'
     r'Foreword|INTRODUCTION|Introduction|AFTERWORD|Afterword|CONCLUSION|'
     r'APPENDIX|Appendix|PROLOG|Prolog|EPILOG|Epilog|ÖNSÖZ|Önsöz|SONSÖZ|'
-    r'Sonsöz|GİRİŞ|Giriş|ПРОЛОГ|Пролог|ЭПИЛОГ|Эпилог)\b',
+    r'Sonsöz|GİRİŞ|Giriş|ПРОЛОГ|Пролог|ЭПИЛОГ|Эпилог)\b[.:]?(?:\s*[:.—–-]\s*\S.*)?$',
   );
   static final RegExp _ordinalChapter = RegExp(
     r'^(?:\S+\s+(?:BÖLÜM|Bölüm|KISIM|Kısım)|\d{1,3}\.\s*(?:BÖLÜM|Bölüm))\.?$',
@@ -588,10 +697,12 @@ bool _startsUpper(String s) {
 /// Is a run of lines verse (or an address, a letter's sign-off: lines
 /// whose breaks the author meant)?
 ///
-/// Hard-wrapped prose fills its lines to the wrap column, and its lines
-/// mostly start mid-sentence in lowercase. Verse lines stop well short of
-/// the column, and traditionally start with a capital; free verse is
-/// recognised by its varying indentation instead ([indented]).
+/// Hard-wrapped prose fills its lines to the wrap column, its lines
+/// mostly start mid-sentence in lowercase, and they end wherever a word
+/// happened to cross the column. Verse lines stop short of the column, or
+/// — long-lined verse like Poe's — start with a capital and end on
+/// punctuation almost every time; free verse is recognised by its varying
+/// indentation instead ([indented]).
 bool looksLikeVerse(
   List<String> lines, {
   required int wrapWidth,
@@ -601,13 +712,28 @@ bool looksLikeVerse(
   if (n < 2 || n > 80) return false;
   final limit = math.max(wrapWidth, 72) * 0.75;
   var upper = 0;
+  var punctuated = 0;
+  var longest = 0;
   for (final line in lines) {
-    if (line.isEmpty || line.length > limit) return false;
+    if (line.isEmpty) return false;
+    longest = math.max(longest, line.length);
     if (_startsUpper(line)) upper++;
+    if (_lineEndPunctuation.hasMatch(line)) punctuated++;
   }
-  if (indented && n >= 3) return true;
-  return upper * 10 >= n * 7;
+  if (longest <= limit) {
+    if (indented && n >= 3) return true;
+    if (upper * 10 >= n * 7) return true;
+  }
+  // Long verse lines: capitalised starts and end-stopped lines together.
+  return n >= 3 &&
+      longest <= 100 &&
+      upper * 10 >= n * 8 &&
+      punctuated * 10 >= n * 6;
 }
+
+final RegExp _lineEndPunctuation = RegExp(
+  '[.,;:!?\u2014\u2013-][\u201D\u2019\u00BB)"\']*\$',
+);
 
 /// Gutenberg-style `_italic_` markup → italic spans. Enabled per document
 /// only when underscores are used as balanced emphasis markers, so

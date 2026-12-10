@@ -239,6 +239,72 @@ End of the Project Gutenberg EBook of X, by Y
     });
   });
 
+  group('furniture', () {
+    test(
+      'multi-line illustration captions with nested brackets vanish',
+      () async {
+        final ing = await txt('''
+The end of a paragraph.
+
+[Illustration:
+
+                 GEORGE ALLEN
+                  PUBLISHER
+
+                 [Copyright 1894.]
+                                   ]
+
+The next paragraph.
+''');
+        expect(ing.described, [
+          'P The end of a paragraph.',
+          'P The next paragraph.',
+        ]);
+      },
+    );
+
+    test('a printed list of contents with page numbers is dropped', () async {
+      final ing = await txt('''
+Preface text.
+
+GEORGE SAINTSBURY.
+
+CONTENTS
+
+Frontispiece                     iv
+
+Heading to Chapter I.             1
+
+"He came down to see the place"   2
+
+CHAPTER I.
+
+It is a truth universally acknowledged.
+''');
+      expect(ing.described, [
+        'P Preface text.',
+        'P GEORGE SAINTSBURY.',
+        'H1 CHAPTER I.',
+        'P It is a truth universally acknowledged.',
+      ]);
+    });
+
+    test(
+      'long-lined verse (end-stopped, capitalised) keeps its lines',
+      () async {
+        final ing = await txt('''
+  Once upon a midnight dreary, while I pondered, weak and weary,
+  Over many a quaint and curious volume of forgotten lore—
+  While I nodded, nearly napping, suddenly there came a tapping,
+  As of some one gently rapping, rapping at my chamber door.
+  “’Tis some visiter,” I muttered, “tapping at my chamber door—
+                                     Only this and nothing more.”
+''');
+        expect(ing.blocks.single.text.split('\n'), hasLength(6));
+      },
+    );
+  });
+
   group('verse and layout', () {
     test('indented verse inside prose keeps its lines', () async {
       final ing = await txt('''

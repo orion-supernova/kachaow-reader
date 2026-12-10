@@ -7,7 +7,7 @@ import 'block_builder.dart';
 import 'extractor.dart';
 import 'raw_block.dart';
 import 'text_decoding.dart';
-import 'txt_extractor.dart' show titleFromFileName;
+import 'txt_extractor.dart' show PlainTextStructurer, titleFromFileName;
 
 /// OpenDocument Text: `.odt` (zipped), `.ott` (template) and `.fodt`
 /// (flat, single-file XML) — LibreOffice's native format.
@@ -90,20 +90,21 @@ class OdtExtractor implements Extractor {
         .where((e) => ns.isOffice(e, 'text'))
         .firstOrNull;
     if (text != null) walker.blockContainer(text);
-    if (walker.blocks.isEmpty) {
+    final blocks = PlainTextStructurer.stripGutenbergBlocks(walker.blocks);
+    if (blocks.isEmpty) {
       throw const ExtractionException(
         'No readable text was found in this document.',
       );
     }
 
     final info = _meta(meta);
-    final firstHeading = walker.blocks
+    final firstHeading = blocks
         .where((b) => b.kind == BlockKind.heading)
         .firstOrNull
         ?.text
         .replaceAll('\n', ' ');
     return ExtractionResult(
-      blocks: walker.blocks,
+      blocks: blocks,
       title: info.title ?? firstHeading ?? titleFromFileName(fileName),
       author: info.author,
       language: info.language,

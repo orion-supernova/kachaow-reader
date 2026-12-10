@@ -53,7 +53,8 @@ class BlockBuilder {
     for (var i = 0; i < n; i++) {
       keptBefore[i] = out.length;
       final c = raw.codeUnitAt(i);
-      if (c == 0x0A) {
+      if (c == 0x0A || c == 0x2028 || c == 0x2029) {
+        // \n, or a Unicode line/paragraph separator (RTF writers emit \u8232).
         pendingBreak = true;
         pendingSpace = false;
         continue;
@@ -124,8 +125,6 @@ class BlockBuilder {
       c == 0x0B ||
       c == 0x0C ||
       c == 0xA0 ||
-      c == 0x2028 ||
-      c == 0x2029 ||
       (c >= 0x2000 && c <= 0x200A) ||
       c == 0x202F ||
       c == 0x205F ||

@@ -7,7 +7,7 @@ import 'block_builder.dart';
 import 'extractor.dart';
 import 'raw_block.dart';
 import 'text_decoding.dart';
-import 'txt_extractor.dart' show titleFromFileName;
+import 'txt_extractor.dart' show PlainTextStructurer, titleFromFileName;
 
 /// Word documents: `.docx`, `.docm` (macro-enabled), `.dotx`/`.dotm`
 /// (templates), in Transitional or Strict OOXML.
@@ -81,7 +81,8 @@ class DocxExtractor implements Extractor {
         .firstOrNull;
     final walker = _Walker(ns, styles, numbering);
     if (body != null) walker.blockContainer(body);
-    final blocks = walker.finish();
+    // A Gutenberg text saved as Word keeps its licence wrapper.
+    final blocks = PlainTextStructurer.stripGutenbergBlocks(walker.finish());
 
     if (blocks.isEmpty) {
       throw const ExtractionException(
