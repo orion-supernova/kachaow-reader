@@ -426,5 +426,22 @@
   "hlLookupUnavailable": "Sözlük bu cihazda kullanılamıyor",
   "hlTranslateUnavailable": "Çeviri bu cihazda kullanılamıyor",
   "hlSelectionMenu": "Seçim seçenekleri",
-  "hlDeleteNote": "Notu sil"
+  "hlDeleteNote": "Notu sil",
+  "rdPagesOfTotal": "{first}–{last} / {total}",
+  "rdLight": "Işık",
+  "rdBrightness": "Parlaklık",
+  "rdBrightnessDesc": "Yalnızca uygulamadaki sayfayı karartır.",
+  "rdWarmLight": "Sıcak ışık",
+  "rdWarmLightDesc": "Gece gözü daha az yoran kehribar bir ton. Yazı net kalır.",
+  "rdAutoWarm": "Gün batımından sonra sıcak",
+  "rdAutoWarmDesc": "Sıcak ışık 19.00 ile 07.00 arasında kendiliğinden açılır ve on dakikada yavaşça gelir.",
+  "rdSpacing": "Aralıklar",
+  "rdPageLayout": "Sayfa düzeni",
+  "rdSpread": "Ekrandaki sayfa",
+  "rdSpreadDesc": "Otomatik: geniş ve yatay ekranda, açık bir kitap gibi karşılıklı iki sayfa gösterir.",
+  "rdSpreadAuto": "Otomatik",
+  "rdSpreadSingle": "Tek",
+  "rdSpreadDouble": "İki",
+  "rdDimmer": "Daha loş",
+  "rdBrighter": "Daha parlak"
 }

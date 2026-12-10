@@ -32,6 +32,7 @@ class PageStatus {
   const PageStatus({
     required this.chapterTitle,
     this.page,
+    this.lastPage,
     this.totalPages,
     this.pagesLeftInChapter,
     this.startToken,
@@ -44,8 +45,11 @@ class PageStatus {
   final int? startToken;
   final int? endToken;
 
-  /// 1-based page in the book, once known.
+  /// 1-based page in the book, once known (a spread's left-hand page).
   final int? page;
+
+  /// A spread's right-hand page, when two pages are on screen.
+  final int? lastPage;
   final int? totalPages;
   final int? pagesLeftInChapter;
 }

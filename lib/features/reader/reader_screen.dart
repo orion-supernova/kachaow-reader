@@ -1464,10 +1464,14 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
               right = _chapterTitleAt(_tokenAt(value));
             } else {
               final page = status?.page;
+              final last = status?.lastPage;
               final total = status?.totalPages;
-              left = page != null && total != null
-                  ? l10n.readerPageOfTotal(page, total)
-                  : '${(value * 100).round()}%';
+              // A spread reads as its page range: "12–13 of 300".
+              left = page == null || total == null
+                  ? '${(value * 100).round()}%'
+                  : last != null && last != page
+                  ? l10n.rdPagesOfTotal(page, last, total)
+                  : l10n.readerPageOfTotal(page, total);
               final leftInChapter = status?.pagesLeftInChapter;
               right = leftInChapter == null
                   ? _chapterTitleAt(index)

@@ -1290,4 +1290,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hlDeleteNote => 'Delete note';
+
+  @override
+  String rdPagesOfTotal(int first, int last, int total) {
+    return '$first–$last of $total';
+  }
+
+  @override
+  String get rdLight => 'Light';
+
+  @override
+  String get rdBrightness => 'Brightness';
+
+  @override
+  String get rdBrightnessDesc => 'Dims the page inside the app only.';
+
+  @override
+  String get rdWarmLight => 'Warm light';
+
+  @override
+  String get rdWarmLightDesc => 'An amber wash that is gentler on the eyes at night. Text stays crisp.';
+
+  @override
+  String get rdAutoWarm => 'Warm after sunset';
+
+  @override
+  String get rdAutoWarmDesc => 'Warm light comes on by itself from 19:00 to 07:00, fading in over ten minutes.';
+
+  @override
+  String get rdSpacing => 'Spacing';
+
+  @override
+  String get rdPageLayout => 'Page layout';
+
+  @override
+  String get rdSpread => 'Pages on screen';
+
+  @override
+  String get rdSpreadDesc => 'Auto shows two facing pages, like an open book, on a wide landscape screen.';
+
+  @override
+  String get rdSpreadAuto => 'Auto';
+
+  @override
+  String get rdSpreadSingle => 'One';
+
+  @override
+  String get rdSpreadDouble => 'Two';
+
+  @override
+  String get rdDimmer => 'Dimmer';
+
+  @override
+  String get rdBrighter => 'Brighter';
 }

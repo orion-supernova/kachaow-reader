@@ -27,21 +27,28 @@ import 'page_painter.dart';
 import 'page_turn.dart';
 
 /// Read mode, paged: the book set as real pages, turned with a curl, a
-/// slide or a fade.
+/// slide or a fade — one page at a time, or two facing pages (a spread) on
+/// a wide landscape screen.
 ///
-///  * tap the right third / left third — next / previous page
+///  * tap the right third / left third — next / previous page (spread)
 ///  * tap the middle — show or hide the reader chrome
 ///  * swipe — the page follows the finger; release past ~⅓ (or flick) to
 ///    turn, otherwise it settles back
 ///  * long-press — select the word under the finger (keep holding and
-///    drag to extend); handles then adjust it word by word, across lines
-///    and — held at the page edge — onto the next or previous page
+///    drag to extend); handles then adjust it word by word, across lines,
+///    across the two pages of a spread and — held at the page edge — onto
+///    the next or previous page
 ///  * tap a highlight — its edit menu; tap anywhere else — clear the
 ///    selection (page turns pause while something is selected)
 ///
 /// With the Line Guide on, taps above / below the band move it, a tap on
 /// it toggles chrome (or auto-pace), and a long-press on it drags it. The
-/// guide steps onto the next page by itself when it runs off the bottom.
+/// guide walks from a spread's left page onto its right page, and turns
+/// the page by itself when it runs off the bottom of the last one.
+///
+/// On a spread the right page turns over from the right edge to the left,
+/// showing the next spread's left page on its back, like a real book; a
+/// backward turn brings that leaf back over to the right.
 ///
 /// The shared reading cursor follows the page (or the guide's line), so
 /// switching to any other mode picks up exactly where the eye was.
@@ -83,20 +90,40 @@ class PagedBookView extends ConsumerStatefulWidget {
 
 /// Everything a layout depends on; a change re-paginates.
 class _LayoutKey {
-  const _LayoutKey(this.size, this.typography, this.content);
+  const _LayoutKey(this.size, this.typography, this.content, this.spread);
   final Size size;
   final BookTypography typography;
   final Rect content;
+  final bool spread;
 
   @override
   bool operator ==(Object other) =>
       other is _LayoutKey &&
       other.size == size &&
       other.typography == typography &&
-      other.content == content;
+      other.content == content &&
+      other.spread == spread;
 
   @override
-  int get hashCode => Object.hash(size, typography, content);
+  int get hashCode => Object.hash(size, typography, content, spread);
+}
+
+/// A page on screen: which page, and how far from the surface's left edge
+/// it is drawn (0, or one page width for a spread's right page).
+class _Shown {
+  const _Shown(this.ref, this.page, this.dx);
+  final PageRef ref;
+  final BookPage page;
+  final double dx;
+}
+
+/// One line the Line Guide can rest on: a line of one of the pages shown.
+class _GuideStop {
+  const _GuideStop(this.shown, this.line);
+  final _Shown shown;
+  final int line;
+
+  PageLine get pageLine => shown.page.lines[line];
 }
 
 /// An in-flight page turn.
@@ -109,10 +136,11 @@ class _Turn {
     required this.style,
   }) : finger = forward ? grab : turned;
 
-  /// Forward = the current page leaves; backward = the previous returns.
+  /// Forward = the current page (spread) leaves; backward = the previous
+  /// returns.
   final bool forward;
 
-  /// The page that becomes current if the turn commits.
+  /// The anchor page of what becomes current if the turn commits.
   final PageRef target;
 
   /// Where the turning sheet is held, and where the finger must reach for
@@ -123,9 +151,11 @@ class _Turn {
 
   Offset finger;
 
-  /// Curl textures and shader (curl style only).
+  /// Curl textures and shader (curl style only). [backImage] is the page
+  /// on the leaf's reverse (spreads only).
   ui.Image? frontImage;
   ui.Image? underImage;
+  ui.Image? backImage;
   ui.FragmentShader? shader;
 
   // Settle animation.
@@ -147,6 +177,7 @@ class _Turn {
   void dispose() {
     frontImage?.dispose();
     underImage?.dispose();
+    backImage?.dispose();
     shader?.dispose();
   }
 }
@@ -167,7 +198,15 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     with TickerProviderStateMixin {
   BookLayout? _layout;
   _LayoutKey? _key;
+
+  /// One page's frame. On a spread both pages share it, side by side.
   PageFrame? _frame;
+
+  /// The whole reading surface (two page widths on a spread).
+  Size _surfaceSize = Size.zero;
+  bool _spread = false;
+
+  /// The anchor of what's on screen: the page, or a spread's first page.
   PageRef _ref = const PageRef(0, 0);
   Timer? _paginate;
 
@@ -177,7 +216,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   _Turn? _turn;
   Offset? _dragStart;
 
-  /// First line of the Line Guide band on the current page.
+  /// The Line Guide band's first line, as an index into [_guideStops].
   int _guideLine = 0;
   bool _guidePlaying = false;
   Timer? _guideTimer;
@@ -232,6 +271,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     step: _step,
     toggleGuidePlayback: _toggleGuidePlayback,
     chapterPage: (c) => _layout?.chapterStartPage(c),
+    tokenPage: (t) => _layout?.pageOfTokenIfKnown(t),
   );
 
   @override
@@ -259,12 +299,15 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   // ---- Layout ------------------------------------------------------------
 
-  PageFrame _frameFor(Size size, AppSettings s) {
+  /// The frame of one page of [size]. A spread's pages are narrower and
+  /// set with a little more margin, so the gutter never crowds the text.
+  PageFrame _frameFor(Size size, AppSettings s, {required bool spread}) {
     final pad = MediaQuery.paddingOf(context);
     // A comfortable measure on wide screens: never more than ~70
     // characters a line, centred.
     final maxText = s.bookFontSize * 36;
-    final margin = math.max(s.bookMargin, (size.width - maxText) / 2);
+    final minMargin = spread ? math.max(s.bookMargin, 36.0) : s.bookMargin;
+    final margin = math.max(minMargin, (size.width - maxText) / 2);
     const header = 44.0, footer = 40.0;
     final content = Rect.fromLTRB(
       margin,
@@ -281,13 +324,15 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   }
 
   void _ensureLayout(Size size, AppSettings s, KaTheme ka) {
-    final frame = _frameFor(size, s);
+    final spread = showsSpread(s.pageSpread, size);
+    final pageSize = spread ? Size(size.width / 2, size.height) : size;
+    final frame = _frameFor(pageSize, s, spread: spread);
     final typography = bookTypographyFor(
       s,
       ka,
       MediaQuery.textScalerOf(context),
     );
-    final key = _LayoutKey(size, typography, frame.content);
+    final key = _LayoutKey(size, typography, frame.content, spread);
     if (key == _key && _layout != null) return;
     _paginate?.cancel();
     _cancelTurn();
@@ -302,11 +347,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _layout = layout;
     _key = key;
     _frame = frame;
+    _surfaceSize = size;
+    _spread = spread;
     if (layout.isEmpty) return;
     // Re-anchor on the cursor: a font change keeps you on the same line.
     final anchor = _c.index;
-    _ref = layout.refForToken(anchor);
-    _guideLine = _bandStartFor(layout.page(_ref), anchor);
+    _ref = _anchorFor(layout.refForToken(anchor));
+    _guideLine = _bandStartFor(anchor);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _publishStatus();
@@ -331,23 +378,104 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     });
   }
 
-  // ---- Cursor ----------------------------------------------------------
+  // ---- Pages and spreads -------------------------------------------------
 
-  BookPage? get _page {
+  /// The anchor of the page (or spread) that shows [r].
+  PageRef _anchorFor(PageRef r) {
     final layout = _layout;
-    if (layout == null || layout.isEmpty) return null;
-    return layout.page(_ref);
+    if (!_spread || layout == null) return r;
+    return layout.spreadOf(r).first ?? r;
   }
 
-  /// Writes the reading spot (the guide's line, else the page's first
-  /// word) into the shared cursor.
+  /// The pages of the unit anchored at [anchor]: one page, or a spread's
+  /// left and right (either may be null — a blank facing page).
+  List<PageRef?> _unitOf(PageRef anchor) {
+    final layout = _layout;
+    if (!_spread || layout == null) return [anchor];
+    final s = layout.spreadOf(anchor);
+    return [s.left, s.right];
+  }
+
+  /// The anchor of the unit after / before the one at [anchor].
+  PageRef? _nextUnit(PageRef anchor) {
+    final layout = _layout!;
+    if (!_spread) return layout.next(anchor);
+    return layout.nextSpread(layout.spreadOf(anchor))?.first;
+  }
+
+  PageRef? _previousUnit(PageRef anchor) {
+    final layout = _layout!;
+    if (!_spread) return layout.previous(anchor);
+    return layout.previousSpread(layout.spreadOf(anchor))?.first;
+  }
+
+  /// The pages of the unit at [anchor], left to right.
+  List<_Shown> _shownFor(PageRef anchor) {
+    final layout = _layout;
+    final frame = _frame;
+    if (layout == null || frame == null || layout.isEmpty) return const [];
+    final unit = _unitOf(anchor);
+    return [
+      for (var i = 0; i < unit.length; i++)
+        if (unit[i] case final r?)
+          _Shown(r, layout.page(r), frame.size.width * i),
+    ];
+  }
+
+  /// The pages on screen, left to right. Asked for many times a frame, so
+  /// it is kept until the anchor or the layout changes.
+  List<_Shown> get _shown {
+    final cached = _shownCache;
+    if (cached != null &&
+        _shownAnchor == _ref &&
+        identical(_shownLayout, _layout)) {
+      return cached;
+    }
+    _shownAnchor = _ref;
+    _shownLayout = _layout;
+    return _shownCache = _shownFor(_ref);
+  }
+
+  List<_Shown>? _shownCache;
+  PageRef? _shownAnchor;
+  BookLayout? _shownLayout;
+
+  /// First and (exclusive) last token on screen.
+  int get _startToken {
+    final s = _shown;
+    return s.isEmpty ? 0 : s.first.page.startToken;
+  }
+
+  int get _endToken {
+    final s = _shown;
+    return s.isEmpty ? 0 : s.last.page.endToken;
+  }
+
+  bool _onScreen(int token) => token >= _startToken && token < _endToken;
+
+  /// The page under surface point [p] (the nearer one outside them all).
+  _Shown? _shownAt(Offset p) {
+    final shown = _shown;
+    if (shown.isEmpty) return null;
+    final w = _frame!.size.width;
+    for (final s in shown) {
+      if (p.dx >= s.dx && p.dx < s.dx + w) return s;
+    }
+    return p.dx < shown.first.dx ? shown.first : shown.last;
+  }
+
+  // ---- Cursor ----------------------------------------------------------
+
+  /// Writes the reading spot (the guide's line, else the first word on
+  /// screen) into the shared cursor.
   void _syncCursor() {
-    final page = _page;
-    if (page == null) return;
+    final shown = _shown;
+    if (shown.isEmpty) return;
     final s = ref.read(settingsProvider);
-    final token = s.lineGuideEnabled && page.lines.isNotEmpty
-        ? page.lines[_guideLine.clamp(0, page.lines.length - 1)].startToken
-        : page.startToken;
+    final stops = _guideStops;
+    final token = s.lineGuideEnabled && stops.isNotEmpty
+        ? stops[_guideLine.clamp(0, stops.length - 1)].pageLine.startToken
+        : shown.first.page.startToken;
     if (token == _c.index) return;
     _ownSeek = true;
     _c.seekTo(token);
@@ -358,14 +486,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   void _onCursor() {
     if (_ownSeek || _turn != null) return;
     final layout = _layout;
-    final page = _page;
-    if (layout == null || page == null) return;
+    if (layout == null || layout.isEmpty) return;
     final idx = _c.index;
-    final guideLine = _bandStartFor(page, idx);
-    if (page.containsToken(idx) && guideLine == _guideLine) return;
+    final onScreen = _onScreen(idx);
+    if (onScreen && _bandStartFor(idx) == _guideLine) return;
     setState(() {
-      if (!page.containsToken(idx)) _ref = layout.refForToken(idx);
-      _guideLine = _bandStartFor(layout.page(_ref), idx);
+      if (!onScreen) _ref = _anchorFor(layout.refForToken(idx));
+      _guideLine = _bandStartFor(idx);
     });
     _publishStatus();
   }
@@ -376,8 +503,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _selection.clear();
     _cancelTurn();
     setState(() {
-      _ref = layout.refForToken(token);
-      _guideLine = _bandStartFor(layout.page(_ref), token);
+      _ref = _anchorFor(layout.refForToken(token));
+      _guideLine = _bandStartFor(token);
     });
     _ownSeek = true;
     _c.seekTo(token);
@@ -387,19 +514,22 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _publishStatus() {
     final layout = _layout;
-    final page = _page;
+    final shown = _shown;
     final nc = widget.normalController;
-    if (layout == null || page == null || nc == null) return;
-    final global = layout.globalPageIndex(_ref);
+    if (layout == null || shown.isEmpty || nc == null) return;
+    final first = layout.globalPageIndex(shown.first.ref);
+    final last = layout.globalPageIndex(shown.last.ref);
+    final page = shown.first.page;
     nc.status.value = PageStatus(
       chapterTitle: widget.chapters.isEmpty
           ? null
           : widget.chapters[page.chapter].title,
-      page: global == null ? null : global + 1,
+      page: first == null ? null : first + 1,
+      lastPage: last == null || shown.length < 2 ? null : last + 1,
       totalPages: layout.totalPages,
-      pagesLeftInChapter: layout.pagesLeftInChapter(_ref),
+      pagesLeftInChapter: layout.pagesLeftInChapter(shown.last.ref),
       startToken: page.startToken,
-      endToken: page.endToken,
+      endToken: shown.last.page.endToken,
     );
   }
 
@@ -407,14 +537,36 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   int _bandLines() => ref.read(settingsProvider).lineGuideLines;
 
-  /// The band start that shows [token] on [page], aligned to the band grid
-  /// (so stepping never re-reads a line).
-  int _bandStartFor(BookPage page, int token) {
-    if (page.lines.isEmpty) return 0;
+  /// Every line the guide can rest on, across the pages on screen.
+  List<_GuideStop> get _guideStops => [
+    for (final s in _shown)
+      for (var i = 0; i < s.page.lines.length; i++) _GuideStop(s, i),
+  ];
+
+  /// Index into [_guideStops] of the first line of shown page [index].
+  int _firstStopOf(int index) {
+    final shown = _shown;
+    var n = 0;
+    for (var i = 0; i < index && i < shown.length; i++) {
+      n += shown[i].page.lines.length;
+    }
+    return n;
+  }
+
+  /// The band start that shows [token], aligned to its page's band grid
+  /// (so stepping never re-reads a line, and a band never straddles the
+  /// spine).
+  int _bandStartFor(int token) {
+    final shown = _shown;
+    if (shown.isEmpty) return 0;
+    var at = shown.lastIndexWhere((s) => s.page.startToken <= token);
+    if (at < 0) at = 0;
+    final page = shown[at].page;
+    if (page.lines.isEmpty) return _firstStopOf(at);
     var line = page.lines.indexWhere((l) => token < l.endToken);
     if (line < 0) line = page.lines.length - 1;
     final n = _bandLines();
-    return (line ~/ n) * n;
+    return _firstStopOf(at) + (line ~/ n) * n;
   }
 
   void _step(int direction) {
@@ -428,20 +580,36 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   }
 
   void _moveGuide(int direction) {
-    final page = _page;
-    if (page == null) return;
+    final stops = _guideStops;
+    if (stops.isEmpty) return;
+    final shown = _shown;
     final n = _bandLines();
-    final next = _guideLine + direction * n;
+    final here = stops[_guideLine.clamp(0, stops.length - 1)];
+    final page = shown.indexWhere((s) => s.ref == here.shown.ref);
+    final local = _guideLine - _firstStopOf(page);
+    final lines = here.shown.page.lines.length;
     widget.onActivity?.call();
-    if (next >= page.lines.length) {
-      _turnByTap(forward: true);
+    int? next;
+    if (direction > 0) {
+      if (local + n < lines) {
+        next = _guideLine + n;
+      } else if (page + 1 < shown.length) {
+        next = _firstStopOf(page + 1); // over the spine to the right page
+      }
+    } else {
+      if (local - n >= 0) {
+        next = _guideLine - n;
+      } else if (page > 0) {
+        final prev = shown[page - 1].page.lines.length;
+        next = _firstStopOf(page - 1) + (math.max(0, prev - 1) ~/ n) * n;
+      }
+    }
+    if (next == null) {
+      _turnByTap(forward: direction > 0);
       return;
     }
-    if (next < 0) {
-      _turnByTap(forward: false);
-      return;
-    }
-    setState(() => _guideLine = next);
+    final to = next;
+    setState(() => _guideLine = to);
     _syncCursor();
     if (_guidePlaying) _armGuideTimer();
   }
@@ -465,13 +633,12 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _armGuideTimer() {
     _guideTimer?.cancel();
-    final page = _page;
-    if (page == null || page.lines.isEmpty) return;
     final s = ref.read(settingsProvider);
-    final end = math.min(_guideLine + s.lineGuideLines, page.lines.length);
+    final band = _bandStops(_guideStops, s);
+    if (band.isEmpty) return;
     var words = 0;
-    for (var i = _guideLine; i < end; i++) {
-      words += page.lines[i].wordCount;
+    for (final stop in band) {
+      words += stop.pageLine.wordCount;
     }
     _guideTimer = Timer(lineGuideDwell(words: words, wpm: s.targetWpm), () {
       if (!mounted || !_guidePlaying) return;
@@ -485,6 +652,18 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       }
       _moveGuide(1);
     });
+  }
+
+  /// The stops the band lights: up to [AppSettings.lineGuideLines] lines
+  /// from [_guideLine], never past the end of its page.
+  List<_GuideStop> _bandStops(List<_GuideStop> stops, AppSettings s) {
+    if (stops.isEmpty) return const [];
+    final first = _guideLine.clamp(0, stops.length - 1);
+    final page = stops[first].shown.ref;
+    return [
+      for (var i = first; i < stops.length && i < first + s.lineGuideLines; i++)
+        if (stops[i].shown.ref == page) stops[i],
+    ];
   }
 
   // ---- Turning -----------------------------------------------------------
@@ -502,40 +681,53 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final layout = _layout;
     final frame = _frame;
     if (layout == null || frame == null || layout.isEmpty) return null;
-    final target = forward ? layout.next(_ref) : layout.previous(_ref);
+    final target = forward ? _nextUnit(_ref) : _previousUnit(_ref);
     if (target == null) {
       Haptics.tick();
       return null;
     }
     final s = ref.read(settingsProvider);
     final style = _effectiveStyle(s);
-    final size = frame.size;
     final turn = _Turn(
       forward: forward,
       target: target,
       grab: grab,
-      turned: fullyTurnedFinger(grab, size),
+      turned: _spread
+          ? spreadTurnedFinger(grab, frame.size.width)
+          : fullyTurnedFinger(grab, frame.size),
       style: style,
     );
     if (style == PageTurnStyle.curl) {
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final ka = KaTheme.of(context);
-      final current = layout.page(_ref);
-      final other = layout.page(target);
-      ui.Image render(BookPage p, PageRef r) => renderPageImage(
+      ui.Image render(List<PlacedPage> pages) => renderPagesImage(
         layout: layout,
-        page: p,
+        pages: pages,
         frame: frame,
         visuals: _visuals(ka),
-        furniture: _furniture(r, p),
         pixelRatio: dpr,
         highlightQuery: widget.highlightQuery,
         marks: _marks(ka),
       );
-      turn
-        ..frontImage = forward ? render(current, _ref) : render(other, target)
-        ..underImage = forward ? render(other, target) : render(current, _ref)
-        ..shader = PageCurlShader.programOrNull!.fragmentShader();
+      // Backward is a forward turn played in reverse: the leaf that comes
+      // back is the previous unit's (right-hand) page.
+      final from = forward ? _ref : target;
+      final to = forward ? target : _ref;
+      if (_spread) {
+        // The leaf: `from`'s right page on its front, `to`'s left page on
+        // its back. Beneath it: `from`'s left page and `to`'s right page.
+        final a = _placed(from);
+        final b = _placed(to);
+        turn
+          ..frontImage = render([a[1]])
+          ..backImage = render([b[0]])
+          ..underImage = render([a[0], b[1]]);
+      } else {
+        turn
+          ..frontImage = render(_placed(from))
+          ..underImage = render(_placed(to));
+      }
+      turn.shader = PageCurlShader.programOrNull!.fragmentShader();
     }
     _guideTimer?.cancel();
     return turn;
@@ -543,9 +735,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _turnByTap({required bool forward}) {
     if (_turn != null) _finishTurnNow();
-    final frame = _frame;
-    if (frame == null) return;
-    final size = frame.size;
+    if (_frame == null) return;
+    final size = _surfaceSize;
     // A canned turn lifts from just above the bottom corner and arcs, so
     // the fold sweeps through a diagonal like a thumb flicking the page.
     final turn = _beginTurn(
@@ -569,7 +760,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
           ? (turn.forward ? turn.turned : turn.grab)
           : (turn.forward ? turn.grab : turn.turned);
     final full = switch (turn.style) {
-      PageTurnStyle.curl => 520,
+      PageTurnStyle.curl => _spread ? 640 : 520,
       PageTurnStyle.slide => 340,
       _ => 240,
     };
@@ -589,8 +780,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final t = Curves.easeInOutCubic.transform(_settle.value);
     var f = Offset.lerp(turn.animFrom, turn.animTo, t)!;
     if (turn.arch) {
-      final lift =
-          math.sin(math.pi * _settle.value) * (_frame?.size.height ?? 0);
+      final lift = math.sin(math.pi * _settle.value) * _surfaceSize.height;
       f = f.translate(0, -lift * 0.06);
     }
     setState(() => turn.finger = f);
@@ -618,13 +808,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final layout = _layout;
     if (turn.commit && layout != null) {
       final s = ref.read(settingsProvider);
-      final page = layout.page(turn.target);
       _ref = turn.target;
       if (s.lineGuideEnabled) {
         final n = s.lineGuideLines;
-        _guideLine = turn.forward
-            ? 0
-            : (math.max(0, page.lines.length - 1) ~/ n) * n;
+        final shown = _shown;
+        if (turn.forward || shown.isEmpty) {
+          _guideLine = 0;
+        } else {
+          final last = shown.length - 1;
+          final lines = shown[last].page.lines.length;
+          _guideLine = _firstStopOf(last) + (math.max(0, lines - 1) ~/ n) * n;
+        }
       }
       _syncCursor();
       widget.onActivity?.call();
@@ -645,8 +839,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   // ---- Gestures ----------------------------------------------------------
 
   void _onTapUp(TapUpDetails d) {
-    final frame = _frame;
-    if (frame == null || _handleTouched) return;
+    if (_frame == null || _handleTouched) return;
     // While something is selected a tap only puts it down again.
     if (_selection.isActive) {
       _selection.clear();
@@ -655,10 +848,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     if (_openHighlightAt(d.localPosition)) return;
     final s = ref.read(settingsProvider);
     final x = d.localPosition.dx;
-    final w = frame.size.width;
-    final page = _page;
-    if (s.lineGuideEnabled && page != null && page.lines.isNotEmpty) {
-      final band = _bandRect(page, s);
+    final w = _surfaceSize.width;
+    if (s.lineGuideEnabled && _guideStops.isNotEmpty) {
+      final band = _bandRect(s);
       final y = d.localPosition.dy;
       final inMiddle = x > w * 0.22 && x < w * 0.78;
       if (inMiddle && band != null) {
@@ -680,6 +872,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         return;
       }
     }
+    // Thirds of the whole surface: on a spread the outer thirds turn it.
     if (x > w * 0.7) {
       _turnByTap(forward: true);
     } else if (x < w * 0.3) {
@@ -696,15 +889,14 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _onDragUpdate(DragUpdateDetails d) {
     final start = _dragStart;
-    final frame = _frame;
-    if (start == null || frame == null) return;
+    if (start == null || _frame == null) return;
     final delta = d.localPosition - start;
     var turn = _turn;
     if (turn == null) {
       if (delta.dx.abs() < 2) return;
       turn = _beginTurn(
         forward: delta.dx < 0,
-        grab: grabPointFor(start, frame.size),
+        grab: grabPointFor(start, _surfaceSize),
       );
       if (turn == null) {
         _dragStart = null; // edge of the book — ignore the rest of it
@@ -712,7 +904,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       }
       _turn = turn;
     }
-    final w = frame.size.width;
+    final w = _surfaceSize.width;
     // Forward: the held edge follows the finger 1:1. Backward: the fold
     // follows the finger, which means the sheet's edge moves twice as far.
     final f = turn.forward
@@ -740,14 +932,12 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   }
 
   void _onLongPressStart(LongPressStartDetails d) {
-    final frame = _frame;
-    final page = _page;
-    if (frame == null || page == null || _turn != null || _handleTouched) {
+    if (_frame == null || _shown.isEmpty || _turn != null || _handleTouched) {
       return;
     }
     final s = ref.read(settingsProvider);
     if (s.lineGuideEnabled) {
-      final band = _bandRect(page, s);
+      final band = _bandRect(s);
       if (band != null &&
           d.localPosition.dy >= band.top - 12 &&
           d.localPosition.dy <= band.bottom + 12) {
@@ -780,14 +970,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     }
     if (!_guideDragging) return;
     final frame = _frame;
-    final page = _page;
-    if (frame == null || page == null || page.lines.isEmpty) return;
+    final under = _shownAt(d.localPosition);
+    if (frame == null || under == null || under.page.lines.isEmpty) return;
+    final lines = under.page.lines;
     final y = d.localPosition.dy - frame.content.top;
-    var line = page.lines.indexWhere((l) => y < l.bottom);
-    if (line < 0) line = page.lines.length - 1;
-    if (line != _guideLine) {
+    var line = lines.indexWhere((l) => y < l.bottom);
+    if (line < 0) line = lines.length - 1;
+    final index = _shown.indexWhere((s) => s.ref == under.ref);
+    final stop = _firstStopOf(index) + line;
+    if (stop != _guideLine) {
       Haptics.tick();
-      setState(() => _guideLine = line);
+      setState(() => _guideLine = stop);
     }
   }
 
@@ -816,23 +1009,23 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     setState(() {});
   }
 
-  /// The token under [p] (surface coordinates) on the current page.
+  /// The token under [p] (surface coordinates) on the page beneath it.
   ///
   /// [strict] demands the point actually be on a word (long-press, taps);
-  /// otherwise the nearest word on the page is returned, which is what a
+  /// otherwise the nearest word on that page is returned, which is what a
   /// handle dragged into a margin or a paragraph gap wants.
   int? _tokenAt(Offset p, {bool strict = false}) {
     final layout = _layout;
     final frame = _frame;
-    final page = _page;
-    if (layout == null || frame == null || page == null) return null;
+    final shown = _shownAt(p);
+    if (layout == null || frame == null || shown == null) return null;
     final slots = [
-      for (final s in page.slots)
+      for (final s in shown.page.slots)
         if (s.height > 0) s,
     ];
     if (slots.isEmpty) return null;
     final y = p.dy - frame.content.top;
-    final x = p.dx - frame.content.left;
+    final x = p.dx - shown.dx - frame.content.left;
     var slot = slots.last;
     for (var i = 0; i < slots.length; i++) {
       final s = slots[i];
@@ -856,16 +1049,26 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         .tokenAtChar(pos.offset)
         .clamp(slot.startToken, slot.endToken - 1);
     if (strict) {
-      final hit = pageRangeRects(
-        layout,
-        page,
-        frame,
+      final hit = _rangeRects(
         token,
         token + 1,
       ).any((r) => r.inflate(10).contains(p));
       if (!hit) return null;
     }
     return token;
+  }
+
+  /// Line rects of tokens `[start, end)` across the pages on screen, in
+  /// surface coordinates.
+  List<Rect> _rangeRects(int start, int end) {
+    final layout = _layout;
+    final frame = _frame;
+    if (layout == null || frame == null) return const [];
+    return [
+      for (final s in _shown)
+        for (final r in pageRangeRects(layout, s.page, frame, start, end))
+          r.shift(Offset(s.dx, 0)),
+    ];
   }
 
   /// A tap on a highlight opens it for editing.
@@ -888,16 +1091,11 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     return false;
   }
 
-  /// The selection's line rects on the current page (surface coordinates).
+  /// The selection's line rects on screen (surface coordinates).
   List<Rect> _selectionRects() {
     final range = _selection.range;
-    final layout = _layout;
-    final frame = _frame;
-    final page = _page;
-    if (range == null || layout == null || frame == null || page == null) {
-      return const [];
-    }
-    return pageRangeRects(layout, page, frame, range.start, range.end);
+    if (range == null) return const [];
+    return _rangeRects(range.start, range.end);
   }
 
   /// The visible selection's bounds in global coordinates.
@@ -959,7 +1157,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   /// turns forward; the start handle against the left edge (or above the
   /// text) turns back. The selection simply carries on onto the new page.
   void _armEdgeTurn(bool start, Offset local, PageFrame frame) {
-    final w = frame.size.width;
+    final w = _surfaceSize.width;
     final atEdge = start
         ? local.dx < 28 || local.dy < frame.content.top - 14
         : local.dx > w - 28 || local.dy > frame.content.bottom + 14;
@@ -970,22 +1168,21 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     }
     _edgeTurn ??= Timer(const Duration(milliseconds: 650), () {
       _edgeTurn = null;
-      final layout = _layout;
       final range = _selection.range;
       if (!mounted || _dragStartHandle == null) return;
-      if (layout == null || range == null) return;
+      if (_layout == null || range == null) return;
       if (start) {
-        final prev = layout.previous(_ref);
+        final prev = _previousUnit(_ref);
         if (prev == null) return;
         _selection.extend(
-          TokenRange(layout.page(prev).endToken - 1, range.end),
+          TokenRange(_shownFor(prev).last.page.endToken - 1, range.end),
         );
         _turnByTap(forward: false);
       } else {
-        final next = layout.next(_ref);
+        final next = _nextUnit(_ref);
         if (next == null) return;
         _selection.extend(
-          TokenRange(range.start, layout.page(next).startToken + 1),
+          TokenRange(range.start, _shownFor(next).first.page.startToken + 1),
         );
         _turnByTap(forward: true);
       }
@@ -996,15 +1193,23 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   @visibleForTesting
   ReaderSelection get debugSelection => _selection;
 
-  /// Line rects of `[start, end)` on the current page, for tests.
+  /// Line rects of `[start, end)` on screen (both pages of a spread), for
+  /// tests.
   @visibleForTesting
-  List<Rect> debugRangeRects(int start, int end) {
-    final layout = _layout;
-    final frame = _frame;
-    final page = _page;
-    if (layout == null || frame == null || page == null) return const [];
-    return pageRangeRects(layout, page, frame, start, end);
-  }
+  List<Rect> debugRangeRects(int start, int end) => _rangeRects(start, end);
+
+  /// The pages on screen, left to right (null = a blank facing page), for
+  /// tests.
+  @visibleForTesting
+  List<PageRef?> get debugUnit => _layout == null ? const [] : _unitOf(_ref);
+
+  /// Whether the surface shows two-page spreads, for tests.
+  @visibleForTesting
+  bool get debugSpread => _spread;
+
+  /// The Line Guide band (surface coordinates), for tests.
+  @visibleForTesting
+  Rect? get debugBandRect => _bandRect(ref.read(settingsProvider));
 
   AnnotationActions _actions() => AnnotationActions(
     ref: ref,
@@ -1030,13 +1235,14 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   List<Widget> _handles(KaTheme ka) {
     final range = _selection.range;
-    final page = _page;
-    if (range == null || page == null || _selection.isEditing) return const [];
+    if (range == null || _shown.isEmpty || _selection.isEditing) {
+      return const [];
+    }
     if (_turn != null) return const [];
     final rects = _selectionRects();
     if (rects.isEmpty) return const [];
     return [
-      if (range.start >= page.startToken)
+      if (range.start >= _startToken)
         SelectionHandle(
           start: true,
           line: rects.first,
@@ -1045,7 +1251,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
           onDragUpdate: _onHandleMove,
           onDragEnd: _onHandleUp,
         ),
-      if (range.end <= page.endToken)
+      if (range.end <= _endToken)
         SelectionHandle(
           start: false,
           line: rects.last,
@@ -1080,9 +1286,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
           letterSpacing: 0.3,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
+    gutter: Colors.black.withValues(
+      alpha: ka.brightness == Brightness.dark ? 0.32 : 0.09,
+    ),
   );
 
-  PageFurniture _furniture(PageRef r, BookPage page) {
+  /// Running header and folio for page [r]. On a spread ([side] = the edge
+  /// bound into the spine) each page carries its folio on the outer corner
+  /// like a printed book, the chapter countdown by the spine on the right
+  /// page; a single page keeps "page of total" left and the countdown
+  /// right.
+  PageFurniture _furniture(PageRef r, BookPage page, {PageGutter? side}) {
     final layout = _layout!;
     final l10n = AppLocalizations.of(context)!;
     final bookmarks =
@@ -1093,48 +1307,88 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final chapterTitle = widget.chapters.isEmpty
         ? null
         : widget.chapters[page.chapter].title;
+    final opensChapter =
+        widget.chapters.isNotEmpty &&
+        page.indexInSection == 0 &&
+        page.slots.first.paragraph ==
+            widget.chapters[page.chapter].firstParagraph;
+    final countdown = left == null
+        ? null
+        : left == 0
+        ? l10n.readerLastPageInChapter
+        : l10n.readerPagesLeftInChapter(left);
+    final folio = global == null ? null : '${global + 1}';
     return PageFurniture(
-      header:
-          page.indexInSection == 0 &&
-              page.slots.first.paragraph ==
-                  widget.chapters[page.chapter].firstParagraph
-          ? null // a chapter's opening page carries its own heading
-          : (chapterTitle ?? widget.book.title),
-      footerLeft: global == null
-          ? null
-          : total == null
-          ? '${global + 1}'
-          : l10n.readerPageOfTotal(global + 1, total),
-      footerRight: left == null
-          ? null
-          : left == 0
-          ? l10n.readerLastPageInChapter
-          : l10n.readerPagesLeftInChapter(left),
+      // A chapter's opening page carries its own heading.
+      header: opensChapter ? null : (chapterTitle ?? widget.book.title),
+      footerLeft: switch (side) {
+        PageGutter.right => folio, // left page: folio on the outer corner
+        PageGutter.left => countdown, // right page: countdown by the spine
+        _ =>
+          global == null
+              ? null
+              : total == null
+              ? '${global + 1}'
+              : l10n.readerPageOfTotal(global + 1, total),
+      },
+      footerRight: switch (side) {
+        PageGutter.right => null,
+        PageGutter.left => folio,
+        _ => countdown,
+      },
       bookmarked: bookmarks.any((b) => page.containsToken(b.tokenIndex)),
     );
   }
 
-  Rect? _bandRect(BookPage page, AppSettings s) {
-    final frame = _frame;
-    if (frame == null || page.lines.isEmpty) return null;
-    final first = _guideLine.clamp(0, page.lines.length - 1);
-    final last = math.min(first + s.lineGuideLines, page.lines.length) - 1;
-    final top = frame.content.top + page.lines[first].top - 3;
-    final bottom = frame.content.top + page.lines[last].bottom + 3;
-    return Rect.fromLTRB(0, top, frame.size.width, bottom);
+  /// The pages of the unit anchored at [anchor], ready to paint: one, or
+  /// a spread's left and right (a missing one painted as blank paper).
+  List<PlacedPage> _placed(PageRef anchor) {
+    final layout = _layout!;
+    final unit = _unitOf(anchor);
+    if (unit.length == 1) {
+      final r = unit.single!;
+      final page = layout.page(r);
+      return [PlacedPage(page: page, furniture: _furniture(r, page))];
+    }
+    PlacedPage side(PageRef? r, PageGutter gutter) {
+      if (r == null) {
+        return PlacedPage(
+          page: null,
+          furniture: const PageFurniture(),
+          gutter: gutter,
+        );
+      }
+      final page = layout.page(r);
+      return PlacedPage(
+        page: page,
+        furniture: _furniture(r, page, side: gutter),
+        gutter: gutter,
+      );
+    }
+
+    return [side(unit[0], PageGutter.right), side(unit[1], PageGutter.left)];
   }
 
-  Widget _pageView(PageRef r, KaTheme ka) {
-    final layout = _layout!;
-    final page = layout.page(r);
+  /// The Line Guide band, across its own page only.
+  Rect? _bandRect(AppSettings s) {
+    final frame = _frame;
+    if (frame == null) return null;
+    final band = _bandStops(_guideStops, s);
+    if (band.isEmpty) return null;
+    final dx = band.first.shown.dx;
+    final top = frame.content.top + band.first.pageLine.top - 3;
+    final bottom = frame.content.top + band.last.pageLine.bottom + 3;
+    return Rect.fromLTRB(dx, top, dx + frame.size.width, bottom);
+  }
+
+  Widget _unitView(PageRef anchor, KaTheme ka) {
     return CustomPaint(
       size: Size.infinite,
-      painter: BookPagePainter(
-        layout: layout,
-        page: page,
+      painter: BookPagesPainter(
+        layout: _layout!,
+        pages: _placed(anchor),
         frame: _frame!,
         visuals: _visuals(ka),
-        furniture: _furniture(r, page),
         highlightQuery: widget.highlightQuery,
         marks: _marks(ka),
       ),
@@ -1143,22 +1397,34 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   Widget _surface(KaTheme ka) {
     final turn = _turn;
-    if (turn == null) return _pageView(_ref, ka);
-    final w = _frame!.size.width;
+    if (turn == null) return _unitView(_ref, ka);
+    final w = _surfaceSize.width;
     final p = turn.progress;
     switch (turn.style) {
       case PageTurnStyle.curl:
+        final pageW = _frame!.size.width;
         return CustomPaint(
           size: Size.infinite,
           painter: PageCurlPainter(
             shader: turn.shader!,
             front: turn.frontImage!,
             under: turn.underImage!,
-            geometry: curlFor(
-              grab: turn.grab,
-              finger: turn.finger,
-              size: _frame!.size,
-            ),
+            back: turn.backImage,
+            sheet: _spread
+                ? Rect.fromLTWH(pageW, 0, pageW, _surfaceSize.height)
+                : null,
+            geometry: _spread
+                ? curlForSpread(
+                    grab: turn.grab,
+                    finger: turn.finger,
+                    size: _surfaceSize,
+                    spineX: pageW,
+                  )
+                : curlFor(
+                    grab: turn.grab,
+                    finger: turn.finger,
+                    size: _surfaceSize,
+                  ),
             paper: ka.readerCanvas,
             dark: ka.brightness == Brightness.dark,
           ),
@@ -1166,8 +1432,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       case PageTurnStyle.slide:
         final leaving = turn.forward ? _ref : turn.target;
         final arriving = turn.forward ? turn.target : _ref;
-        // Forward: the current page slides off left as the next follows;
-        // backward: the previous page slides back in from the left.
+        // Forward: the current page (spread) slides off left as the next
+        // follows; backward: the previous slides back in from the left.
         final shift = turn.forward ? -p * w : -(1 - p) * w;
         return ClipRect(
           child: Stack(
@@ -1175,7 +1441,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
               Positioned.fill(
                 child: Transform.translate(
                   offset: Offset(shift + w, 0),
-                  child: _pageView(arriving, ka),
+                  child: _unitView(arriving, ka),
                 ),
               ),
               Positioned.fill(
@@ -1191,7 +1457,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                         ),
                       ],
                     ),
-                    child: _pageView(leaving, ka),
+                    child: _unitView(leaving, ka),
                   ),
                 ),
               ),
@@ -1205,21 +1471,32 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         final t = turn.forward ? p : 1 - p;
         return Stack(
           children: [
-            Positioned.fill(child: _pageView(to, ka)),
+            Positioned.fill(child: _unitView(to, ka)),
             Positioned.fill(
-              child: Opacity(opacity: 1 - t, child: _pageView(from, ka)),
+              child: Opacity(opacity: 1 - t, child: _unitView(from, ka)),
             ),
           ],
         );
     }
   }
 
-  String _pageSemantics(BookPage page) {
+  /// What a screen reader announces: the words on screen with verse line
+  /// breaks kept, a spread's two pages one after the other.
+  String _pageSemantics() {
     final tokens = _c.tokens;
     final b = StringBuffer();
-    for (var i = page.startToken; i < page.endToken && i < tokens.length; i++) {
-      if (b.isNotEmpty) b.write(' ');
-      b.write(tokens[i].text);
+    for (final s in _shown) {
+      final end = math.min(s.page.endToken, tokens.length);
+      for (var i = s.page.startToken; i < end; i++) {
+        if (b.isNotEmpty) {
+          final sameParagraph =
+              i > 0 && tokens[i].paragraphIndex == tokens[i - 1].paragraphIndex;
+          b.write(
+            sameParagraph ? ReaderContext.separatorBefore(tokens[i]) : '\n',
+          );
+        }
+        b.write(tokens[i].text);
+      }
     }
     return b.toString();
   }
@@ -1247,12 +1524,11 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         final size = constraints.biggest;
         if (!size.isFinite || size.isEmpty) return const SizedBox.shrink();
         _ensureLayout(size, settings, ka);
-        final page = _page;
-        if (page == null) {
+        if (_shown.isEmpty) {
           return ColoredBox(color: ka.readerCanvas);
         }
         final band = settings.lineGuideEnabled && _turn == null
-            ? _bandRect(page, settings)
+            ? _bandRect(settings)
             : null;
         final l10n = AppLocalizations.of(context)!;
         final selecting = _selection.isActive;
@@ -1289,7 +1565,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
           },
           child: Semantics(
             container: true,
-            label: _pageSemantics(page),
+            label: _pageSemantics(),
             hint: l10n.readerPageTurnHint,
             onScrollLeft: () => _turnByTap(forward: true),
             onScrollRight: () => _turnByTap(forward: false),
@@ -1308,10 +1584,12 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                       child: LineGuideVeil(
                         bandTop: band.top,
                         bandHeight: band.height,
+                        bandLeft: _spread ? band.left : null,
+                        bandRight: _spread ? band.right : null,
                         dim: settings.lineGuideDim,
                         veil: ka.readerCanvas,
                         accent: ka.accent,
-                        left: _frame!.content.left,
+                        left: band.left + _frame!.content.left,
                         playing: _guidePlaying || _guideDragging,
                         animate: !_guideDragging,
                       ),

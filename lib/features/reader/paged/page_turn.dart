@@ -54,6 +54,44 @@ CurlGeometry? curlFor({
   return CurlGeometry(origin: grab - dir * s, direction: dir, radius: r);
 }
 
+/// Fold geometry for the right-hand page of a spread, bound at [spineX].
+///
+/// A bound leaf can't peel away from its spine: whenever the free fold
+/// would put the spine edge on the curling side, the fold is held at the
+/// spine instead. As the fold closes on the spine the bend tightens, so
+/// the leaf comes to lie flat on the facing page — its outer edge landing
+/// on the facing page's outer edge — rather than stopping a cylinder's
+/// width short of it.
+CurlGeometry? curlForSpread({
+  required Offset grab,
+  required Offset finger,
+  required Size size,
+  required double spineX,
+}) {
+  final page = Size(size.width - spineX, size.height);
+  final g = curlFor(grab: grab, finger: finger, size: page);
+  if (g == null) return null;
+  // How far past the fold (toward the lifted edge) the spine reaches.
+  final spineD = math.max(
+    g.distanceOf(Offset(spineX, 0)),
+    g.distanceOf(Offset(spineX, size.height)),
+  );
+  final origin = spineD > 0 ? g.origin + g.direction * spineD : g.origin;
+  // Room left between the spine and the fold, as a share of the page.
+  final flat = spineD > 0 ? 0.0 : -spineD;
+  final tighten = (flat / (page.width * 0.3)).clamp(0.03, 1.0);
+  return CurlGeometry(
+    origin: origin,
+    direction: g.direction,
+    radius: g.radius * tighten,
+  );
+}
+
+/// Where the finger has to be for a spread's right-hand page, grabbed at
+/// [grab], to lie turned flat on the facing page: mirrored about the spine.
+Offset spreadTurnedFinger(Offset grab, double spineX) =>
+    Offset(2 * spineX - grab.dx - 2, grab.dy);
+
 /// Where the finger has to be for a page grabbed at [grab] to be turned
 /// completely off the left edge (the fold and its rolled-over part both
 /// clear of the page).
@@ -106,6 +144,12 @@ abstract final class PageCurlShader {
 }
 
 /// Paints a page mid-curl over the page beneath it.
+///
+/// A single page curls over the whole canvas ([sheet] null) and its back
+/// is a washed mirror of its front. On a spread the sheet is the right
+/// half of the canvas, [under] is the whole spread beneath it, and [back]
+/// is the page printed on the leaf's other side — shown the right way
+/// round as the leaf turns over, like a real book.
 class PageCurlPainter extends CustomPainter {
   PageCurlPainter({
     required this.shader,
@@ -114,6 +158,8 @@ class PageCurlPainter extends CustomPainter {
     required this.geometry,
     required this.paper,
     required this.dark,
+    this.back,
+    this.sheet,
   });
 
   final ui.FragmentShader shader;
@@ -121,8 +167,14 @@ class PageCurlPainter extends CustomPainter {
   /// The turning sheet.
   final ui.Image front;
 
-  /// The page revealed beneath it.
+  /// What is revealed beneath it (canvas-sized).
   final ui.Image under;
+
+  /// The sheet's reverse side; null = a washed mirror of [front].
+  final ui.Image? back;
+
+  /// The sheet's rect on the canvas; null = the whole canvas.
+  final Rect? sheet;
   final CurlGeometry? geometry;
   final Color paper;
   final bool dark;
@@ -130,11 +182,20 @@ class PageCurlPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final g = geometry;
+    final rect = sheet ?? Offset.zero & size;
     if (g == null) {
-      // Lying flat: just the front sheet, scaled from its pixel size.
+      // Lying flat: the page beneath, and the front sheet on top of it.
+      if (sheet != null) {
+        paintImage(
+          canvas: canvas,
+          rect: Offset.zero & size,
+          image: under,
+          filterQuality: FilterQuality.medium,
+        );
+      }
       paintImage(
         canvas: canvas,
-        rect: Offset.zero & size,
+        rect: rect,
         image: front,
         filterQuality: FilterQuality.medium,
       );
@@ -155,8 +216,14 @@ class PageCurlPainter extends CustomPainter {
       ..setFloat(i++, 1)
       ..setFloat(i++, dark ? 0.55 : 1.0) // shadows soften on dark paper
       ..setFloat(i++, dark ? 1.0 : 0.0)
+      ..setFloat(i++, rect.left)
+      ..setFloat(i++, rect.top)
+      ..setFloat(i++, rect.width)
+      ..setFloat(i++, rect.height)
+      ..setFloat(i++, back == null ? 0.0 : 1.0)
       ..setImageSampler(0, front)
-      ..setImageSampler(1, under);
+      ..setImageSampler(1, under)
+      ..setImageSampler(2, back ?? front);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
@@ -165,5 +232,7 @@ class PageCurlPainter extends CustomPainter {
       old.geometry != geometry ||
       old.front != front ||
       old.under != under ||
+      old.back != back ||
+      old.sheet != sheet ||
       old.paper != paper;
 }

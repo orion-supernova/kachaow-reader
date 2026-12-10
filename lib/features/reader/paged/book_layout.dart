@@ -1,6 +1,7 @@
 import 'dart:collection';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 
 import '../../../models/token.dart';
@@ -371,6 +372,41 @@ class PageRef {
   String toString() => 'PageRef($section:$page)';
 }
 
+/// Two facing pages. [left] is null on the book's first spread (page 1 is
+/// a right-hand page) and [right] is null when the book ends on a left page.
+@immutable
+class Spread {
+  const Spread(this.left, this.right);
+
+  final PageRef? left;
+  final PageRef? right;
+
+  /// The first page shown — the spread's anchor.
+  PageRef? get first => left ?? right;
+
+  List<PageRef> get pages => [?left, ?right];
+
+  @override
+  bool operator ==(Object other) =>
+      other is Spread && other.left == left && other.right == right;
+
+  @override
+  int get hashCode => Object.hash(left, right);
+
+  @override
+  String toString() => 'Spread($left | $right)';
+}
+
+/// The spread that shows 0-based global page [page]: page 0 (folio 1)
+/// opens spread 0 alone on the right; after that 1|2 is spread 1, 3|4
+/// spread 2, and so on.
+int spreadIndexOf(int page) => (page + 1) ~/ 2;
+
+/// 0-based global pages of spread [spread]: (left, right). The left page
+/// is null for spread 0.
+(int?, int) spreadPages(int spread) =>
+    (spread == 0 ? null : spread * 2 - 1, spread * 2);
+
 /// One line box of a laid-out paragraph: its stacked top, height, and the
 /// first character it shows.
 class LineBox {
@@ -638,6 +674,77 @@ class BookLayout {
       left += pages.length;
     }
     return left;
+  }
+
+  /// Lays out every section up to and including [section], so global page
+  /// numbers through it are known.
+  void ensureThrough(int section) {
+    for (var s = 0; s <= section && s < sections.length; s++) {
+      ensureSection(s);
+    }
+  }
+
+  /// The page at global index [index], laying sections out as needed; null
+  /// past the end of the book.
+  PageRef? refAtGlobal(int index) {
+    if (index < 0) return null;
+    var n = 0;
+    for (var s = 0; s < sections.length; s++) {
+      final pages = ensureSection(s);
+      if (index < n + pages.length) return PageRef(s, index - n);
+      n += pages.length;
+    }
+    return null;
+  }
+
+  /// The two-page spread showing [ref].
+  ///
+  /// Spreads pair pages by their global number like a printed book: page 1
+  /// is a right-hand page on its own, then 2|3, 4|5… — odd pages always on
+  /// the right. That pairing needs the global number, so the sections
+  /// before [ref] are laid out first (spreads only appear on big screens,
+  /// where that is quick).
+  Spread spreadOf(PageRef ref) {
+    if (sections.isEmpty) return const Spread(null, null);
+    ensureThrough(ref.section);
+    final g = globalPageIndex(ref)!;
+    final (left, right) = spreadPages(spreadIndexOf(g));
+    return Spread(left == null ? null : refAtGlobal(left), refAtGlobal(right));
+  }
+
+  /// The spread after [s], or null on the last one.
+  Spread? nextSpread(Spread s) {
+    final last = s.right ?? s.left;
+    if (last == null) return null;
+    final n = next(last);
+    return n == null ? null : spreadOf(n);
+  }
+
+  /// The spread before [s], or null on the first one.
+  Spread? previousSpread(Spread s) {
+    final first = s.left ?? s.right;
+    if (first == null) return null;
+    final p = previous(first);
+    return p == null ? null : spreadOf(p);
+  }
+
+  /// 0-based global page of [token], only if its section (and every one
+  /// before it) is already paginated — never lays anything out.
+  int? pageOfTokenIfKnown(int token) {
+    if (sections.isEmpty) return null;
+    final s = sectionForToken(token);
+    final pages = _sectionPages[s];
+    if (pages == null) return null;
+    var lo = 0, hi = pages.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (pages[mid].startToken <= token) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return globalPageIndex(PageRef(s, lo));
   }
 
   /// The first global page index of each chapter, when known.

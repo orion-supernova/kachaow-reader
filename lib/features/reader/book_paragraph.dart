@@ -198,8 +198,8 @@ void paintSectionOrnament(
   final paint = Paint()
     ..color = color
     ..isAntiAlias = true;
-  final r = math.max(1.2, em * 0.085);
-  final gap = em * 0.95;
+  final r = math.max(1.3, em * 0.1);
+  final gap = em * 1.1;
   for (final dx in [-gap, 0.0, gap]) {
     canvas.drawCircle(center.translate(dx, 0), r, paint);
   }
