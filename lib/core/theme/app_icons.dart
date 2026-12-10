@@ -27,26 +27,19 @@ class AppIconSet {
     PhosphorRegular.pencilSimple,
     Icons.drive_file_rename_outline_rounded,
   );
-  IconData get edit =>
-      _pick(PhosphorRegular.pencilSimple, Icons.edit_outlined);
+  IconData get edit => _pick(PhosphorRegular.pencilSimple, Icons.edit_outlined);
   IconData get error =>
       _pick(PhosphorRegular.warningCircle, Icons.error_outline_rounded);
-  IconData get focusCrosshair => _pick(
-    PhosphorRegular.crosshairSimple,
-    Icons.filter_center_focus_rounded,
-  );
-  IconData get history => _pick(
-    PhosphorRegular.clockCounterClockwise,
-    Icons.history_rounded,
-  );
+  IconData get focusCrosshair =>
+      _pick(PhosphorRegular.crosshairSimple, Icons.filter_center_focus_rounded);
+  IconData get history =>
+      _pick(PhosphorRegular.clockCounterClockwise, Icons.history_rounded);
   IconData get chevronDown =>
       _pick(PhosphorRegular.caretDown, Icons.keyboard_arrow_down_rounded);
   IconData get lockOpen =>
       _pick(PhosphorRegular.lockSimpleOpen, Icons.lock_open_rounded);
-  IconData get lock =>
-      _pick(PhosphorRegular.lockSimple, Icons.lock_rounded);
-  IconData get book =>
-      _pick(PhosphorRegular.bookOpen, Icons.menu_book_rounded);
+  IconData get lock => _pick(PhosphorRegular.lockSimple, Icons.lock_rounded);
+  IconData get book => _pick(PhosphorRegular.bookOpen, Icons.menu_book_rounded);
   IconData get bookmark =>
       _pick(PhosphorRegular.bookmarkSimple, Icons.bookmark_outline_rounded);
   IconData get bookmarkFilled =>
@@ -67,30 +60,33 @@ class AppIconSet {
       _pick(PhosphorRegular.translate, Icons.translate_rounded);
   IconData get share => _pick(PhosphorRegular.export, Icons.ios_share_rounded);
   IconData get pause => _pick(PhosphorRegular.pause, Icons.pause_rounded);
-  IconData get play =>
-      _pick(PhosphorRegular.play, Icons.play_arrow_rounded);
+  IconData get play => _pick(PhosphorRegular.play, Icons.play_arrow_rounded);
   IconData get minus => _pick(PhosphorRegular.minus, Icons.remove_rounded);
   IconData get skipBack =>
       _pick(PhosphorRegular.skipBack, Icons.skip_previous_rounded);
   IconData get skipForward =>
       _pick(PhosphorRegular.skipForward, Icons.skip_next_rounded);
   IconData get sleep => _pick(PhosphorRegular.moon, Icons.bedtime_outlined);
+  IconData get brightnessLow =>
+      _pick(PhosphorRegular.sunDim, Icons.brightness_low_rounded);
+  IconData get brightnessHigh =>
+      _pick(PhosphorRegular.sun, Icons.brightness_high_rounded);
+  IconData get warmLight =>
+      _pick(PhosphorRegular.moon, Icons.nightlight_outlined);
   IconData get wellbeing =>
       _pick(PhosphorRegular.person, Icons.self_improvement_rounded);
   IconData get tune =>
       _pick(PhosphorRegular.slidersHorizontal, Icons.tune_rounded);
   IconData get warning =>
       _pick(PhosphorRegular.warning, Icons.warning_amber_rounded);
-  IconData get globe =>
-      _pick(PhosphorRegular.globe, Icons.language_rounded);
+  IconData get globe => _pick(PhosphorRegular.globe, Icons.language_rounded);
 
   // Settings category glyphs.
   IconData get chevronRight =>
       _pick(PhosphorRegular.caretRight, Icons.chevron_right_rounded);
   IconData get catReading =>
       _pick(PhosphorRegular.books, Icons.auto_stories_rounded);
-  IconData get catSpeed =>
-      _pick(PhosphorRegular.gauge, Icons.speed_rounded);
+  IconData get catSpeed => _pick(PhosphorRegular.gauge, Icons.speed_rounded);
   IconData get catReadability =>
       _pick(PhosphorRegular.textAa, Icons.text_fields_rounded);
   IconData get catAppearance =>
@@ -99,10 +95,8 @@ class AppIconSet {
       _pick(PhosphorRegular.waveform, Icons.graphic_eq_rounded);
   IconData get catSound =>
       _pick(PhosphorRegular.speakerHigh, Icons.volume_up_rounded);
-  IconData get sort =>
-      _pick(PhosphorRegular.arrowsDownUp, Icons.sort_rounded);
-  IconData get info =>
-      _pick(PhosphorRegular.info, Icons.info_outline_rounded);
+  IconData get sort => _pick(PhosphorRegular.arrowsDownUp, Icons.sort_rounded);
+  IconData get info => _pick(PhosphorRegular.info, Icons.info_outline_rounded);
 
   // Reader menu glyphs.
   IconData get search =>

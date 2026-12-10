@@ -10,6 +10,7 @@ import 'package:kachaow_reader/features/reader/paged/book_layout.dart';
 import 'package:kachaow_reader/features/reader/paged/page_turn.dart';
 import 'package:kachaow_reader/features/reader/paged/paged_book_view.dart';
 import 'package:kachaow_reader/features/reader/reader_context.dart';
+import 'package:kachaow_reader/features/reader/reader_light.dart';
 import 'package:kachaow_reader/features/reader/reader_screen.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
@@ -375,6 +376,75 @@ void main() {
       await tester.pump();
       expect((_state(tester).debugBandRect as Rect).left, 0);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('reader light', () {
+    testWidgets('dimmer and warm light cover the reader, taps pass through', (
+      tester,
+    ) async {
+      await _pumpReader(
+        tester,
+        tweak: (s) => s.copyWith(readerDim: 0.4, warmLight: 0.5),
+      );
+      final overlay = find.byType(ReaderLightOverlay);
+      expect(overlay, findsOneWidget);
+      final paint = tester.widget<CustomPaint>(
+        find.descendant(of: overlay, matching: find.byType(CustomPaint)),
+      );
+      final painter = paint.painter! as ReaderLightPainter;
+      expect(painter.dim, 0.4);
+      expect(painter.warmth, 0.5);
+      final ignore = tester.widget<IgnorePointer>(
+        find.descendant(of: overlay, matching: find.byType(IgnorePointer)),
+      );
+      expect(ignore.ignoring, isTrue);
+      // A tap on the right third still reaches the page beneath.
+      await tester.tapAt(const Offset(1300, 500));
+      await _settle(tester);
+      expect(_status(tester)!.page, 2);
+    });
+
+    testWidgets('auto warm follows the clock', (tester) async {
+      const s = AppSettings(warmLight: 0.8, autoWarm: true);
+      ReaderLightPainter painterAt(DateTime t) =>
+          tester.widget<CustomPaint>(find.byType(CustomPaint)).painter!
+              as ReaderLightPainter;
+      for (final (time, warmth) in [
+        (DateTime(2026, 1, 1, 12), 0.0),
+        (DateTime(2026, 1, 1, 19, 5), 0.4),
+        (DateTime(2026, 1, 1, 23), 0.8),
+      ]) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: ReaderLightOverlay(
+              key: ValueKey(time),
+              settings: s,
+              clock: () => time,
+            ),
+          ),
+        );
+        expect(painterAt(time).warmth, closeTo(warmth, 1e-9));
+      }
+    });
+
+    test('night factor: on 19:00–07:00, ten-minute fades', () {
+      double at(int h, int m) => nightWarmFactor(DateTime(2026, 3, 1, h, m));
+      expect(at(12, 0), 0);
+      expect(at(18, 59), 0);
+      expect(at(19, 0), 0);
+      expect(at(19, 5), 0.5);
+      expect(at(19, 10), 1);
+      expect(at(23, 59), 1);
+      expect(at(3, 0), 1);
+      expect(at(6, 59), 1);
+      expect(at(7, 5), 0.5);
+      expect(at(7, 10), 0);
+      // Without the schedule the slider is the warmth, day or night.
+      const manual = AppSettings(warmLight: 0.3);
+      expect(effectiveWarmth(manual, DateTime(2026, 3, 1, 12)), 0.3);
+      expect(warmMultiplyColor(0), const Color(0xFFFFFFFF));
     });
   });
 }

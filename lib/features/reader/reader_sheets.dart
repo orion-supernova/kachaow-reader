@@ -805,6 +805,10 @@ Future<void> showAppearanceSheet(
   );
 }
 
+/// Themes & Settings, ordered like Apple Books: the light first (what
+/// you reach for in a dark room), then the page's look — theme, size,
+/// font — then the finer spacing, how pages are laid out and turned, and
+/// the Line Guide.
 class _AppearanceSheet extends ConsumerWidget {
   const _AppearanceSheet({required this.readMode});
 
@@ -834,6 +838,9 @@ class _AppearanceSheet extends ConsumerWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           children: [
+            // Light: brightness and warmth, over every reading mode.
+            ReaderLightControls(settings: s, onChanged: set),
+            const SizedBox(height: 16),
             // Theme swatches — each one previews its own paper and ink.
             Row(
               children: [
@@ -905,6 +912,11 @@ class _AppearanceSheet extends ConsumerWidget {
                   ],
                   onChanged: (v) => set((x) => x.copyWith(readingFont: v)),
                 ),
+              ],
+            ),
+            SettingsSection(
+              title: l10n.rdSpacing,
+              children: [
                 SettingSlider(
                   label: l10n.readerLineSpacing,
                   value: s.bookLineHeight,
@@ -932,7 +944,7 @@ class _AppearanceSheet extends ConsumerWidget {
             ),
             if (readMode)
               SettingsSection(
-                title: l10n.readerPageTurn,
+                title: l10n.rdPageLayout,
                 children: [
                   SettingSegmented<PageTurnStyle>(
                     label: l10n.readerPageTurn,
@@ -942,6 +954,18 @@ class _AppearanceSheet extends ConsumerWidget {
                     ],
                     onChanged: (v) => set((x) => x.copyWith(pageTurnStyle: v)),
                   ),
+                  if (isPagedTurnStyle(s.pageTurnStyle))
+                    SettingSegmented<PageSpread>(
+                      label: l10n.rdSpread,
+                      description: l10n.rdSpreadDesc,
+                      value: s.pageSpread,
+                      options: [
+                        (PageSpread.auto, l10n.rdSpreadAuto),
+                        (PageSpread.single, l10n.rdSpreadSingle),
+                        (PageSpread.double, l10n.rdSpreadDouble),
+                      ],
+                      onChanged: (v) => set((x) => x.copyWith(pageSpread: v)),
+                    ),
                 ],
               ),
             if (readMode)
@@ -989,6 +1013,109 @@ class _AppearanceSheet extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Brightness (an in-app dimmer, sun to sun like Apple Books), warm light
+/// and "warm after sunset" — shared by the reader's Themes & Settings sheet
+/// and Settings → Pages.
+class ReaderLightControls extends StatelessWidget {
+  const ReaderLightControls({
+    super.key,
+    required this.settings,
+    required this.onChanged,
+  });
+
+  final AppSettings settings;
+  final void Function(AppSettings Function(AppSettings)) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final s = settings;
+    // Brightness reads as "how bright", the stored value as "how dimmed".
+    final brightness = 1 - s.readerDim;
+    Widget row({
+      required IconData low,
+      required IconData high,
+      required String label,
+      String? lowLabel,
+      String? highLabel,
+      required double value,
+      required double min,
+      required ValueChanged<double> onSlide,
+    }) => Row(
+      children: [
+        Icon(low, size: 16, color: ka.inkMuted, semanticLabel: lowLabel),
+        Expanded(
+          child: Semantics(
+            label: label,
+            child: Slider(
+              value: value.clamp(min, 1.0),
+              min: min,
+              max: 1,
+              divisions: 20,
+              onChanged: (v) {
+                if (v != value) Haptics.tick();
+                onSlide(v);
+              },
+            ),
+          ),
+        ),
+        Icon(high, size: 22, color: ka.ink, semanticLabel: highLabel),
+      ],
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+      decoration: BoxDecoration(
+        color: ka.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ka.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          row(
+            low: context.icons.brightnessLow,
+            high: context.icons.brightnessHigh,
+            label: l10n.rdBrightness,
+            lowLabel: l10n.rdDimmer,
+            highLabel: l10n.rdBrighter,
+            value: brightness,
+            min: 1 - kMaxReaderDim,
+            onSlide: (v) => onChanged(
+              (x) => x.copyWith(readerDim: ((1 - v) * 20).round() / 20),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 2),
+            child: Text(
+              l10n.rdWarmLight,
+              style: ka
+                  .ui(size: 12, weight: FontWeight.w600)
+                  .copyWith(color: ka.inkMuted),
+            ),
+          ),
+          row(
+            low: context.icons.brightnessHigh,
+            high: context.icons.warmLight,
+            label: l10n.rdWarmLight,
+            value: s.warmLight,
+            min: 0,
+            onSlide: (v) =>
+                onChanged((x) => x.copyWith(warmLight: (v * 20).round() / 20)),
+          ),
+          SettingSwitch(
+            label: l10n.rdAutoWarm,
+            description: l10n.rdAutoWarmDesc,
+            value: s.autoWarm,
+            onChanged: (v) => onChanged((x) => x.copyWith(autoWarm: v)),
+          ),
+        ],
       ),
     );
   }

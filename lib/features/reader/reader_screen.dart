@@ -35,6 +35,7 @@ import 'orp_word_painter.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
 import 'reader_gesture_layer.dart';
+import 'reader_light.dart';
 import 'reader_sheets.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
@@ -722,6 +723,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   ),
                 ),
               ),
+            // The reader's own light — dimmer and warm wash — over the page
+            // and its chrome alike, like a screen filter: both darken and
+            // warm together, so text keeps its contrast against its own
+            // background. Sheets and menus open above it at full strength,
+            // and it never takes a touch.
+            Positioned.fill(child: ReaderLightOverlay(settings: settings)),
             ReaderWellbeing(controller: _controller, settings: settings),
           ],
         ),
