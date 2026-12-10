@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import '../../models/app_settings.dart';
@@ -133,9 +134,15 @@ class KaTheme extends ThemeExtension<KaTheme> {
   );
 
   /// Corner-radius scale. Consts (not extension fields) — they never lerp.
-  static const double radiusCard = 12;
-  static const double radiusSheet = 20;
+  static const double radiusCard = 14;
+  static const double radiusGroup = 14;
+  static const double radiusSheet = 26;
   static const double radiusPill = 30;
+
+  /// A faint ink wash for recessed controls (search fields, tracks).
+  Color get fill => brightness == Brightness.dark
+      ? Colors.white.withValues(alpha: 0.08)
+      : Colors.black.withValues(alpha: 0.055);
 
   static KaTheme of(BuildContext context) =>
       Theme.of(context).extension<KaTheme>()!;
@@ -243,7 +250,78 @@ ThemeData buildThemeData(KaTheme ka) {
     canvasColor: ka.canvas,
     dividerColor: ka.hairline,
     textTheme: baseText,
-    splashFactory: InkSparkle.splashFactory,
+    // No ink ripples anywhere: the kit's controls answer a touch by easing
+    // down instead (KaPressable), and stock widgets that remain stay calm.
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    highlightColor: Colors.transparent,
+    hoverColor: ka.ink.withValues(alpha: 0.05),
+    focusColor: ka.accent.withValues(alpha: 0.14),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+      },
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: ka.accent,
+      selectionColor: ka.accent.withValues(alpha: 0.25),
+      selectionHandleColor: ka.accent,
+    ),
+    tooltipTheme: TooltipThemeData(
+      waitDuration: const Duration(milliseconds: 600),
+      decoration: BoxDecoration(
+        color: ka.ink.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      textStyle: TextStyle(
+        fontFamily: kUiFamily,
+        fontSize: 12,
+        color: ka.canvas,
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: ka.surfaceRaised,
+      surfaceTintColor: Colors.transparent,
+      elevation: 12,
+      shadowColor: Colors.black.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: ka.hairline, width: 0.6),
+      ),
+      textStyle: TextStyle(fontFamily: kUiFamily, fontSize: 15, color: ka.ink),
+    ),
+    scrollbarTheme: ScrollbarThemeData(
+      thickness: const WidgetStatePropertyAll(5),
+      radius: const Radius.circular(3),
+      thumbColor: WidgetStatePropertyAll(ka.inkFaint.withValues(alpha: 0.4)),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: ka.accent,
+      linearTrackColor: ka.fill,
+      circularTrackColor: Colors.transparent,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: ka.fill,
+      hintStyle: TextStyle(fontFamily: kUiFamily, color: ka.inkFaint),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: ka.accent.withValues(alpha: 0.6)),
+      ),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       foregroundColor: ka.ink,
@@ -276,6 +354,7 @@ ThemeData buildThemeData(KaTheme ka) {
     dialogTheme: DialogThemeData(
       backgroundColor: ka.surfaceRaised,
       surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: ka.surfaceRaised,
@@ -297,3 +376,21 @@ Color? irlenOverlayColor(IrlenTint tint) => switch (tint) {
   IrlenTint.mint => const Color(0x2470E0A0),
   IrlenTint.parchment => const Color(0x26E8C878),
 };
+
+/// Scrolling that feels native everywhere: rubber-band bounce instead of
+/// Android's glow, mouse and trackpad drags allowed, slim scrollbars on
+/// desktop only.
+class KaScrollBehavior extends MaterialScrollBehavior {
+  const KaScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}

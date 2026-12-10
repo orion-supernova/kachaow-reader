@@ -26,6 +26,7 @@ class KaChowApp extends ConsumerWidget {
       title: kAppName,
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
+      scrollBehavior: const KaScrollBehavior(),
       locale: Locale(localeCode),
       home: const HomeShell(),
       localizationsDelegates: const [

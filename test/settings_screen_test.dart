@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/core/constants.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/features/settings/settings_screen.dart';
@@ -91,7 +92,7 @@ void main() {
     );
     final bionicSwitch = find.descendant(
       of: row,
-      matching: find.byType(Switch),
+      matching: find.byType(KaSwitch),
     );
     await tester.ensureVisible(bionicSwitch.first);
     await tester.pumpAndSettle();
@@ -162,7 +163,7 @@ void main() {
       of: find.text('Warm after sunset'),
       matching: find.byType(Row),
     );
-    final warmSwitch = find.descendant(of: warm, matching: find.byType(Switch));
+    final warmSwitch = find.descendant(of: warm, matching: find.byType(KaSwitch));
     await tester.ensureVisible(warmSwitch.first);
     await tester.pumpAndSettle();
     await tester.tap(warmSwitch.first);
@@ -181,7 +182,7 @@ void main() {
     );
     final guideSwitch = find.descendant(
       of: guideRow,
-      matching: find.byType(Switch),
+      matching: find.byType(KaSwitch),
     );
     await tester.ensureVisible(guideSwitch.first);
     await tester.pumpAndSettle();

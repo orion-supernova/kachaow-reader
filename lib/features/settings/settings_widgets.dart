@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 
 /// Titled group of settings rows with a hairline divider header.
 class SettingsSection extends StatelessWidget {
@@ -10,41 +11,16 @@ class SettingsSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.children,
+    this.footer,
   });
 
   final String title;
+  final String? footer;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 28),
-        Row(
-          children: [
-            Text(
-              title.toUpperCase(),
-              style: ka
-                  .ui(size: 11, weight: FontWeight.w700)
-                  .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Divider(color: ka.hairline, height: 1)),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Container(
-          decoration: BoxDecoration(
-            color: ka.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ka.hairline),
-          ),
-          child: Column(children: children),
-        ),
-      ],
-    );
+    return KaGroup(header: title, footer: footer, children: children);
   }
 }
 
@@ -73,15 +49,15 @@ class SettingRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: ka.ui(size: 14, weight: FontWeight.w500)),
+        Text(label, style: ka.ui(size: 15.5, weight: FontWeight.w500)),
         if (hasDescription)
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               desc,
               style: ka
-                  .ui(size: 11.5)
-                  .copyWith(color: ka.inkMuted, height: 1.35),
+                  .ui(size: 12.5)
+                  .copyWith(color: ka.inkMuted, height: 1.3),
             ),
           ),
       ],
@@ -90,9 +66,9 @@ class SettingRow extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
-        stacked ? 16 : 10,
+        stacked ? 14 : 10,
         16,
-        stacked ? 18 : 10,
+        stacked ? 12 : 10,
       ),
       child: stacked
           ? Column(
@@ -129,13 +105,7 @@ class SettingSwitch extends StatelessWidget {
     return SettingRow(
       label: label,
       description: description,
-      child: Switch(
-        value: value,
-        onChanged: (v) {
-          Haptics.tick();
-          onChanged(v);
-        },
-      ),
+      child: KaSwitch(value: value, onChanged: onChanged, semanticLabel: label),
     );
   }
 }
@@ -172,17 +142,14 @@ class SettingSlider extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Slider(
+            child: KaSlider(
               value: value.clamp(min, max),
               min: min,
               max: max,
               divisions: divisions,
-              // Tick only when the snapped value actually moves, so a drag
-              // feels like detents rather than a continuous buzz.
-              onChanged: (v) {
-                if (v != value) Haptics.tick();
-                onChanged(v);
-              },
+              semanticLabel: label,
+              semanticValue: valueLabel,
+              onChanged: onChanged,
             ),
           ),
           const SizedBox(width: 8),
@@ -196,7 +163,9 @@ class SettingSlider extends StatelessWidget {
               textAlign: TextAlign.right,
               maxLines: 1,
               softWrap: false,
-              style: ka.mono(size: 13).copyWith(color: ka.ink),
+              style: ka
+                  .ui(size: 14, weight: FontWeight.w600, color: ka.inkMuted)
+                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
         ],
@@ -239,17 +208,10 @@ class SettingSegmented<T> extends StatelessWidget {
               options: options,
               onChanged: onChanged,
             )
-          : SegmentedButton<T>(
-              showSelectedIcon: false,
-              segments: [
-                for (final (v, l) in options)
-                  ButtonSegment(value: v, label: Text(l)),
-              ],
-              selected: {value},
-              onSelectionChanged: (s) {
-                Haptics.tick();
-                onChanged(s.first);
-              },
+          : KaSegmented<T>(
+              value: value,
+              options: options,
+              onChanged: onChanged,
             ),
     );
   }
@@ -281,42 +243,36 @@ class SettingChoiceChips<T> extends StatelessWidget {
             button: true,
             selected: v == value,
             inMutuallyExclusiveGroup: true,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                onTap: v == value
-                    ? null
-                    : () {
-                        Haptics.tick();
-                        onChanged(v);
-                      },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOut,
-                  constraints: const BoxConstraints(minHeight: 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: v == value ? ka.accent : Colors.transparent,
-                    borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                    border: Border.all(
-                      color: v == value ? ka.accent : ka.hairline,
-                    ),
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Text(
-                      l,
-                      style: ka
-                          .ui(
-                            size: 13,
-                            weight: v == value
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                          )
-                          .copyWith(color: v == value ? Colors.white : ka.ink),
-                    ),
+            child: KaPressable(
+              haptic: false,
+              onTap: v == value
+                  ? null
+                  : () {
+                      Haptics.tick();
+                      onChanged(v);
+                    },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOut,
+                constraints: const BoxConstraints(minHeight: 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: v == value ? ka.accent : ka.fill,
+                  borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    l,
+                    style: ka
+                        .ui(
+                          size: 13,
+                          weight: v == value
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        )
+                        .copyWith(color: v == value ? Colors.white : ka.ink),
                   ),
                 ),
               ),
@@ -346,26 +302,26 @@ class SettingNavRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: () {
-          Haptics.tap();
-          onTap();
-        },
-        child: SettingRow(
-          label: label,
-          description: description,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (value != null) ...[
-                Text(value!, style: ka.mono(size: 12.5)),
-                const SizedBox(width: 6),
-              ],
-              Icon(context.icons.chevronRight, size: 18, color: ka.inkFaint),
+    return KaPressable(
+      pressedScale: 1,
+      pressedOpacity: 0.55,
+      onTap: onTap,
+      child: SettingRow(
+        label: label,
+        description: description,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (value != null) ...[
+              Text(value!, style: ka.ui(size: 15, color: ka.inkMuted)),
+              const SizedBox(width: 6),
             ],
-          ),
+            Icon(
+              context.icons.chevronRight,
+              size: 16,
+              color: ka.inkFaint.withValues(alpha: 0.7),
+            ),
+          ],
         ),
       ),
     );
