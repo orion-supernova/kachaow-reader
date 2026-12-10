@@ -21,8 +21,8 @@ import 'pro_store.dart';
 import 'purchases_gateway.dart';
 
 /// The Ka-Chaow Pro card atop Settings. Free: a small night-stage invite
-/// with "Try Pro". Pro: the status and plan. Either way a tap opens
-/// [ProManageScreen] (status, restore, manage subscription).
+/// with "Try Pro"; a tap opens the plans. Pro: the status and plan; a tap
+/// opens [ProManageScreen] (status, restore, manage subscription).
 class ProSettingsCard extends ConsumerWidget {
   const ProSettingsCard({super.key});
 
@@ -37,9 +37,13 @@ class ProSettingsCard extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 14),
       child: KaPressable(
         key: const ValueKey('settings-pro-card'),
-        onTap: () => Navigator.of(
-          context,
-        ).push(KaPageRoute(builder: (_) => const ProManageScreen())),
+        // Free: straight to the plans (they list every feature, restore
+        // and terms). Pro: status and subscription management.
+        onTap: pro
+            ? () => Navigator.of(
+                context,
+              ).push(KaPageRoute(builder: (_) => const ProManageScreen()))
+            : () => ProPaywall.presenter(context, null),
         onLongPress: ref.watch(proDevMenuEnabledProvider)
             ? () => showProDeveloperSheet(context)
             : null,

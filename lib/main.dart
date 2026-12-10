@@ -14,7 +14,6 @@ import 'core/pro/pro.dart';
 import 'core/theme/ka_theme.dart';
 import 'core/window/live_resize.dart';
 import 'data/repositories/cover_paths.dart';
-import 'features/audio/engines/elevenlabs/legacy_key_cleanup.dart';
 import 'features/goals/goal_notifications.dart';
 import 'features/reader/page_numbers.dart';
 import 'features/pro/paywall_screen.dart';
@@ -75,9 +74,6 @@ Future<void> main() async {
   ProPaywall.presenter = presentProPaywall;
 
   final prefs = await SharedPreferences.getInstance();
-  // Cloud voices moved from bring-your-own-key to our proxy: drop any
-  // ElevenLabs key an older version stored in the keychain.
-  unawaited(purgeLegacyElevenLabsKey(prefs));
   await CoverPaths.init();
   // The learnt reading pace ("N min left") carries over between sessions.
   ReadingPace.defaultStore = PrefsReadingPaceStore(prefs);

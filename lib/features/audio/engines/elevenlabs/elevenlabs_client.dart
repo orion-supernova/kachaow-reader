@@ -9,47 +9,32 @@ import 'elevenlabs_alignment.dart';
 import 'elevenlabs_auth.dart';
 import 'elevenlabs_models.dart';
 
-/// Client of OUR cloud-voice proxy (server/tts-proxy), which fronts
-/// ElevenLabs. The app never talks to ElevenLabs' API itself (only to its
-/// public CDN for free voice preview clips).
+/// Thin REST client for the parts of the ElevenLabs API narration needs.
 ///
-///  * `GET  {base}/voices` — the curated voice list (no Pro needed);
-///  * `POST {base}/tts`    — speech for one sentence, streamed as the same
-///    `{audio_base64, alignment}` JSON chunks ElevenLabs'
-///    `stream/with-timestamps` sends (24 kHz 16-bit PCM);
-///  * `GET  {base}/quota`  — this month's character allowance (Pro).
-///
-/// Transport and auth are injected: tests pass a `MockClient`. Every
-/// failure surfaces as an [ElevenLabsException] with a UI-level kind, and
-/// every `X-Quota-*` header seen is reported to [onQuota].
+/// Transport and auth are injected: tests pass a `MockClient`, and the
+/// future backend proxy is just another [ElevenLabsAuth]. Every failure
+/// surfaces as an [ElevenLabsException] with a UI-level kind.
 class ElevenLabsClient {
   ElevenLabsClient({
     required this.auth,
     http.Client? httpClient,
     this.requestTimeout = const Duration(seconds: 20),
-    this.onQuota,
   }) : _http = httpClient ?? http.Client();
 
   final ElevenLabsAuth auth;
   final http.Client _http;
   final Duration requestTimeout;
 
-  /// Called with the allowance from every response that carries it.
-  final void Function(TtsQuota quota)? onQuota;
-
-  /// Narration audio format (the proxy always asks ElevenLabs for it): raw
-  /// 16-bit PCM, mono, 24 kHz. Streams straight into the audio engine with
-  /// no decoder.
+  /// Output format for narration: raw 16-bit PCM, mono, 24 kHz. Streams
+  /// straight into the audio engine with no decoder, and every plan may
+  /// request it (44.1 kHz PCM needs a Pro ElevenLabs plan).
   static const pcmFormat = 'pcm_24000';
   static const pcmSampleRate = 24000;
 
   Future<Map<String, String>> _headers({bool json = false}) async {
     final h = await auth.headers();
     if (h == null) {
-      throw const ElevenLabsException(
-        ElevenLabsErrorKind.unavailable,
-        message: 'no store customer id',
-      );
+      throw const ElevenLabsException(ElevenLabsErrorKind.noKey);
     }
     return {
       ...h,
@@ -58,43 +43,45 @@ class ElevenLabsClient {
     };
   }
 
-  Uri _uri(String endpoint) {
-    final base = auth.baseUrl.toString();
-    final trimmed = base.endsWith('/')
-        ? base.substring(0, base.length - 1)
-        : base;
-    return Uri.parse('$trimmed/$endpoint');
-  }
+  Uri _uri(String path, [Map<String, String>? query]) =>
+      auth.baseUrl.replace(path: path, queryParameters: query);
 
-  void _reportQuota(Map<String, String> headers) {
-    final q = TtsQuota.fromHeaders(headers);
-    if (q != null) onQuota?.call(q);
-  }
-
-  /// The voices we offer. Needs no customer id: it's the menu.
+  /// Every voice in the user's library (premade + their own), all pages.
   Future<List<ElevenLabsVoice>> listVoices() async {
-    final json = await _getJson('voices', authenticated: false);
     final voices = <ElevenLabsVoice>[];
-    final list = json['voices'];
-    if (list is List) {
-      for (final v in list) {
-        if (v is Map) {
-          final voice = ElevenLabsVoice.fromJson(v.cast<String, Object?>());
-          if (voice.id.isNotEmpty) voices.add(voice);
+    String? token;
+    for (var page = 0; page < 20; page++) {
+      final json = await _getJson('/v2/voices', {
+        'page_size': '100',
+        'next_page_token': ?token,
+      });
+      final list = json['voices'];
+      if (list is List) {
+        for (final v in list) {
+          if (v is Map) {
+            final voice = ElevenLabsVoice.fromJson(v.cast<String, Object?>());
+            if (voice.id.isNotEmpty) voices.add(voice);
+          }
         }
       }
+      token = json['next_page_token'] as String?;
+      if (json['has_more'] != true || token == null || token.isEmpty) break;
     }
     return voices;
   }
 
-  /// This month's allowance (Pro customers only; else [ElevenLabsErrorKind.notPro]).
-  Future<TtsQuota?> quota() async {
-    final q = TtsQuota.fromJson(await _getJson('quota'));
-    if (q != null) onQuota?.call(q);
-    return q;
+  /// Usage for the current period. Scoped keys without `user_read` get
+  /// [ElevenLabsErrorKind.missingPermission]; callers treat that as
+  /// "unknown quota", not as a bad key.
+  Future<ElevenLabsSubscription> subscription() async =>
+      ElevenLabsSubscription.fromJson(await _getJson('/v1/user/subscription'));
+
+  /// Checks a key end-to-end without spending credits (lists voices).
+  Future<void> verify() async {
+    await _getJson('/v2/voices', {'page_size': '1'});
   }
 
-  /// Downloads a voice's public preview clip (MP3 on ElevenLabs' CDN; free).
+  /// Downloads a voice's public preview clip (MP3, free of credits).
   Future<Uint8List> fetchPreview(String url) async {
     try {
       final res = await _http.get(Uri.parse(url)).timeout(requestTimeout);
@@ -107,33 +94,46 @@ class ElevenLabsClient {
     }
   }
 
-  /// Streams speech for [text] with character timestamps (`POST /tts`).
+  /// Streams speech for [text] with character timestamps
+  /// (`POST /v1/text-to-speech/{voice}/stream/with-timestamps`).
   ///
-  /// The response is a sequence of JSON objects, one per chunk:
-  /// `{"audio_base64": "...", "alignment": {...}}`. [previousText] and
-  /// [nextText] give the model the surrounding sentences so intonation
-  /// flows across sentence boundaries. Synthesis is always at natural
-  /// speed: the reading rate is applied at playback.
+  /// Audio is [pcmFormat] unless [outputFormat] says otherwise. The response
+  /// is a sequence of JSON objects, one per chunk:
+  /// `{"audio_base64": "...", "alignment": {...}, "normalized_alignment":
+  /// {...}}`. [previousText]/[nextText] give the model the surrounding
+  /// sentences so intonation flows across sentence boundaries.
   Stream<ElevenLabsChunk> streamWithTimestamps({
     required String voiceId,
     required String text,
     String modelId = ElevenLabsModels.defaultModel,
+    String outputFormat = pcmFormat,
     String? previousText,
     String? nextText,
     String? languageCode,
   }) async* {
     final headers = await _headers(json: true);
-    final request = http.Request('POST', _uri('tts'))
-      ..headers.addAll(headers)
-      ..body = jsonEncode({
-        'voiceId': voiceId,
-        'text': text,
-        'modelId': modelId,
-        if (previousText != null && previousText.isNotEmpty)
-          'previousText': previousText,
-        if (nextText != null && nextText.isNotEmpty) 'nextText': nextText,
-        'languageCode': ?languageCode,
-      });
+    final request =
+        http.Request(
+            'POST',
+            _uri(
+              '/v1/text-to-speech/${Uri.encodeComponent(voiceId)}/stream/with-timestamps',
+              {'output_format': outputFormat},
+            ),
+          )
+          ..headers.addAll(headers)
+          ..body = jsonEncode({
+            'text': text,
+            'model_id': modelId,
+            if (previousText != null && previousText.isNotEmpty)
+              'previous_text': previousText,
+            if (nextText != null && nextText.isNotEmpty) 'next_text': nextText,
+            // Only the v2.5 models accept a language override; it helps Turkish
+            // text that contains English names (and vice versa).
+            if (languageCode != null && modelId.contains('v2_5'))
+              'language_code': languageCode,
+            // Flash skips number/date normalisation unless asked.
+            if (modelId.contains('flash')) 'apply_text_normalization': 'on',
+          });
 
     http.StreamedResponse response;
     try {
@@ -141,7 +141,6 @@ class ElevenLabsClient {
     } catch (e) {
       throw _transportError(e);
     }
-    _reportQuota(response.headers);
     if (response.statusCode != 200) {
       String body;
       try {
@@ -149,11 +148,7 @@ class ElevenLabsClient {
       } catch (_) {
         body = '';
       }
-      throw _errorFrom(
-        response.statusCode,
-        body,
-        retryAfter: response.headers['retry-after'],
-      );
+      throw _errorFrom(response.statusCode, body);
     }
 
     final splitter = JsonObjectSplitter();
@@ -193,28 +188,19 @@ class ElevenLabsClient {
   }
 
   Future<Map<String, Object?>> _getJson(
-    String endpoint, {
-    bool authenticated = true,
-  }) async {
-    final headers = authenticated
-        ? await _headers()
-        : const {'Accept': 'application/json'};
+    String path, [
+    Map<String, String>? query,
+  ]) async {
+    final headers = await _headers();
     http.Response res;
     try {
       res = await _http
-          .get(_uri(endpoint), headers: headers)
+          .get(_uri(path, query), headers: headers)
           .timeout(requestTimeout);
     } catch (e) {
       throw _transportError(e);
     }
-    _reportQuota(res.headers);
-    if (res.statusCode != 200) {
-      throw _errorFrom(
-        res.statusCode,
-        res.body,
-        retryAfter: res.headers['retry-after'],
-      );
-    }
+    if (res.statusCode != 200) throw _errorFrom(res.statusCode, res.body);
     try {
       final json = jsonDecode(utf8.decode(res.bodyBytes));
       if (json is Map) return json.cast<String, Object?>();
@@ -244,61 +230,51 @@ class ElevenLabsClient {
     );
   }
 
-  /// Maps a proxy error response to a kind. The proxy answers
-  /// `{"error": {"code": "quota_exceeded", "message": "...", "resetsAt":
-  /// "..."}}`; the code decides, the status is the fallback.
-  static ElevenLabsException errorFrom(
-    int status,
-    String body, {
-    String? retryAfter,
-  }) => _errorFrom(status, body, retryAfter: retryAfter);
+  /// Maps an error response to a kind. ElevenLabs answers
+  /// `{"detail": {"code": "insufficient_credits", "message": "..."}}`
+  /// (older responses: `detail.status`, e.g. `quota_exceeded`) (or a
+  /// list of validation errors for 422).
+  static ElevenLabsException errorFrom(int status, String body) =>
+      _errorFrom(status, body);
 
-  static ElevenLabsException _errorFrom(
-    int status,
-    String body, {
-    String? retryAfter,
-  }) {
+  static ElevenLabsException _errorFrom(int status, String body) {
     String? code;
     String? message;
-    DateTime? resetsAt;
     try {
       final json = jsonDecode(body);
-      final error = json is Map ? json['error'] : null;
-      if (error is Map) {
-        code = error['code']?.toString();
-        message = error['message']?.toString();
-        resetsAt = DateTime.tryParse(error['resetsAt']?.toString() ?? '');
+      final detail = json is Map ? json['detail'] : null;
+      if (detail is Map) {
+        // `code` is current; `status` is the legacy field.
+        code = (detail['code'] ?? detail['status'])?.toString();
+        message = detail['message']?.toString();
+      } else if (detail is String) {
+        message = detail;
       }
     } catch (_) {}
-    final kind = switch (code) {
-      'not_pro' => ElevenLabsErrorKind.notPro,
-      'quota_exceeded' => ElevenLabsErrorKind.quotaExceeded,
-      'rate_limited' || 'upstream_busy' => ElevenLabsErrorKind.rateLimited,
-      'voice_not_found' => ElevenLabsErrorKind.voiceNotFound,
-      'missing_app_user_id' ||
-      'app_check_failed' ||
-      'service_unavailable' => ElevenLabsErrorKind.unavailable,
-      'entitlement_unavailable' ||
-      'upstream_error' ||
-      'internal' => ElevenLabsErrorKind.server,
-      'invalid_request' || 'text_too_long' => ElevenLabsErrorKind.unknown,
-      _ => switch (status) {
-        401 || 403 => ElevenLabsErrorKind.unavailable,
-        402 => ElevenLabsErrorKind.notPro,
-        404 => ElevenLabsErrorKind.voiceNotFound,
-        429 => ElevenLabsErrorKind.rateLimited,
-        >= 500 => ElevenLabsErrorKind.server,
-        _ => ElevenLabsErrorKind.unknown,
-      },
+    final c = code ?? '';
+    final kind = switch (status) {
+      _ when c.contains('quota') || c.contains('credit') =>
+        ElevenLabsErrorKind.quotaExceeded,
+      _ when c == 'missing_permissions' || c.contains('permission') =>
+        ElevenLabsErrorKind.missingPermission,
+      _ when c.contains('not_found') => ElevenLabsErrorKind.voiceNotFound,
+      _ when c.contains('access_denied') || c == 'subscription_required' =>
+        ElevenLabsErrorKind.missingPermission,
+      _ when c == 'invalid_api_key' || c == 'missing_api_key' =>
+        ElevenLabsErrorKind.invalidKey,
+      401 => ElevenLabsErrorKind.invalidKey,
+      402 => ElevenLabsErrorKind.quotaExceeded,
+      403 => ElevenLabsErrorKind.missingPermission,
+      404 => ElevenLabsErrorKind.voiceNotFound,
+      429 => ElevenLabsErrorKind.rateLimited,
+      >= 500 => ElevenLabsErrorKind.server,
+      _ => ElevenLabsErrorKind.unknown,
     };
-    final seconds = int.tryParse(retryAfter ?? '');
     return ElevenLabsException(
       kind,
       status: status,
       code: code,
       message: message,
-      resetsAt: resetsAt,
-      retryAfter: seconds == null ? null : Duration(seconds: seconds),
     );
   }
 

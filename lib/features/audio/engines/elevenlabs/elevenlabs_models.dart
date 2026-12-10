@@ -2,26 +2,25 @@ import 'dart:typed_data';
 
 import 'elevenlabs_alignment.dart';
 
-/// Why a cloud-voice call failed, in the terms the UI needs.
-///
-/// Cloud voices go through OUR proxy (server/tts-proxy), never straight to
-/// ElevenLabs: the app holds no ElevenLabs key.
+/// Why an ElevenLabs call failed, in the terms the UI needs.
 enum ElevenLabsErrorKind {
-  /// The proxy says this customer has no active Ka-Chaow Pro.
-  notPro,
+  /// No key configured.
+  noKey,
 
-  /// This month's character allowance is used up ([ElevenLabsException.resetsAt]).
+  /// The key was rejected (revoked, mistyped).
+  invalidKey,
+
+  /// The key works but lacks a permission the call needs (scoped keys).
+  missingPermission,
+
+  /// Character/credit quota exhausted for this billing period.
   quotaExceeded,
 
-  /// Too many requests, or the service is busy; retry shortly.
+  /// Too many concurrent requests or the service is busy; retry shortly.
   rateLimited,
 
-  /// The chosen voice is no longer offered.
+  /// The chosen voice is gone (deleted from the user's library).
   voiceNotFound,
-
-  /// Cloud voices can't be used from this build/device right now (no store
-  /// customer id, App Check refused, proxy misconfigured or paused).
-  unavailable,
 
   /// No connection, DNS failure, timeout.
   offline,
@@ -34,29 +33,16 @@ enum ElevenLabsErrorKind {
 }
 
 class ElevenLabsException implements Exception {
-  const ElevenLabsException(
-    this.kind, {
-    this.status,
-    this.code,
-    this.message,
-    this.resetsAt,
-    this.retryAfter,
-  });
+  const ElevenLabsException(this.kind, {this.status, this.code, this.message});
 
   final ElevenLabsErrorKind kind;
   final int? status;
 
-  /// The proxy's `error.code` (e.g. `quota_exceeded`), when given.
+  /// ElevenLabs' `detail.status` (e.g. `invalid_api_key`), when given.
   final String? code;
   final String? message;
 
-  /// When the monthly allowance renews ([ElevenLabsErrorKind.quotaExceeded]).
-  final DateTime? resetsAt;
-
-  /// The server's Retry-After, when given.
-  final Duration? retryAfter;
-
-  /// Worth an automatic retry (vs. waiting for the user or the month).
+  /// Worth an automatic retry (vs. needing the user to act).
   bool get isTransient =>
       kind == ElevenLabsErrorKind.rateLimited ||
       kind == ElevenLabsErrorKind.server ||
@@ -67,7 +53,7 @@ class ElevenLabsException implements Exception {
       'ElevenLabsException(${kind.name}, status: $status, code: $code)';
 }
 
-/// A cloud voice offered by the proxy (an ElevenLabs voice).
+/// A voice in the user's ElevenLabs library.
 class ElevenLabsVoice {
   const ElevenLabsVoice({
     required this.id,
@@ -117,48 +103,32 @@ class ElevenLabsVoice {
       [?accent, ?description].where((s) => s.isNotEmpty).join(' · ');
 }
 
-/// This month's cloud-voice allowance (from `GET /quota` or the
-/// `X-Quota-*` headers of every synthesis).
-class TtsQuota {
-  const TtsQuota({
-    required this.limit,
-    required this.used,
-    required this.remaining,
+/// Character/credit usage for the current period.
+class ElevenLabsSubscription {
+  const ElevenLabsSubscription({
+    required this.tier,
+    required this.characterCount,
+    required this.characterLimit,
     this.resetsAt,
   });
 
-  final int limit;
-  final int used;
-  final int remaining;
+  final String tier;
+  final int characterCount;
+  final int characterLimit;
   final DateTime? resetsAt;
 
-  bool get exhausted => remaining <= 0;
+  int get remaining =>
+      (characterLimit - characterCount).clamp(0, characterLimit);
 
-  static TtsQuota? fromJson(Map<String, Object?> json) {
-    final limit = (json['limit'] as num?)?.toInt();
-    final used = (json['used'] as num?)?.toInt();
-    if (limit == null || used == null) return null;
-    return TtsQuota(
-      limit: limit,
-      used: used,
-      remaining:
-          (json['remaining'] as num?)?.toInt() ??
-          (limit - used).clamp(0, limit),
-      resetsAt: DateTime.tryParse(json['resetsAt']?.toString() ?? ''),
-    );
-  }
-
-  /// From `X-Quota-Limit` / `-Used` / `-Remaining` / `-Resets-At` (header
-  /// names lower-cased, as `package:http` gives them); null if absent.
-  static TtsQuota? fromHeaders(Map<String, String> headers) {
-    final limit = int.tryParse(headers['x-quota-limit'] ?? '');
-    final remaining = int.tryParse(headers['x-quota-remaining'] ?? '');
-    if (limit == null || remaining == null) return null;
-    return TtsQuota(
-      limit: limit,
-      used: int.tryParse(headers['x-quota-used'] ?? '') ?? limit - remaining,
-      remaining: remaining,
-      resetsAt: DateTime.tryParse(headers['x-quota-resets-at'] ?? ''),
+  factory ElevenLabsSubscription.fromJson(Map<String, Object?> json) {
+    final reset = json['next_character_count_reset_unix'];
+    return ElevenLabsSubscription(
+      tier: json['tier']?.toString() ?? 'unknown',
+      characterCount: (json['character_count'] as num?)?.toInt() ?? 0,
+      characterLimit: (json['character_limit'] as num?)?.toInt() ?? 0,
+      resetsAt: reset is num
+          ? DateTime.fromMillisecondsSinceEpoch(reset.toInt() * 1000)
+          : null,
     );
   }
 }

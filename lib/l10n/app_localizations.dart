@@ -5390,7 +5390,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4VoicesPro.
   ///
   /// In en, this message translates to:
-  /// **'Advanced & Studio Voices · Pro'**
+  /// **'Advanced & ElevenLabs · Pro'**
   String get ob4VoicesPro;
 
   /// No description provided for @ob4GuidedTitle.
@@ -5804,13 +5804,13 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitElevenLabs.
   ///
   /// In en, this message translates to:
-  /// **'Studio Voices'**
+  /// **'Studio-quality voices'**
   String get ob4BenefitElevenLabs;
 
   /// No description provided for @ob4BenefitElevenLabsBody.
   ///
   /// In en, this message translates to:
-  /// **'Studio-quality narration for any book, included with Pro.'**
+  /// **'Connect your own ElevenLabs key today. Ka-Chaow Studio Voices, with no key needed, are coming soon.'**
   String get ob4BenefitElevenLabsBody;
 
   /// No description provided for @ob4BenefitExport.
@@ -5882,7 +5882,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4HeadlineElevenLabs.
   ///
   /// In en, this message translates to:
-  /// **'Studio Voices for every book'**
+  /// **'Studio-quality voices for every book'**
   String get ob4HeadlineElevenLabs;
 
   /// No description provided for @ob4HeadlineExport.
@@ -6491,16 +6491,34 @@ abstract class AppLocalizations {
   /// **'Larger on-device models with richer, more expressive reading. Offline and private.'**
   String get vo4TierAdvancedDesc;
 
+  /// No description provided for @vo4StudioSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow Studio Voices'**
+  String get vo4StudioSoonTitle;
+
+  /// No description provided for @vo4StudioSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Our own studio-quality voices are coming to Pro. No key, no setup: pick a voice and listen.'**
+  String get vo4StudioSoonBody;
+
+  /// No description provided for @vo4StudioSoonBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get vo4StudioSoonBadge;
+
   /// No description provided for @vo4TierCloud.
   ///
   /// In en, this message translates to:
-  /// **'Studio Voices'**
+  /// **'ElevenLabs'**
   String get vo4TierCloud;
 
   /// No description provided for @vo4TierCloudDesc.
   ///
   /// In en, this message translates to:
-  /// **'Studio-quality voices that read like a professional narrator. Included with Ka-Chaow Pro; they need an internet connection and come with a monthly allowance.'**
+  /// **'Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.'**
   String get vo4TierCloudDesc;
 
   /// No description provided for @vo4BadgePro.
@@ -6683,53 +6701,83 @@ abstract class AppLocalizations {
   /// **'Male'**
   String get vo4Male;
 
+  /// No description provided for @vo4CloudAddKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect ElevenLabs'**
+  String get vo4CloudAddKey;
+
+  /// No description provided for @vo4CloudAddKeyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an API key from elevenlabs.io › Developers › API keys.'**
+  String get vo4CloudAddKeyDesc;
+
+  /// No description provided for @vo4CloudKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs API key'**
+  String get vo4CloudKeyTitle;
+
+  /// No description provided for @vo4CloudKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'sk_…'**
+  String get vo4CloudKeyHint;
+
+  /// No description provided for @vo4CloudKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.'**
+  String get vo4CloudKeyHelp;
+
+  /// No description provided for @vo4CloudKeyPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get vo4CloudKeyPaste;
+
+  /// No description provided for @vo4CloudKeySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get vo4CloudKeySave;
+
+  /// No description provided for @vo4CloudKeyChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking key…'**
+  String get vo4CloudKeyChecking;
+
+  /// No description provided for @vo4CloudKeyRow.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get vo4CloudKeyRow;
+
+  /// No description provided for @vo4CloudRemoveKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get vo4CloudRemoveKey;
+
+  /// No description provided for @vo4CloudRemoveKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect ElevenLabs?'**
+  String get vo4CloudRemoveKeyTitle;
+
+  /// No description provided for @vo4CloudRemoveKeyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is deleted from this device. Narration switches to the automatic voice.'**
+  String get vo4CloudRemoveKeyMessage;
+
   /// No description provided for @vo4CloudUsage.
   ///
   /// In en, this message translates to:
-  /// **'{left} of {limit} characters left this month'**
+  /// **'{left} of {limit} characters left this period'**
   String vo4CloudUsage(String left, String limit);
-
-  /// No description provided for @vo4CloudAllowance.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly allowance'**
-  String get vo4CloudAllowance;
-
-  /// No description provided for @vo4CloudAllowanceUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Shown here once you’re online'**
-  String get vo4CloudAllowanceUnknown;
-
-  /// No description provided for @vo4CloudAllowanceLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'{left} of {limit} characters left · renews {date}'**
-  String vo4CloudAllowanceLeft(String left, String limit, String date);
-
-  /// No description provided for @vo4CloudGetPro.
-  ///
-  /// In en, this message translates to:
-  /// **'Get Pro'**
-  String get vo4CloudGetPro;
-
-  /// No description provided for @vo4ErrNotPro.
-  ///
-  /// In en, this message translates to:
-  /// **'Studio Voices come with Ka-Chaow Pro. Until then, narration uses the device voice.'**
-  String get vo4ErrNotPro;
-
-  /// No description provided for @vo4ErrQuotaReset.
-  ///
-  /// In en, this message translates to:
-  /// **'You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews on {date}.'**
-  String vo4ErrQuotaReset(String date);
-
-  /// No description provided for @vo4ErrUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Studio Voices can’t be used on this device right now. Narration continues with the device voice.'**
-  String get vo4ErrUnavailable;
 
   /// No description provided for @vo4CloudModel.
   ///
@@ -6746,19 +6794,19 @@ abstract class AppLocalizations {
   /// No description provided for @vo4CloudModelFast.
   ///
   /// In en, this message translates to:
-  /// **'Faster start'**
+  /// **'Faster, half the cost'**
   String get vo4CloudModelFast;
 
   /// No description provided for @vo4CloudVoicesLoading.
   ///
   /// In en, this message translates to:
-  /// **'Loading voices…'**
+  /// **'Loading your voices…'**
   String get vo4CloudVoicesLoading;
 
   /// No description provided for @vo4CloudNoVoices.
   ///
   /// In en, this message translates to:
-  /// **'Studio Voices aren’t available right now. Please try again a little later.'**
+  /// **'No voices in your ElevenLabs library yet.'**
   String get vo4CloudNoVoices;
 
   /// No description provided for @vo4CloudRetry.
@@ -6779,22 +6827,40 @@ abstract class AppLocalizations {
   /// **'{size} MB saved for replay'**
   String vo4CloudCacheSize(String size);
 
+  /// No description provided for @vo4ErrNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your ElevenLabs account first.'**
+  String get vo4ErrNoKey;
+
+  /// No description provided for @vo4ErrInvalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs didn’t accept this key. Check it, or create a new one.'**
+  String get vo4ErrInvalidKey;
+
+  /// No description provided for @vo4ErrPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.'**
+  String get vo4ErrPermission;
+
   /// No description provided for @vo4ErrQuota.
   ///
   /// In en, this message translates to:
-  /// **'You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews.'**
+  /// **'Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.'**
   String get vo4ErrQuota;
 
   /// No description provided for @vo4ErrRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'Studio Voices are busy right now. Narration continues with the device voice and tries again shortly.'**
+  /// **'ElevenLabs is busy. Narration uses the device voice and tries again shortly.'**
   String get vo4ErrRateLimited;
 
   /// No description provided for @vo4ErrVoiceMissing.
   ///
   /// In en, this message translates to:
-  /// **'This voice isn’t offered anymore. Please pick another one.'**
+  /// **'This voice is no longer in your ElevenLabs library.'**
   String get vo4ErrVoiceMissing;
 
   /// No description provided for @vo4ErrOffline.
@@ -6806,7 +6872,7 @@ abstract class AppLocalizations {
   /// No description provided for @vo4ErrServer.
   ///
   /// In en, this message translates to:
-  /// **'Something went wrong with Studio Voices. Narration continues with the device voice for now.'**
+  /// **'ElevenLabs had a problem. Narration uses the device voice for now.'**
   String get vo4ErrServer;
 
   /// No description provided for @vo4FallbackNote.

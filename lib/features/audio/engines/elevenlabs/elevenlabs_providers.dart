@@ -1,21 +1,31 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-import '../../../../core/pro/pro.dart';
 import '../../../../providers.dart';
-import '../../../pro/pro_store.dart';
 import '../../../reader/speech_engine.dart';
 import '../timed_playback.dart';
 import '../voice_tier.dart';
 import 'elevenlabs_auth.dart';
 import 'elevenlabs_cache.dart';
 import 'elevenlabs_client.dart';
+import 'elevenlabs_key_store.dart';
 import 'elevenlabs_models.dart';
 import 'elevenlabs_speech_engine.dart';
+
+/// Platform keychain/keystore. Tests override with [MemorySecretStore].
+final secretStoreProvider = Provider<SecretStore>((_) => PlatformSecretStore());
+
+final elevenLabsKeyStoreProvider = ChangeNotifierProvider<ElevenLabsKeyStore>((
+  ref,
+) {
+  final store = ElevenLabsKeyStore(ref.watch(secretStoreProvider));
+  store.load();
+  return store;
+});
 
 /// HTTP transport. Tests override with `MockClient`.
 final elevenLabsHttpProvider = Provider<http.Client>((ref) {
@@ -24,43 +34,18 @@ final elevenLabsHttpProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-/// Where cloud-voice requests go: our TTS proxy, identifying the customer
-/// by their RevenueCat app user id. Never an ElevenLabs key.
+/// How requests authenticate. Today: the user's own key. Swap this
+/// provider for a [ProxyAuth] to ship an app-provided key via our backend.
 final elevenLabsAuthProvider = Provider<ElevenLabsAuth>(
-  (ref) => ProxyAuth(
-    baseUrl: Uri.parse(TtsProxyConfig.baseUrl),
-    appUserId: () => ref.read(purchasesGatewayProvider).appUserId(),
-  ),
+  (ref) => ByoKeyAuth(ref.watch(elevenLabsKeyStoreProvider.notifier)),
 );
 
-/// This month's cloud-voice allowance as last reported by the proxy (null
-/// until known). Updated by every synthesis and by [refreshElevenLabsQuota].
-final elevenLabsQuotaProvider = Provider<ValueNotifier<TtsQuota?>>((ref) {
-  final quota = ValueNotifier<TtsQuota?>(null);
-  ref.onDispose(quota.dispose);
-  return quota;
-});
-
-final elevenLabsClientProvider = Provider<ElevenLabsClient>((ref) {
-  final quota = ref.watch(elevenLabsQuotaProvider);
-  return ElevenLabsClient(
+final elevenLabsClientProvider = Provider<ElevenLabsClient>(
+  (ref) => ElevenLabsClient(
     auth: ref.watch(elevenLabsAuthProvider),
     httpClient: ref.watch(elevenLabsHttpProvider),
-    onQuota: (q) => quota.value = q,
-  );
-});
-
-/// Asks the proxy for the allowance (Pro only; failures leave it unknown).
-Future<void> refreshElevenLabsQuota(WidgetRef ref) async {
-  if (!ref.read(proStatusProvider)) return;
-  try {
-    await ref.read(elevenLabsClientProvider).quota();
-  } on ElevenLabsException catch (e) {
-    if (e.kind == ElevenLabsErrorKind.notPro) {
-      ref.read(elevenLabsHealthProvider).report(e);
-    }
-  }
-}
+  ),
+);
 
 /// Non-secret ElevenLabs preferences (model, voice display names).
 class ElevenLabsPrefs {
@@ -90,11 +75,29 @@ class ElevenLabsPrefs {
 
 final elevenLabsPrefsProvider = Provider<ElevenLabsPrefs>(ElevenLabsPrefs.new);
 
-/// The cloud voices we offer, from the proxy (re-fetched via
-/// `ref.invalidate`). Listed for everyone; choosing one needs Pro.
-final elevenLabsVoicesProvider = FutureProvider<List<ElevenLabsVoice>>(
-  (ref) => ref.watch(elevenLabsClientProvider).listVoices(),
-);
+/// The user's ElevenLabs voices (re-fetched via `ref.invalidate`).
+final elevenLabsVoicesProvider = FutureProvider<List<ElevenLabsVoice>>((
+  ref,
+) async {
+  final keys = ref.watch(elevenLabsKeyStoreProvider);
+  if (!keys.isLoaded) await keys.read();
+  if (!keys.hasKey) return const [];
+  return ref.watch(elevenLabsClientProvider).listVoices();
+});
+
+/// Usage this period, or null when unknown (scoped key without
+/// `user_read`, offline).
+final elevenLabsSubscriptionProvider = FutureProvider<ElevenLabsSubscription?>((
+  ref,
+) async {
+  final keys = ref.watch(elevenLabsKeyStoreProvider);
+  if (!keys.hasKey) return null;
+  try {
+    return await ref.watch(elevenLabsClientProvider).subscription();
+  } on ElevenLabsException {
+    return null;
+  }
+});
 
 final elevenLabsHealthProvider = Provider<ElevenLabsHealth>((ref) {
   final health = ElevenLabsHealth();
@@ -116,13 +119,12 @@ final audioOutputProvider = Provider<AudioOutput>((_) => SoLoudAudioOutput());
 
 final elevenLabsSpeechEngineProvider = Provider<ElevenLabsSpeechEngine>((ref) {
   final prefs = ref.watch(elevenLabsPrefsProvider);
-  final health = ref.watch(elevenLabsHealthProvider);
-  final engine = ElevenLabsSpeechEngine(
+  return ElevenLabsSpeechEngine(
     client: () => ref.read(elevenLabsClientProvider),
     cache: ref.watch(elevenLabsCacheProvider),
     output: ref.watch(audioOutputProvider),
     fallback: ref.watch(systemSpeechEngineProvider),
-    health: health,
+    health: ref.watch(elevenLabsHealthProvider),
     modelId: () => prefs.modelId,
     selectedVoiceId: () {
       final sel = VoiceSelection.parse(
@@ -131,11 +133,4 @@ final elevenLabsSpeechEngineProvider = Provider<ElevenLabsSpeechEngine>((ref) {
       return sel.tier == VoiceTier.elevenLabs ? sel.id : null;
     },
   );
-  // A purchase, restore or lapse changes what the proxy will say: retry.
-  ref.listen<bool>(proStatusProvider, (was, isPro) {
-    if (was == isPro) return;
-    engine.resetCircuit();
-    ref.read(elevenLabsQuotaProvider).value = null;
-  });
-  return engine;
 });

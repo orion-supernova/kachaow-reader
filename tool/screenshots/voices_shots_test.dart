@@ -27,10 +27,11 @@ import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/features/audio/engines/advanced_voices.dart';
-import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_auth.dart';
+import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_key_store.dart';
 import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_providers.dart';
 import 'package:kachaow_reader/features/reader/tts_service.dart';
 import 'package:kachaow_reader/features/settings/voice_settings_screen.dart';
+import 'package:kachaow_reader/features/settings/voice_tiers/elevenlabs_section.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
 import 'package:kachaow_reader/providers.dart';
@@ -91,13 +92,12 @@ http.Client _fakeHttp() => MockClient((req) async {
   if (req.url.path.endsWith('/voices')) {
     return http.Response(jsonEncode(_voicesJson), 200);
   }
-  if (req.url.path.endsWith('/quota')) {
+  if (req.url.path.endsWith('/subscription')) {
     return http.Response(
       jsonEncode({
-        'limit': 250000,
-        'used': 38210,
-        'remaining': 211790,
-        'resetsAt': '2027-01-01T00:00:00.000Z',
+        'tier': 'creator',
+        'character_count': 38210,
+        'character_limit': 121000,
       }),
       200,
     );
@@ -218,6 +218,7 @@ Future<ProviderContainer> _boot(
   WidgetTester tester, {
   required KaThemeId theme,
   required double height,
+  bool connected = false,
   bool pro = false,
   String selected = 'auto',
   Map<String, (AdvancedModelStatus, double)> advanced = const {},
@@ -236,17 +237,16 @@ Future<ProviderContainer> _boot(
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase.forTesting(NativeDatabase.memory());
+  final secrets = MemorySecretStore();
+  if (connected) {
+    secrets.values[ElevenLabsKeyStore.storageKey] = 'sk_test_0000000000003f9a';
+  }
   final container = ProviderContainer(
     overrides: [
       sharedPrefsProvider.overrideWithValue(prefs),
       appDatabaseProvider.overrideWithValue(db),
       ttsServiceProvider.overrideWithValue(_FakeTts()),
-      elevenLabsAuthProvider.overrideWithValue(
-        ProxyAuth(
-          baseUrl: Uri.parse('https://proxy.invalid'),
-          appUserId: () async => 'shot-user',
-        ),
-      ),
+      secretStoreProvider.overrideWithValue(secrets),
       elevenLabsHttpProvider.overrideWithValue(_fakeHttp()),
       advancedVoiceStoreProvider.overrideWith(
         (ref) => _FakeAdvancedStore(advanced),
@@ -307,11 +307,12 @@ void main() {
         await _snap(tester, '${t}_free_full');
       });
 
-      testWidgets('pro, studio voice, downloading', (tester) async {
+      testWidgets('pro, connected, downloading', (tester) async {
         await _boot(
           tester,
           theme: theme,
           height: 3400,
+          connected: true,
           pro: true,
           selected: 'eleven:v-rachel',
           personal: 'authorized',
@@ -333,6 +334,14 @@ void main() {
           advanced: {'supertonic3': (AdvancedModelStatus.ready, 1)},
         );
         await _snap(tester, '${t}_phone_top');
+      });
+
+      testWidgets('key sheet', (tester) async {
+        await _boot(tester, theme: theme, height: 844, pro: true);
+        final ctx = tester.element(find.byType(VoiceSettingsScreen));
+        unawaited(showElevenLabsKeySheet(ctx));
+        await _settle(tester, 8);
+        await _snap(tester, '${t}_key_sheet');
       });
     });
   }

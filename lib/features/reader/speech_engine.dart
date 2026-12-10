@@ -16,7 +16,7 @@ import 'tts_service.dart';
 /// The narrator's view of a speech backend. Implementations: the system
 /// TTS ([SystemSpeechEngine], AVSpeechSynthesizer / Android TextToSpeech),
 /// the on-device neural engine (downloadable Piper voices and the Pro
-/// "Advanced" models) and ElevenLabs cloud voices (Pro, via our proxy).
+/// "Advanced" models) and ElevenLabs (Pro, bring-your-own-key).
 ///
 /// Contract:
 ///  * [speak] starts one utterance; its events echo the given requestId.
@@ -302,8 +302,7 @@ class StreamGroup {
 ///  * 'neural:' → the on-device engine once that voice is downloaded;
 ///  * 'advanced:' → the on-device engine once the model is downloaded AND
 ///    the user has Pro;
-///  * 'eleven:' → the cloud (ElevenLabs via our proxy) when the user has
-///    Pro;
+///  * 'eleven:' → ElevenLabs when the user has Pro and a key is stored;
 ///  * anything else (including the cases above when not ready) → the
 ///    system voice, so narration never goes silent.
 final narrationEngineProvider = Provider<SpeechEngine>((ref) {
@@ -332,9 +331,10 @@ final narrationEngineProvider = Provider<SpeechEngine>((ref) {
           final store = ref.read(advancedVoiceStoreProvider.notifier);
           return store.specFor(id) != null ? neural : system;
         case VoiceTier.elevenLabs:
-          // Pro is checked above; the engine itself falls back to the
-          // system voice when the proxy refuses (allowance, offline).
-          return eleven;
+          final keys = ref.read(elevenLabsKeyStoreProvider.notifier);
+          // An unloaded key store still routes to ElevenLabs: the engine
+          // reads the keychain itself and falls back if there's no key.
+          return (!keys.isLoaded || keys.hasKey) ? eleven : system;
       }
     },
   );

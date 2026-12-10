@@ -10,8 +10,7 @@ import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/features/audio/engines/advanced_voices.dart';
-import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_auth.dart';
-import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_models.dart';
+import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_key_store.dart';
 import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_providers.dart';
 import 'package:kachaow_reader/features/reader/tts_service.dart';
 import 'package:kachaow_reader/features/settings/voice_settings_screen.dart';
@@ -53,48 +52,35 @@ void main() {
   Future<ProviderContainer> pump(
     WidgetTester tester, {
     bool pro = false,
+    bool key = false,
   }) async {
     tester.view.physicalSize = const Size(390, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
+    final secrets = MemorySecretStore();
+    if (key) secrets.values[ElevenLabsKeyStore.storageKey] = 'sk_fake';
     final c = ProviderContainer(
       overrides: [
         sharedPrefsProvider.overrideWithValue(prefs),
         ttsServiceProvider.overrideWithValue(_FakeTts()),
+        secretStoreProvider.overrideWithValue(secrets),
         advancedVoiceStoreProvider.overrideWith((_) => _ReadyAdvanced()),
-        elevenLabsAuthProvider.overrideWithValue(
-          ProxyAuth(
-            baseUrl: Uri.parse('https://proxy.invalid'),
-            appUserId: () async => 'rc-user',
-          ),
-        ),
         elevenLabsHttpProvider.overrideWithValue(
-          MockClient((req) async {
-            if (req.url.path == '/voices') {
-              return http.Response(
-                jsonEncode({
-                  'voices': [
-                    {'voice_id': 'r', 'name': 'Rachel'},
-                  ],
-                }),
-                200,
-              );
-            }
-            if (req.url.path == '/quota') {
-              return http.Response(
-                jsonEncode({
-                  'limit': 250000,
-                  'used': 50000,
-                  'remaining': 200000,
-                  'resetsAt': '2027-01-01T00:00:00.000Z',
-                }),
-                200,
-              );
-            }
-            return http.Response('{}', 404);
-          }),
+          MockClient(
+            (req) async => req.url.path.endsWith('/voices')
+                ? http.Response(
+                    jsonEncode({
+                      'voices': [
+                        {'voice_id': 'r', 'name': 'Rachel'},
+                      ],
+                      'has_more': false,
+                    }),
+                    200,
+                  )
+                : http.Response('{}', 404),
+          ),
         ),
       ],
     );
@@ -147,54 +133,17 @@ void main() {
     expect(c.read(settingsProvider).narrationVoice, 'advanced:kokoro-21');
   });
 
-  testWidgets('Studio Voices are listed for everyone; choosing one without '
-      'Pro shows the paywall', (tester) async {
-    final c = await pump(tester);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Studio Voices'), findsOneWidget);
-    expect(find.textContaining('ElevenLabs'), findsNothing);
-    expect(find.text('Monthly allowance'), findsNothing, reason: 'Pro only');
-    await tester.tap(find.text('Rachel'));
+  testWidgets('connecting ElevenLabs is gated too', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Connect').last);
     await tester.pump();
     expect(paywalls, [ProFeature.elevenLabsVoices]);
-    expect(c.read(settingsProvider).narrationVoice, 'auto');
   });
 
-  testWidgets('Pro users see the remaining monthly allowance', (tester) async {
-    await pump(tester, pro: true);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Monthly allowance'), findsOneWidget);
-    expect(
-      find.textContaining('200,000 of 250,000 characters left'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a "not Pro" verdict from the server offers the paywall', (
+  testWidgets('an ElevenLabs voice from the library can be picked with Pro', (
     tester,
   ) async {
-    final c = await pump(tester, pro: true);
-    c
-        .read(elevenLabsHealthProvider)
-        .report(const ElevenLabsException(ElevenLabsErrorKind.notPro));
-    await tester.pump();
-    expect(
-      find.textContaining('Studio Voices come with Ka-Chaow Pro'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Get Pro'));
-    await tester.pump();
-    expect(paywalls, [ProFeature.elevenLabsVoices]);
-  });
-
-  testWidgets('a Studio Voice can be picked with Pro', (tester) async {
-    final c = await pump(tester, pro: true);
+    final c = await pump(tester, pro: true, key: true);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );

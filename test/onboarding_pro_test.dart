@@ -14,6 +14,7 @@ import 'package:kachaow_reader/features/onboarding/onboarding_settings.dart';
 import 'package:kachaow_reader/features/onboarding/onboarding_state.dart';
 import 'package:kachaow_reader/features/onboarding/steps_personal.dart';
 import 'package:kachaow_reader/features/pro/paywall_screen.dart';
+import 'package:kachaow_reader/features/pro/pro_settings.dart';
 import 'package:kachaow_reader/features/pro/pro_store.dart';
 import 'package:kachaow_reader/features/pro/purchases_gateway.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
@@ -504,6 +505,35 @@ void main() {
         await ProPaywall.ensure(ctx, wref, ProFeature.annotationExport),
         isTrue,
       );
+      expect(calls, hasLength(1));
+    });
+
+    testWidgets('settings Pro card: free opens the plans in one tap', (
+      tester,
+    ) async {
+      final calls = <ProFeature?>[];
+      final saved = ProPaywall.presenter;
+      addTearDown(() => ProPaywall.presenter = saved);
+      ProPaywall.presenter = (_, f) async {
+        calls.add(f);
+        return false;
+      };
+      final c = await _pump(
+        tester,
+        () => const Scaffold(body: ProSettingsCard()),
+      );
+      await tester.tap(find.byKey(const ValueKey('settings-pro-card')));
+      await _frames(tester);
+      expect(calls, [null]);
+      expect(find.byType(ProManageScreen), findsNothing);
+
+      // Pro: the card opens status and management instead.
+      c.read(proStoreProvider.notifier).setDebugOverride(true);
+      addTearDown(() => _prefs.remove(kProDebugOverrideKey));
+      await _frames(tester);
+      await tester.tap(find.byKey(const ValueKey('settings-pro-card')));
+      await _frames(tester);
+      expect(find.byType(ProManageScreen), findsOneWidget);
       expect(calls, hasLength(1));
     });
   });
