@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
+import '../../core/nav/home_tab.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -12,6 +13,10 @@ import 'stats_screen.dart';
 /// Compact stats entry point for the library header: today's goal ring
 /// wrapped around a streak flame, with the streak count beside it. Stays
 /// quiet (hairline outline, no count) until there's anything to show.
+///
+/// Inside the home shell a tap switches to the Stats tab; elsewhere it
+/// pushes [StatsScreen]. The hit area is at least 44pt square even though
+/// the compact badge draws smaller.
 class StreakBadge extends ConsumerWidget {
   const StreakBadge({super.key, this.expanded = false});
 
@@ -63,9 +68,9 @@ class StreakBadge extends ConsumerWidget {
               Expanded(
                 child: Text(
                   lit ? l10n.statsStreakDays(streak) : l10n.statsYourReading,
-                  style: ka.ui(size: 13.5).copyWith(
-                    color: lit ? ka.ink : ka.inkMuted,
-                  ),
+                  style: ka
+                      .ui(size: 13.5)
+                      .copyWith(color: lit ? ka.ink : ka.inkMuted),
                 ),
               ),
               Text(
@@ -99,16 +104,23 @@ class StreakBadge extends ConsumerWidget {
       child: InkWell(
         onTap: () {
           Haptics.tap();
-          Navigator.of(context).push(
-            KaPageRoute(builder: (_) => const StatsScreen()),
-          );
+          if (HomeShellScope.of(context)) {
+            ref.read(homeTabProvider.notifier).select(HomeTab.stats);
+          } else {
+            Navigator.of(
+              context,
+            ).push(KaPageRoute(builder: (_) => const StatsScreen()));
+          }
         },
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: expanded
-              ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
-              : const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: child,
+        borderRadius: BorderRadius.circular(22),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          child: Padding(
+            padding: expanded
+                ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)
+                : const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Center(widthFactor: 1, heightFactor: 1, child: child),
+          ),
         ),
       ),
     );
