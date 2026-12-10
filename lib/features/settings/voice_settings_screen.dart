@@ -33,10 +33,17 @@ NeuralVoice? _neuralVoiceById(String id) {
 /// A neural voice can't be auditioned by synthesizing — that needs the very
 /// model the user hasn't downloaded yet — so each catalog voice ships a short
 /// clip rendered from its own model. One clip plays at a time.
+///
+/// Every [play]/[stop]/[dispose] bumps a generation counter, and [play]
+/// re-checks it after each await: two quick taps used to let both loads
+/// finish and both clips play (the first one's source leaking), and a load
+/// finishing after the screen closed would start audio nobody could stop.
 class _SamplePlayer {
   AudioSource? _source;
   Timer? _endTimer;
   String? _playingId;
+  int _generation = 0;
+  bool _disposed = false;
 
   /// The voice whose sample is playing, or null.
   String? get playingId => _playingId;
@@ -46,17 +53,28 @@ class _SamplePlayer {
   /// repaint the play/stop button.
   Future<void> play(String voiceId, VoidCallback onChanged) async {
     await stop();
+    if (_disposed) return;
+    final generation = _generation;
+    // Superseded by a newer play/stop, or the screen went away.
+    bool stale() => _disposed || generation != _generation;
     try {
       final soloud = SoLoud.instance;
       if (!soloud.isInitialized) await soloud.init();
+      if (stale()) return;
       final source = await soloud.loadAsset(
         'assets/voice_samples/$voiceId.wav',
       );
+      if (stale()) {
+        // Loaded for a request nobody wants any more: free it, don't play.
+        if (soloud.isInitialized) await soloud.disposeSource(source);
+        return;
+      }
       _source = source;
       _playingId = voiceId;
       soloud.play(source);
       onChanged();
       _endTimer = Timer(soloud.getLength(source), () {
+        if (stale()) return;
         _playingId = null;
         unawaited(_release());
         onChanged();
@@ -64,13 +82,15 @@ class _SamplePlayer {
     } catch (_) {
       // A missing or unreadable clip must not take the screen down; the row
       // simply falls back to its idle state.
+      if (stale()) return;
       _playingId = null;
       await _release();
-      onChanged();
+      if (!stale()) onChanged();
     }
   }
 
   Future<void> stop() async {
+    _generation++;
     _endTimer?.cancel();
     _endTimer = null;
     _playingId = null;
@@ -86,7 +106,10 @@ class _SamplePlayer {
   }
 
   void dispose() {
+    _disposed = true;
+    _generation++;
     _endTimer?.cancel();
+    _playingId = null;
     unawaited(_release());
   }
 }
@@ -292,6 +315,7 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
       context,
       title: l10n.deleteVoiceTitle,
       message: l10n.deleteVoiceMessage,
+      confirmLabel: l10n.delete,
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -490,12 +514,14 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
             IconButton(
               icon: Icon(
                 _samples.playingId == voice.id
-                    ? Icons.stop_rounded
-                    : Icons.play_arrow_rounded,
+                    ? context.icons.stop
+                    : context.icons.play,
                 size: 20,
                 color: _samples.playingId == voice.id ? ka.accent : ka.inkMuted,
               ),
-              tooltip: l10n.voicePlaySample,
+              tooltip: _samples.playingId == voice.id
+                  ? l10n.uiVoiceStopSample
+                  : l10n.voicePlaySample,
               onPressed: () => _toggleSample(voice),
             ),
             ..._neuralTrailing(ka, store, voice, status, isSelected),
@@ -516,7 +542,8 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
       case NeuralVoiceStatus.notDownloaded:
         return [
           IconButton(
-            icon: Icon(Icons.download_rounded, size: 20, color: ka.inkMuted),
+            tooltip: AppLocalizations.of(context)!.uiVoiceDownload,
+            icon: Icon(context.icons.download, size: 20, color: ka.inkMuted),
             onPressed: () {
               Haptics.tap();
               unawaited(store.download(voice.id));
@@ -547,7 +574,8 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
       case NeuralVoiceStatus.failed:
         return [
           IconButton(
-            icon: Icon(Icons.refresh_rounded, size: 20, color: ka.inkMuted),
+            tooltip: AppLocalizations.of(context)!.uiVoiceRetry,
+            icon: Icon(context.icons.retry, size: 20, color: ka.inkMuted),
             onPressed: () {
               Haptics.tap();
               unawaited(store.download(voice.id));
@@ -559,6 +587,7 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
           if (isSelected)
             Icon(context.icons.check, size: 20, color: ka.accent),
           IconButton(
+            tooltip: AppLocalizations.of(context)!.uiVoiceDelete,
             icon: Icon(context.icons.delete, size: 19, color: ka.inkFaint),
             onPressed: () => unawaited(_deleteNeuralVoice(voice)),
           ),
