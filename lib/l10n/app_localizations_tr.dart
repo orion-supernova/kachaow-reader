@@ -1971,4 +1971,199 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rc2NowListening => 'Şimdi dinleniyor';
+
+  @override
+  String lg3PageOf(String page, String total) {
+    return 'Sayfa $page / $total';
+  }
+
+  @override
+  String lg3PagesOf(String first, String last, String total) {
+    return 'Sayfa $first–$last / $total';
+  }
+
+  @override
+  String lg3PageOnly(String page) {
+    return 'Sayfa $page';
+  }
+
+  @override
+  String lg3AboutPage(String page, String total) {
+    return 'Yaklaşık s. $page / $total';
+  }
+
+  @override
+  String get lg3Counting => 'Sayfalar sayılıyor…';
+
+  @override
+  String lg3Joined(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String lg3LeftInChapter(String time) {
+    return 'Bölümde $time kaldı';
+  }
+
+  @override
+  String lg3LeftInBook(String time) {
+    return 'Kitapta $time kaldı';
+  }
+
+  @override
+  String get lg3LessThanMinute => '<1 dk';
+
+  @override
+  String lg3Minutes(int count) {
+    return '$count dk';
+  }
+
+  @override
+  String lg3Hours(int hours) {
+    return '$hours sa';
+  }
+
+  @override
+  String lg3HoursMinutes(int hours, int minutes) {
+    return '$hours sa $minutes dk';
+  }
+
+  @override
+  String get lg3ReadoutTap => 'Sayfalar, kalan süre ve yüzde arasında geçmek için dokunun';
+
+  @override
+  String get lg3Readout => 'Alt çubuk';
+
+  @override
+  String get lg3ReadoutDesc => 'Sayfanın altındaki çubukta ne görüneceği. Okurken dokunarak değiştirebilirsiniz.';
+
+  @override
+  String get lg3ReadoutPages => 'Sayfalar';
+
+  @override
+  String get lg3ReadoutTime => 'Kalan süre';
+
+  @override
+  String get lg3ReadoutPercent => 'Yüzde';
+
+  @override
+  String get lg3Style => 'Biçim';
+
+  @override
+  String get lg3StyleDim => 'Karart';
+
+  @override
+  String get lg3StyleTint => 'Renk';
+
+  @override
+  String get lg3StyleUnderline => 'Alt çizgi';
+
+  @override
+  String get lg3StyleWindow => 'Pencere';
+
+  @override
+  String get lg3Color => 'Renk';
+
+  @override
+  String get lg3TintYellow => 'Sarı';
+
+  @override
+  String get lg3TintBlue => 'Mavi';
+
+  @override
+  String get lg3TintGreen => 'Yeşil';
+
+  @override
+  String get lg3TintRose => 'Pembe';
+
+  @override
+  String get lg3TintNeutral => 'Gri';
+
+  @override
+  String get lg3Lines => 'Satır';
+
+  @override
+  String get lg3Strength => 'Yoğunluk';
+
+  @override
+  String get lg3SoftEdges => 'Yumuşak kenarlar';
+
+  @override
+  String get lg3SoftEdgesDesc => 'Yumuşak geçiş ya da keskin kenar.';
+
+  @override
+  String get lg3Padding => 'Bant boşluğu';
+
+  @override
+  String get lg3AutoAdvance => 'Kendiliğinden ilerle';
+
+  @override
+  String get lg3AutoAdvanceDesc => 'Bant sayfada kendi kendine aşağı iner. Başlatmak ya da durdurmak için banda dokunun.';
+
+  @override
+  String get lg3Speed => 'Hız';
+
+  @override
+  String get lg3PaceMine => 'Benim hızım';
+
+  @override
+  String get lg3PaceOwn => 'Ayrı hız';
+
+  @override
+  String lg3Wpm(int wpm) {
+    return '$wpm kelime/dk';
+  }
+
+  @override
+  String get lg3NewPage => 'Yeni sayfada';
+
+  @override
+  String get lg3NewPageTop => 'Başa dön';
+
+  @override
+  String get lg3NewPageSame => 'Yerinde kal';
+
+  @override
+  String get lg3TapToMove => 'Dokunarak taşı';
+
+  @override
+  String get lg3TapToMoveDesc => 'Bandın üstüne ya da altına dokununca bir satır kayar. Kapalıyken dokunuşlar her zamanki gibi sayfa çevirir.';
+
+  @override
+  String get lg3More => 'Diğer seçenekler';
+
+  @override
+  String get lg3MoreDesc => 'Kenarlar, boşluk, hız ve hareketler';
+
+  @override
+  String get lg3Hints => 'Kısayollar';
+
+  @override
+  String get lg3HintKeys => 'Bandı taşı';
+
+  @override
+  String get lg3HintSpace => 'Başlat ya da duraklat';
+
+  @override
+  String get lg3HintTap => 'Üstüne ya da altına dokun';
+
+  @override
+  String get lg3HintHold => 'Bandı basılı tutup sürükle';
+
+  @override
+  String get lg3PreviewHint => 'Bandı taşımak için örneğe dokunun';
+
+  @override
+  String get lg3PreviewLabel => 'Satır Rehberi önizlemesi';
+
+  @override
+  String lg3ScrubTo(String page) {
+    return '$page konumuna git';
+  }
+
+  @override
+  String get lg3Desc => 'Okuduğunuz satırları işaretleyen bir okuma cetveli.';
+
+  @override
+  String get lg3KeySpace => 'Boşluk';
 }

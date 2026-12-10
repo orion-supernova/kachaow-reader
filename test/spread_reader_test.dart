@@ -313,7 +313,7 @@ void main() {
       await tester.tapAt(const Offset(1300, 500));
       await _settle(tester);
       final total = _status(tester)!.totalPages!;
-      expect(find.text('2–3 of $total'), findsOneWidget);
+      expect(find.text('Pages 2–3 of $total'), findsOneWidget);
     });
 
     testWidgets('highlights and selection span both pages', (tester) async {

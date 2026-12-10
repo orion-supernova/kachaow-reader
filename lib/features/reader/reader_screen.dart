@@ -36,6 +36,8 @@ import 'normal_book_view.dart';
 import 'paged/book_layout.dart';
 import 'paged/paged_book_view.dart';
 import 'orp_word_painter.dart';
+import 'page_numbers.dart';
+import 'page_readout.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
 import 'reader_gesture_layer.dart';
@@ -476,6 +478,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   @override
   Widget build(BuildContext context) {
+    // "Min left" starts from the lifetime average until page turns teach
+    // the reader's own self-paced speed.
+    ref.listen(
+      readingStatsProvider,
+      (_, next) => _normalController.pace.seed(next.value?.avgWpm),
+    );
+    _normalController.pace.seed(ref.read(readingStatsProvider).value?.avgWpm);
     // Live-apply settings changes to the running engine and audio bed.
     ref.listen(settingsProvider, (_, next) {
       _controller.updateSettings(next);
@@ -771,6 +780,16 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   child: _ReadBottomBar(
                     controller: _controller,
                     status: _normalController.status,
+                    pace: _normalController.pace,
+                    pageForToken: _normalController.tokenPage,
+                    readout: settings.pageReadout,
+                    onCycleReadout: () => ref
+                        .read(settingsProvider.notifier)
+                        .update(
+                          (x) => x.copyWith(
+                            pageReadout: nextReadout(x.pageReadout),
+                          ),
+                        ),
                     chapters: _chapters,
                     scrolling: !isPaged,
                     onLayout: _setScrollLayout,
@@ -1165,8 +1184,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       tokens: widget.tokens,
       chapters: _chapters,
       currentToken: _controller.index,
-      pageForChapter: _normalController.chapterPage,
+      // The scrolling surface numbers tokens, not chapters: its estimate
+      // for a chapter is the page of the chapter's first word.
+      pageForChapter: (c) =>
+          _normalController.chapterPage(c) ??
+          (c < _chapters.length
+              ? _normalController.tokenPage(_chapters[c].startToken)
+              : null),
       pageForToken: _normalController.tokenPage,
+      pagesChanged: _normalController.status,
       onJump: _jumpTo,
     );
   }
@@ -1873,12 +1899,18 @@ class _SpokenSentenceCard extends StatelessWidget {
 }
 
 /// Read mode's bottom bar: a slim scrubber through the whole book, the
-/// Pages / Scroll switch, and a calm readout — "9 of 20" over "1 page left
-/// in chapter" once paginated, the percentage and chapter while dragging.
+/// Pages / Scroll switch, and a calm readout — "Page 9 of 212" over "3
+/// pages left in chapter" (or the time left, or the percentage: a tap on
+/// the readout cycles them). While dragging, a bubble over the knob
+/// previews the page and chapter the drag would land on.
 class _ReadBottomBar extends StatefulWidget {
   const _ReadBottomBar({
     required this.controller,
     required this.status,
+    required this.pace,
+    required this.pageForToken,
+    required this.readout,
+    required this.onCycleReadout,
     required this.chapters,
     required this.scrolling,
     required this.onLayout,
@@ -1887,6 +1919,10 @@ class _ReadBottomBar extends StatefulWidget {
 
   final RsvpController controller;
   final ValueListenable<PageStatus?> status;
+  final ReadingPace pace;
+  final int? Function(int token) pageForToken;
+  final PageReadout readout;
+  final VoidCallback onCycleReadout;
   final List<BookChapter> chapters;
   final bool scrolling;
   final ValueChanged<bool> onLayout;
@@ -1900,10 +1936,58 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
   /// The scrubber's value while dragging (null when idle).
   double? _drag;
 
+  final OverlayPortalController _bubble = OverlayPortalController();
+  final LayerLink _knob = LayerLink();
+  double _scrubWidth = 0;
+
   int _tokenAt(double v) => ((widget.controller.length - 1) * v).round().clamp(
     0,
     math.max(0, widget.controller.length - 1),
   );
+
+  void _dragTo(double? v) {
+    setState(() => _drag = v);
+    if (v != null && !_bubble.isShowing) _bubble.show();
+    if (v == null && _bubble.isShowing) _bubble.hide();
+  }
+
+  /// "Page 120 of 300 · 40%" for where a drag at [v] would land.
+  String _landing(AppLocalizations l10n, double v, PageStatus? status) {
+    final percent = '${(v * 100).round()}%';
+    final page = widget.pageForToken(_tokenAt(v));
+    if (page == null) return percent;
+    final total = status?.total;
+    final label = total == null
+        ? l10n.lg3PageOnly('${page + 1}')
+        : l10n.lg3PageOf(
+            '${page + 1}',
+            total.exact ? '${total.value}' : total.label,
+          );
+    return l10n.lg3Joined(label, percent);
+  }
+
+  Widget _bubbleFor(BuildContext context) {
+    final v = _drag;
+    if (v == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    const inset = 9.0;
+    final x = inset + math.max(0.0, _scrubWidth - inset * 2) * v;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: CompositedTransformFollower(
+        link: _knob,
+        targetAnchor: Alignment.topLeft,
+        followerAnchor: Alignment.bottomCenter,
+        offset: Offset(x, -6),
+        child: IgnorePointer(
+          child: ScrubPreviewBubble(
+            title: chapterTitleAt(widget.chapters, _tokenAt(v)),
+            detail: _landing(l10n, v, widget.status.value),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1926,52 +2010,59 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 16, 10),
                 child: _StatusBuilder(
                   valueListenable: widget.status,
-                  builder: (context, status, _) => ValueListenableBuilder<int>(
-                    valueListenable: c.currentIndex,
-                    builder: (context, index, _) {
+                  builder: (context, status, _) => ListenableBuilder(
+                    listenable: Listenable.merge([
+                      c.currentIndex,
+                      widget.pace,
+                    ]),
+                    builder: (context, _) {
+                      final index = c.index;
                       final value =
                           _drag ??
                           (c.length < 2
                               ? 0.0
                               : (index / (c.length - 1)).clamp(0.0, 1.0));
-                      final String primary;
-                      final String? secondary;
-                      if (_drag != null) {
-                        primary = '${(value * 100).round()}%';
-                        secondary = chapterTitleAt(
-                          widget.chapters,
-                          _tokenAt(value),
-                        );
-                      } else {
-                        final page = status?.page;
-                        final last = status?.lastPage;
-                        final total = status?.totalPages;
-                        // A spread reads as its page range: "12–13 of 300".
-                        primary = page == null || total == null
-                            ? '${(value * 100).round()}%'
-                            : last != null && last != page
-                            ? l10n.rdPagesOfTotal(page, last, total)
-                            : l10n.readerPageOfTotal(page, total);
-                        final leftInChapter = status?.pagesLeftInChapter;
-                        secondary = leftInChapter == null
-                            ? chapterTitleAt(widget.chapters, index)
-                            : leftInChapter == 0
-                            ? l10n.readerLastPageInChapter
-                            : l10n.readerPagesLeftInChapter(leftInChapter);
-                      }
+                      final drag = _drag;
+                      final lines = drag != null
+                          ? ReadoutLines(
+                              _landing(l10n, drag, status),
+                              chapterTitleAt(widget.chapters, _tokenAt(drag)),
+                            )
+                          : readoutLines(
+                              l10n: l10n,
+                              readout: widget.readout,
+                              status: status,
+                              index: index,
+                              length: c.length,
+                              chapters: widget.chapters,
+                              pace: widget.pace,
+                            );
                       return Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          ReaderScrubber(
-                            value: value,
-                            semanticLabel: l10n.readerScrubToPage,
-                            onChangeStart: (v) => setState(() => _drag = v),
-                            onChanged: (v) => setState(() => _drag = v),
-                            onChangeEnd: (v) {
-                              setState(() => _drag = null);
-                              Haptics.tick();
-                              widget.onSeek(_tokenAt(v));
-                            },
+                          OverlayPortal(
+                            controller: _bubble,
+                            overlayChildBuilder: _bubbleFor,
+                            child: CompositedTransformTarget(
+                              link: _knob,
+                              child: LayoutBuilder(
+                                builder: (context, box) {
+                                  _scrubWidth = box.maxWidth;
+                                  return ReaderScrubber(
+                                    value: value,
+                                    semanticLabel: l10n.readerScrubToPage,
+                                    semanticValue: lines.primary,
+                                    onChangeStart: _dragTo,
+                                    onChanged: _dragTo,
+                                    onChangeEnd: (v) {
+                                      _dragTo(null);
+                                      Haptics.tick();
+                                      widget.onSeek(_tokenAt(v));
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 2),
                           LayoutBuilder(
@@ -1984,9 +2075,14 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: _PageReadout(
-                                    primary: primary,
-                                    secondary: secondary,
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: PageReadoutText(
+                                      lines: lines,
+                                      onTap: drag == null
+                                          ? widget.onCycleReadout
+                                          : null,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -2002,43 +2098,6 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// "9 of 20" over "1 page left in chapter", right-aligned, tabular.
-class _PageReadout extends StatelessWidget {
-  const _PageReadout({required this.primary, this.secondary});
-
-  final String primary;
-  final String? secondary;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    const tabular = [FontFeature.tabularFigures()];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          primary,
-          maxLines: 1,
-          style: ka
-              .ui(size: 13.5, weight: FontWeight.w600, color: ka.ink)
-              .copyWith(fontFeatures: tabular),
-        ),
-        if (secondary != null)
-          Text(
-            secondary!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.right,
-            style: ka
-                .ui(size: 11.5, color: ka.inkMuted)
-                .copyWith(fontFeatures: tabular),
-          ),
-      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,8 @@ import 'annotations/selection_menu.dart';
 import 'book_paragraph.dart';
 import 'book_typography.dart';
 import 'line_guide.dart';
+import 'page_numbers.dart';
+import 'paged/book_layout.dart';
 import 'reader_context.dart';
 
 /// What a Read-mode surface reports for the bottom bar's page readout.
@@ -37,9 +40,29 @@ class PageStatus {
     this.pagesLeftInChapter,
     this.startToken,
     this.endToken,
+    this.at,
+    this.atLast,
+    this.total,
+    this.tokensPerPage,
+    this.scrolling = false,
   });
 
   final String? chapterTitle;
+
+  /// Whole-book page numbers for the readout, exact or estimated: the
+  /// (first) page on screen, a spread's right-hand page, and the total.
+  /// The paged surface estimates while it is still paginating; the
+  /// scrolling surface always estimates (tokens per page at the current
+  /// typography).
+  final PageCount? at;
+  final PageCount? atLast;
+  final PageCount? total;
+
+  /// Reported by the scrolling surface (no real pages).
+  final bool scrolling;
+
+  /// The scrolling surface's tokens per (estimated) page.
+  final double? tokensPerPage;
 
   /// The token range on screen (paged surface), for the bookmark ribbon.
   final int? startToken;
@@ -50,6 +73,8 @@ class PageStatus {
 
   /// A spread's right-hand page, when two pages are on screen.
   final int? lastPage;
+
+  /// The exact page count, once the whole book is paginated.
   final int? totalPages;
   final int? pagesLeftInChapter;
 }
@@ -87,8 +112,16 @@ class NormalBookController {
   BookSurfaceHooks? _hooks;
   Object? _owner;
 
-  /// Page readout for the bottom bar (null on the scrolling surface).
+  /// Page readout for the bottom bar.
   final ValueNotifier<PageStatus?> status = ValueNotifier(null);
+
+  /// The reader's self-paced speed, learnt from page turns and scrolls;
+  /// drives "N min left".
+  final ReadingPace pace = ReadingPace();
+
+  /// What the last paged layout learnt about pages at its typography, so
+  /// the scrolling surface's estimated page numbers agree with it.
+  PageFlowMetrics? metrics;
 
   void attach(Object owner, BookSurfaceHooks hooks) {
     _owner = owner;
@@ -118,7 +151,10 @@ class NormalBookController {
 
   int? tokenPage(int token) => _hooks?.tokenPage?.call(token);
 
-  void dispose() => status.dispose();
+  void dispose() {
+    status.dispose();
+    pace.dispose();
+  }
 }
 
 /// Plain, self-paced reading: the whole book as scrollable paragraphs with
@@ -215,6 +251,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     _settled = widget.initialOffset != null;
     _attach();
     _selection.addListener(_onSelectionChanged);
+    widget.controller.currentIndex.addListener(_publishStatus);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       if (widget.initialOffset != null) {
@@ -243,6 +280,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   @override
   void dispose() {
     widget.normalController?.detach(this);
+    widget.controller.currentIndex.removeListener(_publishStatus);
     _guideTicker?.dispose();
     _resizeSettle?.cancel();
     _selection.dispose();
@@ -348,7 +386,6 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       // width now.
       _reportScroll();
       if (_selection.isActive) setState(() {}); // handles back
-
     });
   }
 
@@ -387,8 +424,88 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       flushPosition: _trackPosition,
       step: _step,
       toggleGuidePlayback: _toggleAutoScroll,
+      tokenPage: (t) => _pageFlow()?.pageIndexOf(t),
     ),
   );
+
+  // ---- Estimated pages ----------------------------------------------------
+  //
+  // A scroll has no pages, but the bottom bar still reads "About p. 37 of
+  // 212": the paged layout's own pages per section when one was set for
+  // this typography and window, else an estimate — tokens per page
+  // measured from the book's text, each section (chapter) starting on a
+  // fresh page as it does in Pages.
+
+  Object? _flowKey;
+  PageFlow? _flow;
+  late final List<BookChapter> _chapters = buildChapters(_paragraphs);
+
+  PageFlow? _pageFlow() {
+    if (!mounted || _tokens.isEmpty) return null;
+    final s = ref.read(settingsProvider);
+    final scaler = MediaQuery.textScalerOf(context);
+    final typography = bookTypographyFor(s, KaTheme.of(context), scaler);
+    final size = MediaQuery.sizeOf(context);
+    final m = widget.normalController?.metrics;
+    if (m != null && m.matches(typography, size)) return m.flow;
+    final key = (typography, size, s.pageSpread, s.bookMargin);
+    if (key == _flowKey && _flow != null) return _flow;
+    _flowKey = key;
+    final tpp = estimateTokensPerPage(
+      tokens: _tokens,
+      style: typography.body,
+      scaler: scaler,
+      block: estimatedPageTextBlock(
+        size,
+        s,
+        padding: MediaQuery.paddingOf(context),
+      ),
+    );
+    return _flow = PageFlow.estimate(
+      sections: buildSections(_chapters, paragraphs: _paragraphs),
+      length: _tokens.length,
+      tokensPerPage: tpp,
+    );
+  }
+
+  /// Publishes the estimated page readout for the bottom bar.
+  void _publishStatus() {
+    final nc = widget.normalController;
+    if (nc == null || !mounted) return;
+    final flow = _pageFlow();
+    if (flow == null) return;
+    final index = widget.controller.index;
+    final page = flow.pageIndexOf(index);
+    int? left;
+    if (_chapters.isNotEmpty) {
+      final c = _chapters.lastIndexWhere((c) => c.startToken <= index);
+      if (c >= 0) {
+        left = math.max(
+          0,
+          flow.pageIndexOf(math.max(index, _chapters[c].endToken - 1)) - page,
+        );
+      }
+    }
+    final next = PageStatus(
+      chapterTitle: null,
+      at: PageCount(page + 1, exact: false),
+      total: PageCount(flow.total, exact: false),
+      pagesLeftInChapter: left,
+      scrolling: true,
+    );
+    final now = nc.status.value;
+    if (now != null &&
+        now.scrolling &&
+        now.at == next.at &&
+        now.total == next.total &&
+        now.pagesLeftInChapter == next.pagesLeftInChapter) {
+      return;
+    }
+    nc.status.value = next;
+  }
+
+  /// When the cursor last moved by a scroll, to learn the reading pace.
+  DateTime _trackedAt = DateTime.now();
 
   // ---- Line Guide (scrolling) ------------------------------------------
   //
@@ -399,8 +516,74 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   Ticker? _guideTicker;
   Duration _lastTick = Duration.zero;
 
+  /// Auto-scroll distance not yet applied: with reduced motion the text
+  /// moves a whole line at a time instead of gliding.
+  double _autoCarry = 0;
+
   /// The band's top, as a fraction of the viewport.
   static const double _bandFraction = 0.3;
+
+  /// Where the band's first line of text starts, in this view.
+  double _guideLineTop(double viewport) =>
+      (viewport * _bandFraction).roundToDouble();
+
+  /// After a scroll comes to rest with the guide on, nudges the text so
+  /// a real line sits exactly in the band (the band never straddles two
+  /// lines). Auto-advance glides on regardless; it settles when stopped.
+  void _snapToGuide() {
+    final s = ref.read(settingsProvider);
+    if (!s.lineGuideEnabled || _autoScrolling || !_scroll.hasClients) return;
+    if (_dragStartHandle != null || _pressAnchor != null) return;
+    final self = _selfBox;
+    if (self == null) return;
+    final target = _guideLineTop(self.size.height);
+    final delta = _nearestLineDelta(self, target);
+    if (delta == null || delta.abs() < 0.5) return;
+    if (delta.abs() > _lineExtent()) return;
+    final pos = _scroll.position;
+    final to = (pos.pixels + delta).clamp(0.0, pos.maxScrollExtent);
+    if ((to - pos.pixels).abs() < 0.5) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(to);
+    } else {
+      _scroll.animateTo(
+        to,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  /// How far the nearest line's top is from [y] (positive: below it).
+  double? _nearestLineDelta(RenderBox self, double y) {
+    double? best;
+    for (final i in _textKeys.keys) {
+      final rp = _renderParagraph(i);
+      if (rp == null) continue;
+      final top = rp.localToGlobal(Offset.zero, ancestor: self).dy;
+      final h = rp.size.height;
+      if (top > y + h || top + h < y - _lineExtent() * 2) continue;
+      // The line at y, and the one after it.
+      for (final probe in [y - top, y - top + _lineExtent()]) {
+        if (probe < 0 || probe >= h) {
+          if (probe < 0) {
+            final d = top - y; // the paragraph's first line
+            if (best == null || d.abs() < best.abs()) best = d;
+          }
+          continue;
+        }
+        final pos = rp.getPositionForOffset(Offset(1, probe));
+        final boxes = rp.getBoxesForSelection(
+          TextSelection(baseOffset: pos.offset, extentOffset: pos.offset + 1),
+          boxHeightStyle: ui.BoxHeightStyle.max,
+        );
+        if (boxes.isEmpty) continue;
+        final d = top + boxes.first.top - y;
+        if (best == null || d.abs() < best.abs()) best = d;
+      }
+    }
+    return best;
+  }
 
   bool get _autoScrolling => _guideTicker?.isActive ?? false;
 
@@ -420,11 +603,16 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
         ? _lineExtent() * s.lineGuideLines
         : pos.viewportDimension * 0.85;
     _userMoved = true;
-    _scroll.animateTo(
-      (pos.pixels + direction * delta).clamp(0.0, pos.maxScrollExtent),
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-    );
+    final to = (pos.pixels + direction * delta).clamp(0.0, pos.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(to);
+    } else {
+      _scroll.animateTo(
+        to,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
     widget.onActivity?.call();
   }
 
@@ -436,6 +624,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       ticker.stop();
     } else {
       _lastTick = Duration.zero;
+      _autoCarry = 0;
       ticker.start();
     }
     Haptics.tap();
@@ -453,12 +642,20 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
         pos.context.notificationContext?.size?.width ??
         MediaQuery.sizeOf(context).width;
     final pxPerSec = autoScrollPixelsPerSecond(
-      wpm: s.targetWpm,
+      wpm: s.lineGuideWpm,
       lineExtent: _lineExtent(),
       textWidth: width - s.bookMargin * 2,
       fontSize: MediaQuery.textScalerOf(context).scale(s.bookFontSize),
     );
-    final next = pos.pixels + pxPerSec * dt;
+    var step = pxPerSec * dt;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _autoCarry += step;
+      final line = _lineExtent();
+      if (_autoCarry < line) return;
+      step = line;
+      _autoCarry -= line;
+    }
+    final next = pos.pixels + step;
     if (next >= pos.maxScrollExtent) {
       _scroll.jumpTo(pos.maxScrollExtent);
       _guideTicker?.stop();
@@ -635,9 +832,18 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     }
     final tracked = reading ?? below;
     // Still in the paragraph the cursor is in: keep its exact word.
-    if (tracked != null &&
-        tracked != _paraIndexFor(widget.controller.index)) {
-      widget.controller.seekTo(_paragraphs[tracked].startToken);
+    if (tracked != null && tracked != _paraIndexFor(widget.controller.index)) {
+      final from = widget.controller.index;
+      final to = _paragraphs[tracked].startToken;
+      final now = DateTime.now();
+      if (to > from) {
+        widget.normalController?.pace.observe(
+          words: to - from,
+          dwell: now.difference(_trackedAt),
+        );
+      }
+      _trackedAt = now;
+      widget.controller.seekTo(to);
       // The seek changed the cursor — re-report so the saved offset stays
       // paired with the index it was captured at.
       _reportScroll();
@@ -964,6 +1170,9 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     );
     final selection = _selection.isEditing ? null : _selection.range;
 
+    // Typography or the window may have changed the estimated pages.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _publishStatus());
+
     final guideOn = settings.lineGuideEnabled;
     if (!guideOn && _autoScrolling) {
       // The guide was switched off from the sheet mid-scroll.
@@ -1015,7 +1224,10 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     return NotificationListener<ScrollNotification>(
       onNotification: (n) {
         _noteUserScroll(n);
-        if (n is ScrollEndNotification) _trackPosition();
+        if (n is ScrollEndNotification) {
+          _trackPosition();
+          _snapToGuide();
+        }
         _onScrollForSelection(n);
         return false;
       },
@@ -1028,8 +1240,12 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           final bandHeight =
               bookLineExtent(settings, MediaQuery.textScalerOf(context)) *
                   settings.lineGuideLines +
-              8;
-          final bandTop = viewport * _bandFraction;
+              settings.lineGuidePadding * 2;
+          // The text column (the tiles carry 14px of their own padding).
+          final textInset = bookListInset(settings) + 14;
+          // The band's first line sits on this line; the text settles so
+          // a real line lands exactly in it (see [_snapToGuide]).
+          final bandTop = _guideLineTop(viewport) - settings.lineGuidePadding;
           // Translucent tap layer under the list: toggles the chrome (or
           // steps the Line Guide) without blocking scroll drags or the
           // paragraphs' bookmark long-press.
@@ -1043,7 +1259,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
                 return;
               }
               if (_openHighlightAt(d.globalPosition)) return;
-              if (guideOn) {
+              if (guideOn && settings.lineGuideTapToMove) {
                 _onGuideTap(d, viewport, bandTop, bandHeight);
               } else {
                 widget.onSurfaceTap?.call();
@@ -1064,9 +1280,10 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
                       child: LineGuideVeil(
                         bandTop: bandTop,
                         bandHeight: bandHeight,
-                        dim: settings.lineGuideDim,
-                        veil: ka.readerCanvas,
-                        accent: ka.accent,
+                        look: LineGuideLook.of(settings, ka),
+                        left: textInset,
+                        textLeft: textInset,
+                        textRight: constraints.maxWidth - textInset,
                         playing: _autoScrolling,
                       ),
                     ),

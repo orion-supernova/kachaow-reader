@@ -9,6 +9,7 @@ import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
 import 'package:kachaow_reader/features/reader/book_search.dart';
+import 'package:kachaow_reader/features/reader/line_guide.dart';
 import 'package:kachaow_reader/features/reader/normal_book_view.dart';
 import 'package:kachaow_reader/features/reader/paged/book_layout.dart';
 import 'package:kachaow_reader/features/reader/paged/paged_book_view.dart';
@@ -347,6 +348,145 @@ void main() {
     await tester.drag(find.byType(NormalBookView), const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(c.index, greaterThan(before));
+  });
+
+  LineGuideVeil veil(WidgetTester tester) =>
+      tester.widget<LineGuideVeil>(find.byType(LineGuideVeil));
+
+  testWidgets('the Line Guide draws the chosen style, tint and padding', (
+    tester,
+  ) async {
+    await _pumpReader(
+      tester,
+      tweak: (s) => s.copyWith(
+        lineGuideEnabled: true,
+        lineGuideLines: 2,
+        lineGuideStyle: LineGuideStyle.tint,
+        lineGuideTint: LineGuideTint.green,
+        lineGuidePadding: 9,
+        lineGuideSoftEdges: false,
+      ),
+    );
+    final look = veil(tester).look;
+    expect(look.style, LineGuideStyle.tint);
+    expect(look.tint, lineGuideTintColor(LineGuideTint.green, dark: true));
+    expect(look.padding, 9);
+    expect(look.feather, 0, reason: 'sharp edges');
+    expect(look.lines, 2);
+    expect(
+      lineGuideTintColor(LineGuideTint.green, dark: true),
+      isNot(lineGuideTintColor(LineGuideTint.green, dark: false)),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('with tap-to-move off a tap leaves the band alone', (
+    tester,
+  ) async {
+    await _pumpReader(
+      tester,
+      tweak: (s) =>
+          s.copyWith(lineGuideEnabled: true, lineGuideTapToMove: false),
+    );
+    final c = _controllerOf(tester);
+    final top = veil(tester).bandTop;
+    await tester.tapAt(const Offset(195, 700));
+    await _settle(tester);
+    expect(c.index, 0);
+    expect(veil(tester).bandTop, top);
+    // Arrow keys still move it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await _settle(tester);
+    expect(veil(tester).bandTop, greaterThan(top));
+  });
+
+  for (final where in LineGuideNewPage.values) {
+    testWidgets('on a page turn the band goes to ${where.name}', (
+      tester,
+    ) async {
+      await _pumpReader(
+        tester,
+        tweak: (s) => s.copyWith(
+          lineGuideEnabled: true,
+          lineGuideLines: 1,
+          lineGuideNewPage: where,
+        ),
+      );
+      final first = veil(tester).bandTop;
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await _settle(tester);
+      }
+      final lowered = veil(tester).bandTop;
+      expect(lowered, greaterThan(first));
+      expect(_status(tester)!.page, 1);
+      // Turn by the edge (not by the guide running off the page).
+      await tester.tapAt(const Offset(380, 420));
+      await _settle(tester);
+      expect(_status(tester)!.page, 2);
+      final after = veil(tester).bandTop;
+      if (where == LineGuideNewPage.top) {
+        expect(after, lessThan(lowered));
+      } else {
+        expect(after, closeTo(lowered, 40), reason: 'about the same line');
+        expect(after, greaterThan(first + 20));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('page numbers: exact once counted, re-flowed on a font change', (
+    tester,
+  ) async {
+    final (container, _, _) = await _pumpReader(tester);
+    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(const Offset(380, 420));
+      await _settle(tester);
+    }
+    final c = _controllerOf(tester);
+    final before = _status(tester)!;
+    expect(before.total!.exact, isTrue);
+    expect(before.at!.exact, isTrue);
+    expect(before.at!.value, before.page);
+    final at = c.index;
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(bookFontSize: s.bookFontSize + 8));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final after = _status(tester)!;
+    expect(after.total!.value, greaterThan(before.total!.value));
+    expect(after.total!.exact, isTrue);
+    expect(after.startToken, lessThanOrEqualTo(at));
+    expect(after.endToken, greaterThan(at), reason: 'the word stays on screen');
+    expect(find.textContaining('of ${after.total!.value}'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('scroll mode estimates the page and shows a percentage', (
+    tester,
+  ) async {
+    final (container, _, _) = await _pumpReader(tester);
+    await tester.tapAt(const Offset(380, 420));
+    await _settle(tester);
+    final paged = _status(tester)!;
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(pageTurnStyle: PageTurnStyle.scroll));
+    await tester.pumpAndSettle();
+    final status = tester
+        .widget<NormalBookView>(find.byType(NormalBookView))
+        .normalController!
+        .status
+        .value!;
+    expect(status.scrolling, isTrue);
+    expect(status.at!.exact, isFalse);
+    // Same window, same type: the paged layout's own numbers carry over.
+    expect(status.total!.value, paged.total!.value);
+    expect((status.at!.value - paged.at!.value).abs(), lessThanOrEqualTo(1));
+    expect(tester.takeException(), isNull);
   });
 
   test('search folds case and Turkish i forms without shifting offsets', () {

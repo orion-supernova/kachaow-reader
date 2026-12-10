@@ -3592,6 +3592,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Now listening'**
   String get rc2NowListening;
+
+  /// No description provided for @lg3PageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String lg3PageOf(String page, String total);
+
+  /// No description provided for @lg3PagesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages {first}–{last} of {total}'**
+  String lg3PagesOf(String first, String last, String total);
+
+  /// No description provided for @lg3PageOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String lg3PageOnly(String page);
+
+  /// No description provided for @lg3AboutPage.
+  ///
+  /// In en, this message translates to:
+  /// **'About p. {page} of {total}'**
+  String lg3AboutPage(String page, String total);
+
+  /// No description provided for @lg3Counting.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting pages…'**
+  String get lg3Counting;
+
+  /// No description provided for @lg3Joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second}'**
+  String lg3Joined(String first, String second);
+
+  /// No description provided for @lg3LeftInChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left in chapter'**
+  String lg3LeftInChapter(String time);
+
+  /// No description provided for @lg3LeftInBook.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left in book'**
+  String lg3LeftInBook(String time);
+
+  /// No description provided for @lg3LessThanMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'<1 min'**
+  String get lg3LessThanMinute;
+
+  /// No description provided for @lg3Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String lg3Minutes(int count);
+
+  /// No description provided for @lg3Hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String lg3Hours(int hours);
+
+  /// No description provided for @lg3HoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String lg3HoursMinutes(int hours, int minutes);
+
+  /// No description provided for @lg3ReadoutTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to switch between pages, time left and percentage'**
+  String get lg3ReadoutTap;
+
+  /// No description provided for @lg3Readout.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom bar'**
+  String get lg3Readout;
+
+  /// No description provided for @lg3ReadoutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'What the bar under the page shows. Tap it while reading to switch.'**
+  String get lg3ReadoutDesc;
+
+  /// No description provided for @lg3ReadoutPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get lg3ReadoutPages;
+
+  /// No description provided for @lg3ReadoutTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time left'**
+  String get lg3ReadoutTime;
+
+  /// No description provided for @lg3ReadoutPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get lg3ReadoutPercent;
+
+  /// No description provided for @lg3Style.
+  ///
+  /// In en, this message translates to:
+  /// **'Style'**
+  String get lg3Style;
+
+  /// No description provided for @lg3StyleDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Dim'**
+  String get lg3StyleDim;
+
+  /// No description provided for @lg3StyleTint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tint'**
+  String get lg3StyleTint;
+
+  /// No description provided for @lg3StyleUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get lg3StyleUnderline;
+
+  /// No description provided for @lg3StyleWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get lg3StyleWindow;
+
+  /// No description provided for @lg3Color.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get lg3Color;
+
+  /// No description provided for @lg3TintYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get lg3TintYellow;
+
+  /// No description provided for @lg3TintBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get lg3TintBlue;
+
+  /// No description provided for @lg3TintGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get lg3TintGreen;
+
+  /// No description provided for @lg3TintRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Rose'**
+  String get lg3TintRose;
+
+  /// No description provided for @lg3TintNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Grey'**
+  String get lg3TintNeutral;
+
+  /// No description provided for @lg3Lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get lg3Lines;
+
+  /// No description provided for @lg3Strength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get lg3Strength;
+
+  /// No description provided for @lg3SoftEdges.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft edges'**
+  String get lg3SoftEdges;
+
+  /// No description provided for @lg3SoftEdgesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Feathered, or a crisp cut.'**
+  String get lg3SoftEdgesDesc;
+
+  /// No description provided for @lg3Padding.
+  ///
+  /// In en, this message translates to:
+  /// **'Band padding'**
+  String get lg3Padding;
+
+  /// No description provided for @lg3AutoAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-advance'**
+  String get lg3AutoAdvance;
+
+  /// No description provided for @lg3AutoAdvanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Walks the band down the page by itself. Tap the band to start or pause.'**
+  String get lg3AutoAdvanceDesc;
+
+  /// No description provided for @lg3Speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get lg3Speed;
+
+  /// No description provided for @lg3PaceMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My pace'**
+  String get lg3PaceMine;
+
+  /// No description provided for @lg3PaceOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own speed'**
+  String get lg3PaceOwn;
+
+  /// No description provided for @lg3Wpm.
+  ///
+  /// In en, this message translates to:
+  /// **'{wpm} wpm'**
+  String lg3Wpm(int wpm);
+
+  /// No description provided for @lg3NewPage.
+  ///
+  /// In en, this message translates to:
+  /// **'On a new page'**
+  String get lg3NewPage;
+
+  /// No description provided for @lg3NewPageTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to top'**
+  String get lg3NewPageTop;
+
+  /// No description provided for @lg3NewPageSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in place'**
+  String get lg3NewPageSame;
+
+  /// No description provided for @lg3TapToMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to move'**
+  String get lg3TapToMove;
+
+  /// No description provided for @lg3TapToMoveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap above or below the band to move it a line. Off: taps turn pages as usual.'**
+  String get lg3TapToMoveDesc;
+
+  /// No description provided for @lg3More.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get lg3More;
+
+  /// No description provided for @lg3MoreDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Edges, padding, speed and gestures'**
+  String get lg3MoreDesc;
+
+  /// No description provided for @lg3Hints.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts'**
+  String get lg3Hints;
+
+  /// No description provided for @lg3HintKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the band'**
+  String get lg3HintKeys;
+
+  /// No description provided for @lg3HintSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Start or pause'**
+  String get lg3HintSpace;
+
+  /// No description provided for @lg3HintTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap above or below'**
+  String get lg3HintTap;
+
+  /// No description provided for @lg3HintHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the band, then drag'**
+  String get lg3HintHold;
+
+  /// No description provided for @lg3PreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the sample to move the band'**
+  String get lg3PreviewHint;
+
+  /// No description provided for @lg3PreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide preview'**
+  String get lg3PreviewLabel;
+
+  /// No description provided for @lg3ScrubTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to {page}'**
+  String lg3ScrubTo(String page);
+
+  /// No description provided for @lg3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'A reading ruler that marks the lines you\'re reading.'**
+  String get lg3Desc;
+
+  /// No description provided for @lg3KeySpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get lg3KeySpace;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

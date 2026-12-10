@@ -1984,4 +1984,199 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rc2NowListening => 'Now listening';
+
+  @override
+  String lg3PageOf(String page, String total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String lg3PagesOf(String first, String last, String total) {
+    return 'Pages $first–$last of $total';
+  }
+
+  @override
+  String lg3PageOnly(String page) {
+    return 'Page $page';
+  }
+
+  @override
+  String lg3AboutPage(String page, String total) {
+    return 'About p. $page of $total';
+  }
+
+  @override
+  String get lg3Counting => 'Counting pages…';
+
+  @override
+  String lg3Joined(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String lg3LeftInChapter(String time) {
+    return '$time left in chapter';
+  }
+
+  @override
+  String lg3LeftInBook(String time) {
+    return '$time left in book';
+  }
+
+  @override
+  String get lg3LessThanMinute => '<1 min';
+
+  @override
+  String lg3Minutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String lg3Hours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String lg3HoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get lg3ReadoutTap => 'Tap to switch between pages, time left and percentage';
+
+  @override
+  String get lg3Readout => 'Bottom bar';
+
+  @override
+  String get lg3ReadoutDesc => 'What the bar under the page shows. Tap it while reading to switch.';
+
+  @override
+  String get lg3ReadoutPages => 'Pages';
+
+  @override
+  String get lg3ReadoutTime => 'Time left';
+
+  @override
+  String get lg3ReadoutPercent => 'Percent';
+
+  @override
+  String get lg3Style => 'Style';
+
+  @override
+  String get lg3StyleDim => 'Dim';
+
+  @override
+  String get lg3StyleTint => 'Tint';
+
+  @override
+  String get lg3StyleUnderline => 'Underline';
+
+  @override
+  String get lg3StyleWindow => 'Window';
+
+  @override
+  String get lg3Color => 'Colour';
+
+  @override
+  String get lg3TintYellow => 'Yellow';
+
+  @override
+  String get lg3TintBlue => 'Blue';
+
+  @override
+  String get lg3TintGreen => 'Green';
+
+  @override
+  String get lg3TintRose => 'Rose';
+
+  @override
+  String get lg3TintNeutral => 'Grey';
+
+  @override
+  String get lg3Lines => 'Lines';
+
+  @override
+  String get lg3Strength => 'Strength';
+
+  @override
+  String get lg3SoftEdges => 'Soft edges';
+
+  @override
+  String get lg3SoftEdgesDesc => 'Feathered, or a crisp cut.';
+
+  @override
+  String get lg3Padding => 'Band padding';
+
+  @override
+  String get lg3AutoAdvance => 'Auto-advance';
+
+  @override
+  String get lg3AutoAdvanceDesc => 'Walks the band down the page by itself. Tap the band to start or pause.';
+
+  @override
+  String get lg3Speed => 'Speed';
+
+  @override
+  String get lg3PaceMine => 'My pace';
+
+  @override
+  String get lg3PaceOwn => 'Own speed';
+
+  @override
+  String lg3Wpm(int wpm) {
+    return '$wpm wpm';
+  }
+
+  @override
+  String get lg3NewPage => 'On a new page';
+
+  @override
+  String get lg3NewPageTop => 'Back to top';
+
+  @override
+  String get lg3NewPageSame => 'Stay in place';
+
+  @override
+  String get lg3TapToMove => 'Tap to move';
+
+  @override
+  String get lg3TapToMoveDesc => 'Tap above or below the band to move it a line. Off: taps turn pages as usual.';
+
+  @override
+  String get lg3More => 'More options';
+
+  @override
+  String get lg3MoreDesc => 'Edges, padding, speed and gestures';
+
+  @override
+  String get lg3Hints => 'Shortcuts';
+
+  @override
+  String get lg3HintKeys => 'Move the band';
+
+  @override
+  String get lg3HintSpace => 'Start or pause';
+
+  @override
+  String get lg3HintTap => 'Tap above or below';
+
+  @override
+  String get lg3HintHold => 'Hold the band, then drag';
+
+  @override
+  String get lg3PreviewHint => 'Tap the sample to move the band';
+
+  @override
+  String get lg3PreviewLabel => 'Line Guide preview';
+
+  @override
+  String lg3ScrubTo(String page) {
+    return 'Go to $page';
+  }
+
+  @override
+  String get lg3Desc => 'A reading ruler that marks the lines you\'re reading.';
+
+  @override
+  String get lg3KeySpace => 'Space';
 }
