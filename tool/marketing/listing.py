@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Store listing copy (App Store + Google Play, EN + TR) -> listing.md.
+
+Every field is checked against its store limit; the script fails if one is
+over. Claims are limited to what the 1.0.0 code does (see lib/).
+
+  python3 tool/marketing/listing.py ../store_assets/listing.md
+"""
+import sys
+
+LIMITS = {
+    'as_name': 30, 'as_subtitle': 30, 'as_promo': 170, 'as_description': 4000,
+    'as_keywords': 100, 'as_whats_new': 4000,
+    'gp_title': 30, 'gp_short': 80, 'gp_full': 4000,
+}
+
+LABELS = {
+    'as_name': 'App Store · App name',
+    'as_subtitle': 'App Store · Subtitle',
+    'as_promo': 'App Store · Promotional text',
+    'as_keywords': 'App Store · Keywords',
+    'as_description': 'App Store · Description',
+    'as_whats_new': "App Store · What's New (1.0.0)",
+    'gp_title': 'Google Play · App title',
+    'gp_short': 'Google Play · Short description',
+    'gp_full': 'Google Play · Full description',
+}
+
+EN_DESC = """Ka-Chaow Reader helps you read more, with less effort. Bring your own books and read them the way that suits the moment: turn the pages, listen, follow a guided highlight, or let Ka-Chaow flash one word at a time while your eyes stay still.
+
+FOUR WAYS TO READ
+• Ka-Chaow: one word at a time, centred on a red focus letter, with natural pauses at commas and full stops. Prefer phrases? Flash a whole sentence instead.
+• Guided: the page lights up word by word or sentence by sentence at your pace, and turns itself.
+• Listen: the book is read aloud while the words light up as they are spoken.
+• Read: a calm, paper-like page with page curl, slide or scroll.
+Switch modes any time; your place comes with you.
+
+YOUR SPEED, YOUR RULES
+Set your words per minute and change it on the fly. A gentle ramp eases you in, and longer or rarer words get a little extra time.
+
+LISTEN YOUR WAY
+• Free system voices and downloadable on-device neural voices.
+• Change the speed live while it reads.
+• Sleep timer: minutes or end of chapter.
+• Lock-screen playback controls.
+
+BRING ANY BOOK
+EPUB, PDF, DOCX, TXT, Markdown, HTML, RTF, ODT, FB2, MOBI and AZW3 (DRM-free). Imports are cleaned up for comfortable reading: running headers and footers removed, broken lines and hyphens rejoined, headings found. Scanned PDFs are read with on-device text recognition.
+
+MAKE EVERY PAGE YOURS
+Reading fonts including OpenDyslexic and Atkinson Hyperlegible Next (all ten with Pro). Adjust size, line and paragraph spacing, margins, indents and weight. Careful hyphenation in English and Turkish, page themes from paper to pure black, warm light after sunset, colour overlays and an optional line guide.
+
+BUILD A READING HABIT
+Set a daily goal, keep your streak going and celebrate milestones with a shareable card. See today, this week and your streak at a glance.
+
+HIGHLIGHTS AND NOTES
+Highlight passages, write notes, add bookmarks, search the whole book and look up words.
+
+STAY FOCUSED
+Focused reading rounds with breaks, rest reminders and optional background noise (white, pink or brown).
+
+KA-CHAOW PRO
+Everything above is free. Pro adds:
+• Advanced voices: larger on-device neural voices with richer, more human reading. Offline and private.
+• Cloud voices: connect your own cloud voice account for studio-quality narration of any book (internet connection required). Ka-Chaow Studio Voices are coming soon.
+• Live Activity: your book and an editable sleep timer on the Lock Screen and Dynamic Island.
+• Export highlights and notebooks.
+• The full font and page-theme library.
+• Your whole reading story: full history and charts.
+• Unlimited collections.
+
+Pro is available monthly, yearly with a 1-week free trial, or as a one-time lifetime purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period; manage them in your App Store account settings.
+
+No account needed. Your library is stored on your device.
+
+Available in English and Turkish."""
+
+EN_WHATS_NEW = """Welcome to Ka-Chaow Reader 1.0!
+• Four ways to read: Ka-Chaow, Guided, Listen and Read.
+• Import EPUB, PDF, DOCX, TXT, MOBI and more.
+• Listen with system and on-device voices, live speed control and a sleep timer.
+• Daily goals, streaks and celebrations.
+• English and Turkish.
+Thanks for reading with us. We'd love to hear what you think."""
+
+TR_DESC = """Ka-Chaow Reader ile daha çok okursun, hem de daha az yorularak. Kendi kitaplarını ekle, o an nasıl istiyorsan öyle oku: sayfaları çevir, dinle, rehberli vurguyu takip et ya da Ka-Chaow ile kelimeler tek tek gelsin, gözlerin sabit kalsın.
+
+DÖRT OKUMA BİÇİMİ
+• Ka-Chaow: Kelimeler tek tek, kırmızı bir odak harfiyle gelir. Virgülde ve noktada doğal bir duraksama olur. İstersen kelime yerine bütün cümleyi göster.
+• Rehberli: Sayfa senin hızınla kelime kelime ya da cümle cümle aydınlanır, sayfayı da kendisi çevirir.
+• Dinle: Kitap sesli okunur, okunan kelimeler ekranda yanar.
+• Oku: Kâğıt hissi veren sakin bir sayfa. Kıvrılan, kayan sayfa ya da kaydırma, seçim senin.
+Modu istediğin zaman değiştir, kaldığın yer hep seninle.
+
+HIZI SEN BELİRLE
+Dakikadaki kelime sayısını ayarla, okurken de değiştir. Okuma yavaş yavaş hızlanır; uzun ya da az rastlanan kelimelere biraz daha fazla süre kalır.
+
+İSTEDİĞİN GİBİ DİNLE
+• Ücretsiz sistem sesleri ve cihaza indirilen nöral sesler.
+• Okuma sürerken hızı anında değiştir.
+• Uyku zamanlayıcısı: dakikayla ya da bölüm sonunda.
+• Kilit ekranından oynatma kontrolü.
+
+HER KİTABINI GETİR
+EPUB, PDF, DOCX, TXT, Markdown, HTML, RTF, ODT, FB2, MOBI ve AZW3 (DRM'siz). İçe aktarılan kitaplar rahat okunsun diye toparlanır: sayfa üst ve alt bilgileri ayıklanır, bölünmüş satırlar ve kelimeler birleştirilir, başlıklar bulunur. Taranmış PDF'ler cihazda metin tanımayla okunur.
+
+SAYFANI KENDİNE GÖRE AYARLA
+OpenDyslexic ve Atkinson Hyperlegible Next dahil okuma yazı tipleri (on yazı tipinin tamamı Pro'da). Boyutu, satır ve paragraf aralığını, kenar boşluklarını, girintiyi ve kalınlığı ayarla. Türkçe ve İngilizce için özenli heceleme, kâğıt beyazından kapkaraya sayfa temaları, gün batımından sonra sıcak ışık, renkli filtreler ve istersen satır rehberi.
+
+OKUMAYI ALIŞKANLIK YAP
+Günlük hedefini koy, serini bozma, her başarını paylaşılabilir bir kartla kutla. Bugünü, bu haftayı ve serini tek bakışta gör.
+
+VURGULAR VE NOTLAR
+Beğendiğin yerleri vurgula, not al, yer imi ekle, bütün kitapta arama yap, kelimelerin anlamına bak.
+
+ODAĞINI KORU
+Molalı odak turları, dinlenme hatırlatmaları ve istersen arka planda beyaz, pembe ya da kahverengi gürültü.
+
+KA-CHAOW PRO
+Yukarıdaki her şey ücretsiz. Pro ile gelenler:
+• Gelişmiş sesler: Cihazında çalışan daha büyük nöral sesler; daha zengin, daha insansı bir okuma. İnternetsiz ve gizli.
+• Bulut sesler: Kendi bulut ses hesabını bağla, her kitabı stüdyo kalitesinde dinle (internet bağlantısı gerekir). Ka-Chaow Stüdyo Sesler yakında geliyor.
+• Canlı Etkinlik: Kitabın ve ayarlanabilir uyku zamanlayıcısı kilit ekranında ve Dynamic Island'da.
+• Vurguları ve not defterlerini dışa aktarma.
+• Tüm yazı tipi ve sayfa teması kütüphanesi.
+• Okuma geçmişinin tamamı ve grafikler.
+• Sınırsız koleksiyon.
+
+Pro'yu aylık, 1 hafta ücretsiz denemeli yıllık ya da tek seferlik ömür boyu satın alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; aboneliklerini App Store hesap ayarlarından yönetebilirsin.
+
+Hesap açmana gerek yok. Kütüphanen cihazında saklanır.
+
+Türkçe ve İngilizce kullanılabilir."""
+
+TR_WHATS_NEW = """Ka-Chaow Reader 1.0'a hoş geldin!
+• Dört okuma biçimi: Ka-Chaow, Rehberli, Dinle ve Oku.
+• EPUB, PDF, DOCX, TXT, MOBI ve daha fazlasını içe aktar.
+• Sistem ve cihaz sesleriyle dinle, hızı anında ayarla, uyku zamanlayıcısı kur.
+• Günlük hedefler, seriler ve kutlamalar.
+• Türkçe ve İngilizce.
+Bizimle okuduğun için teşekkürler. Düşüncelerini duymayı çok isteriz."""
+
+
+def play(desc):
+    """Google Play variant: no iOS-only items or App Store wording."""
+    out = []
+    for line in desc.split('\n'):
+        if 'Dynamic Island' in line:
+            continue  # Live Activity is iOS-only.
+        line = line.replace('App Store account settings', 'Google Play subscriptions')
+        line = line.replace('App Store hesap ayarlarından', 'Google Play aboneliklerinden')
+        out.append(line)
+    return '\n'.join(out)
+
+
+COPY = {
+    'en': {
+        'as_name': 'Ka-Chaow Reader: Speed Reading',
+        'as_subtitle': 'Read faster. Focus. Listen.',
+        'as_promo': 'Read one word at a time, let a guided highlight set the pace, or listen with the words lit. Bring your EPUB, PDF and DOCX books and build a daily habit.',
+        'as_keywords': 'rsvp,speedread,ebook,epub,pdf,docx,tts,narrator,audiobook,dyslexia,habit,streak,goals,library,mobi',
+        'as_description': EN_DESC,
+        'as_whats_new': EN_WHATS_NEW,
+        'gp_title': 'Ka-Chaow Reader: Speed Reading',
+        'gp_short': 'Read faster with one-word focus, guided pages and read-aloud for your books.',
+        'gp_full': play(EN_DESC),
+    },
+    'tr': {
+        'as_name': 'Ka-Chaow Reader: Hızlı Okuma',
+        'as_subtitle': 'Hızlı oku, odaklan, dinle',
+        'as_promo': 'Kelimeler tek tek gelsin, rehberli vurgu hızını belirlesin ya da kitabını dinle. EPUB, PDF ve DOCX kitaplarını ekle, okumayı alışkanlık hâline getir.',
+        'as_keywords': 'hızlıokuma,kitap,ekitap,epub,pdf,sesli,seslikitap,odak,disleksi,okumatakibi,hedef,seri,rsvp',
+        'as_description': TR_DESC,
+        'as_whats_new': TR_WHATS_NEW,
+        'gp_title': 'Ka-Chaow Reader: Hızlı Okuma',
+        'gp_short': 'Tek kelimeyle odaklan, rehberli sayfayla ilerle, kitabını sesli dinle.',
+        'gp_full': play(TR_DESC),
+    },
+}
+
+
+def main(out):
+    bad = []
+    md = ['# Ka-Chaow Reader 1.0.0 · Store listing copy', '',
+          'Generated by `tool/marketing/listing.py` (wt/marketing). Character counts are',
+          'Unicode code points, which is how App Store Connect and Play Console count.',
+          'Keywords use no spaces after commas (Apple counts every character).', '',
+          'Naming: on-device Pro voices are **Advanced voices** (TR **Gelişmiş sesler**, as in the app UI).',
+          'Cloud voices in 1.0 = connect your own cloud voice account; **Ka-Chaow Studio Voices**',
+          '(TR **Ka-Chaow Stüdyo Sesler**) are mentioned only as coming soon.',
+          'No vendor or competitor names appear anywhere.', '']
+    for locale, title in [('en', 'English (en-US)'), ('tr', 'Turkish (tr)')]:
+        md += [f'## {title}', '']
+        for key, label in LABELS.items():
+            text = COPY[locale][key]
+            n = len(text)
+            limit = LIMITS[key]
+            if n > limit:
+                bad.append(f'{locale} {key}: {n} > {limit}')
+            if key == 'as_keywords' and ' ' in text:
+                bad.append(f'{locale} keywords contain spaces')
+            md += [f'### {label} — {n}/{limit}', '', '```', text, '```', '']
+    if bad:
+        sys.exit('Over limit:\n' + '\n'.join(bad))
+    open(out, 'w').write('\n'.join(md))
+    print('wrote', out)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
