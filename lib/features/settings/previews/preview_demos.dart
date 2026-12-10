@@ -521,11 +521,18 @@ class _PlayClock {
   double speedScale = 1;
   double _at = 0;
   Duration _last = Duration.zero;
+
+  /// Set when a run reaches its end; the next play starts over.
+  bool _finished = false;
   bool get playing => _ticker.isActive;
 
   void play() {
     if (playing) return;
-    if (_at >= length * 2) _at = 0;
+    if (_finished || _at >= length * 2) {
+      _at = 0;
+      _finished = false;
+      time.seek(_at);
+    }
     _last = Duration.zero;
     _ticker.start();
   }
@@ -543,6 +550,7 @@ class _PlayClock {
     _at += dt * speedScale;
     if (_at >= length * 2) {
       _at = length * 2 - 0.001;
+      _finished = true;
       _ticker.stop();
       onStop();
     }
