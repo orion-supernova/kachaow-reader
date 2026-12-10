@@ -12,6 +12,7 @@ import 'enrichment/frequency_set.dart';
 import 'extractors/docx_extractor.dart';
 import 'extractors/epub_extractor.dart';
 import 'extractors/extractor.dart';
+import 'extractors/html_extractor.dart';
 import 'extractors/markdown_extractor.dart';
 import 'extractors/pdf_extractor.dart';
 import 'extractors/txt_extractor.dart';
@@ -66,6 +67,9 @@ class IngestionService {
     'epub': () => const EpubExtractor(),
     'docx': () => const DocxExtractor(),
     'pdf': () => const PdfExtractor(),
+    'html': () => const HtmlExtractor(),
+    'htm': () => const HtmlExtractor(),
+    'xhtml': () => const HtmlExtractor(),
   };
 
   static void registerExtractor(
