@@ -13,6 +13,7 @@ import 'extractors/docx_extractor.dart';
 import 'extractors/epub_extractor.dart';
 import 'extractors/extractor.dart';
 import 'extractors/markdown_extractor.dart';
+import 'extractors/pdf/pdf_import.dart';
 import 'extractors/pdf_extractor.dart';
 import 'extractors/txt_extractor.dart';
 import 'tokenizer/tokenizer.dart';
@@ -80,9 +81,13 @@ class IngestionService {
 
   String? _frequencyAssetCache;
 
+  /// [onPdfProgress] and [isCancelled] only matter for PDFs that need
+  /// on-device text recognition (scanned pages), the one slow path.
   Future<IngestionResult> ingest({
     required String fileName,
     required Uint8List bytes,
+    void Function(PdfImportProgress progress)? onPdfProgress,
+    bool Function()? isCancelled,
   }) async {
     final extension = _extensionOf(fileName);
     final factory = _extractors[extension];
@@ -106,6 +111,17 @@ class IngestionService {
     // Isolates aren't available on the web; the pipeline runs inline
     // there (best-effort platform by design).
     if (kIsWeb) return run();
+    // PDFs may need the platform (second text engine, OCR) between
+    // extraction and cleanup, so they run in two isolate hops.
+    if (extension == 'pdf') {
+      return ingestPdf(
+        bytes: bytes,
+        fileName: fileName,
+        frequencyText: frequencyText,
+        onProgress: onPdfProgress,
+        isCancelled: isCancelled,
+      );
+    }
     return Isolate.run(run);
   }
 
@@ -124,10 +140,32 @@ Future<IngestionResult> runIngestionPipeline({
   required Uint8List bytes,
   required String frequencyText,
 }) async {
+  final extraction = await extractor.extract(bytes, fileName: fileName);
+  return processExtraction(
+    extraction: extraction,
+    format: format,
+    fileName: fileName,
+    frequencyText: frequencyText,
+  );
+}
+
+/// Cleanup → tokenize → quality report for an extraction that already
+/// happened. Pure function — safe to call inside `Isolate.run`.
+IngestionResult processExtraction({
+  required ExtractionResult extraction,
+  required String format,
+  required String fileName,
+  required String frequencyText,
+}) {
   final frequencySet = FrequencySet.fromAssetText(frequencyText);
   final stats = CleanupStats();
+  if (extraction is PdfExtractionResult) {
+    stats.footnoteMarkersStripped += extraction.footnoteMarkersDropped;
+    stats.pagesRecognized += extraction.pagesRecognized;
+    stats.unreadablePages += extraction.unreadablePages;
+    stats.warnings.addAll(extraction.warnings);
+  }
 
-  final extraction = await extractor.extract(bytes, fileName: fileName);
   final pipeline = CleanupPipeline.forFormat(format, frequencySet);
   final blocks = pipeline.run(extraction.blocks, stats);
   final tokens = Tokenizer(frequencySet).tokenize(blocks);
