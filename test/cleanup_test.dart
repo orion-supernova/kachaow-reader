@@ -68,6 +68,16 @@ void main() {
       expect(result.first.text, contains('well-known'));
     });
 
+    test('rejoins words whose tail starts with a Turkish letter', () {
+      final result = pass.run([
+        line('bir ka-'),
+        line('ğıt parçası'),
+      ], CleanupStats());
+      expect(result.first.text, startsWith('bir kağıt'));
+      final result2 = pass.run([line('çalı-'), line('şıyor')], CleanupStats());
+      expect(result2.first.text, 'çalışıyor');
+    });
+
     test('counts repairs', () {
       final stats = CleanupStats();
       pass.run([line('under-'), line('stand')], stats);
