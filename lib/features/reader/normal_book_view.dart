@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,13 +12,16 @@ import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
-import '../../core/theme/ka_toast.dart';
 import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import 'annotations/annotation_painting.dart';
+import 'annotations/reader_selection.dart';
+import 'annotations/selection_handles.dart';
+import 'annotations/selection_menu.dart';
 import 'book_typography.dart';
 import 'line_guide.dart';
 import 'reader_context.dart';
@@ -107,7 +114,10 @@ class NormalBookController {
 /// no pacing engine and no moving highlight. The scroll position *is* the
 /// reading position — the topmost visible paragraph is written back to the
 /// shared cursor so progress and resume keep working across modes.
-/// Long-press a paragraph to bookmark it.
+///
+/// Long-press a word to select it (hold and drag to extend; handles then
+/// adjust it), tap a highlight to edit it — the same selection menu as the
+/// paged surface. Bookmarks live on the top bar's ribbon and in the menu.
 class NormalBookView extends ConsumerStatefulWidget {
   const NormalBookView({
     super.key,
@@ -119,6 +129,7 @@ class NormalBookView extends ConsumerStatefulWidget {
     this.onScrollState,
     this.onSurfaceTap,
     this.onActivity,
+    this.annotationHost,
   });
 
   final Book book;
@@ -149,6 +160,9 @@ class NormalBookView extends ConsumerStatefulWidget {
   /// auto-pace) — keeps the session clock alive.
   final VoidCallback? onActivity;
 
+  /// Search and chrome hooks for the selection menu.
+  final AnnotationHost? annotationHost;
+
   @override
   ConsumerState<NormalBookView> createState() => _NormalBookViewState();
 }
@@ -168,6 +182,13 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   /// kept invisible until then so its jumps never show.
   bool _settled = false;
 
+  /// Each built paragraph's text key, to reach its [RenderParagraph] for
+  /// hit-testing and highlight geometry.
+  final Map<int, GlobalKey> _textKeys = {};
+
+  /// Token ↔ character maps per paragraph, built on first use.
+  final Map<int, TokenCharIndex> _charIndex = {};
+
   @override
   void initState() {
     super.initState();
@@ -180,6 +201,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     )..addListener(_reportScroll);
     _settled = widget.initialOffset != null;
     _attach();
+    _selection.addListener(_onSelectionChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       if (widget.initialOffset != null) {
@@ -209,6 +231,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   void dispose() {
     widget.normalController?.detach(this);
     _guideTicker?.dispose();
+    _selection.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -245,6 +268,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   /// Keyboard / host step: one line with the guide on, else most of a
   /// screen (the next "page" of a scroll).
   void _step(int direction) {
+    _selection.clear();
     if (!_scroll.hasClients) return;
     final s = ref.read(settingsProvider);
     final pos = _scroll.position;
@@ -338,8 +362,10 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     return ReaderContext.paragraphIndexFor(_paragraphs, tokenIndex);
   }
 
-  void _revealTokenIndex(int tokenIndex) =>
-      _revealPara(_paraIndexFor(tokenIndex));
+  void _revealTokenIndex(int tokenIndex) {
+    _selection.clear();
+    _revealPara(_paraIndexFor(tokenIndex));
+  }
 
   /// Scrolls paragraph [index] into view. Far targets aren't built yet, so
   /// this estimates by list fraction and retries frame-by-frame until the
@@ -445,36 +471,296 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     }
   }
 
-  Future<void> _toggleBookmark(int paraIndex, Bookmark? existing) async {
-    final repo = ref.read(libraryRepositoryProvider);
-    if (existing != null) {
-      Haptics.tick();
-      await repo.removeBookmark(existing.id);
-      if (mounted) {
-        KaToast.show(
-          context,
-          message: AppLocalizations.of(context)!.bookmarkRemoved,
-          icon: context.icons.bookmark,
-        );
+  // ---- Selection ----------------------------------------------------------
+  //
+  // Same UX as the paged surface: long-press selects a word, hold-and-drag
+  // or the handles extend it word by word, a tap on a highlight opens its
+  // edit menu. Geometry comes straight from each tile's RenderParagraph —
+  // its text is the paragraph's tokens joined by spaces, exactly as the
+  // paged layout builds it, so char offsets map to tokens the same way.
+
+  final ReaderSelection _selection = ReaderSelection();
+  final OverlayPortalController _menuPortal = OverlayPortalController();
+  List<Highlight> _highlights = const [];
+  int? _pressAnchor;
+  bool? _dragStartHandle;
+  Offset _grabDelta = Offset.zero;
+  bool _handleTouched = false;
+
+  TokenCharIndex _charIndexFor(int paragraph) => _charIndex[paragraph] ??= () {
+    final p = _paragraphs[paragraph];
+    return TokenCharIndex.forTokens(_tokens, p.startToken, p.endToken);
+  }();
+
+  RenderParagraph? _renderParagraph(int paragraph) {
+    final ro = _textKeys[paragraph]?.currentContext?.findRenderObject();
+    return ro is RenderParagraph && ro.attached && ro.hasSize ? ro : null;
+  }
+
+  RenderBox? get _selfBox {
+    final box = context.findRenderObject() as RenderBox?;
+    return box != null && box.attached && box.hasSize ? box : null;
+  }
+
+  void _onSelectionChanged() {
+    if (!mounted) return;
+    final show = _selection.menuVisible;
+    if (show && !_menuPortal.isShowing) {
+      _menuPortal.show();
+    } else if (!show && _menuPortal.isShowing) {
+      _menuPortal.hide();
+    }
+    setState(() {});
+  }
+
+  /// Handles ride along with the text; the menu steps aside mid-scroll.
+  void _onScrollForSelection(ScrollNotification n) {
+    if (!_selection.isActive) return;
+    if (n is ScrollStartNotification) _selection.menuHidden = true;
+    if (n is ScrollEndNotification && _dragStartHandle == null) {
+      _selection.menuHidden = false;
+    }
+    if (n is ScrollUpdateNotification) setState(() {});
+  }
+
+  /// The token under [global]. [strict] requires the point to be on a word;
+  /// otherwise the nearest word of the nearest built paragraph is returned.
+  int? _tokenAtGlobal(Offset global, {bool strict = false}) {
+    int? best;
+    var bestDistance = double.infinity;
+    RenderParagraph? bestBox;
+    for (final entry in _textKeys.entries) {
+      final rp = _renderParagraph(entry.key);
+      if (rp == null) continue;
+      final local = rp.globalToLocal(global);
+      final dy = local.dy < 0
+          ? -local.dy
+          : (local.dy > rp.size.height ? local.dy - rp.size.height : 0.0);
+      if (dy < bestDistance) {
+        bestDistance = dy;
+        best = entry.key;
+        bestBox = rp;
       }
-    } else {
-      Haptics.press();
-      final para = _paragraphs[paraIndex];
-      final text = para.text;
-      final preview = text.length <= 96 ? text : '${text.substring(0, 96)}…';
-      await repo.addBookmark(
-        bookId: widget.book.id,
-        tokenIndex: para.startToken,
-        preview: preview,
-      );
-      if (mounted) {
-        KaToast.show(
-          context,
-          message: AppLocalizations.of(context)!.bookmarkAdded,
-          icon: context.icons.bookmarkFilled,
+    }
+    if (best == null || bestBox == null) return null;
+    if (strict && bestDistance > 6) return null;
+    final local = bestBox.globalToLocal(global);
+    final clamped = Offset(
+      local.dx.clamp(0.0, bestBox.size.width),
+      local.dy.clamp(0.5, math.max(0.5, bestBox.size.height - 0.5)),
+    );
+    final index = _charIndexFor(best);
+    final pos = bestBox.getPositionForOffset(clamped);
+    final int token = index
+        .tokenAtChar(pos.offset)
+        .clamp(index.firstToken, math.max(index.firstToken, index.endToken - 1));
+    if (strict) {
+      final self = _selfBox;
+      if (self == null) return null;
+      final hit = _rangeRects(
+        token,
+        token + 1,
+      ).any((r) => r.inflate(10).contains(self.globalToLocal(global)));
+      if (!hit) return null;
+    }
+    return token;
+  }
+
+  /// Per-line rects of tokens `[start, end)` among the built paragraphs,
+  /// in this view's coordinates.
+  List<Rect> _rangeRects(int start, int end) {
+    final self = _selfBox;
+    if (self == null) return const [];
+    final out = <Rect>[];
+    final first = _paraIndexFor(start);
+    final last = _paraIndexFor(math.max(start, end - 1));
+    for (var i = first; i <= last; i++) {
+      final rp = _renderParagraph(i);
+      if (rp == null) continue;
+      final index = _charIndexFor(i);
+      final a = math.max(start, index.firstToken);
+      final b = math.min(end, index.endToken);
+      if (a >= b) continue;
+      final boxes = rp.getBoxesForSelection(index.charSelection(a, b));
+      final toSelf = rp.getTransformTo(self);
+      for (final r in mergeLineBoxes(boxes)) {
+        out.add(MatrixUtils.transformRect(toSelf, r));
+      }
+    }
+    return out;
+  }
+
+  List<Rect> _selectionRects() {
+    final r = _selection.range;
+    return r == null ? const [] : _rangeRects(r.start, r.end);
+  }
+
+  Rect? _selectionAnchor() {
+    final self = _selfBox;
+    if (self == null) return null;
+    final viewport = Offset.zero & self.size;
+    final visible = [
+      for (final r in _selectionRects())
+        if (r.overlaps(viewport)) r.intersect(viewport),
+    ];
+    if (visible.isEmpty) return null;
+    final bounds = visible.reduce((a, b) => a.expandToInclude(b));
+    return Rect.fromPoints(
+      self.localToGlobal(bounds.topLeft),
+      self.localToGlobal(bounds.bottomRight),
+    );
+  }
+
+  void _onLongPressStart(Offset global) {
+    if (_handleTouched) return;
+    final token = _tokenAtGlobal(global, strict: true);
+    if (token == null) return;
+    Haptics.press();
+    _pressAnchor = token;
+    _selection
+      ..select(TokenRange(token, token + 1))
+      ..menuHidden = true;
+    widget.annotationHost?.onSelectionStarted?.call();
+  }
+
+  void _onLongPressMove(Offset global) {
+    final anchor = _pressAnchor;
+    if (anchor == null) return;
+    final token = _tokenAtGlobal(global);
+    if (token == null) return;
+    final next = rangeBetween(anchor, token);
+    if (next != _selection.range) {
+      Haptics.tick();
+      _selection.extend(next);
+    }
+  }
+
+  void _onLongPressEnd() {
+    if (_pressAnchor == null) return;
+    _pressAnchor = null;
+    _selection.menuHidden = false;
+  }
+
+  bool _openHighlightAt(Offset global) {
+    if (_highlights.isEmpty) return false;
+    final token = _tokenAtGlobal(global, strict: true);
+    if (token == null) return false;
+    for (final h in _highlights) {
+      if (h.startToken > token) break;
+      if (token < h.endToken) {
+        Haptics.tick();
+        _selection.select(
+          TokenRange(h.startToken, h.endToken),
+          highlightId: h.id,
+        );
+        widget.annotationHost?.onSelectionStarted?.call();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _onHandleDown(bool start, Offset global) {
+    final self = _selfBox;
+    final rects = _selectionRects();
+    if (self == null || rects.isEmpty) return;
+    _handleTouched = true;
+    _dragStartHandle = start;
+    final caret = start
+        ? Offset(rects.first.left + 1, rects.first.center.dy)
+        : Offset(rects.last.right - 1, rects.last.center.dy);
+    _grabDelta = self.localToGlobal(caret) - global;
+    _selection.menuHidden = true;
+  }
+
+  void _onHandleMove(Offset global) {
+    final start = _dragStartHandle;
+    final range = _selection.range;
+    final self = _selfBox;
+    if (start == null || range == null || self == null) return;
+    // Dragging a handle against the top or bottom edge scrolls the book.
+    final y = self.globalToLocal(global).dy;
+    if (_scroll.hasClients) {
+      final pos = _scroll.position;
+      final edge = y < 48 ? -1 : (y > self.size.height - 48 ? 1 : 0);
+      if (edge != 0) {
+        _scroll.jumpTo(
+          (pos.pixels + edge * 10).clamp(0.0, pos.maxScrollExtent),
         );
       }
     }
+    final token = _tokenAtGlobal(global + _grabDelta);
+    if (token == null) return;
+    final next = dragHandle(range, start: start, token: token);
+    if (next != range) {
+      Haptics.tick();
+      _selection.extend(next);
+    }
+  }
+
+  void _onHandleUp() {
+    _dragStartHandle = null;
+    _selection.menuHidden = false;
+    scheduleMicrotask(() => _handleTouched = false);
+  }
+
+  /// The live selection, for tests.
+  @visibleForTesting
+  ReaderSelection get debugSelection => _selection;
+
+  /// Line rects of `[start, end)` among built paragraphs, for tests.
+  @visibleForTesting
+  List<Rect> debugRangeRects(int start, int end) => _rangeRects(start, end);
+
+  AnnotationActions _actions() => AnnotationActions(
+    ref: ref,
+    context: context,
+    book: widget.book,
+    tokens: _tokens,
+    selection: _selection,
+    host: widget.annotationHost,
+    anchor: _selectionAnchor,
+  );
+
+  Widget _menu(BuildContext overlayContext) {
+    final anchor = _selectionAnchor();
+    if (anchor == null) return const SizedBox.shrink();
+    return SelectionMenuOverlay(
+      anchor: anchor,
+      child: SelectionMenuAppear(
+        key: ValueKey(_selection.highlightId ?? -1),
+        child: _actions().buildMenu(),
+      ),
+    );
+  }
+
+  List<Widget> _handles(KaTheme ka) {
+    final range = _selection.range;
+    if (range == null || _selection.isEditing) return const [];
+    final rects = _selectionRects();
+    if (rects.isEmpty) return const [];
+    final startShown = _renderParagraph(_paraIndexFor(range.start)) != null;
+    final endShown = _renderParagraph(_paraIndexFor(range.end - 1)) != null;
+    return [
+      if (startShown)
+        SelectionHandle(
+          start: true,
+          line: rects.first,
+          color: ka.accent,
+          onDragStart: (g) => _onHandleDown(true, g),
+          onDragUpdate: _onHandleMove,
+          onDragEnd: _onHandleUp,
+        ),
+      if (endShown)
+        SelectionHandle(
+          start: false,
+          line: rects.last,
+          color: ka.accent,
+          onDragStart: (g) => _onHandleDown(false, g),
+          onDragUpdate: _onHandleMove,
+          onDragEnd: _onHandleUp,
+        ),
+    ];
   }
 
   @override
@@ -488,6 +774,15 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     final marked = <int, Bookmark>{
       for (final b in bookmarks) _paraIndexFor(b.tokenIndex): b,
     };
+    final highlights =
+        ref.watch(highlightsProvider(widget.book.id)).value ??
+        const <Highlight>[];
+    if (!identical(highlights, _highlights)) _highlights = highlights;
+    final markStyle = MarkStyle(
+      paper: ka.brightness,
+      selection: ka.accent.withValues(alpha: 0.24),
+    );
+    final selection = _selection.isEditing ? null : _selection.range;
 
     final guideOn = settings.lineGuideEnabled;
     if (!guideOn && _autoScrolling) {
@@ -508,21 +803,36 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           48,
         ),
         itemCount: _paragraphs.length,
-        itemBuilder: (context, i) => _NormalParagraphTile(
-          index: i,
-          slice: _paragraphs[i],
-          bookmarked: marked.containsKey(i),
-          settings: settings,
-          ka: ka,
-          registry: _tiles,
-          onToggleBookmark: () => _toggleBookmark(i, marked[i]),
-        ),
+        itemBuilder: (context, i) {
+          final slice = _paragraphs[i];
+          return _NormalParagraphTile(
+            index: i,
+            slice: slice,
+            bookmarked: marked.containsKey(i),
+            settings: settings,
+            ka: ka,
+            registry: _tiles,
+            textKeys: _textKeys,
+            charIndex: _charIndexFor(i),
+            marks: marksIn(highlights, slice.startToken, slice.endToken),
+            selection:
+                selection != null &&
+                    selection.overlaps(slice.startToken, slice.endToken)
+                ? selection
+                : null,
+            markStyle: markStyle,
+            onLongPressStart: _onLongPressStart,
+            onLongPressMove: _onLongPressMove,
+            onLongPressEnd: _onLongPressEnd,
+          );
+        },
       ),
     );
 
-    return NotificationListener<ScrollEndNotification>(
-      onNotification: (_) {
-        _trackPosition();
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n is ScrollEndNotification) _trackPosition();
+        _onScrollForSelection(n);
         return false;
       },
       child: LayoutBuilder(
@@ -538,13 +848,29 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           // paragraphs' bookmark long-press.
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTap: guideOn ? null : widget.onSurfaceTap,
-            onTapUp: guideOn
-                ? (d) => _onGuideTap(d, viewport, bandTop, bandHeight)
-                : null,
+            onTapUp: (d) {
+              if (_handleTouched) return;
+              // While something is selected a tap only puts it down.
+              if (_selection.isActive) {
+                _selection.clear();
+                return;
+              }
+              if (_openHighlightAt(d.globalPosition)) return;
+              if (guideOn) {
+                _onGuideTap(d, viewport, bandTop, bandHeight);
+              } else {
+                widget.onSurfaceTap?.call();
+              }
+            },
             child: Stack(
               children: [
-                Positioned.fill(child: list),
+                Positioned.fill(
+                  child: OverlayPortal(
+                    controller: _menuPortal,
+                    overlayChildBuilder: _menu,
+                    child: list,
+                  ),
+                ),
                 if (guideOn)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -558,6 +884,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
                       ),
                     ),
                   ),
+                ..._handles(ka),
               ],
             ),
           );
@@ -568,7 +895,8 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
 }
 
 /// One paragraph in Normal mode. Registers its context with the list for
-/// position tracking, and toggles its bookmark on a quick long-press.
+/// position tracking (and its text with the selection geometry), paints its
+/// highlights under/over the text, and reports long-presses for selection.
 class _NormalParagraphTile extends StatefulWidget {
   const _NormalParagraphTile({
     required this.index,
@@ -577,7 +905,14 @@ class _NormalParagraphTile extends StatefulWidget {
     required this.settings,
     required this.ka,
     required this.registry,
-    required this.onToggleBookmark,
+    required this.textKeys,
+    required this.charIndex,
+    required this.marks,
+    required this.selection,
+    required this.markStyle,
+    required this.onLongPressStart,
+    required this.onLongPressMove,
+    required this.onLongPressEnd,
   });
 
   final int index;
@@ -591,17 +926,30 @@ class _NormalParagraphTile extends StatefulWidget {
   /// as paragraph 5 can be rebuilt as paragraph 40 after a long jump.
   final Map<int, BuildContext> registry;
 
-  final VoidCallback onToggleBookmark;
+  /// Shared index → text key map, registered the same way.
+  final Map<int, GlobalKey> textKeys;
+
+  final TokenCharIndex charIndex;
+  final List<PaintedMark> marks;
+  final TokenRange? selection;
+  final MarkStyle markStyle;
+
+  final void Function(Offset global) onLongPressStart;
+  final void Function(Offset global) onLongPressMove;
+  final VoidCallback onLongPressEnd;
 
   @override
   State<_NormalParagraphTile> createState() => _NormalParagraphTileState();
 }
 
 class _NormalParagraphTileState extends State<_NormalParagraphTile> {
+  final GlobalKey _textKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
     widget.registry[widget.index] = context;
+    widget.textKeys[widget.index] = _textKey;
   }
 
   @override
@@ -611,7 +959,11 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
       if (identical(old.registry[old.index], context)) {
         old.registry.remove(old.index);
       }
+      if (identical(old.textKeys[old.index], _textKey)) {
+        old.textKeys.remove(old.index);
+      }
       widget.registry[widget.index] = context;
+      widget.textKeys[widget.index] = _textKey;
     }
   }
 
@@ -619,6 +971,9 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
   void dispose() {
     if (identical(widget.registry[widget.index], context)) {
       widget.registry.remove(widget.index);
+    }
+    if (identical(widget.textKeys[widget.index], _textKey)) {
+      widget.textKeys.remove(widget.index);
     }
     super.dispose();
   }
@@ -630,6 +985,25 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
     final style = slice.isHeading
         ? bookHeadingStyle(widget.settings, color: ka.readerInk)
         : bookBodyStyle(widget.settings, color: ka.readerInk);
+    final hasMarks = widget.marks.isNotEmpty || widget.selection != null;
+
+    _TileMarksPainter painter(bool over) => _TileMarksPainter(
+      textKey: _textKey,
+      charIndex: widget.charIndex,
+      marks: widget.marks,
+      selection: widget.selection,
+      style: widget.markStyle,
+      over: over,
+    );
+
+    final text = Text(
+      slice.text,
+      key: _textKey,
+      style: style,
+      textAlign: slice.isHeading
+          ? TextAlign.start
+          : bookTextAlign(widget.settings),
+    );
 
     return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -637,7 +1011,12 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
         LongPressGestureRecognizer:
             GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
               () => LongPressGestureRecognizer(duration: kQuickLongPress),
-              (l) => l.onLongPressStart = (_) => widget.onToggleBookmark(),
+              (l) => l
+                ..onLongPressStart = ((d) =>
+                    widget.onLongPressStart(d.globalPosition))
+                ..onLongPressMoveUpdate = ((d) =>
+                    widget.onLongPressMove(d.globalPosition))
+                ..onLongPressEnd = ((_) => widget.onLongPressEnd()),
             ),
       },
       child: Container(
@@ -654,13 +1033,22 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                slice.text,
-                style: style,
-                textAlign: slice.isHeading
-                    ? TextAlign.start
-                    : bookTextAlign(widget.settings),
-              ),
+              child: hasMarks
+                  ? Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(painter: painter(false)),
+                        ),
+                        text,
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(painter: painter(true)),
+                          ),
+                        ),
+                      ],
+                    )
+                  : text,
             ),
             if (widget.bookmarked) ...[
               const SizedBox(width: 10),
@@ -677,6 +1065,68 @@ class _NormalParagraphTileState extends State<_NormalParagraphTile> {
         ),
       ),
     );
+  }
+}
+
+/// Paints a tile's highlight washes (under the text) or underlines and note
+/// glyphs (over it), from the text's own [RenderParagraph] geometry.
+class _TileMarksPainter extends CustomPainter {
+  _TileMarksPainter({
+    required this.textKey,
+    required this.charIndex,
+    required this.marks,
+    required this.selection,
+    required this.style,
+    required this.over,
+  });
+
+  final GlobalKey textKey;
+  final TokenCharIndex charIndex;
+  final List<PaintedMark> marks;
+  final TokenRange? selection;
+  final MarkStyle style;
+  final bool over;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rp = textKey.currentContext?.findRenderObject();
+    if (rp is! RenderParagraph || !rp.hasSize) return;
+    List<Rect> rectsFor(int start, int end) {
+      final a = math.max(start, charIndex.firstToken);
+      final b = math.min(end, charIndex.endToken);
+      if (a >= b) return const [];
+      return mergeLineBoxes(
+        rp.getBoxesForSelection(charIndex.charSelection(a, b)),
+      );
+    }
+
+    if (over) {
+      paintMarkOverlays(canvas, marks: marks, style: style, rectsFor: rectsFor);
+    } else {
+      paintMarkWashes(
+        canvas,
+        marks: marks,
+        selection: selection,
+        style: style,
+        rectsFor: rectsFor,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TileMarksPainter old) =>
+      old.selection != selection ||
+      old.style != style ||
+      old.over != over ||
+      old.charIndex != charIndex ||
+      !_sameMarks(old.marks, marks);
+
+  static bool _sameMarks(List<PaintedMark> a, List<PaintedMark> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 }
 

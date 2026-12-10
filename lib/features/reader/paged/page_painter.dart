@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
+import '../annotations/annotation_painting.dart';
 import '../book_search.dart';
 import 'book_layout.dart';
 
@@ -71,6 +72,7 @@ void paintBookPage(
   required PageVisuals visuals,
   required PageFurniture furniture,
   String? highlightQuery,
+  PageMarks marks = PageMarks.none,
 }) {
   final full = Offset.zero & frame.size;
   canvas.drawRect(full, Paint()..color = visuals.paper);
@@ -108,6 +110,28 @@ void paintBookPage(
     furnitureText(right, frame.footerBaseline, TextAlign.right);
   }
 
+  // Highlight and selection washes go down first, under every glyph.
+  final style = marks.style;
+  final visibleMarks = [
+    for (final m in marks.highlights)
+      if (m.start < page.endToken && m.end > page.startToken) m,
+  ];
+  final selection = marks.selection;
+  final selectionHere =
+      selection != null &&
+      selection.overlaps(page.startToken, page.endToken);
+  List<Rect> rectsFor(int start, int end) =>
+      pageRangeRects(layout, page, frame, start, end);
+  if (style != null && (visibleMarks.isNotEmpty || selectionHere)) {
+    paintMarkWashes(
+      canvas,
+      marks: visibleMarks,
+      selection: selectionHere ? selection : null,
+      style: style,
+      rectsFor: rectsFor,
+    );
+  }
+
   // Text block: each slot draws a strip of its paragraph's own layout.
   final origin = frame.content.topLeft;
   final query = highlightQuery == null
@@ -141,6 +165,16 @@ void paintBookPage(
     canvas.restore();
   }
 
+  // Underlines and note glyphs ride on top of the text.
+  if (style != null && visibleMarks.isNotEmpty) {
+    paintMarkOverlays(
+      canvas,
+      marks: visibleMarks,
+      style: style,
+      rectsFor: rectsFor,
+    );
+  }
+
   if (furniture.bookmarked) {
     // A ribbon hanging from the top edge, right of the header.
     final w = 14.0, h = 30.0;
@@ -154,6 +188,82 @@ void paintBookPage(
       ..close();
     canvas.drawPath(path, Paint()..color = visuals.accent);
   }
+}
+
+/// Highlights and the live selection to draw on a page.
+class PageMarks {
+  const PageMarks({
+    this.highlights = const [],
+    this.selection,
+    this.style,
+  });
+
+  static const none = PageMarks();
+
+  /// Every highlight of the book (or at least of this page), any order.
+  final List<PaintedMark> highlights;
+  final TokenRange? selection;
+
+  /// Null paints no marks at all.
+  final MarkStyle? style;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PageMarks &&
+      other.selection == selection &&
+      other.style == style &&
+      _listEquals(other.highlights, highlights);
+
+  @override
+  int get hashCode => Object.hash(selection, style, Object.hashAll(highlights));
+}
+
+bool _listEquals<T>(List<T> a, List<T> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// The visible part of tokens `[start, end)` on [page], as one rect per
+/// visual line in page coordinates. Lines of a paragraph that belong to
+/// the previous or next page are left out, so a highlight spanning a page
+/// break paints exactly its share on each side.
+List<Rect> pageRangeRects(
+  BookLayout layout,
+  BookPage page,
+  PageFrame frame,
+  int start,
+  int end,
+) {
+  final out = <Rect>[];
+  for (final slot in page.slots) {
+    if (slot.height <= 0) continue;
+    final a = start > slot.startToken ? start : slot.startToken;
+    final b = end < slot.endToken ? end : slot.endToken;
+    if (a >= b) continue;
+    final laid = layout.paragraph(slot.paragraph);
+    final from = laid.charRangeOf(a).start;
+    final to = laid.charRangeOf(b - 1).end;
+    if (to <= from) continue;
+    final boxes = laid.painter.getBoxesForSelection(
+      TextSelection(baseOffset: from, extentOffset: to),
+    );
+    final top = slot.sourceTop - 0.5;
+    final bottom = slot.sourceTop + slot.height + 0.5;
+    final shift = Offset(
+      frame.content.left,
+      frame.content.top + slot.top - slot.sourceTop,
+    );
+    for (final r in mergeLineBoxes(boxes)) {
+      final cy = r.center.dy;
+      if (cy < top || cy > bottom) continue;
+      out.add(r.shift(shift));
+    }
+  }
+  return out;
 }
 
 void _paintMatches(
@@ -194,6 +304,7 @@ ui.Image renderPageImage({
   required PageFurniture furniture,
   required double pixelRatio,
   String? highlightQuery,
+  PageMarks marks = PageMarks.none,
 }) {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder)..scale(pixelRatio);
@@ -205,6 +316,7 @@ ui.Image renderPageImage({
     visuals: visuals,
     furniture: furniture,
     highlightQuery: highlightQuery,
+    marks: marks,
   );
   final picture = recorder.endRecording();
   final image = picture.toImageSync(
@@ -224,6 +336,7 @@ class BookPagePainter extends CustomPainter {
     required this.visuals,
     required this.furniture,
     this.highlightQuery,
+    this.marks = PageMarks.none,
   });
 
   final BookLayout layout;
@@ -232,6 +345,7 @@ class BookPagePainter extends CustomPainter {
   final PageVisuals visuals;
   final PageFurniture furniture;
   final String? highlightQuery;
+  final PageMarks marks;
 
   @override
   void paint(Canvas canvas, Size size) => paintBookPage(
@@ -242,6 +356,7 @@ class BookPagePainter extends CustomPainter {
     visuals: visuals,
     furniture: furniture,
     highlightQuery: highlightQuery,
+    marks: marks,
   );
 
   @override
@@ -256,5 +371,6 @@ class BookPagePainter extends CustomPainter {
       old.furniture.footerLeft != furniture.footerLeft ||
       old.furniture.footerRight != furniture.footerRight ||
       old.furniture.bookmarked != furniture.bookmarked ||
-      old.highlightQuery != highlightQuery;
+      old.highlightQuery != highlightQuery ||
+      old.marks != marks;
 }

@@ -2278,6 +2278,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.'**
   String get uiPagePreviewText;
+
+  /// No description provided for @hlHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get hlHighlight;
+
+  /// No description provided for @hlUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get hlUnderline;
+
+  /// No description provided for @hlNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get hlNote;
+
+  /// No description provided for @hlAddNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Add note'**
+  String get hlAddNote;
+
+  /// No description provided for @hlEditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get hlEditNote;
+
+  /// No description provided for @hlCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get hlCopy;
+
+  /// No description provided for @hlLookUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Look Up'**
+  String get hlLookUp;
+
+  /// No description provided for @hlTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get hlTranslate;
+
+  /// No description provided for @hlShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get hlShare;
+
+  /// No description provided for @hlSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get hlSearch;
+
+  /// No description provided for @hlBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get hlBookmark;
+
+  /// No description provided for @hlDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get hlDelete;
+
+  /// No description provided for @hlColorYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get hlColorYellow;
+
+  /// No description provided for @hlColorGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get hlColorGreen;
+
+  /// No description provided for @hlColorBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get hlColorBlue;
+
+  /// No description provided for @hlColorPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get hlColorPink;
+
+  /// No description provided for @hlColorPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get hlColorPurple;
+
+  /// No description provided for @hlColorSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{color} highlight'**
+  String hlColorSemantics(String color);
+
+  /// No description provided for @hlCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get hlCopied;
+
+  /// No description provided for @hlHighlightRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight removed'**
+  String get hlHighlightRemoved;
+
+  /// No description provided for @hlNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note…'**
+  String get hlNoteHint;
+
+  /// No description provided for @hlDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get hlDone;
+
+  /// No description provided for @hlNotesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get hlNotesTab;
+
+  /// No description provided for @hlNotesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights and notes you make while reading gather here. Long-press a word to begin.'**
+  String get hlNotesEmpty;
+
+  /// No description provided for @hlNotesFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get hlNotesFilterAll;
+
+  /// No description provided for @hlNotesFilteredEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights in this colour.'**
+  String get hlNotesFilteredEmpty;
+
+  /// No description provided for @hlExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export notes'**
+  String get hlExport;
+
+  /// No description provided for @hlExportShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as Markdown'**
+  String get hlExportShare;
+
+  /// No description provided for @hlExportCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as Markdown'**
+  String get hlExportCopy;
+
+  /// No description provided for @hlExportCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes copied as Markdown'**
+  String get hlExportCopied;
+
+  /// No description provided for @hlCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 highlight} other{{count} highlights}}'**
+  String hlCount(int count);
+
+  /// No description provided for @hlLookupUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Look Up isn\'t available on this device'**
+  String get hlLookupUnavailable;
+
+  /// No description provided for @hlTranslateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate isn\'t available on this device'**
+  String get hlTranslateUnavailable;
+
+  /// No description provided for @hlSelectionMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Selection actions'**
+  String get hlSelectionMenu;
+
+  /// No description provided for @hlDeleteNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete note'**
+  String get hlDeleteNote;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

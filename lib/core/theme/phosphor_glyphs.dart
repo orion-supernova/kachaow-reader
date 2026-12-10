@@ -285,6 +285,42 @@ abstract final class PhosphorRegular {
     fontPackage: 'phosphor_flutter',
     matchTextDirection: true,
   );
+  static const copy = IconData(
+    0xe1ca,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const export = IconData(
+    0xeaf0,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const highlighter = IconData(
+    0xec76,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const notePencil = IconData(
+    0xe34c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const textUnderline = IconData(
+    0xe5c4,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const translate = IconData(
+    0xe4a2,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
 }
 
 /// Phosphor Fill glyphs used by [AppIconSet].
