@@ -429,7 +429,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get breakIntervalDesc => '';
 
   @override
-  String get readingModeKaChaow => 'Ka-Chow';
+  String get readingModeKaChaow => 'Ka-Chaow';
 
   @override
   String get readingModeAudio => 'Audio';
@@ -813,4 +813,208 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qualityEnhanced => 'ENHANCED';
+
+  @override
+  String get uiNavLibrary => 'Library';
+
+  @override
+  String get uiNavStats => 'Stats';
+
+  @override
+  String get uiNavSettings => 'Settings';
+
+  @override
+  String get uiUnitSecondsShort => 's';
+
+  @override
+  String get uiUnitPt => 'pt';
+
+  @override
+  String get uiDemoWords => 'reading,faster,flows,kachaow';
+
+  @override
+  String get uiContinueReadingEyebrow => 'CONTINUE READING';
+
+  @override
+  String uiPercentRead(int percent) {
+    return '$percent% read';
+  }
+
+  @override
+  String uiContinueReadingSemantics(String title, int percent) {
+    return 'Continue reading $title, $percent% read';
+  }
+
+  @override
+  String uiManageCollection(String name) {
+    return 'Manage $name';
+  }
+
+  @override
+  String get uiStatsEditGoal => 'Edit goal';
+
+  @override
+  String get uiStatsLoading => 'Loading your reading…';
+
+  @override
+  String uiStatsBarChartSemantics(int daysRead, int daysMet, int goal, int today) {
+    return 'Bar chart of reading time over the last 14 days. $daysRead days with reading, $daysMet met the $goal-minute goal. Today: $today minutes.';
+  }
+
+  @override
+  String uiStatsHeatmapSemantics(int weeks, int daysRead, int daysMet) {
+    return 'Reading calendar for the last $weeks weeks. $daysRead days with reading, $daysMet met the daily goal.';
+  }
+
+  @override
+  String uiStatsRingSemantics(int minutes, int goal) {
+    return '$minutes of $goal minutes read today';
+  }
+
+  @override
+  String get uiVoiceStopSample => 'Stop sample';
+
+  @override
+  String get uiVoiceDownload => 'Download voice';
+
+  @override
+  String get uiVoiceRetry => 'Retry download';
+
+  @override
+  String get uiVoiceDelete => 'Delete voice';
+
+  @override
+  String get uiAbout => 'About';
+
+  @override
+  String get uiAboutBlurb => 'Version and licenses';
+
+  @override
+  String get uiVersion => 'Version';
+
+  @override
+  String get uiLicenses => 'Licenses';
+
+  @override
+  String get uiLicensesDesc => 'Open-source software and fonts, including OpenDyslexic (OFL).';
+
+  @override
+  String get uiAboutTagline => 'An offline reader that paces words to your eye.';
+
+  @override
+  String get uiCatReading => 'Reading';
+
+  @override
+  String get uiCatReadingBlurb => 'Mode, focus point, speed & resume';
+
+  @override
+  String get uiCatPages => 'Pages';
+
+  @override
+  String get uiCatPagesBlurb => 'Page turns, text size, margins, Line Guide';
+
+  @override
+  String get uiCatPacing => 'Pacing';
+
+  @override
+  String get uiCatPacingBlurb => 'Pauses for punctuation, long words, names';
+
+  @override
+  String get uiCatDisplay => 'Display';
+
+  @override
+  String get uiCatDisplayBlurb => 'Theme, overlay, fonts, language';
+
+  @override
+  String get uiCatAudio => 'Audio';
+
+  @override
+  String get uiCatAudioBlurb => 'Narration voice, clicks, background noise';
+
+  @override
+  String get uiCatGoals => 'Goals & wellbeing';
+
+  @override
+  String get uiGroupModeDefaults => 'Mode defaults';
+
+  @override
+  String get uiGroupSpeedResume => 'Speed & resume';
+
+  @override
+  String get uiGroupText => 'Text';
+
+  @override
+  String get uiGroupFlashWord => 'Flash word';
+
+  @override
+  String get uiGroupAdvancedPacing => 'Advanced multipliers';
+
+  @override
+  String get uiPacingIntro => 'Fine-tune how long each word lingers. The defaults suit most readers.';
+
+  @override
+  String get uiPageTurn => 'Page turn';
+
+  @override
+  String get uiPageTurnDesc => 'How Read mode moves through the book.';
+
+  @override
+  String get uiPageTurnCurl => 'Curl';
+
+  @override
+  String get uiPageTurnSlide => 'Slide';
+
+  @override
+  String get uiPageTurnFade => 'Fade';
+
+  @override
+  String get uiPageTurnScroll => 'Scroll';
+
+  @override
+  String get uiBookTextSize => 'Text size';
+
+  @override
+  String get uiBookTextSizeDesc => 'Body text on book pages.';
+
+  @override
+  String get uiBookLineSpacing => 'Line spacing';
+
+  @override
+  String get uiBookMargins => 'Margins';
+
+  @override
+  String get uiBookJustify => 'Justify text';
+
+  @override
+  String get uiBookJustifyDesc => 'Even edges on both sides of the page.';
+
+  @override
+  String get uiLineGuide => 'Line Guide';
+
+  @override
+  String get uiLineGuideDesc => 'A reading ruler: keeps a band of lines lit and dims the rest.';
+
+  @override
+  String get uiLineGuideLines => 'Lines in the band';
+
+  @override
+  String get uiLineGuideDim => 'Dimming';
+
+  @override
+  String get uiLineGuideAutoPace => 'Auto-pace';
+
+  @override
+  String get uiLineGuideAutoPaceDesc => 'Moves the band on its own at your target speed.';
+
+  @override
+  String get uiThemeHint => 'Obsidian and Velocity are dark; Atelier is light.';
+
+  @override
+  String get uiReadingFontDesc => 'Typeface for the flashed word and sentence.';
+
+  @override
+  String get uiWordSizeDesc => 'Size of the flashed word.';
+
+  @override
+  String get uiBionicStrengthDesc => 'How much of each word is bolded.';
 }

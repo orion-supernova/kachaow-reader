@@ -75,7 +75,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sound => 'Ses';
 
   @override
-  String get wellbeing => 'Denge';
+  String get wellbeing => 'Sağlıklı okuma';
 
   @override
   String get theme => 'Tema';
@@ -429,7 +429,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get breakIntervalDesc => '';
 
   @override
-  String get readingModeKaChaow => 'Ka-Chow';
+  String get readingModeKaChaow => 'Ka-Chaow';
 
   @override
   String get readingModeAudio => 'Sesli';
@@ -813,4 +813,208 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get qualityEnhanced => 'GELİŞMİŞ';
+
+  @override
+  String get uiNavLibrary => 'Kütüphane';
+
+  @override
+  String get uiNavStats => 'İstatistik';
+
+  @override
+  String get uiNavSettings => 'Ayarlar';
+
+  @override
+  String get uiUnitSecondsShort => 'sn';
+
+  @override
+  String get uiUnitPt => 'pt';
+
+  @override
+  String get uiDemoWords => 'okuma,hızlı,akış,kachaow';
+
+  @override
+  String get uiContinueReadingEyebrow => 'OKUMAYA DEVAM ET';
+
+  @override
+  String uiPercentRead(int percent) {
+    return '%$percent okundu';
+  }
+
+  @override
+  String uiContinueReadingSemantics(String title, int percent) {
+    return '$title okumaya devam et, %$percent okundu';
+  }
+
+  @override
+  String uiManageCollection(String name) {
+    return '$name koleksiyonunu yönet';
+  }
+
+  @override
+  String get uiStatsEditGoal => 'Hedefi düzenle';
+
+  @override
+  String get uiStatsLoading => 'Okumaların yükleniyor…';
+
+  @override
+  String uiStatsBarChartSemantics(int daysRead, int daysMet, int goal, int today) {
+    return 'Son 14 günün okuma süresi grafiği. $daysRead gün okundu, $daysMet gün $goal dakikalık hedefe ulaşıldı. Bugün: $today dakika.';
+  }
+
+  @override
+  String uiStatsHeatmapSemantics(int weeks, int daysRead, int daysMet) {
+    return 'Son $weeks haftanın okuma takvimi. $daysRead gün okundu, $daysMet gün günlük hedefe ulaşıldı.';
+  }
+
+  @override
+  String uiStatsRingSemantics(int minutes, int goal) {
+    return 'Bugün $goal dakikanın $minutes dakikası okundu';
+  }
+
+  @override
+  String get uiVoiceStopSample => 'Örneği durdur';
+
+  @override
+  String get uiVoiceDownload => 'Sesi indir';
+
+  @override
+  String get uiVoiceRetry => 'İndirmeyi yeniden dene';
+
+  @override
+  String get uiVoiceDelete => 'Sesi sil';
+
+  @override
+  String get uiAbout => 'Hakkında';
+
+  @override
+  String get uiAboutBlurb => 'Sürüm ve lisanslar';
+
+  @override
+  String get uiVersion => 'Sürüm';
+
+  @override
+  String get uiLicenses => 'Lisanslar';
+
+  @override
+  String get uiLicensesDesc => 'OpenDyslexic (OFL) dahil açık kaynak yazılımlar ve yazı tipleri.';
+
+  @override
+  String get uiAboutTagline => 'Kelimeleri gözünün hızına göre akıtan çevrimdışı bir okuyucu.';
+
+  @override
+  String get uiCatReading => 'Okuma';
+
+  @override
+  String get uiCatReadingBlurb => 'Mod, odak noktası, hız ve devam';
+
+  @override
+  String get uiCatPages => 'Sayfalar';
+
+  @override
+  String get uiCatPagesBlurb => 'Sayfa çevirme, yazı boyutu, kenar boşluğu, Satır Rehberi';
+
+  @override
+  String get uiCatPacing => 'Tempo';
+
+  @override
+  String get uiCatPacingBlurb => 'Noktalama, uzun kelime ve isimlerde duraklama';
+
+  @override
+  String get uiCatDisplay => 'Ekran';
+
+  @override
+  String get uiCatDisplayBlurb => 'Tema, renk katmanı, yazı tipleri, dil';
+
+  @override
+  String get uiCatAudio => 'Ses';
+
+  @override
+  String get uiCatAudioBlurb => 'Seslendirme sesi, tıklamalar, arka plan sesi';
+
+  @override
+  String get uiCatGoals => 'Hedefler ve sağlıklı okuma';
+
+  @override
+  String get uiGroupModeDefaults => 'Varsayılan mod';
+
+  @override
+  String get uiGroupSpeedResume => 'Hız ve devam';
+
+  @override
+  String get uiGroupText => 'Metin';
+
+  @override
+  String get uiGroupFlashWord => 'Akan kelime';
+
+  @override
+  String get uiGroupAdvancedPacing => 'Gelişmiş çarpanlar';
+
+  @override
+  String get uiPacingIntro => 'Her kelimenin ekranda ne kadar kalacağını ince ayarla. Varsayılanlar çoğu okuyucuya uyar.';
+
+  @override
+  String get uiPageTurn => 'Sayfa çevirme';
+
+  @override
+  String get uiPageTurnDesc => 'Okuma modunda kitapta nasıl ilerlenir.';
+
+  @override
+  String get uiPageTurnCurl => 'Kıvrılma';
+
+  @override
+  String get uiPageTurnSlide => 'Kaydırma';
+
+  @override
+  String get uiPageTurnFade => 'Geçiş';
+
+  @override
+  String get uiPageTurnScroll => 'Akış';
+
+  @override
+  String get uiBookTextSize => 'Yazı boyutu';
+
+  @override
+  String get uiBookTextSizeDesc => 'Kitap sayfalarındaki metin.';
+
+  @override
+  String get uiBookLineSpacing => 'Satır aralığı';
+
+  @override
+  String get uiBookMargins => 'Kenar boşlukları';
+
+  @override
+  String get uiBookJustify => 'Metni iki yana yasla';
+
+  @override
+  String get uiBookJustifyDesc => 'Sayfanın iki kenarı da düz hizalanır.';
+
+  @override
+  String get uiLineGuide => 'Satır Rehberi';
+
+  @override
+  String get uiLineGuideDesc => 'Bir okuma cetveli: birkaç satırı aydınlık tutar, gerisini karartır.';
+
+  @override
+  String get uiLineGuideLines => 'Banttaki satır sayısı';
+
+  @override
+  String get uiLineGuideDim => 'Karartma';
+
+  @override
+  String get uiLineGuideAutoPace => 'Otomatik tempo';
+
+  @override
+  String get uiLineGuideAutoPaceDesc => 'Bant, hedef hızında kendiliğinden ilerler.';
+
+  @override
+  String get uiThemeHint => 'Obsidian ve Velocity koyu, Atelier açık bir tema.';
+
+  @override
+  String get uiReadingFontDesc => 'Akan kelime ve cümlenin yazı tipi.';
+
+  @override
+  String get uiWordSizeDesc => 'Akan kelimenin boyutu.';
+
+  @override
+  String get uiBionicStrengthDesc => 'Her kelimenin ne kadarı kalın yazılsın.';
 }

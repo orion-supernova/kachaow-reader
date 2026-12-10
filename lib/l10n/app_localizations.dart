@@ -938,7 +938,7 @@ abstract class AppLocalizations {
   /// No description provided for @readingModeKaChaow.
   ///
   /// In en, this message translates to:
-  /// **'Ka-Chow'**
+  /// **'Ka-Chaow'**
   String get readingModeKaChaow;
 
   /// No description provided for @readingModeAudio.
@@ -1630,6 +1630,390 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ENHANCED'**
   String get qualityEnhanced;
+
+  /// No description provided for @uiNavLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get uiNavLibrary;
+
+  /// No description provided for @uiNavStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get uiNavStats;
+
+  /// No description provided for @uiNavSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get uiNavSettings;
+
+  /// No description provided for @uiUnitSecondsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'s'**
+  String get uiUnitSecondsShort;
+
+  /// No description provided for @uiUnitPt.
+  ///
+  /// In en, this message translates to:
+  /// **'pt'**
+  String get uiUnitPt;
+
+  /// No description provided for @uiDemoWords.
+  ///
+  /// In en, this message translates to:
+  /// **'reading,faster,flows,kachaow'**
+  String get uiDemoWords;
+
+  /// No description provided for @uiContinueReadingEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE READING'**
+  String get uiContinueReadingEyebrow;
+
+  /// No description provided for @uiPercentRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% read'**
+  String uiPercentRead(int percent);
+
+  /// No description provided for @uiContinueReadingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue reading {title}, {percent}% read'**
+  String uiContinueReadingSemantics(String title, int percent);
+
+  /// No description provided for @uiManageCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage {name}'**
+  String uiManageCollection(String name);
+
+  /// No description provided for @uiStatsEditGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit goal'**
+  String get uiStatsEditGoal;
+
+  /// No description provided for @uiStatsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your reading…'**
+  String get uiStatsLoading;
+
+  /// No description provided for @uiStatsBarChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Bar chart of reading time over the last 14 days. {daysRead} days with reading, {daysMet} met the {goal}-minute goal. Today: {today} minutes.'**
+  String uiStatsBarChartSemantics(int daysRead, int daysMet, int goal, int today);
+
+  /// No description provided for @uiStatsHeatmapSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading calendar for the last {weeks} weeks. {daysRead} days with reading, {daysMet} met the daily goal.'**
+  String uiStatsHeatmapSemantics(int weeks, int daysRead, int daysMet);
+
+  /// No description provided for @uiStatsRingSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} of {goal} minutes read today'**
+  String uiStatsRingSemantics(int minutes, int goal);
+
+  /// No description provided for @uiVoiceStopSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sample'**
+  String get uiVoiceStopSample;
+
+  /// No description provided for @uiVoiceDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download voice'**
+  String get uiVoiceDownload;
+
+  /// No description provided for @uiVoiceRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry download'**
+  String get uiVoiceRetry;
+
+  /// No description provided for @uiVoiceDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete voice'**
+  String get uiVoiceDelete;
+
+  /// No description provided for @uiAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get uiAbout;
+
+  /// No description provided for @uiAboutBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Version and licenses'**
+  String get uiAboutBlurb;
+
+  /// No description provided for @uiVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get uiVersion;
+
+  /// No description provided for @uiLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get uiLicenses;
+
+  /// No description provided for @uiLicensesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source software and fonts, including OpenDyslexic (OFL).'**
+  String get uiLicensesDesc;
+
+  /// No description provided for @uiAboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'An offline reader that paces words to your eye.'**
+  String get uiAboutTagline;
+
+  /// No description provided for @uiCatReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get uiCatReading;
+
+  /// No description provided for @uiCatReadingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode, focus point, speed & resume'**
+  String get uiCatReadingBlurb;
+
+  /// No description provided for @uiCatPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get uiCatPages;
+
+  /// No description provided for @uiCatPagesBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Page turns, text size, margins, Line Guide'**
+  String get uiCatPagesBlurb;
+
+  /// No description provided for @uiCatPacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pacing'**
+  String get uiCatPacing;
+
+  /// No description provided for @uiCatPacingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses for punctuation, long words, names'**
+  String get uiCatPacingBlurb;
+
+  /// No description provided for @uiCatDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get uiCatDisplay;
+
+  /// No description provided for @uiCatDisplayBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, overlay, fonts, language'**
+  String get uiCatDisplayBlurb;
+
+  /// No description provided for @uiCatAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get uiCatAudio;
+
+  /// No description provided for @uiCatAudioBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration voice, clicks, background noise'**
+  String get uiCatAudioBlurb;
+
+  /// No description provided for @uiCatGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals & wellbeing'**
+  String get uiCatGoals;
+
+  /// No description provided for @uiGroupModeDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode defaults'**
+  String get uiGroupModeDefaults;
+
+  /// No description provided for @uiGroupSpeedResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed & resume'**
+  String get uiGroupSpeedResume;
+
+  /// No description provided for @uiGroupText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get uiGroupText;
+
+  /// No description provided for @uiGroupFlashWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Flash word'**
+  String get uiGroupFlashWord;
+
+  /// No description provided for @uiGroupAdvancedPacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced multipliers'**
+  String get uiGroupAdvancedPacing;
+
+  /// No description provided for @uiPacingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-tune how long each word lingers. The defaults suit most readers.'**
+  String get uiPacingIntro;
+
+  /// No description provided for @uiPageTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Page turn'**
+  String get uiPageTurn;
+
+  /// No description provided for @uiPageTurnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How Read mode moves through the book.'**
+  String get uiPageTurnDesc;
+
+  /// No description provided for @uiPageTurnCurl.
+  ///
+  /// In en, this message translates to:
+  /// **'Curl'**
+  String get uiPageTurnCurl;
+
+  /// No description provided for @uiPageTurnSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get uiPageTurnSlide;
+
+  /// No description provided for @uiPageTurnFade.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade'**
+  String get uiPageTurnFade;
+
+  /// No description provided for @uiPageTurnScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll'**
+  String get uiPageTurnScroll;
+
+  /// No description provided for @uiBookTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get uiBookTextSize;
+
+  /// No description provided for @uiBookTextSizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Body text on book pages.'**
+  String get uiBookTextSizeDesc;
+
+  /// No description provided for @uiBookLineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get uiBookLineSpacing;
+
+  /// No description provided for @uiBookMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get uiBookMargins;
+
+  /// No description provided for @uiBookJustify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify text'**
+  String get uiBookJustify;
+
+  /// No description provided for @uiBookJustifyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Even edges on both sides of the page.'**
+  String get uiBookJustifyDesc;
+
+  /// No description provided for @uiLineGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide'**
+  String get uiLineGuide;
+
+  /// No description provided for @uiLineGuideDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A reading ruler: keeps a band of lines lit and dims the rest.'**
+  String get uiLineGuideDesc;
+
+  /// No description provided for @uiLineGuideLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines in the band'**
+  String get uiLineGuideLines;
+
+  /// No description provided for @uiLineGuideDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimming'**
+  String get uiLineGuideDim;
+
+  /// No description provided for @uiLineGuideAutoPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-pace'**
+  String get uiLineGuideAutoPace;
+
+  /// No description provided for @uiLineGuideAutoPaceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves the band on its own at your target speed.'**
+  String get uiLineGuideAutoPaceDesc;
+
+  /// No description provided for @uiThemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Obsidian and Velocity are dark; Atelier is light.'**
+  String get uiThemeHint;
+
+  /// No description provided for @uiReadingFontDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Typeface for the flashed word and sentence.'**
+  String get uiReadingFontDesc;
+
+  /// No description provided for @uiWordSizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Size of the flashed word.'**
+  String get uiWordSizeDesc;
+
+  /// No description provided for @uiBionicStrengthDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How much of each word is bolded.'**
+  String get uiBionicStrengthDesc;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

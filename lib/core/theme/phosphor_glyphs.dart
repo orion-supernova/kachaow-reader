@@ -225,12 +225,66 @@ abstract final class PhosphorRegular {
     fontPackage: 'phosphor_flutter',
     matchTextDirection: true,
   );
+  static const arrowClockwise = IconData(
+    0xe036,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const article = IconData(
+    0xe0a8,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const chartBar = IconData(
+    0xe150,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const dotsThree = IconData(
+    0xe1fe,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const downloadSimple = IconData(
+    0xe20c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const stop = IconData(
+    0xe46c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
 }
 
 /// Phosphor Fill glyphs used by [AppIconSet].
 abstract final class PhosphorFill {
   static const bookmarkSimple = IconData(
     0xe0ea,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const books = IconData(
+    0xe758,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const chartBar = IconData(
+    0xe150,
+    fontFamily: 'PhosphorFill',
+    fontPackage: 'phosphor_flutter',
+    matchTextDirection: true,
+  );
+  static const slidersHorizontal = IconData(
+    0xe434,
     fontFamily: 'PhosphorFill',
     fontPackage: 'phosphor_flutter',
     matchTextDirection: true,

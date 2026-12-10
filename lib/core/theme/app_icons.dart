@@ -91,6 +91,29 @@ class AppIconSet {
       _pick(PhosphorRegular.arrowsDownUp, Icons.sort_rounded);
   IconData get info =>
       _pick(PhosphorRegular.info, Icons.info_outline_rounded);
+  IconData get catPages =>
+      _pick(PhosphorRegular.article, Icons.article_outlined);
+  IconData get more =>
+      _pick(PhosphorRegular.dotsThree, Icons.more_horiz_rounded);
+  IconData get download =>
+      _pick(PhosphorRegular.downloadSimple, Icons.download_rounded);
+  IconData get retry =>
+      _pick(PhosphorRegular.arrowClockwise, Icons.refresh_rounded);
+  IconData get stop => _pick(PhosphorRegular.stop, Icons.stop_rounded);
+
+  // Top-level navigation: an outline glyph at rest, filled when selected.
+  IconData get navLibrary =>
+      _pick(PhosphorRegular.books, Icons.auto_stories_outlined);
+  IconData get navLibraryActive =>
+      _pick(PhosphorFill.books, Icons.auto_stories_rounded);
+  IconData get navStats =>
+      _pick(PhosphorRegular.chartBar, Icons.bar_chart_outlined);
+  IconData get navStatsActive =>
+      _pick(PhosphorFill.chartBar, Icons.bar_chart_rounded);
+  IconData get navSettings =>
+      _pick(PhosphorRegular.slidersHorizontal, Icons.tune_outlined);
+  IconData get navSettingsActive =>
+      _pick(PhosphorFill.slidersHorizontal, Icons.tune_rounded);
 }
 
 /// Publishes the active [AppIconSet] to the tree; rebuilds icons when the
