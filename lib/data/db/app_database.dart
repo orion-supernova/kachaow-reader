@@ -1,6 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../models/highlight_color.dart';
+
+export '../../models/highlight_color.dart' show HighlightColor;
+
 part 'app_database.g.dart';
 
 class Books extends Table {
@@ -60,6 +64,37 @@ class Bookmarks extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// A highlighted (or underlined) passage, optionally with a note.
+///
+/// Positions are token indices into the book's token list — the same
+/// coordinate system as bookmarks and the reading cursor — so a highlight
+/// survives every font, size, margin and page-layout change untouched.
+class Highlights extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Declared as a cascading foreign key for SQLite's benefit; deletion
+  /// is also done explicitly in [LibraryRepository.deleteBook] because
+  /// drift opens connections with `foreign_keys` off.
+  TextColumn get bookId =>
+      text().references(Books, #id, onDelete: KeyAction.cascade)();
+
+  /// First highlighted token.
+  IntColumn get startToken => integer()();
+
+  /// One past the last highlighted token (exclusive).
+  IntColumn get endToken => integer()();
+
+  IntColumn get color => intEnum<HighlightColor>()();
+
+  /// Drawn as an underline instead of a wash.
+  BoolColumn get underline => boolean().withDefault(const Constant(false))();
+
+  TextColumn get note => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
 /// One contiguous stretch of actual reading, appended by the reader's
 /// SessionRecorder and aggregated for streaks/goals. Rows outlive their
 /// book so history survives deletion.
@@ -102,7 +137,14 @@ class CollectionBooks extends Table {
 }
 
 @DriftDatabase(
-  tables: [Books, Bookmarks, ReadingSessions, Collections, CollectionBooks],
+  tables: [
+    Books,
+    Bookmarks,
+    ReadingSessions,
+    Collections,
+    CollectionBooks,
+    Highlights,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'kachow_reader'));
@@ -110,10 +152,18 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
+
+  static const _highlightsIndex =
+      'CREATE INDEX IF NOT EXISTS idx_highlights_book '
+      'ON highlights (book_id, start_token)';
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await customStatement(_highlightsIndex);
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(books, books.pageCount);
       if (from < 3) await m.createTable(bookmarks);
@@ -131,6 +181,10 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX IF NOT EXISTS idx_sessions_day '
           'ON reading_sessions (day_key)',
         );
+      }
+      if (from < 6) {
+        await m.createTable(highlights);
+        await customStatement(_highlightsIndex);
       }
     },
   );

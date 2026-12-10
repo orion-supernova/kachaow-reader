@@ -44,6 +44,41 @@ final bookmarksProvider = StreamProvider.family<List<Bookmark>, String>(
   (ref, bookId) => ref.watch(libraryRepositoryProvider).watchBookmarks(bookId),
 );
 
+/// Live highlights (and notes) for one book, in reading order.
+final highlightsProvider = StreamProvider.family<List<Highlight>, String>(
+  (ref, bookId) => ref.watch(libraryRepositoryProvider).watchHighlights(bookId),
+);
+
+/// Every highlight in the library, most recently touched first.
+final allHighlightsProvider = StreamProvider<List<Highlight>>(
+  (ref) => ref.watch(libraryRepositoryProvider).watchAllHighlights(),
+);
+
+/// SharedPreferences key for the highlighter's last-used ink.
+const kLastHighlightColorPrefKey = 'reader.lastHighlightColor';
+
+/// The ink a one-tap "Highlight" uses: whatever colour was picked last,
+/// remembered across launches (yellow until the reader picks another).
+class LastHighlightColorNotifier extends Notifier<HighlightColor> {
+  @override
+  HighlightColor build() => HighlightColor.fromName(
+    ref.read(sharedPrefsProvider).getString(kLastHighlightColorPrefKey),
+  );
+
+  void set(HighlightColor color) {
+    if (color == state) return;
+    state = color;
+    ref
+        .read(sharedPrefsProvider)
+        .setString(kLastHighlightColorPrefKey, color.name);
+  }
+}
+
+final lastHighlightColorProvider =
+    NotifierProvider<LastHighlightColorNotifier, HighlightColor>(
+      LastHighlightColorNotifier.new,
+    );
+
 class SettingsNotifier extends Notifier<AppSettings> {
   @override
   AppSettings build() => ref.read(settingsRepositoryProvider).load();
@@ -95,8 +130,9 @@ final collectionsProvider = StreamProvider<List<Collection>>(
 );
 
 final collectionBookIdsProvider = StreamProvider.family<Set<String>, String>(
-  (ref, collectionId) =>
-      ref.watch(libraryRepositoryProvider).watchBookIdsInCollection(collectionId),
+  (ref, collectionId) => ref
+      .watch(libraryRepositoryProvider)
+      .watchBookIdsInCollection(collectionId),
 );
 
 final bookCollectionsProvider = StreamProvider.family<Set<String>, String>(
