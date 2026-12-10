@@ -28,6 +28,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
+import '../goals/goal_toast.dart';
 import '../library/cover_art.dart';
 import 'annotations/reader_selection.dart';
 import 'audio_narrator.dart';
@@ -896,6 +897,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             // and it never takes a touch.
             Positioned.fill(child: ReaderLightOverlay(settings: settings)),
             ReaderWellbeing(controller: _controller, settings: settings),
+            // Goal / streak / finished-book toasts (and notifications).
+            GoalCelebrationLayer(
+              bookId: widget.book.id,
+              bookTitle: widget.book.title,
+              position: _controller.currentIndex,
+              length: widget.tokens.length,
+            ),
           ],
         ),
       ),

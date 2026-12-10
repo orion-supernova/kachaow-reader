@@ -1404,5 +1404,190 @@
   "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
   "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
   "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
-  "pv3BionicSample": "The quiet room fell away and only the story remained."
+  "pv3BionicSample": "The quiet room fell away and only the story remained.",
+  "gl4EyebrowGoal": "Daily goal",
+  "gl4EyebrowStreak": "Streak milestone",
+  "gl4EyebrowBook": "Book finished",
+  "gl4TitleGoal": "Goal reached",
+  "gl4TitleStreak": "{days} days strong",
+  "@gl4TitleStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4TitleBook": "You finished it",
+  "gl4MinutesToday": "{count, plural, =1{minute read today} other{minutes read today}}",
+  "@gl4MinutesToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4DaysInARow": "{count, plural, =1{day in a row} other{days in a row}}",
+  "@gl4DaysInARow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4MinutesWithBook": "{count, plural, =1{minute with this book} other{minutes with this book}}",
+  "@gl4MinutesWithBook": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4BodyGoal": "You read past your {goal}-minute goal today. Keep the rhythm going.",
+  "@gl4BodyGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4BodyStreak7": "A full week of reading, every single day. That's a habit taking root.",
+  "gl4BodyStreak30": "Thirty days without a gap. Reading is part of your days now.",
+  "gl4BodyStreak100": "One hundred days in a row. Truly remarkable.",
+  "gl4BodyStreakOther": "{days} days in a row. Keep it going.",
+  "@gl4BodyStreakOther": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4BodyBook": "“{title}” is done. Every page, read.",
+  "@gl4BodyBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4WeekSemantics": "This week: goal met on {count} of 7 days",
+  "@gl4WeekSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4Share": "Share",
+  "gl4AdjustGoal": "Adjust goal",
+  "gl4Done": "Done",
+  "gl4Close": "Close",
+  "gl4PickerTitle": "Daily reading goal",
+  "gl4PickerUnit": "min/day",
+  "gl4PickerHint": "Small and steady beats big and rare. Most readers start with 15 to 30 minutes.",
+  "gl4SaveGoal": "Save goal",
+  "gl4GoalSaved": "Goal saved: {minutes} min a day",
+  "@gl4GoalSaved": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ToastGoal": "Daily goal reached",
+  "gl4ToastStreak": "{days}-day streak",
+  "@gl4ToastStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ToastBook": "Book finished",
+  "gl4ToastMinutes": "{minutes} min today · Tap to celebrate",
+  "@gl4ToastMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ToastTap": "Tap to celebrate",
+  "gl4NotifGoalBody": "{minutes} minutes of reading today. Nicely done.",
+  "@gl4NotifGoalBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4NotifStreakBody": "You've read every day for {days} days. Tap to celebrate.",
+  "@gl4NotifStreakBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4NotifBookBody": "You finished “{title}”.",
+  "@gl4NotifBookBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4NotifChannel": "Reading goals",
+  "gl4NotifChannelDesc": "When you reach your daily goal, a streak milestone or the end of a book",
+  "gl4CardMinToday": "min today",
+  "gl4CardDayStreak": "day streak",
+  "gl4CardGoal": "min goal",
+  "gl4CardWithBook": "min with this book",
+  "gl4ShareText": "{title} · Ka-Chaow Reader",
+  "@gl4ShareText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4HistoryTitle": "Milestones",
+  "gl4HistoryEmpty": "Reach your daily goal and it will be kept here, along with streaks and finished books.",
+  "gl4HistoryGoal": "Daily goal · {minutes} min",
+  "@gl4HistoryGoal": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4HistoryStreak": "{days}-day streak",
+  "@gl4HistoryStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4HistoryBook": "Finished {title}",
+  "@gl4HistoryBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4GoalDays": "{count, plural, =1{1 day at goal} other{{count} days at goal}}",
+  "@gl4GoalDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ThisWeek": "This week",
+  "gl4ShowAll": "Show all",
+  "gl4ShowLess": "Show less",
+  "gl4TitleStreak7": "One full week",
+  "gl4TitleStreak30": "A month of reading",
+  "gl4TitleStreak100": "One hundred days"
 }

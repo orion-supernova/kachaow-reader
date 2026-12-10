@@ -2527,4 +2527,218 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.';
+
+  @override
+  String get gl4EyebrowGoal => 'Günlük hedef';
+
+  @override
+  String get gl4EyebrowStreak => 'Seri dönüm noktası';
+
+  @override
+  String get gl4EyebrowBook => 'Kitap bitti';
+
+  @override
+  String get gl4TitleGoal => 'Hedef tamam';
+
+  @override
+  String gl4TitleStreak(int days) {
+    return 'Aralıksız $days gün';
+  }
+
+  @override
+  String get gl4TitleBook => 'Bitirdin';
+
+  @override
+  String gl4MinutesToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dakika bugün okundu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4DaysInARow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'gün üst üste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4MinutesWithBook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dakika bu kitapla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4BodyGoal(int goal) {
+    return 'Bugün $goal dakikalık hedefini geçtin. Ritmi koru.';
+  }
+
+  @override
+  String get gl4BodyStreak7 => 'Koca bir hafta, her gün okuyarak. Bir alışkanlık kök salıyor.';
+
+  @override
+  String get gl4BodyStreak30 => 'Arasız otuz gün. Okumak artık günlerinin bir parçası.';
+
+  @override
+  String get gl4BodyStreak100 => 'Üst üste yüz gün. Gerçekten olağanüstü.';
+
+  @override
+  String gl4BodyStreakOther(int days) {
+    return 'Üst üste $days gün. Böyle devam.';
+  }
+
+  @override
+  String gl4BodyBook(String title) {
+    return '“$title” bitti. Her sayfası okundu.';
+  }
+
+  @override
+  String gl4WeekSemantics(int count) {
+    return 'Bu hafta: 7 günün $count gününde hedef tamam';
+  }
+
+  @override
+  String get gl4Share => 'Paylaş';
+
+  @override
+  String get gl4AdjustGoal => 'Hedefi ayarla';
+
+  @override
+  String get gl4Done => 'Tamam';
+
+  @override
+  String get gl4Close => 'Kapat';
+
+  @override
+  String get gl4PickerTitle => 'Günlük okuma hedefi';
+
+  @override
+  String get gl4PickerUnit => 'dk/gün';
+
+  @override
+  String get gl4PickerHint => 'Az ve düzenli, çok ve seyrekten iyidir. Çoğu okur 15 ila 30 dakikayla başlar.';
+
+  @override
+  String get gl4SaveGoal => 'Hedefi kaydet';
+
+  @override
+  String gl4GoalSaved(int minutes) {
+    return 'Hedef kaydedildi: günde $minutes dk';
+  }
+
+  @override
+  String get gl4ToastGoal => 'Günlük hedef tamam';
+
+  @override
+  String gl4ToastStreak(int days) {
+    return '$days günlük seri';
+  }
+
+  @override
+  String get gl4ToastBook => 'Kitap bitti';
+
+  @override
+  String gl4ToastMinutes(int minutes) {
+    return 'Bugün $minutes dk · Kutlamak için dokun';
+  }
+
+  @override
+  String get gl4ToastTap => 'Kutlamak için dokun';
+
+  @override
+  String gl4NotifGoalBody(int minutes) {
+    return 'Bugün $minutes dakika okudun. Harika iş.';
+  }
+
+  @override
+  String gl4NotifStreakBody(int days) {
+    return '$days gündür her gün okuyorsun. Kutlamak için dokun.';
+  }
+
+  @override
+  String gl4NotifBookBody(String title) {
+    return '“$title” kitabını bitirdin.';
+  }
+
+  @override
+  String get gl4NotifChannel => 'Okuma hedefleri';
+
+  @override
+  String get gl4NotifChannelDesc => 'Günlük hedefine, bir seri dönüm noktasına ya da bir kitabın sonuna ulaştığında';
+
+  @override
+  String get gl4CardMinToday => 'dk bugün';
+
+  @override
+  String get gl4CardDayStreak => 'günlük seri';
+
+  @override
+  String get gl4CardGoal => 'dk hedef';
+
+  @override
+  String get gl4CardWithBook => 'dk bu kitapla';
+
+  @override
+  String gl4ShareText(String title) {
+    return '$title · Ka-Chaow Reader';
+  }
+
+  @override
+  String get gl4HistoryTitle => 'Dönüm noktaları';
+
+  @override
+  String get gl4HistoryEmpty => 'Günlük hedefine ulaştığında burada saklanır; seriler ve bitirdiğin kitaplar da.';
+
+  @override
+  String gl4HistoryGoal(int minutes) {
+    return 'Günlük hedef · $minutes dk';
+  }
+
+  @override
+  String gl4HistoryStreak(int days) {
+    return '$days günlük seri';
+  }
+
+  @override
+  String gl4HistoryBook(String title) {
+    return '$title bitti';
+  }
+
+  @override
+  String gl4GoalDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün hedefte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gl4ThisWeek => 'Bu hafta';
+
+  @override
+  String get gl4ShowAll => 'Tümünü göster';
+
+  @override
+  String get gl4ShowLess => 'Daha az göster';
+
+  @override
+  String get gl4TitleStreak7 => 'Koca bir hafta';
+
+  @override
+  String get gl4TitleStreak30 => 'Bir ay boyunca okuma';
+
+  @override
+  String get gl4TitleStreak100 => 'Tam yüz gün';
 }

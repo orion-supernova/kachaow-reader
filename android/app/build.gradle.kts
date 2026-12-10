@@ -6,12 +6,17 @@ plugins {
 
 android {
     namespace = "com.example.kachaow_reader"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications (and its androidx.core) compile against
+    // API 37; compileSdk only, targetSdk is unchanged.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // flutter_local_notifications (goal-reached notifications) uses
+        // java.time APIs back-ported to older Android versions.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -48,4 +53,5 @@ dependencies {
     // On-device OCR for scanned PDFs (OcrPlugin.kt). The bundled Latin
     // model works offline from first launch — no Play Services download.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

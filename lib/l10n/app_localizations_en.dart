@@ -2540,4 +2540,222 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
+
+  @override
+  String get gl4EyebrowGoal => 'Daily goal';
+
+  @override
+  String get gl4EyebrowStreak => 'Streak milestone';
+
+  @override
+  String get gl4EyebrowBook => 'Book finished';
+
+  @override
+  String get gl4TitleGoal => 'Goal reached';
+
+  @override
+  String gl4TitleStreak(int days) {
+    return '$days days strong';
+  }
+
+  @override
+  String get gl4TitleBook => 'You finished it';
+
+  @override
+  String gl4MinutesToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'minutes read today',
+      one: 'minute read today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4DaysInARow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days in a row',
+      one: 'day in a row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4MinutesWithBook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'minutes with this book',
+      one: 'minute with this book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4BodyGoal(int goal) {
+    return 'You read past your $goal-minute goal today. Keep the rhythm going.';
+  }
+
+  @override
+  String get gl4BodyStreak7 => 'A full week of reading, every single day. That\'s a habit taking root.';
+
+  @override
+  String get gl4BodyStreak30 => 'Thirty days without a gap. Reading is part of your days now.';
+
+  @override
+  String get gl4BodyStreak100 => 'One hundred days in a row. Truly remarkable.';
+
+  @override
+  String gl4BodyStreakOther(int days) {
+    return '$days days in a row. Keep it going.';
+  }
+
+  @override
+  String gl4BodyBook(String title) {
+    return '“$title” is done. Every page, read.';
+  }
+
+  @override
+  String gl4WeekSemantics(int count) {
+    return 'This week: goal met on $count of 7 days';
+  }
+
+  @override
+  String get gl4Share => 'Share';
+
+  @override
+  String get gl4AdjustGoal => 'Adjust goal';
+
+  @override
+  String get gl4Done => 'Done';
+
+  @override
+  String get gl4Close => 'Close';
+
+  @override
+  String get gl4PickerTitle => 'Daily reading goal';
+
+  @override
+  String get gl4PickerUnit => 'min/day';
+
+  @override
+  String get gl4PickerHint => 'Small and steady beats big and rare. Most readers start with 15 to 30 minutes.';
+
+  @override
+  String get gl4SaveGoal => 'Save goal';
+
+  @override
+  String gl4GoalSaved(int minutes) {
+    return 'Goal saved: $minutes min a day';
+  }
+
+  @override
+  String get gl4ToastGoal => 'Daily goal reached';
+
+  @override
+  String gl4ToastStreak(int days) {
+    return '$days-day streak';
+  }
+
+  @override
+  String get gl4ToastBook => 'Book finished';
+
+  @override
+  String gl4ToastMinutes(int minutes) {
+    return '$minutes min today · Tap to celebrate';
+  }
+
+  @override
+  String get gl4ToastTap => 'Tap to celebrate';
+
+  @override
+  String gl4NotifGoalBody(int minutes) {
+    return '$minutes minutes of reading today. Nicely done.';
+  }
+
+  @override
+  String gl4NotifStreakBody(int days) {
+    return 'You\'ve read every day for $days days. Tap to celebrate.';
+  }
+
+  @override
+  String gl4NotifBookBody(String title) {
+    return 'You finished “$title”.';
+  }
+
+  @override
+  String get gl4NotifChannel => 'Reading goals';
+
+  @override
+  String get gl4NotifChannelDesc => 'When you reach your daily goal, a streak milestone or the end of a book';
+
+  @override
+  String get gl4CardMinToday => 'min today';
+
+  @override
+  String get gl4CardDayStreak => 'day streak';
+
+  @override
+  String get gl4CardGoal => 'min goal';
+
+  @override
+  String get gl4CardWithBook => 'min with this book';
+
+  @override
+  String gl4ShareText(String title) {
+    return '$title · Ka-Chaow Reader';
+  }
+
+  @override
+  String get gl4HistoryTitle => 'Milestones';
+
+  @override
+  String get gl4HistoryEmpty => 'Reach your daily goal and it will be kept here, along with streaks and finished books.';
+
+  @override
+  String gl4HistoryGoal(int minutes) {
+    return 'Daily goal · $minutes min';
+  }
+
+  @override
+  String gl4HistoryStreak(int days) {
+    return '$days-day streak';
+  }
+
+  @override
+  String gl4HistoryBook(String title) {
+    return 'Finished $title';
+  }
+
+  @override
+  String gl4GoalDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days at goal',
+      one: '1 day at goal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gl4ThisWeek => 'This week';
+
+  @override
+  String get gl4ShowAll => 'Show all';
+
+  @override
+  String get gl4ShowLess => 'Show less';
+
+  @override
+  String get gl4TitleStreak7 => 'One full week';
+
+  @override
+  String get gl4TitleStreak30 => 'A month of reading';
+
+  @override
+  String get gl4TitleStreak100 => 'One hundred days';
 }

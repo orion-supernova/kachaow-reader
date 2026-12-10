@@ -13,6 +13,8 @@ import 'app.dart';
 import 'core/theme/ka_theme.dart';
 import 'core/window/live_resize.dart';
 import 'data/repositories/cover_paths.dart';
+import 'features/goals/goal_notifications.dart';
+import 'features/reader/page_numbers.dart';
 import 'providers.dart';
 
 bool get _isDesktop =>
@@ -57,6 +59,8 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   await CoverPaths.init();
+  // The learnt reading pace ("N min left") carries over between sessions.
+  ReadingPace.defaultStore = PrefsReadingPaceStore(prefs);
 
   runApp(
     ProviderScope(
@@ -66,6 +70,8 @@ Future<void> main() async {
       ),
     ),
   );
+  // Goal / streak notifications, and opening their celebration on tap.
+  installGoalNotifications(prefs);
 }
 
 /// Keeps the native window's background in the theme's canvas colour, so

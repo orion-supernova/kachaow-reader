@@ -18,6 +18,7 @@ import '../../core/widgets/ka_page.dart';
 import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import '../goals/goal_wheel_picker.dart';
 import '../reader/line_guide_controls.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart';
@@ -1451,18 +1452,12 @@ class _SettingsCategoryScreenState
         l10n.pv3GroupGoal,
         [
           PreviewRow(child: DailyGoalPreview(minutes: s.dailyGoalMinutes)),
-          SettingSlider(
+          // The same goal wheel as Stats and the celebration screen.
+          SettingNavRow(
             label: l10n.dailyGoal,
             description: l10n.dailyGoalDesc,
-            value: s.dailyGoalMinutes.toDouble(),
-            min: 5,
-            max: 120,
-            divisions: 23,
-            valueLabel: '${s.dailyGoalMinutes} ${l10n.min}',
-            onChanged: (v) => _set(
-              (x) => x.copyWith(dailyGoalMinutes: v.round()),
-              burst: true,
-            ),
+            value: '${s.dailyGoalMinutes} ${l10n.min}',
+            onTap: () => showGoalPickerSheet(context, ref),
           ),
         ],
       ),

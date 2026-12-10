@@ -95,11 +95,28 @@ class SessionRecorder {
   }
 
   /// Moves wall-clock elapsed into the slot; keeps accruing if active.
+  ///
+  /// Reading that runs on past midnight is split there: the old day keeps
+  /// what was read before it (its row is committed as final), and the rest
+  /// opens a fresh row on the new day — so today's goal and streak see
+  /// time read after midnight even without a pause.
   void _harvest() {
     final since = _activeSince;
     final slot = _slot;
     if (since == null || slot == null) return;
     final now = _now();
+    if (StatsRepository.dayKeyOf(now) !=
+        StatsRepository.dayKeyOf(slot.startedAt)) {
+      final midnight = DateTime(now.year, now.month, now.day);
+      final splitAt = since.isBefore(midnight) ? midnight : since;
+      slot.millis += splitAt.difference(since).inMilliseconds;
+      _commit();
+      final fresh = _SessionSlot(startedAt: midnight);
+      fresh.millis += now.difference(splitAt).inMilliseconds;
+      _slot = fresh;
+      _activeSince = now;
+      return;
+    }
     slot.millis += now.difference(since).inMilliseconds;
     _activeSince = now;
   }
