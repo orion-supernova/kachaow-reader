@@ -4,6 +4,10 @@
 <dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Ka-Chaow Reader only uses the camera if you choose to take a photo while picking a file to import.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Ka-Chaow Reader does not use your location. This permission is never requested.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ka-Chaow Reader needs access to your photo library so you can import documents or images to read.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
