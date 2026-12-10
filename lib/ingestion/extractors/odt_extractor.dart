@@ -38,7 +38,7 @@ class OdtExtractor implements Extractor {
       try {
         archive = ZipDecoder().decodeBytes(bytes, verify: false);
       } catch (e) {
-        throw ExtractionException('This document could not be opened. ($e)');
+        throw ExtractionException(ImportIssueCode.odtOpenFailed, detail: '$e');
       }
       XmlDocument? part(String name) {
         final file = archive.files
@@ -49,9 +49,7 @@ class OdtExtractor implements Extractor {
           return XmlDocument.parse(decodeXmlBytes(file.content));
         } on XmlException {
           if (name == 'content.xml') {
-            throw const ExtractionException(
-              'This document is damaged and could not be read.',
-            );
+            throw const ExtractionException(ImportIssueCode.odtDamaged);
           }
           return null;
         }
@@ -61,18 +59,14 @@ class OdtExtractor implements Extractor {
       styles = part('styles.xml');
       meta = part('meta.xml');
       if (content == null) {
-        throw const ExtractionException(
-          'This file is not a valid OpenDocument text (no content.xml).',
-        );
+        throw const ExtractionException(ImportIssueCode.notOdt);
       }
     } else {
       // Flat ODF: everything in one XML document.
       try {
         content = XmlDocument.parse(decodeXmlBytes(bytes));
       } on XmlException {
-        throw const ExtractionException(
-          'This document is damaged and could not be read.',
-        );
+        throw const ExtractionException(ImportIssueCode.odtDamaged);
       }
       styles = content;
       meta = content;
@@ -92,9 +86,7 @@ class OdtExtractor implements Extractor {
     if (text != null) walker.blockContainer(text);
     final blocks = PlainTextStructurer.stripGutenbergBlocks(walker.blocks);
     if (blocks.isEmpty) {
-      throw const ExtractionException(
-        'No readable text was found in this document.',
-      );
+      throw const ExtractionException(ImportIssueCode.noTextInDocument);
     }
 
     final info = _meta(meta);

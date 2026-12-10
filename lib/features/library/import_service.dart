@@ -9,6 +9,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/constants.dart';
 import '../../data/db/app_database.dart';
+import '../../ingestion/extractors/extractor.dart';
+import '../../ingestion/extractors/pdf/pdf_import.dart' show PdfImportProgress;
 import '../../ingestion/ingestion_service.dart';
 import '../../providers.dart';
 import 'cover_service.dart';
@@ -68,16 +70,32 @@ class ImportService {
     } else if (file.path != null) {
       bytes = await File(file.path!).readAsBytes();
     } else {
-      throw Exception('Could not read the selected file.');
+      throw const ExtractionException(ImportIssueCode.fileUnreadable);
     }
     return PickedFile(name: file.name, bytes: bytes);
   }
 
   /// Runs the cleanup + tokenization pipeline on an already-picked file.
-  Future<PendingImport> ingest(PickedFile file) async {
+  ///
+  /// [onProgress] reports the PDF phases (reading → recognizing page x of
+  /// y → repairing); other formats run in one isolate hop and never call
+  /// it. [isCancelled] is polled between OCR pages, where a cancelled
+  /// import throws an [ExtractionException] with
+  /// [ImportIssueCode.importCancelled]. Nothing is written to disk before
+  /// [commit], so an abandoned ingest needs no cleanup.
+  Future<PendingImport> ingest(
+    PickedFile file, {
+    void Function(PdfImportProgress progress)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
     final result = await _ref
         .read(ingestionServiceProvider)
-        .ingest(fileName: file.name, bytes: file.bytes);
+        .ingest(
+          fileName: file.name,
+          bytes: file.bytes,
+          onPdfProgress: onProgress,
+          isCancelled: isCancelled,
+        );
     return PendingImport(
       fileName: file.name,
       bytes: file.bytes,
@@ -174,7 +192,10 @@ class ImportService {
     }
   }
 
+  /// The stored format: the lowercase extension, with "x.fb2.zip" kept
+  /// as `fb2` (as the ingestion service reads it).
   String _extension(String fileName) {
+    if (fileName.toLowerCase().endsWith('.fb2.zip')) return 'fb2';
     final dot = fileName.lastIndexOf('.');
     return dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase();
   }

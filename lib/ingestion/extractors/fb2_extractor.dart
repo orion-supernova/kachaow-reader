@@ -36,9 +36,7 @@ class Fb2Extractor implements Extractor {
     final document = _parse(decodeXmlBytes(xmlBytes));
     final root = document.rootElement;
     if (root.name.local != 'FictionBook') {
-      throw const ExtractionException(
-        'This file is not a FictionBook (FB2) document.',
-      );
+      throw const ExtractionException(ImportIssueCode.notFb2);
     }
 
     final notesBodies = <XmlElement>[];
@@ -61,9 +59,7 @@ class Fb2Extractor implements Extractor {
       walker.body(body);
     }
     if (walker.blocks.isEmpty) {
-      throw const ExtractionException(
-        'No readable text was found in this FB2 book.',
-      );
+      throw const ExtractionException(ImportIssueCode.fb2NoText);
     }
 
     final meta = _metadata(root);
@@ -87,7 +83,10 @@ class Fb2Extractor implements Extractor {
     try {
       archive = ZipDecoder().decodeBytes(bytes, verify: false);
     } catch (e) {
-      throw ExtractionException('This archive could not be opened. ($e)');
+      throw ExtractionException(
+        ImportIssueCode.fb2ArchiveOpenFailed,
+        detail: '$e',
+      );
     }
     final files = archive.files.where((f) => f.isFile).toList();
     final entry =
@@ -101,9 +100,7 @@ class Fb2Extractor implements Extractor {
               .contains('FictionBook');
         }).firstOrNull;
     if (entry == null) {
-      throw const ExtractionException(
-        'This archive does not contain a FictionBook (FB2) book.',
-      );
+      throw const ExtractionException(ImportIssueCode.noFb2InArchive);
     }
     return entry.content;
   }
@@ -123,7 +120,8 @@ class Fb2Extractor implements Extractor {
         return XmlDocument.parse(repaired, entityMapping: html);
       } on XmlException catch (e) {
         throw ExtractionException(
-          'This FB2 book is damaged and could not be read. (${e.message})',
+          ImportIssueCode.fb2Damaged,
+          detail: e.message,
         );
       }
     }

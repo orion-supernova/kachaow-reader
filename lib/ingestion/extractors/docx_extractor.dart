@@ -45,25 +45,21 @@ class DocxExtractor implements Extractor {
     try {
       archive = ZipDecoder().decodeBytes(bytes, verify: false);
     } catch (e) {
-      throw ExtractionException('This DOCX could not be opened. ($e)');
+      throw ExtractionException(ImportIssueCode.docxOpenFailed, detail: '$e');
     }
     final package = _Package(archive);
 
     final docPath = package.mainDocumentPath();
     final docBytes = docPath == null ? null : package.bytes(docPath);
     if (docBytes == null) {
-      throw const ExtractionException(
-        'This file is not a valid Word document (no document.xml).',
-      );
+      throw const ExtractionException(ImportIssueCode.notDocx);
     }
 
     final XmlDocument document;
     try {
       document = XmlDocument.parse(decodeXmlBytes(docBytes));
     } on XmlException {
-      throw const ExtractionException(
-        'This Word document is damaged and could not be read.',
-      );
+      throw const ExtractionException(ImportIssueCode.docxDamaged);
     }
     final root = document.rootElement;
     final ns = _Ns.fromRoot(root);
@@ -85,9 +81,7 @@ class DocxExtractor implements Extractor {
     final blocks = PlainTextStructurer.stripGutenbergBlocks(walker.finish());
 
     if (blocks.isEmpty) {
-      throw const ExtractionException(
-        'No readable text was found in this document.',
-      );
+      throw const ExtractionException(ImportIssueCode.noTextInDocument);
     }
 
     final core = _coreProperties(package.xml('docProps/core.xml'));

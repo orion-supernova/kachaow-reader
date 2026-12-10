@@ -47,14 +47,12 @@ class RtfExtractor implements Extractor {
     }
     if (bytes.length - start < 5 ||
         String.fromCharCodes(bytes.sublist(start, start + 5)) != r'{\rtf') {
-      throw const ExtractionException('This file is not a valid RTF document.');
+      throw const ExtractionException(ImportIssueCode.notRtf);
     }
     final parser = _RtfParser(Uint8List.sublistView(bytes, start))..parse();
     final blocks = PlainTextStructurer.stripGutenbergBlocks(parser.blocks);
     if (blocks.isEmpty) {
-      throw const ExtractionException(
-        'No readable text was found in this document.',
-      );
+      throw const ExtractionException(ImportIssueCode.noTextInDocument);
     }
     final firstHeading = blocks
         .where((b) => b.kind == BlockKind.heading)

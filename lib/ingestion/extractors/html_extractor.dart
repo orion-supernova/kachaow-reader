@@ -29,7 +29,7 @@ class HtmlExtractor implements Extractor {
     }
     final blocks = normalizeHeadingLevels(conversion.blocks);
     if (blocks.isEmpty) {
-      throw const ExtractionException('This page has no readable text.');
+      throw const ExtractionException(ImportIssueCode.htmlNoText);
     }
 
     var title = conversion.title ?? conversion.firstHeading;

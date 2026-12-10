@@ -117,7 +117,10 @@ class IngestionService {
     final extension = _extensionOf(fileName);
     final factory = _extractors[extension];
     if (factory == null) {
-      throw ExtractionException('Unsupported file type ".$extension"');
+      throw ExtractionException(
+        ImportIssueCode.unsupportedFormat,
+        detail: extension,
+      );
     }
 
     _frequencyAssetCache ??= await rootBundle.loadString(
@@ -197,16 +200,10 @@ IngestionResult processExtraction({
   final tokens = Tokenizer(frequencySet).tokenize(blocks);
 
   if (tokens.isEmpty) {
-    throw const ExtractionException(
-      'No readable text could be recovered from this file. '
-      'If it is a scanned PDF, it contains images rather than text.',
-    );
+    throw const ExtractionException(ImportIssueCode.noReadableText);
   }
   if (tokens.length < 40) {
-    stats.warnings.add(
-      'Very little text was recovered — '
-      'the file may be mostly images or unsupported layout.',
-    );
+    stats.warnings.add(const ImportIssue(ImportIssueCode.littleText));
   }
 
   // Chapters = heading-led sections, recognizable in any format that

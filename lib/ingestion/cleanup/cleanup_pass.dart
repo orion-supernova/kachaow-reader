@@ -1,3 +1,4 @@
+import '../../models/import_issue.dart';
 import '../../models/import_quality.dart';
 import '../extractors/raw_block.dart';
 
@@ -16,7 +17,7 @@ class CleanupStats {
   int headingsInferred = 0;
   int pagesRecognized = 0;
   int unreadablePages = 0;
-  final List<String> warnings = [];
+  final List<ImportIssue> warnings = [];
 
   ImportQuality toQuality({required int wordsRecovered}) => ImportQuality(
     wordsRecovered: wordsRecovered,

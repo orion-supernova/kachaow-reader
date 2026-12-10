@@ -11,6 +11,7 @@ import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
+import 'format_label.dart';
 
 /// Rough page estimate for a book — a standard printed page is ~275 words.
 int estimatePages(int words) => words < 1 ? 0 : (words / 275).ceil();
@@ -151,8 +152,8 @@ class _BookCardState extends State<BookCard> {
         const SizedBox(height: 2),
         Text(
           _progress > 0.001
-              ? '${(_progress * 100).round()}% · ${book.format.toUpperCase()}'
-              : book.format.toUpperCase(),
+              ? '${(_progress * 100).round()}% · ${formatLabel(book.format)}'
+              : formatLabel(book.format),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: ka.mono(size: 9.5).copyWith(color: ka.inkFaint),

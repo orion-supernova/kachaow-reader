@@ -1343,4 +1343,295 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rdBrighter => 'Brighter';
+
+  @override
+  String impUnsupportedFormat(String ext) {
+    return 'Files of type “.$ext” can’t be imported.';
+  }
+
+  @override
+  String get impFileUnreadable => 'Could not read the selected file.';
+
+  @override
+  String get impNoReadableText => 'No readable text could be recovered from this file. If it is a scanned PDF, it contains images rather than text.';
+
+  @override
+  String get impLittleText => 'Very little text was recovered — the file may be mostly images or unsupported layout.';
+
+  @override
+  String get impCancelled => 'Import cancelled.';
+
+  @override
+  String get impPdfScannedNoOcr => 'This PDF is scanned images (no selectable text), and text recognition isn’t available on this device.';
+
+  @override
+  String get impPdfPassword => 'This PDF is password-protected. Remove the password (for example by printing it to a new PDF) and import it again.';
+
+  @override
+  String get impPdfDamaged => 'This PDF could not be opened — the file looks damaged.';
+
+  @override
+  String get impPdfUnreadable => 'This PDF couldn’t be read.';
+
+  @override
+  String get impPdfNoPages => 'This PDF has no pages.';
+
+  @override
+  String get impPdfRecovered => 'The file is damaged; it was read in recovery mode.';
+
+  @override
+  String impPdfOcrPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages were read with text recognition; expect occasional misread words.',
+      one: '1 page was read with text recognition; expect occasional misread words.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impPdfOcrCapped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only the first $count scanned pages were recognized.',
+      one: 'Only the first scanned page was recognized.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impPdfImagePagesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages are images; text recognition isn’t available on this device, so they were skipped.',
+      one: '1 page is an image; text recognition isn’t available on this device, so it was skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impPdfScannedNothingRecognized => 'This PDF is scanned images, and no text could be recognized in them.';
+
+  @override
+  String impPdfGarbledPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages use fonts without a text map; their text may be garbled or missing.',
+      one: '1 page uses a font without a text map; its text may be garbled or missing.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impPdfUnreadablePages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count damaged pages could not be read.',
+      one: '1 damaged page could not be read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impNotesMoved => 'Footnotes, margin notes and captions were moved to the end of their section.';
+
+  @override
+  String get impHtmlNoText => 'This page has no readable text.';
+
+  @override
+  String get impEpubOpenFailed => 'This EPUB could not be opened. The file may be damaged or not actually an EPUB.';
+
+  @override
+  String get impEpubUnreadable => 'This EPUB could not be read. It may be corrupt, empty, or use an unsupported structure.';
+
+  @override
+  String get impEpubNoText => 'This EPUB has no readable text. It may contain only images.';
+
+  @override
+  String get impEpubDrm => 'This EPUB is DRM-protected and cannot be imported.';
+
+  @override
+  String get impEpubFixedLayout => 'This is a fixed-layout book whose text is stored in scattered pieces; some words or line breaks may be out of place.';
+
+  @override
+  String get impDocxOpenFailed => 'This DOCX could not be opened.';
+
+  @override
+  String get impNotDocx => 'This file is not a valid Word document (no document.xml).';
+
+  @override
+  String get impDocxDamaged => 'This Word document is damaged and could not be read.';
+
+  @override
+  String get impOdtOpenFailed => 'This document could not be opened.';
+
+  @override
+  String get impOdtDamaged => 'This document is damaged and could not be read.';
+
+  @override
+  String get impNotOdt => 'This file is not a valid OpenDocument text (no content.xml).';
+
+  @override
+  String get impNotRtf => 'This file is not a valid RTF document.';
+
+  @override
+  String get impNoTextInDocument => 'No readable text was found in this document.';
+
+  @override
+  String get impNotFb2 => 'This file is not a FictionBook (FB2) document.';
+
+  @override
+  String get impFb2NoText => 'No readable text was found in this FB2 book.';
+
+  @override
+  String get impFb2ArchiveOpenFailed => 'This archive could not be opened.';
+
+  @override
+  String get impNoFb2InArchive => 'This archive does not contain a FictionBook (FB2) book.';
+
+  @override
+  String get impFb2Damaged => 'This FB2 book is damaged and could not be read.';
+
+  @override
+  String impPalmUnsupported(String type) {
+    return 'This Palm e-book format ($type) is not supported.';
+  }
+
+  @override
+  String get impKindleDrm => 'This Kindle book is DRM-protected and cannot be imported.';
+
+  @override
+  String get impEbookDrm => 'This e-book is DRM-protected and cannot be imported.';
+
+  @override
+  String get impKindleDamaged => 'This Kindle book is damaged and could not be read.';
+
+  @override
+  String get impNoTextInBook => 'No readable text was found in this book.';
+
+  @override
+  String get impEbookTooShort => 'This file is too short to be an e-book.';
+
+  @override
+  String get impNotKindle => 'This file is not a valid Kindle/Palm e-book.';
+
+  @override
+  String get impMobiUnsupportedCompression => 'This MOBI uses an unsupported compression.';
+
+  @override
+  String get impReadingPages => 'Reading pages…';
+
+  @override
+  String impRecognizing(int done, int total) {
+    return 'Recognizing text (page $done of $total)…';
+  }
+
+  @override
+  String get impRepairing => 'Repairing…';
+
+  @override
+  String get impChapters => 'chapters';
+
+  @override
+  String get impPagesRecognized => 'Pages read with text recognition';
+
+  @override
+  String get impDropCapsRepaired => 'Drop caps repaired';
+
+  @override
+  String get impHeadingsFound => 'Headings found';
+
+  @override
+  String get impGarbledRemoved => 'Garbled characters removed';
+
+  @override
+  String get impUnreadablePagesRow => 'Unreadable pages';
+
+  @override
+  String impRepHeaders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count running headers/footers removed',
+      one: '1 running header/footer removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepPageNumbers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count page numbers removed',
+      one: '1 page number removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepTocLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count TOC lines removed',
+      one: '1 TOC line removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepFootnotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count footnote markers stripped',
+      one: '1 footnote marker stripped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepHyphens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count broken words rejoined',
+      one: '1 broken word rejoined',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wrapped lines merged into paragraphs',
+      one: '1 wrapped line merged into its paragraph',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impDegradedTitle => 'Some pages didn’t come through cleanly';
+
+  @override
+  String impDegradedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages may be garbled or missing. The rest of the book reads normally — you can still add it.',
+      one: '1 page may be garbled or missing. The rest of the book reads normally — you can still add it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impWorthKnowing => 'Worth knowing';
 }

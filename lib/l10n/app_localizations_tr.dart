@@ -1343,4 +1343,283 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rdBrighter => 'Daha parlak';
+
+  @override
+  String impUnsupportedFormat(String ext) {
+    return '“.$ext” türündeki dosyalar içe aktarılamıyor.';
+  }
+
+  @override
+  String get impFileUnreadable => 'Seçilen dosya okunamadı.';
+
+  @override
+  String get impNoReadableText => 'Bu dosyadan okunabilir metin çıkarılamadı. Taranmış bir PDF ise metin yerine görüntülerden oluşuyor.';
+
+  @override
+  String get impLittleText => 'Çok az metin çıkarılabildi — dosya çoğunlukla görsellerden ya da desteklenmeyen bir düzenden oluşuyor olabilir.';
+
+  @override
+  String get impCancelled => 'İçe aktarma iptal edildi.';
+
+  @override
+  String get impPdfScannedNoOcr => 'Bu PDF taranmış sayfalardan oluşuyor (seçilebilir metin yok) ve bu cihazda metin tanıma kullanılamıyor.';
+
+  @override
+  String get impPdfPassword => 'Bu PDF parola korumalı. Parolayı kaldırıp (örneğin yeni bir PDF\'e yazdırarak) yeniden içe aktarın.';
+
+  @override
+  String get impPdfDamaged => 'Bu PDF açılamadı — dosya hasarlı görünüyor.';
+
+  @override
+  String get impPdfUnreadable => 'Bu PDF okunamadı.';
+
+  @override
+  String get impPdfNoPages => 'Bu PDF\'te hiç sayfa yok.';
+
+  @override
+  String get impPdfRecovered => 'Dosya hasarlı; kurtarma modunda okundu.';
+
+  @override
+  String impPdfOcrPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sayfa metin tanıma ile okundu; ara sıra yanlış okunmuş sözcükler olabilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impPdfOcrCapped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Yalnızca ilk $count taranmış sayfa tanındı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impPdfImagePagesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sayfa görüntü olarak kayıtlı; bu cihazda metin tanıma kullanılamadığı için atlandı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impPdfScannedNothingRecognized => 'Bu PDF taranmış sayfalardan oluşuyor ve sayfalarda hiç metin tanınamadı.';
+
+  @override
+  String impPdfGarbledPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sayfa metin eşlemesi olmayan yazı tipleri kullanıyor; metni bozuk ya da eksik olabilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impPdfUnreadablePages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hasarlı $count sayfa okunamadı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impNotesMoved => 'Dipnotlar, kenar notları ve görsel altı yazıları bulundukları bölümün sonuna taşındı.';
+
+  @override
+  String get impHtmlNoText => 'Bu sayfada okunabilir metin yok.';
+
+  @override
+  String get impEpubOpenFailed => 'Bu EPUB açılamadı. Dosya hasarlı olabilir ya da aslında bir EPUB değil.';
+
+  @override
+  String get impEpubUnreadable => 'Bu EPUB okunamadı. Bozuk ya da boş olabilir veya desteklenmeyen bir yapı kullanıyor olabilir.';
+
+  @override
+  String get impEpubNoText => 'Bu EPUB\'da okunabilir metin yok. Yalnızca görsellerden oluşuyor olabilir.';
+
+  @override
+  String get impEpubDrm => 'Bu EPUB DRM korumalı olduğu için içe aktarılamıyor.';
+
+  @override
+  String get impEpubFixedLayout => 'Bu, metni dağınık parçalar halinde saklanan sabit düzenli bir kitap; bazı sözcükler ya da satır sonları yerinde olmayabilir.';
+
+  @override
+  String get impDocxOpenFailed => 'Bu DOCX açılamadı.';
+
+  @override
+  String get impNotDocx => 'Bu dosya geçerli bir Word belgesi değil (document.xml yok).';
+
+  @override
+  String get impDocxDamaged => 'Bu Word belgesi hasarlı ve okunamadı.';
+
+  @override
+  String get impOdtOpenFailed => 'Bu belge açılamadı.';
+
+  @override
+  String get impOdtDamaged => 'Bu belge hasarlı ve okunamadı.';
+
+  @override
+  String get impNotOdt => 'Bu dosya geçerli bir OpenDocument metni değil (content.xml yok).';
+
+  @override
+  String get impNotRtf => 'Bu dosya geçerli bir RTF belgesi değil.';
+
+  @override
+  String get impNoTextInDocument => 'Bu belgede okunabilir metin bulunamadı.';
+
+  @override
+  String get impNotFb2 => 'Bu dosya bir FictionBook (FB2) belgesi değil.';
+
+  @override
+  String get impFb2NoText => 'Bu FB2 kitabında okunabilir metin bulunamadı.';
+
+  @override
+  String get impFb2ArchiveOpenFailed => 'Bu arşiv açılamadı.';
+
+  @override
+  String get impNoFb2InArchive => 'Bu arşivde bir FictionBook (FB2) kitabı yok.';
+
+  @override
+  String get impFb2Damaged => 'Bu FB2 kitabı hasarlı ve okunamadı.';
+
+  @override
+  String impPalmUnsupported(String type) {
+    return 'Bu Palm e-kitap biçimi ($type) desteklenmiyor.';
+  }
+
+  @override
+  String get impKindleDrm => 'Bu Kindle kitabı DRM korumalı olduğu için içe aktarılamıyor.';
+
+  @override
+  String get impEbookDrm => 'Bu e-kitap DRM korumalı olduğu için içe aktarılamıyor.';
+
+  @override
+  String get impKindleDamaged => 'Bu Kindle kitabı hasarlı ve okunamadı.';
+
+  @override
+  String get impNoTextInBook => 'Bu kitapta okunabilir metin bulunamadı.';
+
+  @override
+  String get impEbookTooShort => 'Bu dosya bir e-kitap olamayacak kadar kısa.';
+
+  @override
+  String get impNotKindle => 'Bu dosya geçerli bir Kindle/Palm e-kitabı değil.';
+
+  @override
+  String get impMobiUnsupportedCompression => 'Bu MOBI desteklenmeyen bir sıkıştırma yöntemi kullanıyor.';
+
+  @override
+  String get impReadingPages => 'Sayfalar okunuyor…';
+
+  @override
+  String impRecognizing(int done, int total) {
+    return 'Metin tanınıyor (sayfa $done/$total)…';
+  }
+
+  @override
+  String get impRepairing => 'Onarılıyor…';
+
+  @override
+  String get impChapters => 'bölüm';
+
+  @override
+  String get impPagesRecognized => 'Metin tanıma ile okunan sayfa';
+
+  @override
+  String get impDropCapsRepaired => 'Onarılan büyük ilk harf';
+
+  @override
+  String get impHeadingsFound => 'Bulunan başlık';
+
+  @override
+  String get impGarbledRemoved => 'Temizlenen bozuk karakter';
+
+  @override
+  String get impUnreadablePagesRow => 'Okunamayan sayfa';
+
+  @override
+  String impRepHeaders(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sayfa üst/alt bilgisi kaldırıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepPageNumbers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sayfa numarası kaldırıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepTocLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count içindekiler satırı kaldırıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepFootnotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dipnot işareti temizlendi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepHyphens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bölünmüş sözcük birleştirildi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String impRepLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kırık satır paragraflarla birleştirildi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impDegradedTitle => 'Bazı sayfalar temiz okunamadı';
+
+  @override
+  String impDegradedBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sayfa bozuk ya da eksik olabilir. Kitabın geri kalanı normal okunuyor — yine de ekleyebilirsiniz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get impWorthKnowing => 'Bilmekte fayda var';
 }
