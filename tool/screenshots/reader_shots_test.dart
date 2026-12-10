@@ -194,7 +194,8 @@ void _realShadows() {
 }
 
 const _phone = Size(390, 844);
-const _phoneInsets = EdgeInsets.only(top: 47, bottom: 34);
+// An iPhone 15/16-class device: Dynamic Island and home indicator.
+const _phoneInsets = EdgeInsets.only(top: 59, bottom: 34);
 const _small = Size(320, 568);
 const _smallInsets = EdgeInsets.only(top: 20);
 const _desktop = Size(1280, 800);
@@ -236,6 +237,41 @@ void main() {
           tweak: _mode(ReaderMode.normal, turn: PageTurnStyle.scroll),
         );
         await _snap(tester, '${t}_03_read_scroll_chrome');
+        await tester.tapAt(const Offset(195, 430));
+        await _settle(tester, 6);
+        await _snap(tester, '${t}_03b_read_scroll_bare');
+      });
+
+      testWidgets('mode picker · phone', (tester) async {
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        await _openReader(
+          tester,
+          size: _phone,
+          padding: _phoneInsets,
+          theme: theme,
+          tweak: _mode(ReaderMode.kaChaow),
+        );
+        await tester.tap(find.byTooltip(l10n.tooltipReadingMode));
+        await _settle(tester, 6);
+        await _snap(tester, '${t}_10_mode_picker_phone');
+      });
+
+      testWidgets('guided · reading mid-paragraph', (tester) async {
+        await _openReader(
+          tester,
+          size: _phone,
+          padding: _phoneInsets,
+          theme: theme,
+          tweak: (s) => _mode(ReaderMode.kaChaow, style: KaChaowStyle.book)(
+            s,
+          ).copyWith(targetWpm: 600, fullscreenHintSeen: true),
+        );
+        // Play for a while: the page follows the sentence being read.
+        await tester.tapAt(const Offset(195, 430));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        await _snap(tester, '${t}_11_guided_playing');
       });
 
       testWidgets('read · fullscreen hint', (tester) async {
@@ -293,6 +329,22 @@ void main() {
         await _snap(tester, '${t}_07_kachaow_fullscreen');
       });
 
+      testWidgets('guided · fullscreen', (tester) async {
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        await _openReader(
+          tester,
+          size: _phone,
+          padding: _phoneInsets,
+          theme: theme,
+          tweak: (s) => _mode(ReaderMode.kaChaow, style: KaChaowStyle.book)(
+            s,
+          ).copyWith(fullscreenHintSeen: true),
+        );
+        await tester.tap(find.byTooltip(l10n.rc2EnterFullscreen));
+        await _settle(tester, 6);
+        await _snap(tester, '${t}_07b_guided_fullscreen');
+      });
+
       for (final (name, tweak) in [
         ('read', _mode(ReaderMode.normal)),
         ('kachaow', _mode(ReaderMode.kaChaow)),
@@ -322,6 +374,24 @@ void main() {
           await _snap(tester, '${t}_09_${name}_desktop');
         });
       }
+
+      testWidgets('desktop · menu and picker anchored', (tester) async {
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        await _openReader(
+          tester,
+          size: _desktop,
+          theme: theme,
+          tweak: _mode(ReaderMode.normal),
+        );
+        await tester.tap(find.byTooltip(l10n.readerMenu));
+        await _settle(tester, 6);
+        await _snap(tester, '${t}_12_desktop_menu');
+        await tester.tapAt(const Offset(40, 40));
+        await _settle(tester, 6);
+        await tester.tap(find.byTooltip(l10n.tooltipReadingMode));
+        await _settle(tester, 6);
+        await _snap(tester, '${t}_13_desktop_picker');
+      });
     });
   }
 }

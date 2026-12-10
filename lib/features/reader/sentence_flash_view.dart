@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/ka_theme.dart';
@@ -70,14 +72,21 @@ class SentenceFlashView extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Center(
-        child: ConstrainedBox(
-          // A readable measure on wide screens.
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(children: spans),
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      child: LayoutBuilder(
+        builder: (context, box) => Center(
+          // A long sentence on a small phone scales down to fit the stage
+          // rather than running off it (under the chrome, or the screen).
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              // A readable measure on wide screens.
+              width: math.min(680, box.maxWidth),
+              child: RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(children: spans),
+              ),
+            ),
           ),
         ),
       ),

@@ -1038,5 +1038,11 @@
   "pv3RsvpSample": "Bir seferde tek kelime okumak gözlerini sabit tutar, böylece hikâye akar.",
   "pv3PacingSample": "Şafakta Kaptan Elena Ruiz, sorumluluklarını unutmadan 1.200 mil kuzeye yelken açtı. Deniz sakindi.",
   "pv3FocusWords": "tanıma ve deniz bir olağanüstü oku sorumluluklarını sakin",
-  "pv3BionicSample": "Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı."
+  "pv3BionicSample": "Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.",
+  "rx4ModeButton": "Okuma modu: {mode}",
+  "rx4ModeGuidedDesc": "Sayfa, kendi hızınızda kelime kelime aydınlanır",
+  "rx4ModeKaChaowDesc": "Bir seferde tek kelime ya da tek cümle, hızla",
+  "rx4MenuFullscreenDesc": "Yalnızca sayfa, ekranda başka hiçbir şey yok",
+  "rx4MenuFullscreenExitDesc": "Durum çubuğunu ve kontrolleri geri getir",
+  "rx4ShowControls": "Kontrolleri göster"
 }

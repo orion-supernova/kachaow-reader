@@ -149,7 +149,7 @@ void main() {
     double topBarOpacity() => tester
         .widget<AnimatedOpacity>(
           find.ancestor(
-            of: find.byType(ReaderTopBar),
+            of: find.byType(ReaderTitleLine),
             matching: find.byType(AnimatedOpacity),
           ),
         )

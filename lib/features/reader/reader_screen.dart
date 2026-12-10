@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +31,7 @@ import '../../models/token.dart';
 import '../../providers.dart';
 import '../library/cover_art.dart';
 import 'annotations/reader_selection.dart';
+import 'book_typography.dart';
 import 'audio_narrator.dart';
 import 'cruise_mode.dart';
 import 'speech_engine.dart' show narrationEngineProvider;
@@ -182,6 +184,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   /// Bridge to the Normal view so the bookmark sheet can jump the page.
   final NormalBookController _normalController = NormalBookController();
+
+  /// The mode button, so the keyboard (M) can open its picker in place.
+  final GlobalKey _modeButtonKey = GlobalKey();
+
+  /// The bottom chrome's height from the window's bottom edge (safe area
+  /// included), as last laid out: the floating pills clear it.
+  double _bottomChrome = 0;
 
   /// Audio mode's sleep timer; pauses playback when it fires.
   late final SleepTimerController _sleepTimer;
@@ -633,7 +642,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             ),
           )
         : isAudio
-        ? AudioReaderView(controller: _controller, book: widget.book)
+        ? AudioReaderView(
+            controller: _controller,
+            book: widget.book,
+            bottomInset: _bottomChrome,
+          )
         : ReaderGestureLayer(
             controller: _controller,
             positionLocked: _positionLocked,
@@ -643,12 +656,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             child: SafeArea(child: _buildStage(settings, ka)),
           );
 
-    // Where the floating pills (undo, now reading) clear the bottom chrome.
-    final chromeClearance = !chromeVisible
-        ? 40.0
-        : isNormal
-        ? 112.0
-        : 292.0;
+    // Where the floating pills (undo, now reading) clear the bottom chrome
+    // (from the window's bottom edge).
+    final chromeClearance = !chromeVisible || _bottomChrome == 0
+        ? safeBottom + 40.0
+        : _bottomChrome + 6;
+    final surface = readerSurfaceOf(
+      settings.readingMode,
+      settings.kaChaowStyle,
+    );
     final l10n = AppLocalizations.of(context)!;
 
     return CallbackShortcuts(
@@ -708,6 +724,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           control: true,
         ): _toggleFullscreen,
         const SingleActivator(LogicalKeyboardKey.f11): _toggleFullscreen,
+        // M opens the reading-mode picker, from its button.
+        const SingleActivator(LogicalKeyboardKey.keyM): _openModePicker,
         // ⌘1–4 / Ctrl+1–4 pick the reading surface.
         for (final (i, key) in const [
           LogicalKeyboardKey.digit1,
@@ -777,7 +795,27 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   },
                 ),
               ),
-            // Top chrome — fades out in Focus Mode.
+            // Desktop: the pointer coming down to the bottom edge brings
+            // Read mode's controls back (as a tap in the middle does).
+            if (isNormal && _normalFocus)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 64 + safeBottom,
+                child: MouseRegion(
+                  hitTestBehavior: HitTestBehavior.translucent,
+                  onEnter: (_) {
+                    if (!mounted || !_normalFocus) return;
+                    setState(() {
+                      _normalFocus = false;
+                      _hintVisible = false;
+                    });
+                  },
+                ),
+              ),
+            // Top: one quiet title line where the page prints its head —
+            // nothing else, so the page keeps the screen.
             Positioned(
               top: 0,
               left: 0,
@@ -789,97 +827,129 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   valueListenable: _normalController.status,
                   builder: (context, status, _) => ValueListenableBuilder<int>(
                     valueListenable: _controller.currentIndex,
-                    builder: (context, index, _) => ReaderTopBar(
-                      controller: _controller,
-                      book: widget.book,
-                      positionLocked: _positionLocked,
-                      onToggleLock: _toggleLock,
-                      readingMode: settings.readingMode,
-                      kaChaowStyle: settings.kaChaowStyle,
-                      flashStyle: _flashStyle,
-                      onChangeMode: _setMode,
-                      onMenu: _showMenu,
-                      onContents: _showContents,
-                      onSearch: _showSearch,
-                      onAppearance: _showAppearance,
-                      onToggleFullscreen: _toggleFullscreen,
-                      fullscreen: _fullscreen,
-                      chapterTitle: isNormal && status?.chapterTitle != null
+                    builder: (context, index, _) => ReaderTitleLine(
+                      title: widget.book.title,
+                      chapter: isNormal && status?.chapterTitle != null
                           ? status!.chapterTitle
                           : chapterTitleAt(_chapters, index),
-                      onToggleBookmark: isNormal ? _toggleBookmarkHere : null,
-                      bookmarked: isNormal && _bookmarkHere() != null,
                     ),
                   ),
                 ),
               ),
             ),
-            // Read mode: layout switch, a slim scrubber and the page readout.
-            if (isNormal)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: _ChromeOverlay(
-                  visible: chromeVisible,
-                  child: _ReadBottomBar(
-                    controller: _controller,
-                    status: _normalController.status,
-                    pace: _normalController.pace,
-                    pageForToken: _normalController.tokenPage,
-                    readout: settings.pageReadout,
-                    onCycleReadout: () => ref
-                        .read(settingsProvider.notifier)
-                        .update(
-                          (x) => x.copyWith(
-                            pageReadout: nextReadout(x.pageReadout),
+            // Bottom: everything you reach for, floating where the thumb
+            // rests — Read mode's scrubber card or the pacing transport,
+            // and the action bar beneath.
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: _ChromeOverlay(
+                visible: chromeVisible,
+                child: _MeasureHeight(
+                  onHeight: _setBottomChrome,
+                  child: DecoratedBox(
+                    // A wash of the paper behind the floating controls,
+                    // so lines don't show through the gaps between them.
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          ka.readerCanvas.withValues(alpha: 0),
+                          ka.readerCanvas.withValues(alpha: 0.95),
+                          ka.readerCanvas,
+                        ],
+                        stops: const [0, 0.3, 1],
+                      ),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        left: MediaQuery.paddingOf(context).left,
+                        right: MediaQuery.paddingOf(context).right,
+                        // Just above the home indicator, not a full safe area
+                        // up from it.
+                        bottom: safeBottom > 0 ? safeBottom - 4 : 12,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // The swipe-down-to-Book hint belongs to the flash
+                          // stage only.
+                          if (!isNormal &&
+                              !isBook &&
+                              !isAudio &&
+                              MediaQuery.sizeOf(context).height >= 700)
+                            _BookHint(onTap: _openBook),
+                          if (isNormal)
+                            _ReadBottomBar(
+                              controller: _controller,
+                              status: _normalController.status,
+                              pace: _normalController.pace,
+                              pageForToken: _normalController.tokenPage,
+                              readout: settings.pageReadout,
+                              onCycleReadout: () => ref
+                                  .read(settingsProvider.notifier)
+                                  .update(
+                                    (x) => x.copyWith(
+                                      pageReadout: nextReadout(x.pageReadout),
+                                    ),
+                                  ),
+                              chapters: _chapters,
+                              scrolling: !isPaged,
+                              onLayout: _setScrollLayout,
+                              onSeek: _jumpTo,
+                            )
+                          else
+                            ReaderControls(
+                              controller: _controller,
+                              onScrubJump: _showUndo,
+                              audioMode: isAudio,
+                              positionLocked: _positionLocked,
+                              sleepTimer: isAudio ? _sleepTimer : null,
+                            ),
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 544),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: ReaderActionBar(
+                                  surface: surface,
+                                  modeButtonKey: _modeButtonKey,
+                                  onClose: () =>
+                                      Navigator.of(context).maybePop(),
+                                  onPickMode: _openModePicker,
+                                  onContents: _showContents,
+                                  onAppearance: _showAppearance,
+                                  onMenu: _showMenu,
+                                  onToggleBookmark: isNormal
+                                      ? _toggleBookmarkHere
+                                      : null,
+                                  bookmarked:
+                                      isNormal && _bookmarkHere() != null,
+                                  positionLocked: _positionLocked,
+                                  onToggleLock: isNormal ? null : _toggleLock,
+                                  onToggleFullscreen: _toggleFullscreen,
+                                  fullscreen: _fullscreen,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                    chapters: _chapters,
-                    scrolling: !isPaged,
-                    onLayout: _setScrollLayout,
-                    onSeek: _jumpTo,
-                  ),
-                ),
-              ),
-            // Bottom chrome — swipe-down hint (flash only) + controls.
-            // Read mode is self-paced: no play/WPM controls at all.
-            if (!isNormal)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: _ChromeOverlay(
-                  visible: chromeVisible,
-                  child: SafeArea(
-                    top: false,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // The swipe-down-to-Book hint belongs to the flash
-                        // stage only.
-                        if (!isBook &&
-                            !isAudio &&
-                            MediaQuery.sizeOf(context).height >= 700)
-                          _BookHint(onTap: _openBook),
-                        ReaderControls(
-                          controller: _controller,
-                          onScrubJump: _showUndo,
-                          audioMode: isAudio,
-                          positionLocked: _positionLocked,
-                          sleepTimer: isAudio ? _sleepTimer : null,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
+            ),
             // Undo pill for any cursor jump (scrub, sentence-flick, paragraph
             // tap). Floats above the controls; auto-dismisses.
             Positioned(
               left: 0,
               right: 0,
-              bottom: chromeClearance + safeBottom,
+              bottom: chromeClearance,
               child: _UndoPill(visible: _undoFrom != null, onUndo: _applyUndo),
             ),
             // "Jump to reading" — only in Book mode, when the read paragraph
@@ -889,7 +959,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 right: 18,
                 // Sit above the controls when they're showing; drop low in
                 // Focus Mode. Rendered above the chrome so it stays tappable.
-                bottom: chromeClearance + 8 + safeBottom,
+                bottom: chromeClearance + 8,
                 child: ValueListenableBuilder<bool>(
                   valueListenable: _bookController.activeOnScreen,
                   builder: (context, onScreen, _) => _JumpToReadingButton(
@@ -934,10 +1004,22 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         final tokens = _controller.tokens;
         final token = tokens.isEmpty ? null : tokens[index];
         return settings.kaChaowStyle == KaChaowStyle.sentence
-            ? SentenceFlashView(
-                tokens: tokens,
-                currentIndex: index,
-                settings: settings,
+            // The sentence keeps to the room between the title line and
+            // the controls (measured whether they show or not, so it never
+            // moves as they come and go).
+            ? Padding(
+                padding: EdgeInsets.only(
+                  top: kBookHeaderBand,
+                  bottom: math.max(
+                    0,
+                    _bottomChrome - MediaQuery.paddingOf(context).bottom,
+                  ),
+                ),
+                child: SentenceFlashView(
+                  tokens: tokens,
+                  currentIndex: index,
+                  settings: settings,
+                ),
               )
             : RepaintBoundary(
                 child: CustomPaint(
@@ -1086,6 +1168,39 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     }
   }
 
+  void _setBottomChrome(double h) {
+    if ((h - _bottomChrome).abs() < 0.5 || !mounted) return;
+    setState(() => _bottomChrome = h);
+  }
+
+  /// The reading-mode picker, rising from the mode button ([anchor], or
+  /// the button itself when opened from the keyboard).
+  void _openModePicker([Rect? anchor]) {
+    var rect = anchor;
+    if (rect == null) {
+      final box = _modeButtonKey.currentContext?.findRenderObject();
+      rect = box is RenderBox && box.hasSize && box.attached
+          ? box.localToGlobal(Offset.zero) & box.size
+          : Rect.zero;
+      // Hidden chrome comes back so the picker has its button.
+      if (_normalFocus || _fsHideChrome) {
+        setState(() {
+          _normalFocus = false;
+          _fsHideChrome = false;
+        });
+      }
+    }
+    final s = ref.read(settingsProvider);
+    showReaderModePicker(
+      context,
+      anchor: rect,
+      current: readerSurfaceOf(s.readingMode, s.kaChaowStyle),
+      onPick: (surface) => _pickSurface(surface.index),
+      flashStyle: s.kaChaowStyle,
+      onFlashStyle: (style) => _setMode(ReaderMode.kaChaow, style: style),
+    );
+  }
+
   void _showAppearance() {
     if (_controller.isPlaying) _controller.pause();
     showAppearanceSheet(
@@ -1204,6 +1319,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   )
             : null,
         lineGuideOn: s.lineGuideEnabled,
+        onToggleFullscreen: _toggleFullscreen,
+        fullscreen: _fullscreen,
       ),
     );
   }
@@ -1729,10 +1846,15 @@ class AudioReaderView extends StatelessWidget {
     super.key,
     required this.controller,
     required this.book,
+    this.bottomInset = 0,
   });
 
   final RsvpController controller;
   final Book book;
+
+  /// The bottom chrome's height from the window's edge (0 = not yet
+  /// measured: a phone transport's worth is assumed).
+  final double bottomInset;
 
   @override
   Widget build(BuildContext context) {
@@ -1793,9 +1915,14 @@ class AudioReaderView extends StatelessWidget {
       children: [
         wash,
         Padding(
-          // The chrome stays up in Listen: clear the top bar (~104) and the
-          // transport card (~232) instead of sitting under them.
-          padding: EdgeInsets.fromLTRB(24, pad.top + 112, 24, pad.bottom + 238),
+          // The chrome stays up in Listen: clear the title line and the
+          // transport + action bar instead of sitting under them.
+          padding: EdgeInsets.fromLTRB(
+            24 + pad.left,
+            pad.top + kBookHeaderBand + 16,
+            24 + pad.right,
+            (bottomInset > 0 ? bottomInset : pad.bottom + 280) + 16,
+          ),
           child: LayoutBuilder(
             builder: (context, c) {
               final showCover = c.maxHeight > 300;
@@ -2036,104 +2163,99 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final c = widget.controller;
-    return KaGlass(
-      opacity: 0.84,
-      border: false,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: ka.hairline, width: 0.6)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 4, 16, 10),
-                child: _StatusBuilder(
-                  valueListenable: widget.status,
-                  builder: (context, status, _) => ListenableBuilder(
-                    listenable: Listenable.merge([c.currentIndex, widget.pace]),
-                    builder: (context, _) {
-                      final index = c.index;
-                      final value =
-                          _drag ??
-                          (c.length < 2
-                              ? 0.0
-                              : (index / (c.length - 1)).clamp(0.0, 1.0));
-                      final drag = _drag;
-                      final lines = drag != null
-                          ? ReadoutLines(
-                              _landing(l10n, drag, status),
-                              chapterTitleAt(widget.chapters, _tokenAt(drag)),
-                            )
-                          : readoutLines(
-                              l10n: l10n,
-                              readout: widget.readout,
-                              status: status,
-                              index: index,
-                              length: c.length,
-                              chapters: widget.chapters,
-                              pace: widget.pace,
-                            );
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          OverlayPortal(
-                            controller: _bubble,
-                            overlayChildBuilder: _bubbleFor,
-                            child: CompositedTransformTarget(
-                              link: _knob,
-                              child: LayoutBuilder(
-                                builder: (context, box) {
-                                  _scrubWidth = box.maxWidth;
-                                  return ReaderScrubber(
-                                    value: value,
-                                    semanticLabel: l10n.readerScrubToPage,
-                                    semanticValue: lines.primary,
-                                    onChangeStart: _dragTo,
-                                    onChanged: _dragTo,
-                                    onChangeEnd: (v) {
-                                      _dragTo(null);
-                                      Haptics.tick();
-                                      widget.onSeek(_tokenAt(v));
-                                    },
-                                  );
-                                },
-                              ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: KaGlass(
+            borderRadius: BorderRadius.circular(22),
+            opacity: 0.9,
+            shadow: true,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 10, 8),
+              child: _StatusBuilder(
+                valueListenable: widget.status,
+                builder: (context, status, _) => ListenableBuilder(
+                  listenable: Listenable.merge([c.currentIndex, widget.pace]),
+                  builder: (context, _) {
+                    final index = c.index;
+                    final value =
+                        _drag ??
+                        (c.length < 2
+                            ? 0.0
+                            : (index / (c.length - 1)).clamp(0.0, 1.0));
+                    final drag = _drag;
+                    final lines = drag != null
+                        ? ReadoutLines(
+                            _landing(l10n, drag, status),
+                            chapterTitleAt(widget.chapters, _tokenAt(drag)),
+                          )
+                        : readoutLines(
+                            l10n: l10n,
+                            readout: widget.readout,
+                            status: status,
+                            index: index,
+                            length: c.length,
+                            chapters: widget.chapters,
+                            pace: widget.pace,
+                          );
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        OverlayPortal(
+                          controller: _bubble,
+                          overlayChildBuilder: _bubbleFor,
+                          child: CompositedTransformTarget(
+                            link: _knob,
+                            child: LayoutBuilder(
+                              builder: (context, box) {
+                                _scrubWidth = box.maxWidth;
+                                return ReaderScrubber(
+                                  value: value,
+                                  semanticLabel: l10n.readerScrubToPage,
+                                  semanticValue: lines.primary,
+                                  onChangeStart: _dragTo,
+                                  onChanged: _dragTo,
+                                  onChangeEnd: (v) {
+                                    _dragTo(null);
+                                    Haptics.tick();
+                                    widget.onSeek(_tokenAt(v));
+                                  },
+                                );
+                              },
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          LayoutBuilder(
-                            builder: (context, box) => Row(
-                              children: [
-                                ReaderLayoutToggle(
-                                  scrolling: widget.scrolling,
-                                  onChanged: widget.onLayout,
-                                  width: box.maxWidth < 330 ? 136 : 172,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: PageReadoutText(
-                                      lines: lines,
-                                      onTap: drag == null
-                                          ? widget.onCycleReadout
-                                          : null,
-                                    ),
+                        ),
+                        const SizedBox(height: 2),
+                        LayoutBuilder(
+                          builder: (context, box) => Row(
+                            children: [
+                              ReaderLayoutToggle(
+                                scrolling: widget.scrolling,
+                                onChanged: widget.onLayout,
+                                width: box.maxWidth < 300 ? 136 : 164,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: PageReadoutText(
+                                    lines: lines,
+                                    onTap: drag == null
+                                        ? widget.onCycleReadout
+                                        : null,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      );
-                    },
-                  ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -2141,6 +2263,39 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
         ),
       ),
     );
+  }
+}
+
+/// Reports its child's height (once laid out, and whenever it changes).
+class _MeasureHeight extends SingleChildRenderObjectWidget {
+  const _MeasureHeight({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasureHeight(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMeasureHeight renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderMeasureHeight extends RenderProxyBox {
+  _RenderMeasureHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final h = size.height;
+    if (h == _last) return;
+    _last = h;
+    SchedulerBinding.instance.addPostFrameCallback((_) => onHeight(h));
   }
 }
 

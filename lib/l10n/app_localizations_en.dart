@@ -2540,4 +2540,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
+
+  @override
+  String rx4ModeButton(String mode) {
+    return 'Reading mode: $mode';
+  }
+
+  @override
+  String get rx4ModeGuidedDesc => 'The page lights up word by word at your pace';
+
+  @override
+  String get rx4ModeKaChaowDesc => 'One word or one sentence at a time, at speed';
+
+  @override
+  String get rx4MenuFullscreenDesc => 'Just the page, nothing else on screen';
+
+  @override
+  String get rx4MenuFullscreenExitDesc => 'Bring back the status bar and controls';
+
+  @override
+  String get rx4ShowControls => 'Show controls';
 }

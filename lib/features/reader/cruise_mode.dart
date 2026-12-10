@@ -315,10 +315,33 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
   @visibleForTesting
   Rect? debugActiveLine() => _activeLine();
 
+  /// The span the reading rule marks — the lines of the sentence being
+  /// read — and the height of its whole paragraph (global), for tests.
+  @visibleForTesting
+  (Rect, double)? debugRule() {
+    final i = _activeParaIndex();
+    final rp = _renderParagraph(i);
+    final index = _charIndex[i];
+    final tokens = _c.tokens;
+    if (rp == null || index == null || tokens.isEmpty) return null;
+    final int at = _c.index.clamp(index.firstToken, index.endToken - 1);
+    final t = tokens[at];
+    final int start = math.max(index.firstToken, at - t.indexInSentence);
+    final int end = math.min(
+      index.endToken,
+      at - t.indexInSentence + math.max(1, t.sentenceLength),
+    );
+    final lines = tokenLines(rp, index, start, end);
+    if (lines.isEmpty) return null;
+    final top = rp.localToGlobal(Offset(0, lines.first.top)).dy;
+    final bottom = rp.localToGlobal(Offset(0, lines.last.bottom)).dy;
+    return (Rect.fromLTRB(0, top, rp.size.width, bottom), rp.size.height);
+  }
+
   void _updateVisibility() {
     // Mid-reveal geometry is transient — don't let it flash the jump button;
     // _finishSettling runs one recompute when the reveal lands.
-    if (!_settled) return;
+    if (!_settled || !mounted) return;
     widget.bookController?.activeOnScreen.value = _computeActiveOnScreen();
   }
 
@@ -430,6 +453,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
         // Paragraphs newly built above can shift what was measured: look
         // once more before the page is shown.
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
           final again = _activeLine();
           if (again != null) _placeLine(again, animate: false);
           _finishSettling();

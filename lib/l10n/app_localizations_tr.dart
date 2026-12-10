@@ -2527,4 +2527,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.';
+
+  @override
+  String rx4ModeButton(String mode) {
+    return 'Okuma modu: $mode';
+  }
+
+  @override
+  String get rx4ModeGuidedDesc => 'Sayfa, kendi hızınızda kelime kelime aydınlanır';
+
+  @override
+  String get rx4ModeKaChaowDesc => 'Bir seferde tek kelime ya da tek cümle, hızla';
+
+  @override
+  String get rx4MenuFullscreenDesc => 'Yalnızca sayfa, ekranda başka hiçbir şey yok';
+
+  @override
+  String get rx4MenuFullscreenExitDesc => 'Durum çubuğunu ve kontrolleri geri getir';
+
+  @override
+  String get rx4ShowControls => 'Kontrolleri göster';
 }

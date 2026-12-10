@@ -104,7 +104,7 @@ class BookEdgeBands extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [paper, paper, paper.withValues(alpha: 0)],
-                  stops: const [0, 0.55, 1],
+                  stops: const [0, 0.74, 1],
                 ),
               ),
               child: head == null || head.isEmpty

@@ -15,7 +15,9 @@ import '../../core/ui/ka_ui.dart';
 
 /// Where a reader panel floats on a wide window.
 enum ReaderPanelPlacement {
-  /// Under the reader's top-right controls, like a popover.
+  /// Beside the control that opened it, like a popover (above a button
+  /// in the bottom bar, below one near the top). Without a known control,
+  /// at the top-right of the window.
   topTrailing,
 
   /// Centred, for focused tasks (the note editor).
@@ -37,7 +39,11 @@ Future<T?> showReaderPanel<T>(
   double maxHeightFraction = 0.9,
   ReaderPanelPlacement placement = ReaderPanelPlacement.topTrailing,
   Color? barrierColor,
+  Rect? anchor,
 }) {
+  // The control that opened the panel (pressed or focused just now), so
+  // a popover grows out of its own button.
+  final from = anchor ?? ReaderPanelAnchor.recent();
   if (!readerPanelsFloat(context)) {
     return showKaSheet<T>(
       context,
@@ -68,32 +74,50 @@ Future<T?> showReaderPanel<T>(
     pageBuilder: (dialogContext, _, _) {
       final size = MediaQuery.sizeOf(dialogContext);
       final pad = MediaQuery.paddingOf(dialogContext);
+      if (top && from != null) {
+        final card = _PanelCard(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: builder(dialogContext),
+          ),
+        );
+        return themes.wrap(
+          ReaderAnchoredLayout(
+            anchor: from,
+            maxWidth: panelWidth,
+            maxHeight: size.height * maxHeightFraction,
+            child: card,
+          ),
+        );
+      }
       final maxH = math.min(
         size.height * maxHeightFraction,
         size.height - pad.vertical - (top ? 76 : 48),
       );
-      return themes.wrap(SafeArea(
-        child: Align(
-          alignment: alignment,
-          child: Padding(
-            padding: top
-                ? const EdgeInsets.fromLTRB(24, 60, 20, 20)
-                : const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: panelWidth,
-                maxHeight: maxH,
-              ),
-              child: _PanelCard(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: builder(dialogContext),
+      return themes.wrap(
+        SafeArea(
+          child: Align(
+            alignment: alignment,
+            child: Padding(
+              padding: top
+                  ? const EdgeInsets.fromLTRB(24, 60, 20, 20)
+                  : const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: panelWidth,
+                  maxHeight: maxH,
+                ),
+                child: _PanelCard(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: builder(dialogContext),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ));
+      );
     },
     transitionBuilder: (context, animation, _, child) {
       final t = CurvedAnimation(
@@ -104,13 +128,165 @@ Future<T?> showReaderPanel<T>(
       return FadeTransition(
         opacity: t,
         child: ScaleTransition(
-          alignment: top ? const Alignment(0.85, -1) : Alignment.center,
+          alignment: !top
+              ? Alignment.center
+              : from != null
+              ? ReaderAnchoredLayout.growFrom(context, from)
+              : const Alignment(0.85, -1),
           scale: Tween(begin: 0.96, end: 1.0).animate(t),
           child: child,
         ),
       );
     },
   );
+}
+
+/// Marks a control that opens a reader panel or popover: a press (or
+/// keyboard focus) on it records where it sits, and the next panel to open
+/// floats beside it instead of in a fixed corner.
+class ReaderPanelAnchor extends StatelessWidget {
+  const ReaderPanelAnchor({super.key, required this.child});
+
+  final Widget child;
+
+  static Rect? _rect;
+  static DateTime? _at;
+
+  /// The anchor pressed within the last moment, else the focused anchor
+  /// (keyboard activation), else null.
+  static Rect? recent() {
+    final at = _at;
+    if (at != null &&
+        DateTime.now().difference(at) < const Duration(seconds: 2)) {
+      _at = null;
+      return _rect;
+    }
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null || !focused.mounted) return null;
+    Rect? found;
+    focused.visitAncestorElements((e) {
+      if (e.widget is ReaderPanelAnchor) {
+        found = _rectOf(e);
+        return false;
+      }
+      return true;
+    });
+    return found;
+  }
+
+  static Rect? _rectOf(BuildContext context) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) {
+      _rect = _rectOf(context);
+      _at = _rect == null ? null : DateTime.now();
+    },
+    child: child,
+  );
+}
+
+/// Lays a popover out beside its [anchor] (global): above it when the
+/// anchor sits in the lower half of the window, below it otherwise, its
+/// trailing edge in line with the anchor's — and always inside the
+/// window's safe area.
+class ReaderAnchoredLayout extends StatelessWidget {
+  const ReaderAnchoredLayout({
+    super.key,
+    required this.anchor,
+    required this.child,
+    this.maxWidth = 420,
+    this.maxHeight = double.infinity,
+    this.gap = 10,
+  });
+
+  final Rect anchor;
+  final Widget child;
+  final double maxWidth;
+  final double maxHeight;
+  final double gap;
+
+  /// Where a popover beside [anchor] should grow from, for a scale-in.
+  static Alignment growFrom(BuildContext context, Rect anchor) {
+    final size = MediaQuery.sizeOf(context);
+    if (size.isEmpty) return Alignment.center;
+    final x = (anchor.center.dx / size.width) * 2 - 1;
+    final above = anchor.center.dy > size.height / 2;
+    return Alignment(x.clamp(-1.0, 1.0), above ? 1 : -1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    return CustomSingleChildLayout(
+      delegate: _BesideAnchor(
+        anchor: anchor,
+        padding: pad,
+        gap: gap,
+        maxWidth: math.min(maxWidth, size.width - 24),
+        maxHeight: maxHeight,
+      ),
+      child: child,
+    );
+  }
+}
+
+class _BesideAnchor extends SingleChildLayoutDelegate {
+  _BesideAnchor({
+    required this.anchor,
+    required this.padding,
+    required this.gap,
+    required this.maxWidth,
+    required this.maxHeight,
+  });
+
+  final Rect anchor;
+  final EdgeInsets padding;
+  final double gap;
+  final double maxWidth;
+  final double maxHeight;
+
+  static const double _margin = 12;
+
+  bool _above(Size size) => anchor.center.dy > size.height / 2;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final size = constraints.biggest;
+    final room = _above(size)
+        ? anchor.top - gap - padding.top - _margin
+        : size.height - padding.bottom - _margin - anchor.bottom - gap;
+    return BoxConstraints(
+      maxWidth: math.max(0, maxWidth),
+      maxHeight: math.max(0, math.min(maxHeight, room)),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final double x = (anchor.right + 4 - child.width).clamp(
+      _margin,
+      math.max(_margin, size.width - child.width - _margin),
+    );
+    final y = _above(size)
+        ? anchor.top - gap - child.height
+        : anchor.bottom + gap;
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_BesideAnchor old) =>
+      old.anchor != anchor ||
+      old.padding != padding ||
+      old.gap != gap ||
+      old.maxWidth != maxWidth ||
+      old.maxHeight != maxHeight;
 }
 
 class _PanelCard extends StatelessWidget {

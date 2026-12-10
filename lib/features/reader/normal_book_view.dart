@@ -678,6 +678,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   /// a real line sits exactly in the band (the band never straddles two
   /// lines). Auto-advance glides on regardless; it settles when stopped.
   void _snapToGuide() {
+    if (!mounted) return;
     final s = ref.read(settingsProvider);
     if (!s.lineGuideEnabled || _autoScrolling || !_scroll.hasClients) return;
     if (_dragStartHandle != null || _pressAnchor != null) return;

@@ -1,7 +1,6 @@
 // Pages ⇄ Scroll: switching layouts keeps every line where it was — the
 // same line at the same height, to the pixel — and coming back from a
 // scroll opens the page that holds its top line, never a page early.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
 import 'package:kachaow_reader/features/reader/book_typography.dart';

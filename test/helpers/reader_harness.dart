@@ -30,7 +30,7 @@ class MemoryTokenCache extends TokenCacheStore {
 }
 
 /// A book of [chapters] chapters, each a heading and [paragraphs] long
-/// paragraphs of [words] words — every sentence many lines long.
+/// paragraphs of [words] words — every sentence 25 words, several lines.
 List<Token> harnessTokens({
   int chapters = 3,
   int paragraphs = 8,
@@ -42,12 +42,23 @@ List<Token> harnessTokens({
       RawBlock(
         [
           for (var w = 0; w < words; w++)
-            // A full stop only every 25 words: long sentences.
-            w % 25 == 24 ? 'word$c$p$w.' : 'word$c$p$w',
+            // A full stop only every 25 words: long sentences (each
+            // opening on a capital, so it reads as a new sentence).
+            w % 25 == 24
+                ? '${_word(c, p, w)}.'
+                : w % 25 == 0
+                ? _word(c, p, w).toUpperCase()
+                : _word(c, p, w),
         ].join(' '),
       ),
   ],
 ]);
+
+/// A short word (2–5 letters) that varies along the line, so lines wrap
+/// several words at a time even in the test font, where every letter is a
+/// full em wide.
+String _word(int c, int p, int w) =>
+    String.fromCharCode(97 + (c * 7 + p * 3 + w) % 26) * (2 + (w + p) % 4);
 
 /// Pumps the reader at [size] with [insets] as the device's safe areas and
 /// [tweak] applied to the settings; opens the book at [startToken].

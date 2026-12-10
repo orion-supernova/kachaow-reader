@@ -1404,5 +1404,12 @@
   "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
   "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
   "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
-  "pv3BionicSample": "The quiet room fell away and only the story remained."
+  "pv3BionicSample": "The quiet room fell away and only the story remained.",
+  "rx4ModeButton": "Reading mode: {mode}",
+  "@rx4ModeButton": {"placeholders": {"mode": {"type": "String"}}},
+  "rx4ModeGuidedDesc": "The page lights up word by word at your pace",
+  "rx4ModeKaChaowDesc": "One word or one sentence at a time, at speed",
+  "rx4MenuFullscreenDesc": "Just the page, nothing else on screen",
+  "rx4MenuFullscreenExitDesc": "Bring back the status bar and controls",
+  "rx4ShowControls": "Show controls"
 }
