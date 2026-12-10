@@ -1,4 +1,3 @@
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -6,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/import_quality.dart';
 import '../models/token.dart';
+import 'cancellable_isolate.dart';
 import 'cleanup/cleanup_pass.dart';
 import 'cleanup/cleanup_pipeline.dart';
 import 'enrichment/frequency_set.dart';
@@ -106,8 +106,12 @@ class IngestionService {
 
   String? _frequencyAssetCache;
 
-  /// [onPdfProgress] and [isCancelled] only matter for PDFs that need
-  /// on-device text recognition (scanned pages), the one slow path.
+  /// [onPdfProgress] only matters for PDFs (reading → OCR → repairing).
+  /// [isCancelled] is honoured for every format: the extraction runs in a
+  /// killable isolate (see [runCancellable]) that is torn down within
+  /// [kCancelPollInterval] of the flag flipping, and the call then fails
+  /// with [ImportIssueCode.importCancelled]. PDFs additionally check it
+  /// between the main-isolate repair steps (second engine, OCR pages).
   Future<IngestionResult> ingest({
     required String fileName,
     required Uint8List bytes,
@@ -150,7 +154,7 @@ class IngestionService {
         isCancelled: isCancelled,
       );
     }
-    return Isolate.run(run);
+    return runCancellable(run, isCancelled: isCancelled);
   }
 
   String _extensionOf(String fileName) {

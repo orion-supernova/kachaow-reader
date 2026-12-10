@@ -68,21 +68,41 @@ class ImportService {
     if (file.bytes != null) {
       bytes = file.bytes!;
     } else if (file.path != null) {
-      bytes = await File(file.path!).readAsBytes();
+      try {
+        bytes = await File(file.path!).readAsBytes();
+      } finally {
+        await _clearPickerCache();
+      }
     } else {
       throw const ExtractionException(ImportIssueCode.fileUnreadable);
     }
     return PickedFile(name: file.name, bytes: bytes);
   }
 
+  /// On Android and iOS the picker copies the chosen file into the app's
+  /// cache before handing over a path. The bytes are in memory now, so the
+  /// copy (which can be hundreds of MB for a scanned PDF) is removed at
+  /// once — whether the import then succeeds, fails or is cancelled.
+  /// Desktop pickers return the original path and keep no copy.
+  Future<void> _clearPickerCache() async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    try {
+      await FilePicker.clearTemporaryFiles();
+    } catch (_) {
+      // Best effort: the OS purges the cache directory eventually anyway.
+    }
+  }
+
   /// Runs the cleanup + tokenization pipeline on an already-picked file.
   ///
   /// [onProgress] reports the PDF phases (reading → recognizing page x of
   /// y → repairing); other formats run in one isolate hop and never call
-  /// it. [isCancelled] is polled between OCR pages, where a cancelled
-  /// import throws an [ExtractionException] with
-  /// [ImportIssueCode.importCancelled]. Nothing is written to disk before
-  /// [commit], so an abandoned ingest needs no cleanup.
+  /// it. [isCancelled] is polled while the work runs: the ingestion
+  /// isolate is killed as soon as it flips (any format), PDFs also check
+  /// it between OCR pages, and a cancelled import throws an
+  /// [ExtractionException] with [ImportIssueCode.importCancelled]. Nothing
+  /// is written to disk before [commit], so an abandoned ingest needs no
+  /// cleanup (the picker's own cache copy is cleared in [pickFile]).
   Future<PendingImport> ingest(
     PickedFile file, {
     void Function(PdfImportProgress progress)? onProgress,
