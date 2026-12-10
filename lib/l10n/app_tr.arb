@@ -35,13 +35,13 @@
   "icons": "Simgeler",
   "phosphor": "Phosphor",
   "material": "Material",
-  "targetSpeed": "Hedef hız",
+  "targetSpeed": "Okuma hızı",
   "speedStep": "Hız adımı",
   "resumeRamp": "Hızlanma süresi",
   "rewindOnResume": "Devam edince geri sarma",
-  "highlightPivot": "Odak harfini vurgula",
-  "pivotPosition": "Odak harfi konumu",
-  "crosshairs": "Kılavuz çizgileri",
+  "highlightPivot": "Kırmızı odak harfi",
+  "pivotPosition": "Odak harfinin yeri",
+  "crosshairs": "Kılavuz işaretleri",
   "readingFont": "Okuma yazı tipi",
   "serif": "Serif",
   "sans": "Sans",
@@ -49,11 +49,11 @@
   "wordSize": "Kelime boyutu",
   "bionicReading": "Bionic okuma",
   "bionicStrength": "Bionic yoğunluğu",
-  "sentenceEndPause": "Cümle sonu duraklaması",
-  "clausePause": "Cümle içi duraklama",
-  "longWordSlowdown": "Uzun kelime yavaşlatma",
-  "commonWordSpeedup": "Yaygın kelime hızlandırma",
-  "nameNumberCare": "İsim ve sayı dikkati",
+  "sentenceEndPause": "Cümle sonu",
+  "clausePause": "Virgül ve iki nokta",
+  "longWordSlowdown": "Uzun kelimeler",
+  "commonWordSpeedup": "Yaygın kelimeler",
+  "nameNumberCare": "İsimler ve sayılar",
   "transitionClicks": "Geçiş tıkları",
   "clickPitch": "Tık tonu",
   "backgroundNoise": "Arka plan gürültüsü",
@@ -109,41 +109,41 @@
   "readingModeNormal": "Oku",
   "highlightGranularityWord": "Kelime",
   "highlightGranularitySentence": "Cümle",
-  "focusModeOnPlay": "Oynatırken odak modu",
+  "focusModeOnPlay": "Oynatırken kontrolleri gizle",
   "progressDisplayPercent": "Yüzde",
   "progressDisplayBookTimeLeft": "Kitapta kalan süre",
   "progressDisplayChapterTimeLeft": "Bölümde kalan süre",
   "mode": "Mod",
-  "bookHighlight": "Kitap vurgusu",
-  "focusModeOnPlayDesc": "Okurken sadece kelimeyi göster; durdurup kontrolleri getirmek için dokun.",
-  "targetSpeedDesc": "Tam tempoda dakikadaki kelime sayısı.",
-  "speedStepDesc": "Her adımda hız ne kadar değişsin.",
+  "bookHighlight": "Vurgu",
+  "focusModeOnPlayDesc": "Ekranda yalnızca kelimeler kalır. Durdurup kontrolleri geri getirmek için dokun.",
+  "targetSpeedDesc": "Ka-Chaow ve Rehberli modda dakikadaki kelime sayısı.",
+  "speedStepDesc": "Her hızlandırma ya da yavaşlatma dokunuşu hızı ne kadar değiştirsin.",
   "resumeRampDesc": "Duraklamadan sonra hedef hıza yavaşça çık.",
   "rewindOnResumeDesc": "Devam ettiğinde kaç kelime geri sarılsın.",
-  "highlightPivotDesc": "Her kelimeyi en iyi tanıma noktasında sabitle.",
-  "pivotPositionDesc": "Kelimenin ne kadar içine pivot yerleşsin.",
-  "crosshairsDesc": "Odak ekseninde dikey çizgiler.",
+  "highlightPivotDesc": "Her kelimeyi tek bir harfte sabitler; gözlerinin hareket etmesi gerekmez.",
+  "pivotPositionDesc": "Kırmızı harf her kelimenin ne kadar içinde dursun.",
+  "crosshairsDesc": "Odak harfinin üstünde ve altında küçük çizgiler.",
   "readingFontDesc": "",
   "wordSizeDesc": "",
-  "bionicReadingDesc": "Her kelimenin baş kısmını kalınlaştır.",
+  "bionicReadingDesc": "Gözüne yol göstermek için her kelimenin başını kalın yazar.",
   "bionicStrengthDesc": "",
-  "sentenceEndPauseDesc": ". ! ? işaretlerinde ekstra bekleme.",
-  "clausePauseDesc": ", ; : işaretlerinde ekstra bekleme.",
-  "longWordSlowdownDesc": "12+ harfli kelimelerde yavaşla.",
-  "commonWordSpeedupDesc": "En yaygın 2000 kelimeden hızla geç.",
-  "nameNumberCareDesc": "Özel isimler ve rakamlar için yavaşla.",
+  "sentenceEndPauseDesc": ". ! ? sonrasında ek süre.",
+  "clausePauseDesc": ", ; : sonrasında ek süre.",
+  "longWordSlowdownDesc": "12 ve daha fazla harfli kelimelere daha çok süre.",
+  "commonWordSpeedupDesc": "“ve”, “bir” gibi gündelik kelimelere daha az süre.",
+  "nameNumberCareDesc": "İsimlere ve rakamlara daha çok süre.",
   "transitionClicksDesc": "Her kelime ilerlemesinde yumuşak bir tik.",
   "clickPitchDesc": "",
   "backgroundNoiseDesc": "",
   "noiseVolumeDesc": "",
   "dailyGoalDesc": "",
   "restRemindersDesc": "Her 20 dakikada bir, 6 metre uzağa 20 saniye bakma hatırlatması.",
-  "pomodoroDesc": "Yapılandırılmış çalışma ve mola aralıkları.",
+  "pomodoroDesc": "Kısa molalarla odaklı turlar halinde oku.",
   "workIntervalDesc": "",
   "breakIntervalDesc": "",
   "readingModeKaChaow": "Ka-Chaow",
   "readingModeAudio": "Dinle",
-  "kaChaowGranularity": "Ka-Chow seçimi",
+  "kaChaowGranularity": "Gösterim",
   "sleepTimer": "Uyku zamanlayıcısı",
   "sleepTimerOff": "Kapalı",
   "sleepTimerMinutes": "{minutes} dk",
@@ -353,11 +353,11 @@
   "uiLicensesDesc": "OpenDyslexic (OFL) dahil açık kaynak yazılımlar ve yazı tipleri.",
   "uiAboutTagline": "Kelimeleri gözünün hızına göre akıtan çevrimdışı bir okuyucu.",
   "uiCatReading": "Okuma",
-  "uiCatReadingBlurb": "Mod, odak noktası, hız ve devam",
+  "uiCatReadingBlurb": "Okuma modu, hız ve odak noktası",
   "uiCatPages": "Sayfalar",
   "uiCatPagesBlurb": "Sayfa çevirme, yazı boyutu, kenar boşluğu, Satır Rehberi",
   "uiCatPacing": "Tempo",
-  "uiCatPacingBlurb": "Noktalama, uzun kelime ve isimlerde duraklama",
+  "uiCatPacingBlurb": "Kelimeler nerede bekler: duraklar, uzun kelimeler, isimler",
   "uiCatDisplay": "Ekran",
   "uiCatDisplayBlurb": "Tema, renk katmanı, yazı tipleri, dil",
   "uiCatAudio": "Ses",
@@ -368,7 +368,7 @@
   "uiGroupText": "Metin",
   "uiGroupFlashWord": "Akan kelime",
   "uiGroupAdvancedPacing": "Gelişmiş çarpanlar",
-  "uiPacingIntro": "Her kelimenin ekranda ne kadar kalacağını ince ayarla. Varsayılanlar çoğu okuyucuya uyar.",
+  "uiPacingIntro": "Ka-Chaow ve Rehberli modda bazı kelimeler biraz daha uzun kalır. Ayarladıkça çubukların değiştiğini izle.",
   "uiPageTurn": "Sayfa çevirme",
   "uiPageTurnDesc": "Okuma modunda kitapta nasıl ilerlenir.",
   "uiPageTurnCurl": "Kıvrılma",
@@ -388,8 +388,8 @@
   "uiLineGuideAutoPace": "Otomatik tempo",
   "uiLineGuideAutoPaceDesc": "Bant, hedef hızında kendiliğinden ilerler.",
   "uiThemeHint": "Obsidian ve Velocity koyu, Atelier açık bir tema.",
-  "uiReadingFontDesc": "Akan kelime ve cümlenin yazı tipi.",
-  "uiWordSizeDesc": "Akan kelimenin boyutu.",
+  "uiReadingFontDesc": "Beliren kelimelerin yazı tipi.",
+  "uiWordSizeDesc": "Beliren kelimenin boyutu.",
   "uiBionicStrengthDesc": "Her kelimenin ne kadarı kalın yazılsın.",
   "uiPagePreviewText": "Masadaki lamba sönmeye yüz tutmuştu ama o okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekti; sonunda dışarıdaki şehir, yağmur ve geç saat silinip gitti, geriye yalnızca hikâye kaldı.",
   "hlHighlight": "Vurgula",
@@ -715,5 +715,136 @@
   "ty3TypeGroup": "Yazı",
   "ty3PageThemeDesc": "Tüm okuma modlarının kâğıdı ve mürekkebi.",
   "ty3PresetDefault": "Varsayılan",
-  "ty3FontDesc": "Tüm okuma yüzeylerinde kullanılır."
+  "ty3FontDesc": "Tüm okuma yüzeylerinde kullanılır.",
+  "pv3TryIt": "Dene",
+  "pv3Done": "Tamam",
+  "pv3On": "Açık",
+  "pv3Advanced": "Gelişmiş",
+  "pv3AdvancedDesc": "Nadiren gereken ince ayarlar",
+  "pv3HowYouRead": "Nasıl okursun",
+  "pv3HowYouReadKeywords": "okuma modu oku dinle rehberli ka-chaow",
+  "pv3ModeReadBlurb": "Gerçek sayfaları kendi hızında çevir.",
+  "pv3ModeListenBlurb": "Kitap sesli okunur; her kelime söylenirken parlar.",
+  "pv3ModeGuidedBlurb": "Yumuşak bir vurgu sayfada senin hızında ilerler.",
+  "pv3ModeKaChaowBlurb": "Kelimeler sabit bir noktada tek tek belirir. Gözlerin yerinden kıpırdamaz.",
+  "pv3OptionsFor": "{mode} seçenekleri",
+  "@pv3OptionsFor": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3FlashDesc": "Bir seferde tek kelime ya da bütün bir cümle.",
+  "pv3GuidedHighlightDesc": "Sayfayı kelime kelime ya da cümle cümle takip et.",
+  "pv3PagesLink": "Sayfa çevirme ve yazı",
+  "pv3PagesLinkDesc": "Kıvrılma, kaydırma ya da akış; sayfa rengi, yazı tipi ve boyutu.",
+  "pv3GroupSpeed": "Hız",
+  "pv3Speed": "Hız",
+  "pv3FocusCaption": "Kırmızı harf yerinde durur; her kelime ona göre hizalanır.",
+  "pv3TurnKeywords": "kıvrılma kaydırma geçiş akış sayfa çevirme",
+  "pv3TurnCurlBlurb": "Sayfa parmağının altında kâğıt gibi kıvrılır.",
+  "pv3TurnSlideBlurb": "Sayfalar yan yana, yana doğru kayar.",
+  "pv3TurnFadeBlurb": "Bir sayfa yavaşça diğerine dönüşür. En sakini.",
+  "pv3TurnScrollBlurb": "Hiç çevirmeden kaydırdığın tek, uzun bir sayfa.",
+  "pv3GroupPauses": "Noktalamada duraklama",
+  "pv3GroupTricky": "Zor kelimeler",
+  "pv3GroupCommon": "Gündelik kelimeler",
+  "pv3ResetPacing": "Tempoyu varsayılana döndür",
+  "pv3LegendPause": "Duraklama",
+  "pv3LegendLong": "Uzun kelime",
+  "pv3LegendName": "İsim ya da sayı",
+  "pv3LegendCommon": "Yaygın kelime",
+  "pv3IconsDesc": "Uygulama simgelerinin stili.",
+  "pv3GroupGoal": "Günlük hedef",
+  "pv3GroupBreaks": "Molalar",
+  "pv3GoalLine": "Günde {minutes} dakika",
+  "@pv3GoalLine": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3GoalKeywords": "günlük hedef dakika seri",
+  "pv3RestEvery": "Her 20 dakikada",
+  "pv3RestLook": "6 metre uzağa bak",
+  "pv3RestFor": "20 saniye boyunca",
+  "pv3PomodoroFocus": "{minutes} dk okuma",
+  "@pv3PomodoroFocus": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3PomodoroBreak": "{minutes} dk mola",
+  "@pv3PomodoroBreak": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3NarrationVoice": "Seslendirme sesi",
+  "pv3NarrationKeywords": "ses konuşma seslendirme dinle",
+  "pv3SearchHint": "Ayarlarda ara",
+  "pv3SearchClear": "Aramayı temizle",
+  "pv3SearchResults": "Sonuçlar",
+  "pv3SearchEmpty": "“{query}” ile eşleşen bir şey yok.",
+  "@pv3SearchEmpty": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3DemoTurnTitle": "Bir sayfa çevir",
+  "pv3DemoTurnHint": "Sayfayı sağ kenarından kaydır ya da dokun.",
+  "pv3DemoSwipeTip": "Çevirmek için sola kaydır",
+  "pv3DemoScrollTip": "Kaydırmak için yukarı sürükle",
+  "pv3UseThis": "{name} kullan",
+  "@pv3UseThis": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3DemoSpeedTitle": "Hızını bul",
+  "pv3DemoSpeedHint": "Oynatmak ya da durdurmak için dokun, sonra rahat gelene kadar hızı kaydır.",
+  "pv3UseSpeed": "{wpm} kelime/dk kullan",
+  "@pv3UseSpeed": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3TapToPlay": "Oynatmak için dokun",
+  "pv3TapToPause": "Durdurmak için dokun",
+  "pv3DemoFocusTitle": "Odak noktasını taşı",
+  "pv3DemoFocusHint": "Kırmızı harfi taşımak için yana sürükle. Başka bir kelime için dokun.",
+  "pv3DemoFocusTip": "Çoğu okuyucu onu kelimenin üçte birinde sever.",
+  "pv3FocusReadout": "{percent} içeride · “{letter}”",
+  "@pv3FocusReadout": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3UseMode": "Böyle oku",
+  "pv3DemoPacingTitle": "Ritmi gör",
+  "pv3DemoPacingHint": "Her çubuk, bir kelimenin ekranda ne kadar kaldığıdır. Düz bir ritimle karşılaştır.",
+  "pv3WithPauses": "Duraklamalı",
+  "pv3EvenBeat": "Düz ritim",
+  "pv3SampleText3": "Aşağıda bir yerde bir kapı kapandı, ayak sesleri merdivenlerde kayboldu. Sayfayı çevirdi ve deniz feneri yeniden göründü.",
+  "pv3RsvpSample": "Bir seferde tek kelime okumak gözlerini sabit tutar, böylece hikâye akar.",
+  "pv3PacingSample": "Şafakta Kaptan Elena Ruiz, sorumluluklarını unutmadan 1.200 mil kuzeye yelken açtı. Deniz sakindi.",
+  "pv3FocusWords": "tanıma ve deniz bir olağanüstü oku sorumluluklarını sakin",
+  "pv3BionicSample": "Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı."
 }

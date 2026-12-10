@@ -308,7 +308,7 @@ abstract class AppLocalizations {
   /// No description provided for @targetSpeed.
   ///
   /// In en, this message translates to:
-  /// **'Target speed'**
+  /// **'Reading speed'**
   String get targetSpeed;
 
   /// No description provided for @speedStep.
@@ -332,19 +332,19 @@ abstract class AppLocalizations {
   /// No description provided for @highlightPivot.
   ///
   /// In en, this message translates to:
-  /// **'Highlight pivot letter'**
+  /// **'Red focus letter'**
   String get highlightPivot;
 
   /// No description provided for @pivotPosition.
   ///
   /// In en, this message translates to:
-  /// **'Pivot position'**
+  /// **'Focus letter position'**
   String get pivotPosition;
 
   /// No description provided for @crosshairs.
   ///
   /// In en, this message translates to:
-  /// **'Crosshairs'**
+  /// **'Guide marks'**
   String get crosshairs;
 
   /// No description provided for @readingFont.
@@ -392,31 +392,31 @@ abstract class AppLocalizations {
   /// No description provided for @sentenceEndPause.
   ///
   /// In en, this message translates to:
-  /// **'Sentence-end pause'**
+  /// **'End of a sentence'**
   String get sentenceEndPause;
 
   /// No description provided for @clausePause.
   ///
   /// In en, this message translates to:
-  /// **'Clause pause'**
+  /// **'Commas and colons'**
   String get clausePause;
 
   /// No description provided for @longWordSlowdown.
   ///
   /// In en, this message translates to:
-  /// **'Long-word slowdown'**
+  /// **'Long words'**
   String get longWordSlowdown;
 
   /// No description provided for @commonWordSpeedup.
   ///
   /// In en, this message translates to:
-  /// **'Common-word speedup'**
+  /// **'Common words'**
   String get commonWordSpeedup;
 
   /// No description provided for @nameNumberCare.
   ///
   /// In en, this message translates to:
-  /// **'Name & number care'**
+  /// **'Names and numbers'**
   String get nameNumberCare;
 
   /// No description provided for @transitionClicks.
@@ -746,7 +746,7 @@ abstract class AppLocalizations {
   /// No description provided for @focusModeOnPlay.
   ///
   /// In en, this message translates to:
-  /// **'Focus mode on play'**
+  /// **'Hide controls while playing'**
   String get focusModeOnPlay;
 
   /// No description provided for @progressDisplayPercent.
@@ -776,25 +776,25 @@ abstract class AppLocalizations {
   /// No description provided for @bookHighlight.
   ///
   /// In en, this message translates to:
-  /// **'Book highlight'**
+  /// **'Highlight'**
   String get bookHighlight;
 
   /// No description provided for @focusModeOnPlayDesc.
   ///
   /// In en, this message translates to:
-  /// **'Hide everything but the word while reading; tap to pause and bring the controls back.'**
+  /// **'Only the words stay on screen. Tap to pause and bring the controls back.'**
   String get focusModeOnPlayDesc;
 
   /// No description provided for @targetSpeedDesc.
   ///
   /// In en, this message translates to:
-  /// **'Words per minute at full pace.'**
+  /// **'Words per minute in Ka-Chaow and Guided.'**
   String get targetSpeedDesc;
 
   /// No description provided for @speedStepDesc.
   ///
   /// In en, this message translates to:
-  /// **'How much a swipe changes the pace.'**
+  /// **'How much each faster or slower tap changes the speed.'**
   String get speedStepDesc;
 
   /// No description provided for @resumeRampDesc.
@@ -812,19 +812,19 @@ abstract class AppLocalizations {
   /// No description provided for @highlightPivotDesc.
   ///
   /// In en, this message translates to:
-  /// **'Anchor each word on its optimal recognition point.'**
+  /// **'Pins every word on one letter, so your eyes don\'t have to move.'**
   String get highlightPivotDesc;
 
   /// No description provided for @pivotPositionDesc.
   ///
   /// In en, this message translates to:
-  /// **'How far into each word the anchor sits.'**
+  /// **'How far into each word the red letter sits.'**
   String get pivotPositionDesc;
 
   /// No description provided for @crosshairsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Vertical guides on the focus axis.'**
+  /// **'Small ticks above and below the focus letter.'**
   String get crosshairsDesc;
 
   /// No description provided for @readingFontDesc.
@@ -842,7 +842,7 @@ abstract class AppLocalizations {
   /// No description provided for @bionicReadingDesc.
   ///
   /// In en, this message translates to:
-  /// **'Bold the leading part of each word.'**
+  /// **'Bolds the start of each word to lead your eye.'**
   String get bionicReadingDesc;
 
   /// No description provided for @bionicStrengthDesc.
@@ -854,31 +854,31 @@ abstract class AppLocalizations {
   /// No description provided for @sentenceEndPauseDesc.
   ///
   /// In en, this message translates to:
-  /// **'Extra dwell on . ! ?'**
+  /// **'Extra time after . ! ?'**
   String get sentenceEndPauseDesc;
 
   /// No description provided for @clausePauseDesc.
   ///
   /// In en, this message translates to:
-  /// **'Extra dwell on , ; :'**
+  /// **'Extra time after , ; :'**
   String get clausePauseDesc;
 
   /// No description provided for @longWordSlowdownDesc.
   ///
   /// In en, this message translates to:
-  /// **'Dwell for words of 12+ letters.'**
+  /// **'More time for words of 12 letters or more.'**
   String get longWordSlowdownDesc;
 
   /// No description provided for @commonWordSpeedupDesc.
   ///
   /// In en, this message translates to:
-  /// **'Race through the 2000 most frequent words.'**
+  /// **'Less time for everyday words like “the” and “of”.'**
   String get commonWordSpeedupDesc;
 
   /// No description provided for @nameNumberCareDesc.
   ///
   /// In en, this message translates to:
-  /// **'Slow for proper nouns and figures.'**
+  /// **'More time for names and figures.'**
   String get nameNumberCareDesc;
 
   /// No description provided for @transitionClicksDesc.
@@ -920,7 +920,7 @@ abstract class AppLocalizations {
   /// No description provided for @pomodoroDesc.
   ///
   /// In en, this message translates to:
-  /// **'Structured work and break intervals.'**
+  /// **'Read in focused rounds with short breaks.'**
   String get pomodoroDesc;
 
   /// No description provided for @workIntervalDesc.
@@ -950,7 +950,7 @@ abstract class AppLocalizations {
   /// No description provided for @kaChaowGranularity.
   ///
   /// In en, this message translates to:
-  /// **'Ka-Chow selection'**
+  /// **'Flash'**
   String get kaChaowGranularity;
 
   /// No description provided for @sleepTimer.
@@ -2048,7 +2048,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiCatReadingBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Mode, focus point, speed & resume'**
+  /// **'Reading mode, speed and focus point'**
   String get uiCatReadingBlurb;
 
   /// No description provided for @uiCatPages.
@@ -2072,7 +2072,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiCatPacingBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Pauses for punctuation, long words, names'**
+  /// **'Where words linger: pauses, long words, names'**
   String get uiCatPacingBlurb;
 
   /// No description provided for @uiCatDisplay.
@@ -2138,7 +2138,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiPacingIntro.
   ///
   /// In en, this message translates to:
-  /// **'Fine-tune how long each word lingers. The defaults suit most readers.'**
+  /// **'In Ka-Chaow and Guided, some words get a little more time. Watch the bars change as you adjust.'**
   String get uiPacingIntro;
 
   /// No description provided for @uiPageTurn.
@@ -2258,13 +2258,13 @@ abstract class AppLocalizations {
   /// No description provided for @uiReadingFontDesc.
   ///
   /// In en, this message translates to:
-  /// **'Typeface for the flashed word and sentence.'**
+  /// **'The typeface of the flashed words.'**
   String get uiReadingFontDesc;
 
   /// No description provided for @uiWordSizeDesc.
   ///
   /// In en, this message translates to:
-  /// **'Size of the flashed word.'**
+  /// **'How big the flashed word is.'**
   String get uiWordSizeDesc;
 
   /// No description provided for @uiBionicStrengthDesc.
@@ -3850,6 +3850,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Used on every reading surface.'**
   String get ty3FontDesc;
+
+  /// No description provided for @pv3TryIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get pv3TryIt;
+
+  /// No description provided for @pv3Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get pv3Done;
+
+  /// No description provided for @pv3On.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get pv3On;
+
+  /// No description provided for @pv3Advanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get pv3Advanced;
+
+  /// No description provided for @pv3AdvancedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarely needed fine-tuning'**
+  String get pv3AdvancedDesc;
+
+  /// No description provided for @pv3HowYouRead.
+  ///
+  /// In en, this message translates to:
+  /// **'How you read'**
+  String get pv3HowYouRead;
+
+  /// No description provided for @pv3HowYouReadKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'reading mode read listen guided ka-chaow'**
+  String get pv3HowYouReadKeywords;
+
+  /// No description provided for @pv3ModeReadBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn real pages at your own pace.'**
+  String get pv3ModeReadBlurb;
+
+  /// No description provided for @pv3ModeListenBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'The book is read aloud; each word lights up as it\'s spoken.'**
+  String get pv3ModeListenBlurb;
+
+  /// No description provided for @pv3ModeGuidedBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft highlight glides through the page at your speed.'**
+  String get pv3ModeGuidedBlurb;
+
+  /// No description provided for @pv3ModeKaChaowBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Words flash one at a time on a fixed point. Your eyes stay still.'**
+  String get pv3ModeKaChaowBlurb;
+
+  /// No description provided for @pv3OptionsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode} options'**
+  String pv3OptionsFor(String mode);
+
+  /// No description provided for @pv3FlashDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'One word at a time, or a whole sentence at once.'**
+  String get pv3FlashDesc;
+
+  /// No description provided for @pv3GuidedHighlightDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the page word by word, or a sentence at a time.'**
+  String get pv3GuidedHighlightDesc;
+
+  /// No description provided for @pv3PagesLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Page turns and text'**
+  String get pv3PagesLink;
+
+  /// No description provided for @pv3PagesLinkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Curl, slide or scroll; page colour, font and size.'**
+  String get pv3PagesLinkDesc;
+
+  /// No description provided for @pv3GroupSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get pv3GroupSpeed;
+
+  /// No description provided for @pv3Speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get pv3Speed;
+
+  /// No description provided for @pv3FocusCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'The red letter stays put; every word lines up on it.'**
+  String get pv3FocusCaption;
+
+  /// No description provided for @pv3TurnKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'curl slide fade scroll page turn'**
+  String get pv3TurnKeywords;
+
+  /// No description provided for @pv3TurnCurlBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'The page curls under your finger, like paper.'**
+  String get pv3TurnCurlBlurb;
+
+  /// No description provided for @pv3TurnSlideBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages glide sideways, side by side.'**
+  String get pv3TurnSlideBlurb;
+
+  /// No description provided for @pv3TurnFadeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'One page softly dissolves into the next. The calmest.'**
+  String get pv3TurnFadeBlurb;
+
+  /// No description provided for @pv3TurnScrollBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'One long page you scroll, no turning at all.'**
+  String get pv3TurnScrollBlurb;
+
+  /// No description provided for @pv3GroupPauses.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses at punctuation'**
+  String get pv3GroupPauses;
+
+  /// No description provided for @pv3GroupTricky.
+  ///
+  /// In en, this message translates to:
+  /// **'Tricky words'**
+  String get pv3GroupTricky;
+
+  /// No description provided for @pv3GroupCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyday words'**
+  String get pv3GroupCommon;
+
+  /// No description provided for @pv3ResetPacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset pacing to defaults'**
+  String get pv3ResetPacing;
+
+  /// No description provided for @pv3LegendPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pv3LegendPause;
+
+  /// No description provided for @pv3LegendLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long word'**
+  String get pv3LegendLong;
+
+  /// No description provided for @pv3LegendName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or number'**
+  String get pv3LegendName;
+
+  /// No description provided for @pv3LegendCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Common word'**
+  String get pv3LegendCommon;
+
+  /// No description provided for @pv3IconsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The style of the app\'s icons.'**
+  String get pv3IconsDesc;
+
+  /// No description provided for @pv3GroupGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get pv3GroupGoal;
+
+  /// No description provided for @pv3GroupBreaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Breaks'**
+  String get pv3GroupBreaks;
+
+  /// No description provided for @pv3GoalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes a day'**
+  String pv3GoalLine(int minutes);
+
+  /// No description provided for @pv3GoalKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'daily goal minutes streak'**
+  String get pv3GoalKeywords;
+
+  /// No description provided for @pv3RestEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 20 minutes'**
+  String get pv3RestEvery;
+
+  /// No description provided for @pv3RestLook.
+  ///
+  /// In en, this message translates to:
+  /// **'look 20 feet away'**
+  String get pv3RestLook;
+
+  /// No description provided for @pv3RestFor.
+  ///
+  /// In en, this message translates to:
+  /// **'for 20 seconds'**
+  String get pv3RestFor;
+
+  /// No description provided for @pv3PomodoroFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min reading'**
+  String pv3PomodoroFocus(int minutes);
+
+  /// No description provided for @pv3PomodoroBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min break'**
+  String pv3PomodoroBreak(int minutes);
+
+  /// No description provided for @pv3NarrationVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Narration voice'**
+  String get pv3NarrationVoice;
+
+  /// No description provided for @pv3NarrationKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'voice speech text to speech tts listen'**
+  String get pv3NarrationKeywords;
+
+  /// No description provided for @pv3SearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get pv3SearchHint;
+
+  /// No description provided for @pv3SearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get pv3SearchClear;
+
+  /// No description provided for @pv3SearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get pv3SearchResults;
+
+  /// No description provided for @pv3SearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{query}”.'**
+  String pv3SearchEmpty(String query);
+
+  /// No description provided for @pv3DemoTurnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn a page'**
+  String get pv3DemoTurnTitle;
+
+  /// No description provided for @pv3DemoTurnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe the page from its right edge, or tap it.'**
+  String get pv3DemoTurnHint;
+
+  /// No description provided for @pv3DemoSwipeTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe left to turn'**
+  String get pv3DemoSwipeTip;
+
+  /// No description provided for @pv3DemoScrollTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag up to scroll'**
+  String get pv3DemoScrollTip;
+
+  /// No description provided for @pv3UseThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name}'**
+  String pv3UseThis(String name);
+
+  /// No description provided for @pv3DemoSpeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your speed'**
+  String get pv3DemoSpeedTitle;
+
+  /// No description provided for @pv3DemoSpeedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play or pause, then drag the speed until it feels easy.'**
+  String get pv3DemoSpeedHint;
+
+  /// No description provided for @pv3UseSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {wpm} wpm'**
+  String pv3UseSpeed(int wpm);
+
+  /// No description provided for @pv3TapToPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to play'**
+  String get pv3TapToPlay;
+
+  /// No description provided for @pv3TapToPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to pause'**
+  String get pv3TapToPause;
+
+  /// No description provided for @pv3DemoFocusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the focus point'**
+  String get pv3DemoFocusTitle;
+
+  /// No description provided for @pv3DemoFocusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag sideways to move the red letter. Tap for another word.'**
+  String get pv3DemoFocusHint;
+
+  /// No description provided for @pv3DemoFocusTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Most readers like it about a third of the way in.'**
+  String get pv3DemoFocusTip;
+
+  /// No description provided for @pv3FocusReadout.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} in · “{letter}”'**
+  String pv3FocusReadout(String percent, String letter);
+
+  /// No description provided for @pv3UseMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this way'**
+  String get pv3UseMode;
+
+  /// No description provided for @pv3DemoPacingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear the rhythm'**
+  String get pv3DemoPacingTitle;
+
+  /// No description provided for @pv3DemoPacingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each bar is how long a word stays on screen. Compare with an even beat.'**
+  String get pv3DemoPacingHint;
+
+  /// No description provided for @pv3WithPauses.
+  ///
+  /// In en, this message translates to:
+  /// **'With pauses'**
+  String get pv3WithPauses;
+
+  /// No description provided for @pv3EvenBeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Even beat'**
+  String get pv3EvenBeat;
+
+  /// No description provided for @pv3SampleText3.
+  ///
+  /// In en, this message translates to:
+  /// **'Somewhere below, a door closed and footsteps faded down the stairs. She turned the page and the lighthouse came back into view.'**
+  String get pv3SampleText3;
+
+  /// No description provided for @pv3RsvpSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading one word at a time keeps your eyes still, so the story can move.'**
+  String get pv3RsvpSample;
+
+  /// No description provided for @pv3PacingSample.
+  ///
+  /// In en, this message translates to:
+  /// **'At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.'**
+  String get pv3PacingSample;
+
+  /// No description provided for @pv3FocusWords.
+  ///
+  /// In en, this message translates to:
+  /// **'recognition the lighthouse a remarkable read extraordinarily calm'**
+  String get pv3FocusWords;
+
+  /// No description provided for @pv3BionicSample.
+  ///
+  /// In en, this message translates to:
+  /// **'The quiet room fell away and only the story remained.'**
+  String get pv3BionicSample;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

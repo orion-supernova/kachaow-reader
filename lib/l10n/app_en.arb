@@ -35,13 +35,13 @@
   "icons": "Icons",
   "phosphor": "Phosphor",
   "material": "Material",
-  "targetSpeed": "Target speed",
+  "targetSpeed": "Reading speed",
   "speedStep": "Speed step",
   "resumeRamp": "Resume ramp",
   "rewindOnResume": "Rewind on resume",
-  "highlightPivot": "Highlight pivot letter",
-  "pivotPosition": "Pivot position",
-  "crosshairs": "Crosshairs",
+  "highlightPivot": "Red focus letter",
+  "pivotPosition": "Focus letter position",
+  "crosshairs": "Guide marks",
   "readingFont": "Reading font",
   "serif": "Serif",
   "sans": "Sans",
@@ -49,11 +49,11 @@
   "wordSize": "Word size",
   "bionicReading": "Bionic reading",
   "bionicStrength": "Bionic strength",
-  "sentenceEndPause": "Sentence-end pause",
-  "clausePause": "Clause pause",
-  "longWordSlowdown": "Long-word slowdown",
-  "commonWordSpeedup": "Common-word speedup",
-  "nameNumberCare": "Name & number care",
+  "sentenceEndPause": "End of a sentence",
+  "clausePause": "Commas and colons",
+  "longWordSlowdown": "Long words",
+  "commonWordSpeedup": "Common words",
+  "nameNumberCare": "Names and numbers",
   "transitionClicks": "Transition clicks",
   "clickPitch": "Click pitch",
   "backgroundNoise": "Background noise",
@@ -109,41 +109,41 @@
   "readingModeNormal": "Read",
   "highlightGranularityWord": "Word",
   "highlightGranularitySentence": "Sentence",
-  "focusModeOnPlay": "Focus mode on play",
+  "focusModeOnPlay": "Hide controls while playing",
   "progressDisplayPercent": "Percent",
   "progressDisplayBookTimeLeft": "Book time left",
   "progressDisplayChapterTimeLeft": "Chapter time left",
   "mode": "Mode",
-  "bookHighlight": "Book highlight",
-  "focusModeOnPlayDesc": "Hide everything but the word while reading; tap to pause and bring the controls back.",
-  "targetSpeedDesc": "Words per minute at full pace.",
-  "speedStepDesc": "How much a swipe changes the pace.",
+  "bookHighlight": "Highlight",
+  "focusModeOnPlayDesc": "Only the words stay on screen. Tap to pause and bring the controls back.",
+  "targetSpeedDesc": "Words per minute in Ka-Chaow and Guided.",
+  "speedStepDesc": "How much each faster or slower tap changes the speed.",
   "resumeRampDesc": "Ease back up to speed after a pause.",
   "rewindOnResumeDesc": "Words to replay when you continue.",
-  "highlightPivotDesc": "Anchor each word on its optimal recognition point.",
-  "pivotPositionDesc": "How far into each word the anchor sits.",
-  "crosshairsDesc": "Vertical guides on the focus axis.",
+  "highlightPivotDesc": "Pins every word on one letter, so your eyes don't have to move.",
+  "pivotPositionDesc": "How far into each word the red letter sits.",
+  "crosshairsDesc": "Small ticks above and below the focus letter.",
   "readingFontDesc": "",
   "wordSizeDesc": "",
-  "bionicReadingDesc": "Bold the leading part of each word.",
+  "bionicReadingDesc": "Bolds the start of each word to lead your eye.",
   "bionicStrengthDesc": "",
-  "sentenceEndPauseDesc": "Extra dwell on . ! ?",
-  "clausePauseDesc": "Extra dwell on , ; :",
-  "longWordSlowdownDesc": "Dwell for words of 12+ letters.",
-  "commonWordSpeedupDesc": "Race through the 2000 most frequent words.",
-  "nameNumberCareDesc": "Slow for proper nouns and figures.",
+  "sentenceEndPauseDesc": "Extra time after . ! ?",
+  "clausePauseDesc": "Extra time after , ; :",
+  "longWordSlowdownDesc": "More time for words of 12 letters or more.",
+  "commonWordSpeedupDesc": "Less time for everyday words like “the” and “of”.",
+  "nameNumberCareDesc": "More time for names and figures.",
   "transitionClicksDesc": "A soft tick as each word advances.",
   "clickPitchDesc": "",
   "backgroundNoiseDesc": "",
   "noiseVolumeDesc": "",
   "dailyGoalDesc": "",
   "restRemindersDesc": "Every 20 min, a nudge to look 20 ft away for 20 s.",
-  "pomodoroDesc": "Structured work and break intervals.",
+  "pomodoroDesc": "Read in focused rounds with short breaks.",
   "workIntervalDesc": "",
   "breakIntervalDesc": "",
   "readingModeKaChaow": "Ka-Chaow",
   "readingModeAudio": "Listen",
-  "kaChaowGranularity": "Ka-Chow selection",
+  "kaChaowGranularity": "Flash",
   "sleepTimer": "Sleep timer",
   "sleepTimerOff": "Off",
   "sleepTimerMinutes": "{minutes} min",
@@ -366,11 +366,11 @@
   "uiLicensesDesc": "Open-source software and fonts, including OpenDyslexic (OFL).",
   "uiAboutTagline": "An offline reader that paces words to your eye.",
   "uiCatReading": "Reading",
-  "uiCatReadingBlurb": "Mode, focus point, speed & resume",
+  "uiCatReadingBlurb": "Reading mode, speed and focus point",
   "uiCatPages": "Pages",
   "uiCatPagesBlurb": "Page turns, text size, margins, Line Guide",
   "uiCatPacing": "Pacing",
-  "uiCatPacingBlurb": "Pauses for punctuation, long words, names",
+  "uiCatPacingBlurb": "Where words linger: pauses, long words, names",
   "uiCatDisplay": "Display",
   "uiCatDisplayBlurb": "Theme, overlay, fonts, language",
   "uiCatAudio": "Audio",
@@ -381,7 +381,7 @@
   "uiGroupText": "Text",
   "uiGroupFlashWord": "Flash word",
   "uiGroupAdvancedPacing": "Advanced multipliers",
-  "uiPacingIntro": "Fine-tune how long each word lingers. The defaults suit most readers.",
+  "uiPacingIntro": "In Ka-Chaow and Guided, some words get a little more time. Watch the bars change as you adjust.",
   "uiPageTurn": "Page turn",
   "uiPageTurnDesc": "How Read mode moves through the book.",
   "uiPageTurnCurl": "Curl",
@@ -401,8 +401,8 @@
   "uiLineGuideAutoPace": "Auto-pace",
   "uiLineGuideAutoPaceDesc": "Moves the band on its own at your target speed.",
   "uiThemeHint": "Obsidian and Velocity are dark; Atelier is light.",
-  "uiReadingFontDesc": "Typeface for the flashed word and sentence.",
-  "uiWordSizeDesc": "Size of the flashed word.",
+  "uiReadingFontDesc": "The typeface of the flashed words.",
+  "uiWordSizeDesc": "How big the flashed word is.",
   "uiBionicStrengthDesc": "How much of each word is bolded.",
   "uiPagePreviewText": "The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.",
   "hlHighlight": "Highlight",
@@ -760,5 +760,136 @@
   "ty3TypeGroup": "Type",
   "ty3PageThemeDesc": "The paper and ink of every reading mode.",
   "ty3PresetDefault": "Default",
-  "ty3FontDesc": "Used on every reading surface."
+  "ty3FontDesc": "Used on every reading surface.",
+  "pv3TryIt": "Try it",
+  "pv3Done": "Done",
+  "pv3On": "On",
+  "pv3Advanced": "Advanced",
+  "pv3AdvancedDesc": "Rarely needed fine-tuning",
+  "pv3HowYouRead": "How you read",
+  "pv3HowYouReadKeywords": "reading mode read listen guided ka-chaow",
+  "pv3ModeReadBlurb": "Turn real pages at your own pace.",
+  "pv3ModeListenBlurb": "The book is read aloud; each word lights up as it's spoken.",
+  "pv3ModeGuidedBlurb": "A soft highlight glides through the page at your speed.",
+  "pv3ModeKaChaowBlurb": "Words flash one at a time on a fixed point. Your eyes stay still.",
+  "pv3OptionsFor": "{mode} options",
+  "@pv3OptionsFor": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3FlashDesc": "One word at a time, or a whole sentence at once.",
+  "pv3GuidedHighlightDesc": "Follow the page word by word, or a sentence at a time.",
+  "pv3PagesLink": "Page turns and text",
+  "pv3PagesLinkDesc": "Curl, slide or scroll; page colour, font and size.",
+  "pv3GroupSpeed": "Speed",
+  "pv3Speed": "Speed",
+  "pv3FocusCaption": "The red letter stays put; every word lines up on it.",
+  "pv3TurnKeywords": "curl slide fade scroll page turn",
+  "pv3TurnCurlBlurb": "The page curls under your finger, like paper.",
+  "pv3TurnSlideBlurb": "Pages glide sideways, side by side.",
+  "pv3TurnFadeBlurb": "One page softly dissolves into the next. The calmest.",
+  "pv3TurnScrollBlurb": "One long page you scroll, no turning at all.",
+  "pv3GroupPauses": "Pauses at punctuation",
+  "pv3GroupTricky": "Tricky words",
+  "pv3GroupCommon": "Everyday words",
+  "pv3ResetPacing": "Reset pacing to defaults",
+  "pv3LegendPause": "Pause",
+  "pv3LegendLong": "Long word",
+  "pv3LegendName": "Name or number",
+  "pv3LegendCommon": "Common word",
+  "pv3IconsDesc": "The style of the app's icons.",
+  "pv3GroupGoal": "Daily goal",
+  "pv3GroupBreaks": "Breaks",
+  "pv3GoalLine": "{minutes} minutes a day",
+  "@pv3GoalLine": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3GoalKeywords": "daily goal minutes streak",
+  "pv3RestEvery": "Every 20 minutes",
+  "pv3RestLook": "look 20 feet away",
+  "pv3RestFor": "for 20 seconds",
+  "pv3PomodoroFocus": "{minutes} min reading",
+  "@pv3PomodoroFocus": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3PomodoroBreak": "{minutes} min break",
+  "@pv3PomodoroBreak": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3NarrationVoice": "Narration voice",
+  "pv3NarrationKeywords": "voice speech text to speech tts listen",
+  "pv3SearchHint": "Search settings",
+  "pv3SearchClear": "Clear search",
+  "pv3SearchResults": "Results",
+  "pv3SearchEmpty": "Nothing matches “{query}”.",
+  "@pv3SearchEmpty": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3DemoTurnTitle": "Turn a page",
+  "pv3DemoTurnHint": "Swipe the page from its right edge, or tap it.",
+  "pv3DemoSwipeTip": "Swipe left to turn",
+  "pv3DemoScrollTip": "Drag up to scroll",
+  "pv3UseThis": "Use {name}",
+  "@pv3UseThis": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3DemoSpeedTitle": "Find your speed",
+  "pv3DemoSpeedHint": "Tap to play or pause, then drag the speed until it feels easy.",
+  "pv3UseSpeed": "Use {wpm} wpm",
+  "@pv3UseSpeed": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "pv3TapToPlay": "Tap to play",
+  "pv3TapToPause": "Tap to pause",
+  "pv3DemoFocusTitle": "Move the focus point",
+  "pv3DemoFocusHint": "Drag sideways to move the red letter. Tap for another word.",
+  "pv3DemoFocusTip": "Most readers like it about a third of the way in.",
+  "pv3FocusReadout": "{percent} in · “{letter}”",
+  "@pv3FocusReadout": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "pv3UseMode": "Read this way",
+  "pv3DemoPacingTitle": "Hear the rhythm",
+  "pv3DemoPacingHint": "Each bar is how long a word stays on screen. Compare with an even beat.",
+  "pv3WithPauses": "With pauses",
+  "pv3EvenBeat": "Even beat",
+  "pv3SampleText3": "Somewhere below, a door closed and footsteps faded down the stairs. She turned the page and the lighthouse came back into view.",
+  "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
+  "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
+  "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
+  "pv3BionicSample": "The quiet room fell away and only the story remained."
 }
