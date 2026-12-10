@@ -46,6 +46,11 @@ class Books extends Table {
   /// Serialized [ImportQuality] report.
   TextColumn get qualityJson => text().withDefault(const Constant('{}'))();
 
+  /// Lowercase hex SHA-256 of the imported source file's bytes, used to
+  /// recognise the exact same file on a later import before parsing it.
+  /// Null for books imported before schema v7.
+  TextColumn get contentHash => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -152,17 +157,22 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   static const _highlightsIndex =
       'CREATE INDEX IF NOT EXISTS idx_highlights_book '
       'ON highlights (book_id, start_token)';
+
+  static const _contentHashIndex =
+      'CREATE INDEX IF NOT EXISTS idx_books_content_hash '
+      'ON books (content_hash)';
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await customStatement(_highlightsIndex);
+      await customStatement(_contentHashIndex);
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) await m.addColumn(books, books.pageCount);
@@ -185,6 +195,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         await m.createTable(highlights);
         await customStatement(_highlightsIndex);
+      }
+      if (from < 7) {
+        await m.addColumn(books, books.contentHash);
+        await customStatement(_contentHashIndex);
       }
     },
   );

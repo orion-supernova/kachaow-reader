@@ -80,8 +80,6 @@
   "repairs": "repairs",
   "discard": "Discard",
   "alreadyInLibrary": "Already in your library",
-  "looksLikeSameBook": "looks like the same book.",
-  "importAnyway": "Import anyway",
   "addedToLibrary": "\"%s\" added to library",
   "importFailed": "Import failed: %s",
   "openingFileBrowser": "Opening file browser…",
@@ -2273,6 +2271,114 @@
         "type": "String"
       },
       "size": {
+        "type": "int"
+      }
+    }
+  },
+  "dupSimilarTitle": "Looks like a book you have",
+  "dupExactBody": "This is the exact same file you imported before.",
+  "dupSimilarBody": "A book with the same title and length is already in your library — most likely another copy or edition of it.",
+  "dupInLibrary": "In your library",
+  "dupPercentRead": "{percent}% read",
+  "@dupPercentRead": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dupNotStarted": "Not started",
+  "dupLastOpened": "Last opened {date}",
+  "@dupLastOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dupAdded": "Added {date}",
+  "@dupAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dupOpenExisting": "Open existing",
+  "dupOpenExistingSub": "Pick up where you left off",
+  "dupReplace": "Replace",
+  "dupReplaceSubExact": "Import the file again; keep your place, bookmarks and highlights",
+  "dupReplaceSubSimilar": "Use the new file instead; keep your place, bookmarks and highlights",
+  "dupKeepBoth": "Keep both",
+  "dupKeepBothSub": "Add this one as a separate copy",
+  "dupChecking": "Checking your library…",
+  "dupReplacing": "Replacing…",
+  "dupReplacedKept": "“{title}” replaced — your place and notes were kept",
+  "@dupReplacedKept": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dupReplacedApprox": "“{title}” replaced — your place was moved to the closest spot in the new text",
+  "@dupReplacedApprox": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dupBatchTitle": "{count, plural, =1{1 book is already in your library} other{{count} books are already in your library}}",
+  "@dupBatchTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchBody": "They were skipped. Tap one to review it.",
+  "dupBatchAdded": "{count, plural, =0{No new books were added.} =1{1 new book was added.} other{{count} new books were added.}}",
+  "@dupBatchAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchFailed": "{count, plural, =1{1 file couldn't be read.} other{{count} files couldn't be read.}}",
+  "@dupBatchFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupSameFile": "Same file",
+  "dupLooksSame": "Looks like the same book",
+  "dupBatchChecking": "{count, plural, =1{Checking 1 file…} other{Checking {count} files…}}",
+  "@dupBatchChecking": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchStep": "Book {done} of {total}",
+  "@dupBatchStep": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchAddedToast": "{count, plural, =1{1 book added to library} other{{count} books added to library}}",
+  "@dupBatchAddedToast": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

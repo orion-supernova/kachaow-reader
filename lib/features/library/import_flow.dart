@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
@@ -7,7 +9,7 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
-import '../../core/widgets/ka_dialog.dart';
+import '../../core/nav/ka_route.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../ingestion/extractors/extractor.dart';
@@ -15,28 +17,38 @@ import '../../ingestion/extractors/pdf/pdf_import.dart'
     show PdfImportPhase, PdfImportProgress;
 import '../../models/import_quality.dart';
 import '../../models/token.dart';
+import '../../providers.dart';
+import '../reader/reader_screen.dart';
 import 'book_card.dart';
+import 'duplicate_sheet.dart';
 import 'import_issue_text.dart';
 import 'import_service.dart';
 
-/// Full import interaction: pick file → progress → quality report →
-/// commit or discard. Returns the new book id, or null.
-Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
+/// Full import interaction: pick file(s) → duplicate check → progress →
+/// quality report → commit or discard. Returns the new (or, after "Open
+/// existing", the existing) book id, or null.
+///
+/// One file: the exact-file check runs on the bytes' hash *before* the
+/// slow parse; a "looks like the same book" check runs right after it.
+/// Either match opens [DuplicateSheet] (open existing / replace / keep
+/// both / cancel). Several files ([allowMultiple]): each new book is added
+/// without its own preview, duplicates are skipped, and one summary sheet
+/// at the end lists them for review — no sheet per file.
+///
+/// [openExistingInReader]: "Open existing" pushes the reader (the
+/// library); onboarding passes false and just takes the returned id.
+Future<String?> runImportFlow(
+  BuildContext context,
+  WidgetRef ref, {
+  bool allowMultiple = true,
+  bool openExistingInReader = true,
+}) async {
   final service = ref.read(importServiceProvider);
   final l10n = AppLocalizations.of(context)!;
-  void fail(Object error) {
-    if (context.mounted) {
-      KaToast.show(
-        context,
-        message: importErrorText(l10n, error),
-        icon: context.icons.warning,
-      );
-    }
-  }
 
-  // 1. Pick a file. A brief card covers the lag before the OS picker sheet
+  // 1. Pick. A brief card covers the lag before the OS picker sheet
   // appears; it auto-dismisses once the picker resolves (pick or cancel).
-  final pickFuture = service.pickFile();
+  final pickFuture = service.pickFiles(allowMultiple: allowMultiple);
   await showImportDialog<void>(
     context,
     builder: (dialogContext) {
@@ -49,65 +61,337 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
       return ImportProgressCard(label: l10n.openingFileBrowser);
     },
   );
-  PickedFile? picked;
+  List<PickedFile> picked;
   try {
     picked = await pickFuture;
   } catch (e) {
-    fail(e);
+    if (context.mounted) _toastError(context, e);
     return null;
   }
-  if (picked == null || !context.mounted) return null;
+  if (picked.isEmpty || !context.mounted) return null;
 
-  // 2. Now that there's a file, show "reading & repairing" while it ingests.
-  final pending = await runIngestStep(context, ref, picked);
-  if (pending == null || !context.mounted) return null;
+  if (picked.length == 1) {
+    return importPickedFile(
+      context,
+      ref,
+      picked.single,
+      openExistingInReader: openExistingInReader,
+    );
+  }
+  return importPickedBatch(
+    context,
+    ref,
+    picked,
+    openExistingInReader: openExistingInReader,
+  );
+}
+
+/// Imports one already-picked file: duplicate checks, the ingest card,
+/// the preview sheet and the commit. See [runImportFlow].
+Future<String?> importPickedFile(
+  BuildContext context,
+  WidgetRef ref,
+  PickedFile file, {
+  bool openExistingInReader = true,
+}) async {
+  final service = ref.read(importServiceProvider);
+  final l10n = AppLocalizations.of(context)!;
+
+  // 2. Same file already imported? Hashing is quick, so the card only
+  // appears if it isn't (a very large scan).
+  var picked = file;
+  DuplicateMatch? match;
+  try {
+    picked = await awaitWithImportCard(
+      context,
+      service.hashed(picked),
+      label: l10n.dupChecking,
+      grace: const Duration(milliseconds: 250),
+    );
+    match = await service.findExactDuplicate(picked);
+  } catch (_) {
+    // A failed lookup must never block an import: parse and check after.
+  }
+  if (!context.mounted) return null;
+
+  // 3. Parse, then look for the same book from a different file.
+  PendingImport? pending;
+  if (match == null) {
+    pending = await runIngestStep(context, ref, picked);
+    if (pending == null || !context.mounted) return null;
+    match = await service.checkDuplicate(pending);
+    if (!context.mounted) return null;
+  }
+
+  if (match != null) {
+    final (id, _) = await resolveDuplicate(
+      context,
+      ref,
+      file: picked,
+      pending: pending,
+      match: match,
+      openExistingInReader: openExistingInReader,
+    );
+    return id;
+  }
+  return _reviewAndCommit(context, ref, pending!);
+}
+
+/// Imports several files at once: one hash pass skips files already in
+/// the library before any parsing, the rest are parsed and added one by
+/// one (no preview each), and a single [BatchDuplicatesSheet] at the end
+/// lists every skipped duplicate for optional review. Returns the first
+/// added book's id (or the existing book opened from the review), or null.
+Future<String?> importPickedBatch(
+  BuildContext context,
+  WidgetRef ref,
+  List<PickedFile> files, {
+  bool openExistingInReader = true,
+}) async {
+  final service = ref.read(importServiceProvider);
+  final l10n = AppLocalizations.of(context)!;
+
+  // 1. Hash everything and drop exact duplicates — of library books, and
+  // of each other (the same file picked twice).
+  final skipped = <SkippedDuplicate>[];
+  final fresh = <PickedFile>[];
+  var failed = 0;
+  Future<void> sort() async {
+    final seen = <String>{};
+    for (final f in files) {
+      final PickedFile h;
+      try {
+        h = await service.hashed(f);
+      } catch (_) {
+        fresh.add(f); // unhashable: let the parse decide
+        continue;
+      }
+      if (!seen.add(h.hash!)) continue;
+      final m = await service.findExactDuplicate(h);
+      if (m == null) {
+        fresh.add(h);
+      } else {
+        skipped.add(SkippedDuplicate(file: h, match: m));
+      }
+    }
+  }
+
+  try {
+    await awaitWithImportCard(
+      context,
+      sort(),
+      label: l10n.dupBatchChecking(files.length),
+      grace: const Duration(milliseconds: 250),
+    );
+  } catch (e) {
+    if (context.mounted) _toastError(context, e);
+    return null;
+  }
+  if (!context.mounted) return null;
+
+  // 2. Parse and add the new ones.
+  final added = <String>[];
+  for (var i = 0; i < fresh.length; i++) {
+    final outcome = await ingestWithCard(
+      context,
+      ref,
+      fresh[i],
+      step: l10n.dupBatchStep(i + 1, fresh.length),
+    );
+    if (!context.mounted) return added.firstOrNull;
+    if (outcome.cancelled) {
+      KaToast.show(
+        context,
+        message: l10n.impCancelled,
+        icon: context.icons.info,
+      );
+      break;
+    }
+    final pending = outcome.pending;
+    if (pending == null) {
+      failed++;
+      continue;
+    }
+    final similar = await service.checkDuplicate(pending);
+    if (similar != null) {
+      skipped.add(
+        SkippedDuplicate(file: fresh[i], match: similar, pending: pending),
+      );
+      continue;
+    }
+    if (!context.mounted) return added.firstOrNull;
+    try {
+      added.add(
+        await awaitWithImportCard(
+          context,
+          service.commit(pending),
+          label: l10n.addingToLibrary,
+          step: l10n.dupBatchStep(i + 1, fresh.length),
+        ),
+      );
+    } catch (_) {
+      failed++;
+    }
+    if (!context.mounted) return added.firstOrNull;
+  }
+
+  // 3. One summary. Without duplicates a toast says it all.
+  if (skipped.isEmpty) {
+    final parts = [
+      if (added.isNotEmpty) l10n.dupBatchAddedToast(added.length),
+      if (failed > 0) l10n.dupBatchFailed(failed),
+    ];
+    if (parts.isNotEmpty) {
+      KaToast.show(
+        context,
+        message: parts.join(' · '),
+        icon: failed > 0 ? context.icons.warning : context.icons.check,
+      );
+    }
+    return added.firstOrNull;
+  }
+
+  String? opened;
+  while (skipped.isNotEmpty && context.mounted) {
+    final index = await showKaSheet<int>(
+      context,
+      builder: (_) => BatchDuplicatesSheet(
+        skipped: List.of(skipped),
+        added: added.length,
+        failed: failed,
+      ),
+    );
+    if (index == null || !context.mounted) break;
+    final item = skipped[index];
+    final (id, action) = await resolveDuplicate(
+      context,
+      ref,
+      file: item.file,
+      pending: item.pending,
+      match: item.match,
+      openExistingInReader: openExistingInReader,
+    );
+    if (id == null) continue; // cancelled: back to the summary
+    skipped.removeAt(index);
+    if (action == DuplicateAction.openExisting) {
+      opened = id;
+      break; // the reader is open now
+    }
+    added.add(id);
+  }
+  return opened ?? added.firstOrNull;
+}
+
+/// Shows [DuplicateSheet] for [match] and carries out the choice. Parses
+/// [file] first if that hasn't happened yet ([pending] null) and the
+/// choice needs it. Returns the resulting book id (the existing one for
+/// "Open existing" and "Replace", the new one for "Keep both"), or null
+/// when cancelled or failed, plus the action taken.
+Future<(String?, DuplicateAction)> resolveDuplicate(
+  BuildContext context,
+  WidgetRef ref, {
+  required PickedFile file,
+  required DuplicateMatch match,
+  PendingImport? pending,
+  bool openExistingInReader = true,
+}) async {
+  final service = ref.read(importServiceProvider);
+  final l10n = AppLocalizations.of(context)!;
+  final action = await showDuplicateSheet(context, match);
+  if (!context.mounted) return (null, action);
+
+  switch (action) {
+    case DuplicateAction.cancel:
+      return (null, action);
+
+    case DuplicateAction.openExisting:
+      if (openExistingInReader) {
+        final book =
+            await ref.read(libraryRepositoryProvider).getBook(match.book.id) ??
+            match.book;
+        if (context.mounted) {
+          unawaited(
+            Navigator.of(
+              context,
+            ).push(KaPageRoute<void>(builder: (_) => ReaderScreen(book: book))),
+          );
+        }
+      }
+      return (match.book.id, action);
+
+    case DuplicateAction.replace:
+      pending ??= await runIngestStep(context, ref, file);
+      if (pending == null || !context.mounted) return (null, action);
+      final ReplaceOutcome outcome;
+      try {
+        outcome = await awaitWithImportCard(
+          context,
+          service.replace(pending, match.book),
+          label: l10n.dupReplacing,
+        );
+      } catch (e) {
+        if (context.mounted) _toastError(context, e);
+        return (null, action);
+      }
+      if (context.mounted) {
+        KaToast.show(
+          context,
+          message: outcome.positionsExact
+              ? l10n.dupReplacedKept(match.book.title)
+              : l10n.dupReplacedApprox(match.book.title),
+          icon: context.icons.check,
+        );
+      }
+      return (outcome.bookId, action);
+
+    case DuplicateAction.keepBoth:
+      pending ??= await runIngestStep(context, ref, file);
+      if (pending == null || !context.mounted) return (null, action);
+      final title = await service.copyTitle(pending.result.title);
+      if (!context.mounted) return (null, action);
+      final id = await _reviewAndCommit(
+        context,
+        ref,
+        pending,
+        initialTitle: title,
+      );
+      return (id, action);
+  }
+}
+
+/// The preview sheet, then the commit behind a loader, then the "added"
+/// toast. Returns the new id, or null when discarded or failed.
+Future<String?> _reviewAndCommit(
+  BuildContext context,
+  WidgetRef ref,
+  PendingImport pending, {
+  String? initialTitle,
+}) async {
+  final service = ref.read(importServiceProvider);
+  final l10n = AppLocalizations.of(context)!;
 
   // The sheet returns the (possibly renamed) title on confirm, or null on
   // discard.
   final chosenTitle = await showKaSheet<String>(
     context,
-    builder: (_) => ImportReceiptSheet(pending: pending),
+    builder: (_) =>
+        ImportReceiptSheet(pending: pending, initialTitle: initialTitle),
   );
   if (chosenTitle == null || !context.mounted) return null;
 
-  // A book with the same title, format and length is almost certainly the
-  // same file — check before writing anything.
-  final duplicate = await service.checkDuplicate(
-    pending,
-    titleOverride: chosenTitle,
-  );
-  if (!context.mounted) return null;
-  if (duplicate != null) {
-    final proceed = await showKaDialog(
-      context,
-      title: l10n.alreadyInLibrary,
-      message:
-          '“${duplicate.title}” ${l10n.looksLikeSameBook} '
-          '${l10n.importAnyway}?',
-      confirmLabel: l10n.importAnyway,
-    );
-    if (!proceed || !context.mounted) return null;
-  }
-
-  // 3. Committing writes the token cache and renders the cover (slow for
+  // Committing writes the token cache and renders the cover (slow for
   // PDFs) — show a loader so the tap has feedback.
-  final commitFuture = service.commit(pending, titleOverride: chosenTitle);
-  final id = await showImportDialog<String>(
-    context,
-    builder: (dialogContext) {
-      commitFuture.then(
-        (value) {
-          if (dialogContext.mounted) Navigator.of(dialogContext).pop(value);
-        },
-        onError: (Object e) {
-          if (dialogContext.mounted) Navigator.of(dialogContext).pop(null);
-          fail(e);
-        },
-      );
-      return ImportProgressCard(label: l10n.addingToLibrary);
-    },
-  );
-  if (id == null) return null;
+  final String id;
+  try {
+    id = await awaitWithImportCard(
+      context,
+      service.commit(pending, titleOverride: chosenTitle),
+      label: l10n.addingToLibrary,
+    );
+  } catch (e) {
+    if (context.mounted) _toastError(context, e);
+    return null;
+  }
 
   if (context.mounted) {
     KaToast.show(
@@ -117,6 +401,89 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
     );
   }
   return id;
+}
+
+void _toastError(BuildContext context, Object error) {
+  KaToast.show(
+    context,
+    message: importErrorText(AppLocalizations.of(context)!, error),
+    icon: context.icons.warning,
+  );
+}
+
+/// Awaits [future] behind an [ImportProgressCard] showing [label] (and an
+/// optional batch [step] caption), closing the card when it settles;
+/// returns its value or rethrows its error. With a [grace] period the
+/// card only appears if the work outlasts it, so quick steps never flash
+/// a dialog.
+Future<T> awaitWithImportCard<T>(
+  BuildContext context,
+  Future<T> future, {
+  required String label,
+  String? step,
+  Duration grace = Duration.zero,
+}) async {
+  // Observed here so an error is never reported as unhandled; the caller
+  // gets it from the final await.
+  var settled = false;
+  final done = Completer<void>();
+  future.then(
+    (_) {
+      settled = true;
+      if (!done.isCompleted) done.complete();
+    },
+    onError: (Object _) {
+      settled = true;
+      if (!done.isCompleted) done.complete();
+    },
+  );
+  if (grace > Duration.zero) {
+    final timer = Timer(grace, () {
+      if (!done.isCompleted) done.complete();
+    });
+    await done.future;
+    timer.cancel();
+  }
+  if (!settled && context.mounted) {
+    await showImportDialog<void>(
+      context,
+      builder: (_) => _AwaitCard(future: future, label: label, step: step),
+    );
+  }
+  return future;
+}
+
+/// A progress card that closes itself once [future] settles. Listens in
+/// [State.initState] so rebuilds can't pop twice.
+class _AwaitCard extends StatefulWidget {
+  const _AwaitCard({required this.future, required this.label, this.step});
+
+  final Future<Object?> future;
+  final String label;
+  final String? step;
+
+  @override
+  State<_AwaitCard> createState() => _AwaitCardState();
+}
+
+class _AwaitCardState extends State<_AwaitCard> {
+  var _closed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.future.then((_) => _close(), onError: (Object _) => _close());
+  }
+
+  void _close() {
+    if (_closed || !mounted) return;
+    _closed = true;
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ImportProgressCard(label: widget.label, caption: widget.step);
 }
 
 /// Presents an import progress card over a soft dim: it fades and settles
@@ -167,6 +534,28 @@ Future<PendingImport?> runIngestStep(
   PickedFile picked,
 ) async {
   final l10n = AppLocalizations.of(context)!;
+  final outcome = await ingestWithCard(context, ref, picked);
+  if (!context.mounted) return null;
+  if (outcome.cancelled) {
+    KaToast.show(context, message: l10n.impCancelled, icon: context.icons.info);
+    return null;
+  }
+  if (outcome.error case final error?) {
+    _toastError(context, error);
+    return null;
+  }
+  return outcome.pending;
+}
+
+/// [runIngestStep] without the toasts: parses [picked] behind the
+/// progress card (captioned with [step] in a batch) and reports how it
+/// ended, for callers that summarise failures themselves.
+Future<IngestOutcome> ingestWithCard(
+  BuildContext context,
+  WidgetRef ref,
+  PickedFile picked, {
+  String? step,
+}) async {
   final job = _IngestJob();
   final future = ref
       .read(importServiceProvider)
@@ -174,14 +563,13 @@ Future<PendingImport?> runIngestStep(
   // The card handles the outcome; this keeps a late error after the card
   // is gone from surfacing as unhandled.
   future.ignore();
-  final outcome = await showImportDialog<_IngestOutcome>(
+  final outcome = await showImportDialog<IngestOutcome>(
     context,
-    builder: (_) => _IngestDialog(job: job, future: future),
+    builder: (_) => _IngestDialog(job: job, future: future, step: step),
   );
   // However the card closed, stop any OCR that is still running.
   job.cancelled = true;
   job.dispose();
-  if (!context.mounted) return null;
 
   final error = outcome?.error;
   final wasCancelled =
@@ -189,19 +577,8 @@ Future<PendingImport?> runIngestStep(
       outcome.cancelled ||
       (error is ExtractionException &&
           error.code == ImportIssueCode.importCancelled);
-  if (wasCancelled) {
-    KaToast.show(context, message: l10n.impCancelled, icon: context.icons.info);
-    return null;
-  }
-  if (error != null) {
-    KaToast.show(
-      context,
-      message: importErrorText(l10n, error),
-      icon: context.icons.warning,
-    );
-    return null;
-  }
-  return outcome.pending;
+  if (wasCancelled) return const IngestOutcome.cancelled();
+  return outcome;
 }
 
 /// Shared state between the ingest call and its card: the latest PDF
@@ -225,14 +602,14 @@ class _IngestJob {
 
 /// How the ingest card closed: with a parsed import, an error, or a
 /// user cancel.
-class _IngestOutcome {
-  const _IngestOutcome.done(PendingImport this.pending)
+class IngestOutcome {
+  const IngestOutcome.done(PendingImport this.pending)
     : error = null,
       cancelled = false;
-  const _IngestOutcome.failed(Object this.error)
+  const IngestOutcome.failed(Object this.error)
     : pending = null,
       cancelled = false;
-  const _IngestOutcome.cancelled()
+  const IngestOutcome.cancelled()
     : pending = null,
       error = null,
       cancelled = true;
@@ -246,10 +623,11 @@ class _IngestOutcome {
 /// (in [State.initState], so rebuilds can't pop twice) and closes itself
 /// with the outcome.
 class _IngestDialog extends StatefulWidget {
-  const _IngestDialog({required this.job, required this.future});
+  const _IngestDialog({required this.job, required this.future, this.step});
 
   final _IngestJob job;
   final Future<PendingImport> future;
+  final String? step;
 
   @override
   State<_IngestDialog> createState() => _IngestDialogState();
@@ -262,13 +640,13 @@ class _IngestDialogState extends State<_IngestDialog> {
   void initState() {
     super.initState();
     widget.future.then(
-      (value) => _close(_IngestOutcome.done(value)),
+      (value) => _close(IngestOutcome.done(value)),
       // Always handled — after a cancel the error is simply dropped.
-      onError: (Object e) => _close(_IngestOutcome.failed(e)),
+      onError: (Object e) => _close(IngestOutcome.failed(e)),
     );
   }
 
-  void _close(_IngestOutcome outcome) {
+  void _close(IngestOutcome outcome) {
     if (_closed || !mounted) return;
     _closed = true;
     Navigator.of(context).pop(outcome);
@@ -277,7 +655,7 @@ class _IngestDialogState extends State<_IngestDialog> {
   void _cancel() {
     Haptics.tap();
     widget.job.cancelled = true;
-    _close(const _IngestOutcome.cancelled());
+    _close(const IngestOutcome.cancelled());
   }
 
   @override
@@ -301,6 +679,7 @@ class _IngestDialogState extends State<_IngestDialog> {
         };
         return ImportProgressCard(
           label: label,
+          caption: widget.step,
           fraction: fraction,
           cancelLabel: l10n.cancel,
           onCancel: _cancel,
@@ -317,12 +696,16 @@ class ImportProgressCard extends StatelessWidget {
   const ImportProgressCard({
     super.key,
     required this.label,
+    this.caption,
     this.fraction,
     this.cancelLabel,
     this.onCancel,
   });
 
   final String label;
+
+  /// A small line above the label — "Book 2 of 5" in a batch.
+  final String? caption;
   final double? fraction;
   final String? cancelLabel;
   final VoidCallback? onCancel;
@@ -362,6 +745,19 @@ class ImportProgressCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (caption case final c?) ...[
+                    Text(
+                      c.toUpperCase(),
+                      style: ka
+                          .ui(
+                            size: 11.5,
+                            weight: FontWeight.w600,
+                            color: ka.inkFaint,
+                          )
+                          .copyWith(letterSpacing: 0.6),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Row(
                     children: [
                       const KaLoader(size: 7),
@@ -426,16 +822,24 @@ class ImportProgressBar extends StatelessWidget {
 /// Pops with the (possibly renamed) title on "Add to library", or null on
 /// discard.
 class ImportReceiptSheet extends StatefulWidget {
-  const ImportReceiptSheet({super.key, required this.pending});
+  const ImportReceiptSheet({
+    super.key,
+    required this.pending,
+    this.initialTitle,
+  });
 
   final PendingImport pending;
+
+  /// Pre-filled title, e.g. "Title (2)" for a "Keep both" copy; defaults
+  /// to the title found in the file.
+  final String? initialTitle;
 
   @override
   State<ImportReceiptSheet> createState() => _ImportReceiptSheetState();
 }
 
 class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
-  late String _title = widget.pending.result.title;
+  late String _title = widget.initialTitle ?? widget.pending.result.title;
 
   Future<void> _editTitle() async {
     final l10n = AppLocalizations.of(context)!;
@@ -514,10 +918,7 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
             ),
             if (result.author.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(
-                result.author,
-                style: ka.ui(size: 15, color: ka.inkMuted),
-              ),
+              Text(result.author, style: ka.ui(size: 15, color: ka.inkMuted)),
             ],
             const SizedBox(height: 18),
             // Everything between the title and the buttons scrolls, so a
@@ -795,14 +1196,16 @@ class _QualityRows extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(rows[i].$1, style: ka.ui(size: 14)),
-                  ),
+                  Expanded(child: Text(rows[i].$1, style: ka.ui(size: 14))),
                   const SizedBox(width: 12),
                   Text(
                     '${rows[i].$2}',
                     style: ka
-                        .ui(size: 14, weight: FontWeight.w600, color: ka.inkMuted)
+                        .ui(
+                          size: 14,
+                          weight: FontWeight.w600,
+                          color: ka.inkMuted,
+                        )
                         .copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),

@@ -873,7 +873,14 @@ class _FirstBookStepState extends ConsumerState<FirstBookStep> {
   Future<void> _import() async {
     if (_busy) return;
     Haptics.tap();
-    final id = await runImportFlow(context, ref);
+    // One book, and a duplicate's "Open existing" hands its id back
+    // instead of opening the reader mid-onboarding.
+    final id = await runImportFlow(
+      context,
+      ref,
+      allowMultiple: false,
+      openExistingInReader: false,
+    );
     if (id == null || !mounted) return;
     final book = await ref.read(libraryRepositoryProvider).getBook(id);
     widget.onBookAdded(id, book?.title ?? '');

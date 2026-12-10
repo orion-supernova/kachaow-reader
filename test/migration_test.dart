@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
@@ -10,6 +10,7 @@ import 'package:kachaow_reader/data/db/app_database.dart';
 /// creates the new tables without touching existing rows.
 void main() {
   _v5ToV6();
+  _v6ToV7();
   test('migrating a v4 database to v5 keeps books and adds new tables',
       () async {
     final dir = await Directory.systemTemp.createTemp('kachow_migration');
@@ -134,6 +135,7 @@ void _v5ToV6() {
         );
     await fresh.customStatement('DROP INDEX IF EXISTS idx_highlights_book');
     await fresh.customStatement('DROP TABLE highlights');
+    await _dropContentHash(fresh);
     await fresh.customStatement('PRAGMA user_version = 5');
     await fresh.close();
 
@@ -167,6 +169,80 @@ void _v5ToV6() {
         )
         .get();
     expect(index, hasLength(1));
+    await db.close();
+  });
+}
+
+/// Removes the v7 content-hash column (and its index) from a freshly
+/// created database, rewinding the books table to its v6 shape.
+Future<void> _dropContentHash(AppDatabase db) async {
+  await db.customStatement('DROP INDEX IF EXISTS idx_books_content_hash');
+  await db.customStatement('ALTER TABLE books DROP COLUMN content_hash');
+}
+
+/// v6 → v7 adds the nullable books.content_hash column (plus its index)
+/// for exact-duplicate detection; existing books keep every field and
+/// simply have no hash yet.
+void _v6ToV7() {
+  test('migrating a v6 database to v7 adds the content hash', () async {
+    final dir = await Directory.systemTemp.createTemp('kachow_migration7');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v6.sqlite');
+
+    final fresh = AppDatabase.forTesting(NativeDatabase(file));
+    await fresh
+        .into(fresh.books)
+        .insert(
+          BooksCompanion.insert(
+            id: 'b1',
+            title: 'Kept book',
+            format: 'pdf',
+            tokenCount: 100,
+            sentenceCount: 10,
+            paragraphCount: 5,
+            currentToken: const Value(42),
+            importedAt: DateTime(2026, 7, 1),
+          ),
+        );
+    await fresh
+        .into(fresh.highlights)
+        .insert(
+          HighlightsCompanion.insert(
+            bookId: 'b1',
+            startToken: 3,
+            endToken: 9,
+            color: HighlightColor.yellow,
+            createdAt: DateTime(2026, 7, 2),
+            updatedAt: DateTime(2026, 7, 2),
+          ),
+        );
+    await _dropContentHash(fresh);
+    await fresh.customStatement('PRAGMA user_version = 6');
+    await fresh.close();
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    final book = (await db.select(db.books).get()).single;
+    expect(book.title, 'Kept book');
+    expect(book.currentToken, 42);
+    expect(book.contentHash, isNull);
+    expect(await db.select(db.highlights).get(), hasLength(1));
+
+    await (db.update(db.books)..where((b) => b.id.equals('b1'))).write(
+      const BooksCompanion(contentHash: Value('abc123')),
+    );
+    final hashed = await (db.select(
+      db.books,
+    )..where((b) => b.contentHash.equals('abc123'))).getSingle();
+    expect(hashed.id, 'b1');
+
+    final index = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND name = 'idx_books_content_hash'",
+        )
+        .get();
+    expect(index, hasLength(1));
+    expect(db.schemaVersion, 7);
     await db.close();
   });
 }

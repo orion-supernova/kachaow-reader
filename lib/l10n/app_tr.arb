@@ -79,9 +79,7 @@
   "paragraphs": "paragraf",
   "repairs": "düzeltme",
   "discard": "İptal",
-  "alreadyInLibrary": "Zaten kütüphanenizde",
-  "looksLikeSameBook": "aynı kitap gibi görünüyor.",
-  "importAnyway": "Yine de içe aktar",
+  "alreadyInLibrary": "Bu kitap kütüphanenizde zaten var",
   "addedToLibrary": "\"%s\" kütüphaneye eklendi",
   "importFailed": "İçe aktarma başarısız: %s",
   "openingFileBrowser": "Dosya tarayıcısı açılıyor…",
@@ -1519,6 +1517,114 @@
         "type": "String"
       },
       "size": {
+        "type": "int"
+      }
+    }
+  },
+  "dupSimilarTitle": "Bu kitap sizde var gibi",
+  "dupExactBody": "Bu dosyayı daha önce eklemişsiniz; birebir aynısı kütüphanenizde duruyor.",
+  "dupSimilarBody": "Kütüphanenizde adı da uzunluğu da aynı olan bir kitap var. Büyük ihtimalle aynı kitabın başka bir kopyası ya da baskısı.",
+  "dupInLibrary": "Kütüphanenizde",
+  "dupPercentRead": "%{percent} okundu",
+  "@dupPercentRead": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dupNotStarted": "Henüz başlamadınız",
+  "dupLastOpened": "En son {date} tarihinde açtınız",
+  "@dupLastOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dupAdded": "{date} tarihinde eklediniz",
+  "@dupAdded": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dupOpenExisting": "Kütüphanedekini aç",
+  "dupOpenExistingSub": "Kaldığınız yerden devam edin",
+  "dupReplace": "Yenisiyle değiştir",
+  "dupReplaceSubExact": "Dosya baştan yüklenir; kaldığınız yer, yer imleriniz ve vurgularınız korunur",
+  "dupReplaceSubSimilar": "Yeni dosya eskisinin yerine geçer; kaldığınız yer, yer imleriniz ve vurgularınız korunur",
+  "dupKeepBoth": "İkisi de kalsın",
+  "dupKeepBothSub": "Bu da ayrı bir kopya olarak eklenir",
+  "dupChecking": "Kütüphanenize bakıyoruz…",
+  "dupReplacing": "Yenisiyle değiştiriliyor…",
+  "dupReplacedKept": "“{title}” yenilendi; kaldığınız yer ve notlarınız yerinde duruyor",
+  "@dupReplacedKept": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dupReplacedApprox": "“{title}” yenilendi; sizi yeni metinde kaldığınız yere en yakın noktaya taşıdık",
+  "@dupReplacedApprox": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "dupBatchTitle": "{count, plural, other{{count} kitap kütüphanenizde zaten var}}",
+  "@dupBatchTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchBody": "Bunları atladık. Göz atmak istediğinize dokunun.",
+  "dupBatchAdded": "{count, plural, =0{Yeni bir kitap eklenmedi.} other{{count} yeni kitap ekledik.}}",
+  "@dupBatchAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchFailed": "{count, plural, other{{count} dosyayı açamadık.}}",
+  "@dupBatchFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupSameFile": "Aynı dosya",
+  "dupLooksSame": "Aynı kitap gibi duruyor",
+  "dupBatchChecking": "{count, plural, other{{count} dosyaya bakıyoruz…}}",
+  "@dupBatchChecking": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchStep": "Kitap {done} / {total}",
+  "@dupBatchStep": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dupBatchAddedToast": "{count, plural, other{{count} kitap kütüphanenize eklendi}}",
+  "@dupBatchAddedToast": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
