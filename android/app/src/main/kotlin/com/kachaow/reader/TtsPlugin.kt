@@ -236,7 +236,10 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
         val language = args["language"] as? String
 
         val voices = availableVoices.filter { voice ->
-            language == null || voice.locale.toLanguageTag().startsWith(language)
+            (language == null || voice.locale.toLanguageTag().startsWith(language)) &&
+                // Google TTS lists voices whose data isn't downloaded yet;
+                // picking one would fail offline.
+                !(voice.features?.contains("notInstalled") ?: false)
         }.map { voice ->
             mapOf(
                 "id" to voice.name, // Use name as ID since Android doesn't have stable IDs
@@ -244,7 +247,13 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
                 "language" to voice.locale.toLanguageTag(),
                 "locale" to voice.locale.toLanguageTag(),
                 "isNetwork" to voice.isNetworkConnectionRequired,
-                "gender" to "unknown"
+                "gender" to "unknown",
+                // Same tiers as iOS so the voice list ranks them alike.
+                "quality" to when {
+                    voice.quality >= Voice.QUALITY_VERY_HIGH -> "premium"
+                    voice.quality >= Voice.QUALITY_HIGH -> "enhanced"
+                    else -> "default"
+                }
             )
         }
 

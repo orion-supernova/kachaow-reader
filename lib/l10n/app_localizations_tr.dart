@@ -2599,4 +2599,231 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get au4SleepLockScreenHint => 'Kilit ekranından da ayarlayabilirsin.';
+
+  @override
+  String get vo4TierSystem => 'Cihaz sesleri';
+
+  @override
+  String get vo4TierSystemDesc => 'Cihazınızda yerleşik, her zaman hazır.';
+
+  @override
+  String get vo4TierNeural => 'Nöral sesler';
+
+  @override
+  String get vo4TierNeuralDesc => 'Cihazda çalışan doğal sesler. Bir kez indirin, sonra çevrimdışı çalışır.';
+
+  @override
+  String get vo4TierAdvanced => 'Gelişmiş sesler';
+
+  @override
+  String get vo4TierAdvancedDesc => 'Daha zengin ve etkileyici okuma için daha büyük cihaz içi modeller. Çevrimdışı ve gizli.';
+
+  @override
+  String get vo4TierCloud => 'ElevenLabs';
+
+  @override
+  String get vo4TierCloudDesc => 'Kendi ElevenLabs hesabınızla stüdyo kalitesinde bulut sesleri. İnternet gerekir; kullanım ElevenLabs planınızdan düşer.';
+
+  @override
+  String get vo4BadgePro => 'PRO';
+
+  @override
+  String get vo4BadgeFree => 'ÜCRETSİZ';
+
+  @override
+  String get vo4QualityPersonal => 'KİŞİSEL';
+
+  @override
+  String vo4ShowAllVoices(int count) {
+    return '$count sesin tümünü göster';
+  }
+
+  @override
+  String get vo4ShowFewerVoices => 'Daha az göster';
+
+  @override
+  String get vo4BetterVoicesTitle => 'Daha iyi cihaz sesleri edinin';
+
+  @override
+  String get vo4BetterVoicesIos => 'Gelişmiş ve Premium sesler Apple’dan ücretsizdir. Ayarlar’da Erişilebilirlik › Seslendirilen İçerik › Sesler’e gidin, bir dil seçip bir ses indirin. Ses burada otomatik olarak görünür.';
+
+  @override
+  String get vo4BetterVoicesAndroid => 'Daha doğal sesler cihazınızın metin okuma ayarlarından yüklenebilir (Google › Ses verilerini yükle).';
+
+  @override
+  String get vo4OpenSettings => 'Ayarlar’ı aç';
+
+  @override
+  String get vo4PersonalVoiceTitle => 'Kişisel Sesiniz';
+
+  @override
+  String get vo4PersonalVoiceDesc => 'Ka-Chaow bu cihazda oluşturduğunuz sesle okusun.';
+
+  @override
+  String get vo4PersonalVoiceAllow => 'İzin ver';
+
+  @override
+  String get vo4PersonalVoiceDenied => 'Erişim kapalı. Ayarlar › Erişilebilirlik › Kişisel Ses’te “Uygulamaların Kullanım İstemesine İzin Ver”i açın.';
+
+  @override
+  String get vo4PersonalVoiceNone => 'İzin verildi. Ayarlar › Erişilebilirlik › Kişisel Ses’te bir Kişisel Ses oluşturun; burada görünecek.';
+
+  @override
+  String vo4ModelLanguages(String languages, int size) {
+    return '$languages · $size MB';
+  }
+
+  @override
+  String get vo4LangEnTr => 'Türkçe, İngilizce + 29 dil';
+
+  @override
+  String get vo4LangEn => 'İngilizce';
+
+  @override
+  String get vo4DownloadModel => 'İndir';
+
+  @override
+  String get vo4ResumeDownload => 'Devam et';
+
+  @override
+  String get vo4PauseDownload => 'İndirmeyi duraklat';
+
+  @override
+  String vo4Paused(String percent) {
+    return '%$percent noktasında duraklatıldı';
+  }
+
+  @override
+  String vo4Downloading(int done, int total) {
+    return '$done / $total MB';
+  }
+
+  @override
+  String get vo4Unpacking => 'Açılıyor…';
+
+  @override
+  String get vo4DeleteModelTitle => 'Bu model silinsin mi?';
+
+  @override
+  String get vo4DeleteModelMessage => 'Tekrar indirene kadar bu modelin sesleri çalışmaz.';
+
+  @override
+  String get vo4DownloadFirst => 'Bu sesi kullanmak için modeli indirin';
+
+  @override
+  String get vo4AccentUs => 'Amerikan';
+
+  @override
+  String get vo4AccentGb => 'İngiliz';
+
+  @override
+  String get vo4Female => 'Kadın';
+
+  @override
+  String get vo4Male => 'Erkek';
+
+  @override
+  String get vo4CloudAddKey => 'ElevenLabs’i bağla';
+
+  @override
+  String get vo4CloudAddKeyDesc => 'elevenlabs.io › Developers › API keys bölümünden bir API anahtarı yapıştırın.';
+
+  @override
+  String get vo4CloudKeyTitle => 'ElevenLabs API anahtarı';
+
+  @override
+  String get vo4CloudKeyHint => 'sk_…';
+
+  @override
+  String get vo4CloudKeyHelp => 'Yalnızca Ka-Chaow için Text to Speech, Voices (okuma) ve User (okuma) erişimi olan bir anahtar oluşturun ve kredi sınırı koyun. Anahtar cihazınızın anahtar zincirinde saklanır ve yalnızca ElevenLabs’e gönderilir.';
+
+  @override
+  String get vo4CloudKeyPaste => 'Yapıştır';
+
+  @override
+  String get vo4CloudKeySave => 'Bağla';
+
+  @override
+  String get vo4CloudKeyChecking => 'Anahtar denetleniyor…';
+
+  @override
+  String get vo4CloudKeyRow => 'API anahtarı';
+
+  @override
+  String get vo4CloudRemoveKey => 'Bağlantıyı kes';
+
+  @override
+  String get vo4CloudRemoveKeyTitle => 'ElevenLabs bağlantısı kesilsin mi?';
+
+  @override
+  String get vo4CloudRemoveKeyMessage => 'Anahtar bu cihazdan silinir. Seslendirme otomatik sese geçer.';
+
+  @override
+  String vo4CloudUsage(String left, String limit) {
+    return 'Bu dönem $limit karakterden $left kaldı';
+  }
+
+  @override
+  String get vo4CloudModel => 'Model';
+
+  @override
+  String get vo4CloudModelQuality => 'En iyi kalite';
+
+  @override
+  String get vo4CloudModelFast => 'Daha hızlı, yarı maliyet';
+
+  @override
+  String get vo4CloudVoicesLoading => 'Sesleriniz yükleniyor…';
+
+  @override
+  String get vo4CloudNoVoices => 'ElevenLabs kitaplığınızda henüz ses yok.';
+
+  @override
+  String get vo4CloudRetry => 'Tekrar dene';
+
+  @override
+  String get vo4CloudClearCache => 'Kayıtlı sesleri temizle';
+
+  @override
+  String vo4CloudCacheSize(String size) {
+    return 'Tekrar dinleme için $size MB kayıtlı';
+  }
+
+  @override
+  String get vo4ErrNoKey => 'Önce ElevenLabs hesabınızı bağlayın.';
+
+  @override
+  String get vo4ErrInvalidKey => 'ElevenLabs bu anahtarı kabul etmedi. Anahtarı denetleyin ya da yeni bir tane oluşturun.';
+
+  @override
+  String get vo4ErrPermission => 'Bu anahtar ya da plan bunu kullanamıyor. Anahtara Text to Speech ve Voices erişimi verin ya da başka bir ses seçin.';
+
+  @override
+  String get vo4ErrQuota => 'Bu dönemki ElevenLabs krediniz bitti. Krediler yenilenene kadar seslendirme cihaz sesiyle sürer.';
+
+  @override
+  String get vo4ErrRateLimited => 'ElevenLabs şu an yoğun. Seslendirme cihaz sesiyle sürüyor ve birazdan yeniden denenecek.';
+
+  @override
+  String get vo4ErrVoiceMissing => 'Bu ses artık ElevenLabs kitaplığınızda değil.';
+
+  @override
+  String get vo4ErrOffline => 'Çevrimdışısınız. Yeniden bağlanana kadar seslendirme cihaz sesiyle sürer.';
+
+  @override
+  String get vo4ErrServer => 'ElevenLabs’te bir sorun oluştu. Şimdilik seslendirme cihaz sesiyle sürüyor.';
+
+  @override
+  String get vo4FallbackNote => 'Cihaz sesiyle seslendiriliyor';
+
+  @override
+  String get vo4SampleUnavailable => 'Bu ses için örnek yok';
+
+  @override
+  String get vo4LangTr => 'Türkçe';
+
+  @override
+  String vo4VoiceSize(String language, int size) {
+    return '$language · $size MB';
+  }
 }

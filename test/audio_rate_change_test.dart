@@ -286,6 +286,27 @@ void main() {
   );
 
   test(
+    'a prefetching engine is handed the next sentence while one plays',
+    () async {
+      final fake = _LiveRateEngine();
+      await start(wpm: 200, engine: fake);
+      await pumpEventQueue();
+      final next = tokens.indexWhere((t) => t.sentenceIndex == 1);
+      expect(fake.prefetched, hasLength(1));
+      expect(
+        fake.prefetched.single.text,
+        SpokenSentence.build(tokens, next).text,
+      );
+      expect(fake.prefetched.single.rate, closeTo(speechRateForWpm(200), 1e-9));
+      // ...and the advance speaks exactly that text.
+      fake.finishLast();
+      await pumpEventQueue();
+      expect(fake.speaks.last.text, fake.prefetched.first.text);
+      await finish();
+    },
+  );
+
+  test(
     'REGRESSION: a rewind inside the sentence being spoken re-speaks',
     () async {
       await start(wpm: 200);
@@ -311,13 +332,20 @@ class _Speak {
 }
 
 /// A [SpeechEngine] that can retime live audio (like the neural engine).
-class _LiveRateEngine implements SpeechEngine, LiveRateSpeechEngine {
+class _LiveRateEngine implements SpeechEngine, LiveRateControl, SpeechPrefetch {
   _LiveRateEngine({this.accept = true});
 
   final bool accept;
   final speaks = <_Speak>[];
   final liveRates = <double>[];
+  final prefetched = <_Speak>[];
   int stops = 0;
+
+  @override
+  Future<void> prefetch(String text, double rate) async =>
+      prefetched.add(_Speak(text, rate, null));
+
+  void finishLast() => _finish.add(speaks.last.requestId);
 
   final _finish = StreamController<int?>.broadcast();
   final _words = StreamController<TtsWordBoundary>.broadcast();

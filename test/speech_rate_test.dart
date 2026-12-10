@@ -16,9 +16,9 @@ void main() {
   double androidWpm(double nativeRate, {double natural = kAndroidNaturalWpm}) =>
       nativeRate * natural;
 
-  test('the neutral rate is WPM / 175', () {
-    expect(speechRateForWpm(175), 1.0);
-    expect(speechRateForWpm(350), 2.0);
+  test('the neutral rate is WPM / 350 (0.5 = 175 wpm)', () {
+    expect(speechRateForWpm(175), 0.5);
+    expect(speechRateForWpm(350), 1.0);
   });
 
   test(

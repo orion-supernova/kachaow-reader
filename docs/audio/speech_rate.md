@@ -16,14 +16,20 @@ sounded very different on each platform. At the default 250 WPM:
 Code: `lib/features/audio/speech_rate.dart`.
 
 1. The narrator speaks in one engine-neutral unit:
-   `rate = wpm / 175` (`speechRateForWpm`). So 1.0 means 175 WPM.
+   `rate = wpm / 350` (`speechRateForWpm`). So 0.5 means 175 WPM. This is
+   the app-wide convention shared with the voices code
+   (`naturalSpeedForRate` in `speech_engine.dart`).
 2. Each engine converts that rate with the voice's **natural pace**, the
    WPM it speaks at its own "normal" setting:
-   `multiplier = rate × 175 / naturalWpm`.
+   `multiplier = rate × 350 / naturalWpm`.
 3. The multiplier then goes onto the engine's own scale:
    * **Android**: `setSpeechRate(multiplier)`. The scale is linear, and the
      value is clamped to 0.3–4.0.
-   * **Piper**: `speed = multiplier`. Also linear, clamped to 0.5–3.0.
+   * **Neural / Advanced / ElevenLabs**: these engines (owned by the voices
+     code) use `naturalSpeedForRate(rate) = rate × 2`, i.e. they assume a
+     natural pace of 175 WPM, clamped to 0.5–2.5. `neuralSpeed` in
+     `speech_rate.dart` is the measured-pace variant (Piper ≈ 165 WPM) if
+     those engines want to tighten it; the difference is about 6%.
    * **iOS**: the scale is non-linear. The measured table below is
      inverted by piecewise-linear interpolation (`iosNativeRate`).
 
@@ -75,8 +81,8 @@ background:
   it replaces the default.
 
 Until a measurement lands, the defaults apply: iOS 206 WPM (measured),
-Android 172 WPM (the typical pace of Google's speech services voices),
-Piper 165 WPM. Non-English voices keep the defaults, because the passage
+Android 172 WPM (the typical pace of Google's speech services voices,
+not yet measured on a device), neural voices 175 WPM. Non-English voices keep the defaults, because the passage
 is English.
 
 ## Live rate changes (the speed bug)
@@ -92,10 +98,14 @@ long sentences that felt like "until I pause and play". Now:
   sentence from that word at the new rate. Nothing is repeated and nothing
   is skipped. A burst of taps settles first (150 ms), so the voice
   restarts once.
-* **Neural voices** (`LiveRateSpeechEngine`): the playing audio is
-  retimed in place. SoLoud's play speed changes, a pitch-shift filter
-  compensates (it idles dry until needed), and the remaining word-boundary
-  timers are rescheduled. The next sentence is synthesized at the new
-  speed natively.
+* **Engines that can retime live audio** (`LiveRateControl`, via
+  `trySetLiveRate`): the narrator hands them the new rate at once. The
+  neural and ElevenLabs engines change the clip's play speed and their
+  word timing follows the audio clock. If the engine declines (returns
+  false), the narrator falls back to the word-boundary re-queue above.
+* **Gapless sentences** (`SpeechPrefetch`): while a sentence plays, the
+  narrator passes the next sentence (built exactly as it will be spoken)
+  to engines that synthesize audio, so the advance starts without a
+  synthesis gap.
 
 Tests: `test/audio_rate_change_test.dart` and `test/speech_rate_test.dart`.

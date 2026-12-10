@@ -20,6 +20,7 @@
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		8ED5FB31B8AF12AA53D43E03 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BA8EDE4FDFF1C4C69A4DB9EF /* Foundation.framework */; };
 		8FCAB29A4613CBC4DC72D5A5 /* ListenActivityShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F235AA0BA609B26828C2C5 /* ListenActivityShared.swift */; };
+		A1B2C3D42F0000000000B002 /* VoiceCatalogPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F0000000000B001 /* VoiceCatalogPlugin.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -95,6 +96,7 @@
 		7884E8692EC3CC0800C636F3 /* TtsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TtsPlugin.swift; sourceTree = "<group>"; };
 		7884E86B2EC3CC0A00C636F5 /* OcrPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OcrPlugin.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
+		A1B2C3D42F0000000000B001 /* VoiceCatalogPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCatalogPlugin.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		7C4B5D7C9DFA9076F27389FE /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 		7E88FA7AAD45EBC9808FAF65 /* ListenLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ListenLiveActivity.swift; sourceTree = "<group>"; };
@@ -218,6 +220,7 @@
 				7884E8692EC3CC0800C636F3 /* TtsPlugin.swift */,
 				7884E86B2EC3CC0A00C636F5 /* OcrPlugin.swift */,
 				A1B2C3D42F0000000000A001 /* LookupPlugin.swift */,
+				A1B2C3D42F0000000000B001 /* VoiceCatalogPlugin.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				4A9180DA0A979D1A26AF1F4F /* Runner.entitlements */,
 				C2EB121CC2BCEEDF0754AD8B /* LiveActivityPlugin.swift */,
@@ -534,6 +537,7 @@
 				A1B2C3D42F0000000000A002 /* LookupPlugin.swift in Sources */,
 				5CF121EBF488228A676DC146 /* LiveActivityPlugin.swift in Sources */,
 				C63AA2469D1FCC60F7A372C1 /* ListenActivityShared.swift in Sources */,
+				A1B2C3D42F0000000000B002 /* VoiceCatalogPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

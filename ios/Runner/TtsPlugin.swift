@@ -161,7 +161,11 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
 
         // Voice
         if let voiceId = args["voiceId"] as? String,
-           let voice = availableVoices.first(where: { $0.identifier == voiceId }) {
+           let voice = availableVoices.first(where: { $0.identifier == voiceId })
+            ?? AVSpeechSynthesisVoice(identifier: voiceId) {
+            // The identifier fallback covers voices that appeared after
+            // initialize: a Personal Voice authorized later, or an
+            // Enhanced/Premium voice downloaded in Settings meanwhile.
             utterance.voice = voice
         }
 
@@ -249,7 +253,9 @@ public class TtsPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
     
     private func getVoices(call: FlutterMethodCall, result: @escaping FlutterResult) {
         let language = (call.arguments as? [String: Any])?["language"] as? String
-        
+        // Refresh: voices downloaded in Settings since launch show up.
+        availableVoices = AVSpeechSynthesisVoice.speechVoices()
+
         let voices = availableVoices.filter { voice in
             language == nil || voice.language.hasPrefix(language!)
         }.map { voice -> [String: Any] in

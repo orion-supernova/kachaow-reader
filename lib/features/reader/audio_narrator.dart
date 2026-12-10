@@ -29,7 +29,7 @@ import 'tts_service.dart';
 ///    are ignored.
 ///  * A speed change applies to the sentence being spoken, not just the
 ///    next one: engines that can retime live audio
-///    ([LiveRateSpeechEngine]) do so at once; otherwise the narrator
+///    ([LiveRateControl]) do so at once; otherwise the narrator
 ///    re-queues the rest of the sentence at the new rate exactly at the
 ///    next word boundary — the word just finished is not repeated and the
 ///    word about to start is not skipped.
@@ -60,7 +60,7 @@ class AudioNarrator {
   /// reader's concern, not the narrator's).
   final bool Function() isActive;
 
-  /// Engine-neutral speech rate (see `speechRateForWpm`; 1.0 = 175 WPM).
+  /// Engine-neutral speech rate (see `speechRateForWpm`; 0.5 = 175 WPM).
   /// Unclamped; the engines clamp to their own ranges. Read live: a change
   /// while speaking is applied to the current sentence (see class docs).
   final double Function() speechRate;
@@ -134,7 +134,24 @@ class AudioNarrator {
     if (!didSpeak && _activeRequestId == requestId) {
       _invalidate();
       controller.pause();
+      return;
     }
+    if (didSpeak && _activeRequestId == requestId) _prefetchNext(spoken, rate);
+  }
+
+  /// Lets engines that synthesize audio ([SpeechPrefetch]) prepare the
+  /// sentence that [_onFinish] will speak next, so it starts without a gap.
+  /// The text is built exactly as [start] will build it after the advance.
+  void _prefetchNext(SpokenSentence spoken, double rate) {
+    final eng = engine;
+    if (eng is! SpeechPrefetch || spoken.tokenIndices.isEmpty) return;
+    final next = spoken.tokenIndices.last + 1;
+    if (next >= controller.length) return;
+    final text = SpokenSentence.build(controller.tokens, next).text;
+    if (text.trim().isEmpty) return;
+    unawaited(
+      (eng as SpeechPrefetch).prefetch(text, rate).catchError((Object _) {}),
+    );
   }
 
   /// Stops speech and invalidates the live request (pause, mode exit).
@@ -169,7 +186,7 @@ class AudioNarrator {
     if (_pendingRate != null && (rate - _pendingRate!).abs() < 1e-6) return;
     _pendingRate = rate;
     _pendingSince = _now();
-    if (engine is LiveRateSpeechEngine) unawaited(_applyLiveRate(rate));
+    if (engine is LiveRateControl) unawaited(_applyLiveRate(rate));
   }
 
   Future<void> _applyLiveRate(double rate) async {
@@ -177,7 +194,7 @@ class AudioNarrator {
     _applyingLiveRate = true;
     final requestId = _activeRequestId;
     try {
-      final applied = await (engine as LiveRateSpeechEngine).setLiveRate(rate);
+      final applied = await trySetLiveRate(engine, rate);
       if (applied && requestId == _activeRequestId) {
         _spokenRate = rate;
         if (_pendingRate == rate) {

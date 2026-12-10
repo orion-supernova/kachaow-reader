@@ -10,7 +10,8 @@ import '../../providers.dart';
 /// Android and the neural voices. See docs/audio/speech_rate.md.
 ///
 /// The narrator speaks in one engine-neutral unit, the **speech rate**:
-/// `rate = wpm / kReferenceWpm`, i.e. 1.0 means "175 words per minute".
+/// `rate = wpm / kReferenceWpm`, i.e. 0.5 means "175 words per minute"
+/// (the shared app convention, see `naturalSpeedForRate` in speech_engine).
 /// Engines convert that to their own scale:
 ///
 ///  * iOS AVSpeechSynthesizer — `AVSpeechUtterance.rate` is NOT linear: 0.5
@@ -26,7 +27,7 @@ import '../../providers.dart';
 /// native "normal"). Defaults come from measurements ([kIosNaturalWpm] etc.);
 /// [PaceCalibration] replaces them with a per-voice on-device measurement
 /// when one is available.
-const double kReferenceWpm = 175;
+const double kReferenceWpm = 350;
 
 /// The narrator's engine-neutral speech rate for [wpm].
 double speechRateForWpm(num wpm) => wpm / kReferenceWpm;
