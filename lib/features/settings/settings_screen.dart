@@ -22,6 +22,7 @@ import '../reader/line_guide_controls.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart';
 import '../reader/typography_presets.dart';
+import 'licenses_screen.dart';
 import 'previews/mode_previews.dart';
 import 'previews/pacing_previews.dart';
 import 'previews/page_turn_previews.dart';
@@ -1530,11 +1531,9 @@ class _SettingsCategoryScreenState
       SettingNavRow(
         label: l10n.uiLicenses,
         description: l10n.uiLicensesDesc,
-        onTap: () => showLicensePage(
-          context: context,
-          applicationName: kAppName,
-          applicationVersion: kAppVersion,
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(KaPageRoute<void>(builder: (_) => const LicensesScreen())),
       ),
     ];
   }

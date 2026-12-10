@@ -32,6 +32,17 @@ Future<void> main() async {
       yield LicenseEntryWithLineBreaks([family], ofl);
     }
   });
+  // The bundled hyphenation patterns (hyph-utf8), one notice per language.
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString(
+      'assets/data/hyphenation_licenses.txt',
+    );
+    for (final notice in text.split('\n=====\n')) {
+      yield LicenseEntryWithLineBreaks(const [
+        'hyph-utf8 hyphenation patterns',
+      ], notice.trim());
+    }
+  });
 
   // Native pdfium, used to render PDF cover thumbnails.
   pdfrxFlutterInitialize();

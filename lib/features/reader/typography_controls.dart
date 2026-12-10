@@ -9,7 +9,9 @@ import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../settings/settings_widgets.dart';
+import 'book_paragraph.dart' show hyphenMarginFor;
 import 'book_typography.dart';
+import 'hyphenation/book_hyphenator.dart';
 import 'reader_sheet_kit.dart';
 import 'typography_presets.dart';
 
@@ -641,21 +643,36 @@ class TypographySample extends StatelessWidget {
     final headingBox = (heading.fontSize ?? em) * (heading.height ?? 1.25);
     final firstLineTop = _top + headingBox + em * 0.7;
     final dark = page.brightness == Brightness.dark;
+    // Hyphenated in the language the sample is written in (the app's).
+    final hyphenator = bookHyphenates(s)
+        ? BookHyphenator.forLanguage(
+            Localizations.localeOf(context).languageCode,
+          )
+        : null;
 
-    Widget paragraph(String text, {required bool indented}) => Text.rich(
-      TextSpan(
-        style: body,
-        children: [
-          if (indented && indent > 0)
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: SizedBox(width: indent, height: 0),
-            ),
-          TextSpan(text: text),
-        ],
+    // The sample clips at its text edge, so a line-end hyphen (which the
+    // engine draws past the measure) gets its full width reserved here.
+    final hyphenRoom = hyphenator == null
+        ? 0.0
+        : hyphenMarginFor(body, scaler) * 2;
+
+    Widget paragraph(String text, {required bool indented}) => Padding(
+      padding: EdgeInsets.only(right: hyphenRoom),
+      child: Text.rich(
+        TextSpan(
+          style: body,
+          children: [
+            if (indented && indent > 0)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: SizedBox(width: indent, height: 0),
+              ),
+            TextSpan(text: hyphenator?.hyphenateText(text) ?? text),
+          ],
+        ),
+        textAlign: align,
+        textScaler: scaler,
       ),
-      textAlign: align,
-      textScaler: scaler,
     );
 
     return ExcludeSemantics(
@@ -689,12 +706,7 @@ class TypographySample extends StatelessWidget {
         child: Stack(
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                s.bookMargin,
-                _top,
-                s.bookMargin,
-                0,
-              ),
+              padding: EdgeInsets.fromLTRB(s.bookMargin, _top, s.bookMargin, 0),
               child: ClipRect(
                 child: SingleChildScrollView(
                   physics: const NeverScrollableScrollPhysics(),
@@ -890,7 +902,22 @@ List<Widget> typographySheetRows(
       value: s.bookJustify,
       onChanged: (v) => update((x) => x.copyWith(bookJustify: v)),
     ),
+    ReaderSwitchRow(
+      label: l10n.fx4Hyphenation,
+      description: l10n.fx4HyphenationDesc,
+      value: bookHyphenates(s),
+      onChanged: (v) =>
+          update((x) => x.copyWith(bookHyphenation: _hyphenationFor(x, v))),
+    ),
   ];
+}
+
+/// The stored hyphenation choice for turning it [on] under [s]: back to
+/// auto when that already gives the wanted state (so it keeps following
+/// justification), else the explicit choice.
+BookHyphenation _hyphenationFor(AppSettings s, bool on) {
+  if (s.bookJustify == on) return BookHyphenation.auto;
+  return on ? BookHyphenation.on : BookHyphenation.off;
 }
 
 /// The finer controls as Settings rows (inside a [KaGroup]).
@@ -929,6 +956,13 @@ List<Widget> typographySettingsRows(
       description: l10n.uiBookJustifyDesc,
       value: s.bookJustify,
       onChanged: (v) => update((x) => x.copyWith(bookJustify: v)),
+    ),
+    SettingSwitch(
+      label: l10n.fx4Hyphenation,
+      description: l10n.fx4HyphenationDesc,
+      value: bookHyphenates(s),
+      onChanged: (v) =>
+          update((x) => x.copyWith(bookHyphenation: _hyphenationFor(x, v))),
     ),
   ];
 }

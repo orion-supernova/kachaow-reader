@@ -236,6 +236,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     s.bookParagraphSpacing,
     s.bookIndent,
     s.bookWeight,
+    bookHyphenates(s),
   );
 
   /// The saved offset, when it still describes the current cursor and

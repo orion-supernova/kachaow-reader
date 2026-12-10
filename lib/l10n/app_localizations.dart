@@ -4624,6 +4624,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The quiet room fell away and only the story remained.'**
   String get pv3BionicSample;
+
+  /// No description provided for @fx4LicensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get fx4LicensesTitle;
+
+  /// No description provided for @fx4LicensesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.'**
+  String get fx4LicensesIntro;
+
+  /// No description provided for @fx4LicensesVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String fx4LicensesVersion(String version);
+
+  /// No description provided for @fx4LicensesPackageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 package} other{{count} packages}}'**
+  String fx4LicensesPackageCount(int count);
+
+  /// No description provided for @fx4LicensesFontCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 font} other{{count} fonts}}'**
+  String fx4LicensesFontCount(int count);
+
+  /// No description provided for @fx4LicensesEntryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 license} other{{count} licenses}}'**
+  String fx4LicensesEntryCount(int count);
+
+  /// No description provided for @fx4LicensesSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search packages and license text'**
+  String get fx4LicensesSearchHint;
+
+  /// No description provided for @fx4LicensesSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get fx4LicensesSearchClear;
+
+  /// No description provided for @fx4LicensesSectionFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts'**
+  String get fx4LicensesSectionFonts;
+
+  /// No description provided for @fx4LicensesSectionPackages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get fx4LicensesSectionPackages;
+
+  /// No description provided for @fx4LicensesTextMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches in license text'**
+  String get fx4LicensesTextMatch;
+
+  /// No description provided for @fx4LicensesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Gathering licenses…'**
+  String get fx4LicensesLoading;
+
+  /// No description provided for @fx4LicensesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get fx4LicensesEmptyTitle;
+
+  /// No description provided for @fx4LicensesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{query}”. Try a package name or a phrase from a license.'**
+  String fx4LicensesEmptyBody(String query);
+
+  /// No description provided for @fx4LicensesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No licenses are registered.'**
+  String get fx4LicensesNone;
+
+  /// No description provided for @fx4LicenseKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get fx4LicenseKindOther;
+
+  /// No description provided for @fx4LicensesEntryOf.
+  ///
+  /// In en, this message translates to:
+  /// **'License {index} of {count}'**
+  String fx4LicensesEntryOf(int index, int count);
+
+  /// No description provided for @fx4LicensesFontSpecimen.
+  ///
+  /// In en, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog.'**
+  String get fx4LicensesFontSpecimen;
+
+  /// No description provided for @fx4Hyphenation.
+  ///
+  /// In en, this message translates to:
+  /// **'Hyphenation'**
+  String get fx4Hyphenation;
+
+  /// No description provided for @fx4HyphenationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Breaks long words at line ends so spacing stays even. On automatically with justified text.'**
+  String get fx4HyphenationDesc;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

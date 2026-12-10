@@ -1404,5 +1404,70 @@
   "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
   "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
   "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
-  "pv3BionicSample": "The quiet room fell away and only the story remained."
+  "pv3BionicSample": "The quiet room fell away and only the story remained.",
+  "fx4LicensesTitle": "Licenses",
+  "fx4LicensesIntro": "Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.",
+  "fx4LicensesVersion": "Version {version}",
+  "@fx4LicensesVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "fx4LicensesPackageCount": "{count, plural, =1{1 package} other{{count} packages}}",
+  "@fx4LicensesPackageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesFontCount": "{count, plural, =1{1 font} other{{count} fonts}}",
+  "@fx4LicensesFontCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesEntryCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "@fx4LicensesEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesSearchHint": "Search packages and license text",
+  "fx4LicensesSearchClear": "Clear search",
+  "fx4LicensesSectionFonts": "Fonts",
+  "fx4LicensesSectionPackages": "Packages",
+  "fx4LicensesTextMatch": "Matches in license text",
+  "fx4LicensesLoading": "Gathering licenses…",
+  "fx4LicensesEmptyTitle": "No matches",
+  "fx4LicensesEmptyBody": "Nothing matches “{query}”. Try a package name or a phrase from a license.",
+  "@fx4LicensesEmptyBody": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "fx4LicensesNone": "No licenses are registered.",
+  "fx4LicenseKindOther": "Custom",
+  "fx4LicensesEntryOf": "License {index} of {count}",
+  "@fx4LicensesEntryOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesFontSpecimen": "The quick brown fox jumps over the lazy dog.",
+  "fx4Hyphenation": "Hyphenation",
+  "fx4HyphenationDesc": "Breaks long words at line ends so spacing stays even. On automatically with justified text."
 }

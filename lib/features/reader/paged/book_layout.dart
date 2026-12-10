@@ -7,6 +7,8 @@ import 'package:flutter/painting.dart';
 import '../../../models/token.dart';
 import '../book_paragraph.dart';
 import '../book_typography.dart';
+import '../hyphenation/book_hyphenator.dart';
+import '../hyphenation/display_offsets.dart';
 import '../reader_context.dart';
 
 /// A heading inside a chapter that is deeper than the chapter's own level
@@ -203,6 +205,7 @@ class BookTypography {
     this.ornament = const Color(0x80808080),
     this.headingLevels = const [],
     this.firstLineIndent = 0,
+    this.hyphenate = false,
   });
 
   final TextStyle body;
@@ -237,6 +240,11 @@ class BookTypography {
   /// [bookParagraphIndents]), in logical pixels; 0 = none.
   final double firstLineIndent;
 
+  /// Hyphenate body paragraphs (see [bookParagraphHyphenates]) in the
+  /// book's detected language. Display-only: soft hyphens go into the
+  /// laid-out text, never the tokens.
+  final bool hyphenate;
+
   double get em => textScaler.scale(body.fontSize ?? 14);
 
   TextStyle headingFor(int level) {
@@ -269,6 +277,7 @@ class BookTypography {
       other.sectionGap == sectionGap &&
       other.ornament == ornament &&
       other.firstLineIndent == firstLineIndent &&
+      other.hyphenate == hyphenate &&
       _sameStyles(other.headingLevels, headingLevels);
 
   static bool _sameStyles(List<TextStyle> a, List<TextStyle> b) {
@@ -295,6 +304,7 @@ class BookTypography {
     ornament,
     Object.hashAll(headingLevels),
     firstLineIndent,
+    hyphenate,
   );
 }
 
@@ -435,6 +445,7 @@ class LaidOutParagraph {
     this.firstToken, {
     List<int>? tokenCharEnds,
     this.dx = 0,
+    this.offsets = DisplayOffsetMap.identity,
   }) : tokenCharEnds =
            tokenCharEnds ??
            [
@@ -453,6 +464,10 @@ class LaidOutParagraph {
 
   /// Horizontal offset of the painter inside the text block.
   final double dx;
+
+  /// Display ↔ source offsets of the painter's text (indent and verse
+  /// placeholders, soft hyphens). Token tables above are display offsets.
+  final DisplayOffsetMap offsets;
 
   List<LineBox>? _lines;
 
@@ -795,10 +810,17 @@ class BookLayout {
         ? TextAlign.start
         : t.textAlign;
     final hang = t.verseHangPx;
-    final indent =
-        t.firstLineIndent > 0 && bookParagraphIndents(slice, tokens)
+    final indent = t.firstLineIndent > 0 && bookParagraphIndents(slice, tokens)
         ? t.firstLineIndent
         : 0.0;
+    final hyphenator = t.hyphenate && bookParagraphHyphenates(slice)
+        ? BookHyphenator.forTokens(tokens)
+        : null;
+    // Hyphenated paragraphs are set half a hyphen narrower so a line-end
+    // hyphen hangs only half into the margin (see [hyphenMarginFor]).
+    final measure = hyphenator == null
+        ? width
+        : math.max(40.0, width - hyphenMarginFor(style, t.textScaler));
     final composed = composeParagraph(
       tokens: tokens,
       start: slice.startToken,
@@ -806,6 +828,7 @@ class BookLayout {
       style: style,
       hang: hang,
       indent: indent,
+      hyphenator: hyphenator,
       wraps: slice.hasLineBreaks
           ? verseWraps(
               tokens: tokens,
@@ -827,13 +850,14 @@ class BookLayout {
     if (composed.placeholders > 0) {
       painter.setPlaceholderDimensions(composed.placeholderDimensions);
     }
-    painter.layout(minWidth: width, maxWidth: width);
+    painter.layout(minWidth: measure, maxWidth: measure);
     return LaidOutParagraph(
       painter,
       composed.charIndex.starts,
       slice.startToken,
       tokenCharEnds: composed.charIndex.ends,
       dx: inset,
+      offsets: composed.charIndex.offsets,
     );
   }
 

@@ -2527,4 +2527,94 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.';
+
+  @override
+  String get fx4LicensesTitle => 'Lisanslar';
+
+  @override
+  String get fx4LicensesIntro => 'Ka-Chaow Reader açık kaynak yazılımlar üzerine kuruldu ve açık yazı tipleriyle dizildi. Emeği geçen herkese teşekkürler.';
+
+  @override
+  String fx4LicensesVersion(String version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String fx4LicensesPackageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paket',
+      one: '1 paket',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesFontCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yazı tipi',
+      one: '1 yazı tipi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lisans',
+      one: '1 lisans',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fx4LicensesSearchHint => 'Paketlerde ve lisans metninde ara';
+
+  @override
+  String get fx4LicensesSearchClear => 'Aramayı temizle';
+
+  @override
+  String get fx4LicensesSectionFonts => 'Yazı tipleri';
+
+  @override
+  String get fx4LicensesSectionPackages => 'Paketler';
+
+  @override
+  String get fx4LicensesTextMatch => 'Lisans metninde eşleşme';
+
+  @override
+  String get fx4LicensesLoading => 'Lisanslar toplanıyor…';
+
+  @override
+  String get fx4LicensesEmptyTitle => 'Eşleşme yok';
+
+  @override
+  String fx4LicensesEmptyBody(String query) {
+    return '“$query” ile eşleşen bir şey yok. Bir paket adı ya da lisanstan bir ifade deneyin.';
+  }
+
+  @override
+  String get fx4LicensesNone => 'Kayıtlı lisans yok.';
+
+  @override
+  String get fx4LicenseKindOther => 'Özel';
+
+  @override
+  String fx4LicensesEntryOf(int index, int count) {
+    return 'Lisans $index / $count';
+  }
+
+  @override
+  String get fx4LicensesFontSpecimen => 'Pijamalı hasta yağız şoföre çabucak güvendi.';
+
+  @override
+  String get fx4Hyphenation => 'Heceleme';
+
+  @override
+  String get fx4HyphenationDesc => 'Satır sonlarında uzun kelimeleri heceden böler, aralıklar düzgün kalır. İki yana yaslı metinde kendiliğinden açıktır.';
 }

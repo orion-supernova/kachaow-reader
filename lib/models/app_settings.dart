@@ -42,6 +42,19 @@ enum BookIndent { none, small, book }
 /// Body text weight on the book surfaces.
 enum BookWeight { light, regular, bold }
 
+/// Hyphenation of body text on the book surfaces. [auto] follows
+/// [AppSettings.bookJustify] — justified text is where hyphenation earns
+/// its keep (no rivers, even word gaps); ragged text reads fine without.
+/// [on] / [off] are the reader's explicit choice. See [bookHyphenates].
+enum BookHyphenation { auto, on, off }
+
+/// Whether [s] hyphenates the book surfaces' body text.
+bool bookHyphenates(AppSettings s) => switch (s.bookHyphenation) {
+  BookHyphenation.auto => s.bookJustify,
+  BookHyphenation.on => true,
+  BookHyphenation.off => false,
+};
+
 /// The book text size range (Read pages, scroll, guided).
 const double kMinBookFontSize = 12;
 const double kMaxBookFontSize = 48;
@@ -207,6 +220,7 @@ class AppSettings {
     this.bookWordSpacing = 0.0,
     this.bookParagraphSpacing = kDefaultParagraphSpacing,
     this.bookIndent = BookIndent.none,
+    this.bookHyphenation = BookHyphenation.auto,
     this.bookWeight = BookWeight.regular,
     // Audio
     this.clicksEnabled = false,
@@ -352,6 +366,10 @@ class AppSettings {
   /// First-line indent of body paragraphs.
   final BookIndent bookIndent;
 
+  /// Hyphenation of body text (auto = on while justified); read through
+  /// [bookHyphenates].
+  final BookHyphenation bookHyphenation;
+
   /// Body text weight.
   final BookWeight bookWeight;
 
@@ -441,6 +459,7 @@ class AppSettings {
     double? bookWordSpacing,
     double? bookParagraphSpacing,
     BookIndent? bookIndent,
+    BookHyphenation? bookHyphenation,
     BookWeight? bookWeight,
     bool? clicksEnabled,
     double? clickPitch,
@@ -509,6 +528,7 @@ class AppSettings {
       bookWordSpacing: bookWordSpacing ?? this.bookWordSpacing,
       bookParagraphSpacing: bookParagraphSpacing ?? this.bookParagraphSpacing,
       bookIndent: bookIndent ?? this.bookIndent,
+      bookHyphenation: bookHyphenation ?? this.bookHyphenation,
       bookWeight: bookWeight ?? this.bookWeight,
       clicksEnabled: clicksEnabled ?? this.clicksEnabled,
       clickPitch: clickPitch ?? this.clickPitch,
@@ -580,6 +600,7 @@ class AppSettings {
     'bookWordSpacing': bookWordSpacing,
     'bookParagraphSpacing': bookParagraphSpacing,
     'bookIndent': bookIndent.name,
+    'bookHyphenation': bookHyphenation.name,
     'bookWeight': bookWeight.name,
     'clicksEnabled': clicksEnabled,
     'clickPitch': clickPitch,
@@ -806,6 +827,17 @@ class AppSettings {
         json['bookIndent'],
         defaults.bookIndent,
       ),
+      // New key: absent (every settings file before it) means auto, i.e.
+      // on exactly when justified. A bare bool is accepted as on/off.
+      bookHyphenation: switch (json['bookHyphenation']) {
+        true => BookHyphenation.on,
+        false => BookHyphenation.off,
+        final v => enumFrom(
+          BookHyphenation.values,
+          v,
+          defaults.bookHyphenation,
+        ),
+      },
       bookWeight: enumFrom(
         BookWeight.values,
         json['bookWeight'],

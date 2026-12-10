@@ -155,6 +155,7 @@ BookTypography bookTypographyFor(AppSettings s, KaTheme ka, TextScaler scaler) {
     ],
     quote: bookQuoteStyle(s, color: ka.readerInk),
     firstLineIndent: em * bookIndentEm(s.bookIndent),
+    hyphenate: bookHyphenates(s),
   );
 }
 

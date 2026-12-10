@@ -1038,5 +1038,70 @@
   "pv3RsvpSample": "Bir seferde tek kelime okumak gözlerini sabit tutar, böylece hikâye akar.",
   "pv3PacingSample": "Şafakta Kaptan Elena Ruiz, sorumluluklarını unutmadan 1.200 mil kuzeye yelken açtı. Deniz sakindi.",
   "pv3FocusWords": "tanıma ve deniz bir olağanüstü oku sorumluluklarını sakin",
-  "pv3BionicSample": "Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı."
+  "pv3BionicSample": "Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.",
+  "fx4LicensesTitle": "Lisanslar",
+  "fx4LicensesIntro": "Ka-Chaow Reader açık kaynak yazılımlar üzerine kuruldu ve açık yazı tipleriyle dizildi. Emeği geçen herkese teşekkürler.",
+  "fx4LicensesVersion": "Sürüm {version}",
+  "@fx4LicensesVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "fx4LicensesPackageCount": "{count, plural, =1{1 paket} other{{count} paket}}",
+  "@fx4LicensesPackageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesFontCount": "{count, plural, =1{1 yazı tipi} other{{count} yazı tipi}}",
+  "@fx4LicensesFontCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesEntryCount": "{count, plural, =1{1 lisans} other{{count} lisans}}",
+  "@fx4LicensesEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesSearchHint": "Paketlerde ve lisans metninde ara",
+  "fx4LicensesSearchClear": "Aramayı temizle",
+  "fx4LicensesSectionFonts": "Yazı tipleri",
+  "fx4LicensesSectionPackages": "Paketler",
+  "fx4LicensesTextMatch": "Lisans metninde eşleşme",
+  "fx4LicensesLoading": "Lisanslar toplanıyor…",
+  "fx4LicensesEmptyTitle": "Eşleşme yok",
+  "fx4LicensesEmptyBody": "“{query}” ile eşleşen bir şey yok. Bir paket adı ya da lisanstan bir ifade deneyin.",
+  "@fx4LicensesEmptyBody": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "fx4LicensesNone": "Kayıtlı lisans yok.",
+  "fx4LicenseKindOther": "Özel",
+  "fx4LicensesEntryOf": "Lisans {index} / {count}",
+  "@fx4LicensesEntryOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesFontSpecimen": "Pijamalı hasta yağız şoföre çabucak güvendi.",
+  "fx4Hyphenation": "Heceleme",
+  "fx4HyphenationDesc": "Satır sonlarında uzun kelimeleri heceden böler, aralıklar düzgün kalır. İki yana yaslı metinde kendiliğinden açıktır."
 }

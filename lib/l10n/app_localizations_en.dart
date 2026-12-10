@@ -2540,4 +2540,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
+
+  @override
+  String get fx4LicensesTitle => 'Licenses';
+
+  @override
+  String get fx4LicensesIntro => 'Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.';
+
+  @override
+  String fx4LicensesVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String fx4LicensesPackageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesFontCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fonts',
+      one: '1 font',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licenses',
+      one: '1 license',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fx4LicensesSearchHint => 'Search packages and license text';
+
+  @override
+  String get fx4LicensesSearchClear => 'Clear search';
+
+  @override
+  String get fx4LicensesSectionFonts => 'Fonts';
+
+  @override
+  String get fx4LicensesSectionPackages => 'Packages';
+
+  @override
+  String get fx4LicensesTextMatch => 'Matches in license text';
+
+  @override
+  String get fx4LicensesLoading => 'Gathering licenses…';
+
+  @override
+  String get fx4LicensesEmptyTitle => 'No matches';
+
+  @override
+  String fx4LicensesEmptyBody(String query) {
+    return 'Nothing matches “$query”. Try a package name or a phrase from a license.';
+  }
+
+  @override
+  String get fx4LicensesNone => 'No licenses are registered.';
+
+  @override
+  String get fx4LicenseKindOther => 'Custom';
+
+  @override
+  String fx4LicensesEntryOf(int index, int count) {
+    return 'License $index of $count';
+  }
+
+  @override
+  String get fx4LicensesFontSpecimen => 'The quick brown fox jumps over the lazy dog.';
+
+  @override
+  String get fx4Hyphenation => 'Hyphenation';
+
+  @override
+  String get fx4HyphenationDesc => 'Breaks long words at line ends so spacing stays even. On automatically with justified text.';
 }
