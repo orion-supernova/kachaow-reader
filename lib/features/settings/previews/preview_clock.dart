@@ -101,13 +101,14 @@ class PreviewClock {
 }
 
 /// A preview's own view of the clock: it only moves while the preview is
-/// on screen, its route is in front and animations are allowed. With
-/// animations disabled it holds [stillAt] forever — a representative frame.
+/// on screen, its route is in front, animations are allowed and its host
+/// lets it play. Otherwise it holds [stillAt] — a representative frame.
 class PreviewTime extends ChangeNotifier {
   PreviewTime({this.stillAt = 2.0});
 
-  /// The frame shown when motion is off.
-  final double stillAt;
+  /// The frame shown when motion is off (the host may move it, e.g. when
+  /// a new speed re-times the words).
+  double stillAt;
 
   double _t = 0;
   int _cycle = 0;
@@ -141,7 +142,9 @@ class PreviewTime extends ChangeNotifier {
 
 /// Hosts one preview: subscribes it to the shared [PreviewClock] while it
 /// is on screen and its route is current, and freezes it on a still frame
-/// when the platform asks for reduced motion.
+/// when the platform asks for reduced motion — or when its host says it
+/// should rest ([playing] false), so a page of previews can let only the
+/// one that matters move.
 ///
 /// [builder] runs once per configuration, not per frame: paint from
 /// [PreviewTime] (a [Listenable]) with `CustomPaint(repaint: time)` or an
@@ -151,12 +154,17 @@ class PreviewLoop extends StatefulWidget {
     super.key,
     required this.builder,
     this.stillAt = 2.0,
+    this.playing = true,
   });
 
   final Widget Function(BuildContext context, PreviewTime time) builder;
 
   /// Seconds into the cycle to show when motion is off.
   final double stillAt;
+
+  /// False holds the still frame ([stillAt]) — a resting picture that
+  /// still says what the option does — until the host lets it play.
+  final bool playing;
 
   @override
   State<PreviewLoop> createState() => _PreviewLoopState();
@@ -172,13 +180,28 @@ class _PreviewLoopState extends State<PreviewLoop> {
     _sync();
   }
 
+  @override
+  void didUpdateWidget(PreviewLoop old) {
+    super.didUpdateWidget(old);
+    if (old.stillAt != widget.stillAt) {
+      _time.stillAt = widget.stillAt;
+      if (_time._still) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _time._repaint();
+        });
+      }
+    }
+    if (old.playing != widget.playing) _sync();
+  }
+
   void _sync() {
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final ticking = TickerMode.of(context);
     final current = ModalRoute.of(context)?.isCurrent ?? true;
-    final shouldListen = !reduce && ticking && current;
+    final resting = reduce || !widget.playing;
+    final shouldListen = !resting && ticking && current;
     var changed = false;
-    if (reduce && !_time._still) {
+    if (resting && !_time._still) {
       _time._still = true;
       changed = true;
     }
@@ -233,4 +256,65 @@ class _PreviewLoopState extends State<PreviewLoop> {
   @override
   Widget build(BuildContext context) =>
       RepaintBoundary(child: widget.builder(context, _time));
+}
+
+/// Lets a preview play for a while after [value] changes, then rest.
+///
+/// For previews of a setting the reader tunes (a speed, a word size): a
+/// still frame says what it is; motion shows what the change did, then
+/// settles — so the page is calm until the reader acts. [builder] gets
+/// whether to play now. [onPlayingChanged] reports the switch, so a host
+/// can pause other previews meanwhile (never two word-flashers at once).
+class PlayAfterChange extends StatefulWidget {
+  const PlayAfterChange({
+    super.key,
+    required this.value,
+    required this.builder,
+    this.hold = const Duration(seconds: 4),
+    this.onPlayingChanged,
+  });
+
+  final Object? value;
+  final Widget Function(BuildContext context, bool playing) builder;
+
+  /// How long motion lasts after the last change.
+  final Duration hold;
+  final ValueChanged<bool>? onPlayingChanged;
+
+  @override
+  State<PlayAfterChange> createState() => _PlayAfterChangeState();
+}
+
+class _PlayAfterChangeState extends State<PlayAfterChange> {
+  Timer? _timer;
+
+  bool get _playing => _timer?.isActive ?? false;
+
+  @override
+  void didUpdateWidget(PlayAfterChange old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) {
+      final was = _playing;
+      _timer?.cancel();
+      _timer = Timer(widget.hold, () {
+        if (!mounted) return;
+        setState(() {});
+        widget.onPlayingChanged?.call(false);
+      });
+      if (!was) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.onPlayingChanged?.call(true);
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _playing);
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,8 @@ import 'annotations/notebook.dart';
 import 'annotations/notes_export.dart' show chapterIndexFor;
 import 'book_search.dart';
 import 'line_guide_controls.dart';
+import 'normal_book_view.dart' show PageStatus;
+import 'page_numbers.dart' show PageCount;
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
 import 'reader_light.dart' show kWarmAmber;
@@ -434,6 +437,22 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
   static const double _chapterExtent = 58;
   static const double _subExtent = 44;
 
+  /// True while the listed page numbers are estimates: the scrolling
+  /// surface always estimates, the paged one until the whole book is set.
+  /// They then read "~37", like the bottom bar's total.
+  bool get _estimated {
+    final l = widget.pagesChanged;
+    if (l is ValueListenable<PageStatus?>) {
+      final total = l.value?.total;
+      return total != null && !total.exact;
+    }
+    return false;
+  }
+
+  /// A 0-based [page] as listed: "37", or "~37" while estimated.
+  String _pageLabel(int page) =>
+      PageCount(page + 1, exact: !_estimated).label;
+
   /// Chapters with their sub-headings, flattened in reading order.
   late final List<_TocEntry> _entries = [
     for (final c in widget.chapters) ...[
@@ -665,7 +684,7 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                   Padding(
                     padding: const EdgeInsets.only(left: 12),
                     child: Text(
-                      '${page + 1}',
+                      _pageLabel(page),
                       style: ka
                           .ui(
                             size: e.isChapter ? 14 : 13,
@@ -717,7 +736,8 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
         final page = widget.pageForToken?.call(b.tokenIndex);
         final meta = [
           ?chapter,
-          if (page != null) l10n.rs2PageShort(page + 1),
+          if (page != null)
+            '${_estimated ? '~' : ''}${l10n.rs2PageShort(page + 1)}',
           formatShortDate(context, b.createdAt),
         ].join('  ·  ');
         return KaPressable(
@@ -1510,8 +1530,10 @@ class _Disclosure extends StatelessWidget {
   }
 }
 
-/// Curl / Slide / Fade as three tiles, each a tiny page turning the way it
-/// turns in the book, in the reader's own paper and font.
+/// Curl / Slide / Fade as three tiles, each a small page turning the way it
+/// turns in the book, in the reader's own paper and font — big enough to
+/// carry real words, not a grey texture. Only the chosen turn moves; the
+/// others hold the turn caught halfway.
 class _TurnStylePicker extends StatelessWidget {
   const _TurnStylePicker({
     required this.value,
@@ -1542,11 +1564,12 @@ class _TurnStylePicker extends StatelessWidget {
             selected: value == style,
             label: label,
             fill: readerCardColor(ka),
-            previewHeight: 46,
+            previewHeight: 112,
             preview: PageTurnPreview(
               style: style,
               settings: settings,
-              pagePadding: 4,
+              pagePadding: 6,
+              playing: value == style,
             ),
             onTap: () {
               if (value != style) onChanged(style);
@@ -1579,14 +1602,14 @@ class _ScrollPreviewRow extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(KaTheme.radiusCard - 4),
             child: SizedBox(
-              width: 76,
-              height: 64,
+              width: 104,
+              height: 112,
               child: ColoredBox(
                 color: previewStageColor(ka),
                 child: PageTurnPreview(
                   style: PageTurnStyle.scroll,
                   settings: settings,
-                  pagePadding: 4,
+                  pagePadding: 6,
                 ),
               ),
             ),
