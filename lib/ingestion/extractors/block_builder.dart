@@ -19,8 +19,13 @@ class BlockBuilder {
   /// The raw (un-normalised) text so far.
   String get rawText => _buffer.toString();
 
+  /// Appends source text. Newlines in it are markup whitespace (XML
+  /// source formatting), not line breaks — use [lineBreak] for those.
   void write(String text, {bool italic = false, bool bold = false}) {
     if (text.isEmpty) return;
+    if (text.contains('\n') || text.contains('\r')) {
+      text = text.replaceAll(RegExp(r'[\r\n]'), ' ');
+    }
     final start = _buffer.length;
     _buffer.write(text);
     if (italic || bold) {

@@ -879,7 +879,11 @@ class _Walker {
 
     void write(String s) {
       if (hidden || _skipping) return;
-      para.text.write(s, italic: italic, bold: bold);
+      if (s == '\n') {
+        para.text.lineBreak();
+      } else {
+        para.text.write(s, italic: italic, bold: bold);
+      }
     }
 
     for (final child in r.childElements) {
