@@ -44,7 +44,11 @@ class KaTheme extends ThemeExtension<KaTheme> {
   /// Elevated surface (sheets, dialogs).
   final Color surfaceRaised;
 
-  /// Primary, secondary, tertiary text.
+  /// Primary, secondary, tertiary text. Even the faintest tier carries
+  /// real information (captions, units, section labels), so [inkMuted] and
+  /// [inkFaint] both hold WCAG AA (≥ 4.5:1) on [canvas] and [surface] in
+  /// every identity — `test/theme_contrast_test.dart` guards it. Hierarchy
+  /// comes from the step between tiers, not from dropping below legibility.
   final Color ink;
   final Color inkMuted;
   final Color inkFaint;
@@ -79,7 +83,7 @@ class KaTheme extends ThemeExtension<KaTheme> {
     surfaceRaised: Color(0xFF1E1E26),
     ink: Color(0xFFF2EEE6),
     inkMuted: Color(0xFFA8A399),
-    inkFaint: Color(0xFF5C5952),
+    inkFaint: Color(0xFF8B877E),
     accent: kOrpRed,
     hairline: Color(0xFF2A2A33),
     readerCanvas: Color(0xFF0D0D11),
@@ -97,8 +101,8 @@ class KaTheme extends ThemeExtension<KaTheme> {
     surface: Color(0xFFFDFAF3),
     surfaceRaised: Color(0xFFFFFDF8),
     ink: Color(0xFF1F1B16),
-    inkMuted: Color(0xFF6E675C),
-    inkFaint: Color(0xFFA79E8F),
+    inkMuted: Color(0xFF5F584E),
+    inkFaint: Color(0xFF736B5E),
     accent: Color(0xFFC93030),
     hairline: Color(0xFFDDD4C3),
     readerCanvas: Color(0xFFF9F5EC),
@@ -116,8 +120,8 @@ class KaTheme extends ThemeExtension<KaTheme> {
     surface: Color(0xFF13161B),
     surfaceRaised: Color(0xFF1A1E25),
     ink: Color(0xFFE8ECF1),
-    inkMuted: Color(0xFF8A93A0),
-    inkFaint: Color(0xFF4A525E),
+    inkMuted: Color(0xFF9CA5B2),
+    inkFaint: Color(0xFF7F8896),
     accent: kOrpRed,
     hairline: Color(0xFF232933),
     readerCanvas: Color(0xFF0A0C0F),

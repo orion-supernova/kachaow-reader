@@ -104,12 +104,27 @@ final bookCollectionsProvider = StreamProvider.family<Set<String>, String>(
       ref.watch(libraryRepositoryProvider).watchCollectionIdsForBook(bookId),
 );
 
+/// SharedPreferences key for the library's collection filter.
+const kSelectedCollectionPrefKey = 'library.selectedCollection';
+
 /// The collection filtering the library grid; null shows all books.
+/// Persisted, so the library reopens on the shelf the reader left it on.
+/// A stored id whose collection has since been deleted is ignored (and
+/// cleared) by the library screen.
 class SelectedCollectionNotifier extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() =>
+      ref.read(sharedPrefsProvider).getString(kSelectedCollectionPrefKey);
 
-  void select(String? id) => state = id;
+  void select(String? id) {
+    state = id;
+    final prefs = ref.read(sharedPrefsProvider);
+    if (id == null) {
+      prefs.remove(kSelectedCollectionPrefKey);
+    } else {
+      prefs.setString(kSelectedCollectionPrefKey, id);
+    }
+  }
 }
 
 final selectedCollectionProvider =

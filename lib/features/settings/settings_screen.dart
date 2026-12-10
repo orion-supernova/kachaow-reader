@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../l10n/app_localizations.dart';
 
+import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/widgets/ka_back_button.dart';
@@ -19,37 +21,45 @@ import '../reader/orp_word_painter.dart';
 import 'settings_widgets.dart';
 import 'voice_settings_screen.dart';
 
-/// The tunable areas of the app — five focused screens, each grouping the
-/// related knobs into labelled cards, so the index stays a short list and no
-/// screen is an endless scroll.
+/// The tunable areas of the app — focused screens, each grouping related
+/// knobs into labelled cards, so the index stays a short list and no screen
+/// is an endless scroll. Ordered by how often a reader reaches for them:
+/// how you read, how pages look, then the deeper tuning, the chrome, sound,
+/// your goals, and finally About.
 enum SettingsCategory {
   reading,
-  speed,
-  appearance,
-  sound,
+  pages,
+  pacing,
+  display,
+  audio,
   wellbeing,
+  about,
 }
 
 extension on SettingsCategory {
   String title(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return switch (this) {
-      SettingsCategory.reading => l10n.readingModes,
-      SettingsCategory.speed => l10n.speed,
-      SettingsCategory.appearance => l10n.appearance,
-      SettingsCategory.sound => l10n.sound,
-      SettingsCategory.wellbeing => l10n.wellbeing,
+      SettingsCategory.reading => l10n.uiCatReading,
+      SettingsCategory.pages => l10n.uiCatPages,
+      SettingsCategory.pacing => l10n.uiCatPacing,
+      SettingsCategory.display => l10n.uiCatDisplay,
+      SettingsCategory.audio => l10n.uiCatAudio,
+      SettingsCategory.wellbeing => l10n.uiCatGoals,
+      SettingsCategory.about => l10n.uiAbout,
     };
   }
 
   String blurb(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return switch (this) {
-      SettingsCategory.reading => l10n.settingsReadingBlurb,
-      SettingsCategory.speed => l10n.settingsSpeedBlurb,
-      SettingsCategory.appearance => l10n.settingsAppearanceBlurb,
-      SettingsCategory.sound => l10n.settingsSoundBlurb,
+      SettingsCategory.reading => l10n.uiCatReadingBlurb,
+      SettingsCategory.pages => l10n.uiCatPagesBlurb,
+      SettingsCategory.pacing => l10n.uiCatPacingBlurb,
+      SettingsCategory.display => l10n.uiCatDisplayBlurb,
+      SettingsCategory.audio => l10n.uiCatAudioBlurb,
       SettingsCategory.wellbeing => l10n.settingsWellbeingBlurb,
+      SettingsCategory.about => l10n.uiAboutBlurb,
     };
   }
 
@@ -57,59 +67,78 @@ extension on SettingsCategory {
     final icons = context.icons;
     return switch (this) {
       SettingsCategory.reading => icons.catReading,
-      SettingsCategory.speed => icons.catSpeed,
-      SettingsCategory.appearance => icons.catAppearance,
-      SettingsCategory.sound => icons.catSound,
+      SettingsCategory.pages => icons.catPages,
+      SettingsCategory.pacing => icons.catPacing,
+      SettingsCategory.display => icons.catAppearance,
+      SettingsCategory.audio => icons.catSound,
       SettingsCategory.wellbeing => icons.wellbeing,
+      SettingsCategory.about => icons.info,
     };
   }
 }
 
 /// Settings index: a tidy list of categories, each opening its own screen.
+/// Lives as a top-level tab in the home shell (no back button there), but
+/// still works pushed on its own.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    const categories = SettingsCategory.values;
+    // About sits apart from the tuning categories, in its own small card.
+    final tuning = SettingsCategory.values
+        .where((c) => c != SettingsCategory.about)
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
         leading: Navigator.of(context).canPop() ? const KaBackButton() : null,
+        automaticallyImplyLeading: false,
         title: Text(l10n.settings),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
         children: [
-          // The clip + inner Material keep tile tap highlights rounded at the
-          // card's corners instead of flashing square edges.
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ka.hairline),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Material(
-              color: ka.surface,
-              child: Column(
-                children: [
-                  for (var i = 0; i < categories.length; i++) ...[
-                    if (i > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 66),
-                        child: Divider(height: 1, color: ka.hairline),
-                      ),
-                    _CategoryTile(category: categories[i]),
-                  ],
-                ],
-              ),
-            ),
-          ),
+          _CategoryCard(categories: tuning),
           const SizedBox(height: 20),
-          _LanguageCard(ka: ka, l10n: l10n),
+          const _CategoryCard(categories: [SettingsCategory.about]),
         ],
+      ),
+    );
+  }
+}
+
+class _CategoryCard extends StatelessWidget {
+  const _CategoryCard({required this.categories});
+
+  final List<SettingsCategory> categories;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    // The clip + inner Material keep tile tap highlights rounded at the
+    // card's corners instead of flashing square edges.
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ka.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: ka.surface,
+        child: Column(
+          children: [
+            for (var i = 0; i < categories.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 66),
+                  child: Divider(height: 1, color: ka.hairline),
+                ),
+              _CategoryTile(category: categories[i]),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -210,11 +239,15 @@ class _SettingsCategoryScreenState
   AppSettings? _burstSnapshot;
   Timer? _burstTimer;
 
+  /// The undo toast this screen raised, if it's still up.
+  KaToastHandle? _toast;
+
   @override
   void dispose() {
     // The undo toast lives in the root overlay and would outlive this
-    // screen; its onAction would then touch a disposed ref.
-    KaToast.dismiss();
+    // screen; its onAction would then touch a disposed ref. Only *our*
+    // toast goes — one raised elsewhere since then is left alone.
+    _toast?.dismiss();
     _burstTimer?.cancel();
     for (final e in _undoStack) {
       e.timer?.cancel();
@@ -279,7 +312,7 @@ class _SettingsCategoryScreenState
   void _showUndoToast(Duration duration) {
     final l10n = AppLocalizations.of(context)!;
     final n = _undoStack.length;
-    KaToast.show(
+    _toast = KaToast.show(
       context,
       message: n == 1 ? l10n.settingChanged : l10n.settingsChangedCount(n),
       icon: context.icons.history,
@@ -289,15 +322,32 @@ class _SettingsCategoryScreenState
     );
   }
 
+  /// Locale-aware decimal, e.g. 1.50 in English and 1,50 in Turkish.
+  String _dec(double v, int digits) {
+    final locale = Localizations.localeOf(context).toString();
+    final pattern = digits == 0 ? '0' : '0.${'0' * digits}';
+    return NumberFormat(pattern, locale).format(v);
+  }
+
+  String _pct(double fraction) {
+    final locale = Localizations.localeOf(context).toString();
+    return NumberFormat.percentPattern(locale).format(fraction);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final s = ref.watch(settingsProvider);
-    // The live word preview belongs where its inputs live: the focus-point
-    // group (Reading) and the font/size/bionic group (Appearance).
-    final showPreview =
-        widget.category == SettingsCategory.reading ||
-        widget.category == SettingsCategory.appearance;
+    // Live previews sit where their inputs live: the flashed word for the
+    // focus-point (Reading) and font/size/bionic (Display) groups, a page
+    // sample for the book typography (Pages).
+    final Widget? preview = switch (widget.category) {
+      SettingsCategory.reading ||
+      SettingsCategory.display => const _OrpPreview(),
+      SettingsCategory.pages => const _PagePreview(),
+      _ => null,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -307,8 +357,18 @@ class _SettingsCategoryScreenState
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
         children: [
-          if (showPreview) const _OrpPreview(),
-          SizedBox(height: showPreview ? 20 : 4),
+          ?preview,
+          if (widget.category == SettingsCategory.pacing)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+              child: Text(
+                l10n.uiPacingIntro,
+                style: ka
+                    .ui(size: 13)
+                    .copyWith(color: ka.inkMuted, height: 1.45),
+              ),
+            ),
+          SizedBox(height: preview != null ? 20 : 4),
           for (final (label, rows) in _groups(s)) ...[
             if (label != null)
               Padding(
@@ -326,6 +386,7 @@ class _SettingsCategoryScreenState
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: ka.hairline),
               ),
+              clipBehavior: Clip.antiAlias,
               child: _divided(ka, rows),
             ),
           ],
@@ -356,135 +417,269 @@ class _SettingsCategoryScreenState
   List<(String?, List<Widget>)> _groups(AppSettings s) {
     final l10n = AppLocalizations.of(context)!;
     return switch (widget.category) {
-      SettingsCategory.reading => [
-        (
-          null,
-          [
-            SettingSegmented<ReaderMode>(
-              label: l10n.mode,
-              value: s.readingMode,
-              options: [
-                (ReaderMode.kaChaow, l10n.readingModeKaChaow),
-                (ReaderMode.normal, l10n.readingModeNormal),
-                (ReaderMode.audio, l10n.readingModeAudio),
-              ],
-              onChanged: (v) => _set((x) => x.copyWith(readingMode: v)),
-            ),
-            if (s.readingMode == ReaderMode.kaChaow)
-              SettingSegmented<KaChaowStyle>(
-                label: l10n.kaChaowGranularity,
-                value: s.kaChaowStyle,
-                options: [
-                  (KaChaowStyle.word, l10n.readingModeWord),
-                  (KaChaowStyle.sentence, l10n.readingModeSentence),
-                  (KaChaowStyle.book, l10n.readingModeBook),
-                ],
-                onChanged: (v) => _set((x) => x.copyWith(kaChaowStyle: v)),
-              ),
-            if (s.isGuidedBook)
-              SettingSegmented<HighlightGranularity>(
-                label: l10n.bookHighlight,
-                value: s.bookGranularity,
-                options: [
-                  (HighlightGranularity.word, l10n.readingModeWord),
-                  (HighlightGranularity.sentence, l10n.readingModeSentence),
-                ],
-                onChanged: (v) => _set((x) => x.copyWith(bookGranularity: v)),
-              ),
-            SettingSwitch(
-              label: l10n.focusModeOnPlay,
-              description: l10n.focusModeOnPlayDesc,
-              value: s.focusModeOnPlay,
-              onChanged: (v) => _set((x) => x.copyWith(focusModeOnPlay: v)),
-            ),
-          ],
-        ),
-        (
-          l10n.focusPoint,
-          [
-            SettingSwitch(
-              label: l10n.highlightPivot,
-              description: l10n.highlightPivotDesc,
-              value: s.orpEnabled,
-              onChanged: (v) => _set((x) => x.copyWith(orpEnabled: v)),
-            ),
-            if (s.orpEnabled)
-              SettingSlider(
-                label: l10n.pivotPosition,
-                value: s.orpOffsetPct,
-                min: 0.2,
-                max: 0.5,
-                divisions: 6,
-                valueLabel: '${(s.orpOffsetPct * 100).round()}%',
-                onChanged: (v) =>
-                    _set((x) => x.copyWith(orpOffsetPct: v), burst: true),
-              ),
-            SettingSwitch(
-              label: l10n.crosshairs,
-              description: l10n.crosshairsDesc,
-              value: s.crosshairs,
-              onChanged: (v) => _set((x) => x.copyWith(crosshairs: v)),
-            ),
-          ],
-        ),
-      ],
-      SettingsCategory.speed => _speedGroups(s, l10n),
-      SettingsCategory.appearance => _appearanceGroups(s, l10n),
-      SettingsCategory.sound => [(null, _soundRows(s, l10n))],
+      SettingsCategory.reading => _readingGroups(s, l10n),
+      SettingsCategory.pages => _pagesGroups(s, l10n),
+      SettingsCategory.pacing => _pacingGroups(s, l10n),
+      SettingsCategory.display => _displayGroups(s, l10n),
+      SettingsCategory.audio => [(null, _audioRows(s, l10n))],
       SettingsCategory.wellbeing => [(null, _wellbeingRows(s, l10n))],
+      SettingsCategory.about => [(null, _aboutRows(l10n))],
     };
   }
 
-  List<(String?, List<Widget>)> _speedGroups(
+  List<(String?, List<Widget>)> _readingGroups(
     AppSettings s,
     AppLocalizations l10n,
   ) {
     return [
       (
-        null,
+        l10n.uiGroupModeDefaults,
         [
-        SettingSlider(
-          label: l10n.targetSpeed,
-          description: l10n.targetSpeedDesc,
-          value: s.targetWpm.toDouble(),
-          min: 100,
-          max: 1000,
-          divisions: 36,
-          valueLabel: '${s.targetWpm} ${l10n.wpm}',
-          onChanged: (v) =>
-              _set((x) => x.copyWith(targetWpm: (v / 25).round() * 25), burst: true),
-        ),
-        SettingSegmented<int>(
-          label: l10n.speedStep,
-          description: l10n.speedStepDesc,
-          value: s.wpmStep,
-          options: const [(10, '10'), (25, '25'), (50, '50')],
-          onChanged: (v) => _set((x) => x.copyWith(wpmStep: v)),
-        ),
-        SettingSlider(
-          label: l10n.resumeRamp,
-          description: l10n.resumeRampDesc,
-          value: s.rampSeconds,
-          min: 0,
-          max: 5,
-          divisions: 10,
-          valueLabel: '${s.rampSeconds.toStringAsFixed(1)} ${l10n.min}',
-          onChanged: (v) => _set((x) => x.copyWith(rampSeconds: v), burst: true),
-        ),
-        SettingSlider(
-          label: l10n.rewindOnResume,
-          description: l10n.rewindOnResumeDesc,
-          value: s.lookbackWords.toDouble(),
-          min: 0,
-          max: 8,
-          divisions: 8,
-          valueLabel: '${s.lookbackWords}',
-          onChanged: (v) => _set((x) => x.copyWith(lookbackWords: v.round()), burst: true),
-        ),
+          SettingSegmented<ReaderMode>(
+            label: l10n.mode,
+            value: s.readingMode,
+            options: [
+              (ReaderMode.kaChaow, l10n.readingModeKaChaow),
+              (ReaderMode.normal, l10n.readingModeNormal),
+              (ReaderMode.audio, l10n.readingModeAudio),
+            ],
+            onChanged: (v) => _set((x) => x.copyWith(readingMode: v)),
+          ),
+          if (s.readingMode == ReaderMode.kaChaow)
+            SettingSegmented<KaChaowStyle>(
+              label: l10n.kaChaowGranularity,
+              value: s.kaChaowStyle,
+              options: [
+                (KaChaowStyle.word, l10n.readingModeWord),
+                (KaChaowStyle.sentence, l10n.readingModeSentence),
+                (KaChaowStyle.book, l10n.readingModeBook),
+              ],
+              onChanged: (v) => _set((x) => x.copyWith(kaChaowStyle: v)),
+            ),
+          if (s.isGuidedBook)
+            SettingSegmented<HighlightGranularity>(
+              label: l10n.bookHighlight,
+              value: s.bookGranularity,
+              options: [
+                (HighlightGranularity.word, l10n.readingModeWord),
+                (HighlightGranularity.sentence, l10n.readingModeSentence),
+              ],
+              onChanged: (v) => _set((x) => x.copyWith(bookGranularity: v)),
+            ),
+          SettingSwitch(
+            label: l10n.focusModeOnPlay,
+            description: l10n.focusModeOnPlayDesc,
+            value: s.focusModeOnPlay,
+            onChanged: (v) => _set((x) => x.copyWith(focusModeOnPlay: v)),
+          ),
         ],
       ),
       (
-        l10n.pacing,
+        l10n.focusPoint,
+        [
+          SettingSwitch(
+            label: l10n.highlightPivot,
+            description: l10n.highlightPivotDesc,
+            value: s.orpEnabled,
+            onChanged: (v) => _set((x) => x.copyWith(orpEnabled: v)),
+          ),
+          if (s.orpEnabled)
+            SettingSlider(
+              label: l10n.pivotPosition,
+              description: l10n.pivotPositionDesc,
+              value: s.orpOffsetPct,
+              min: 0.2,
+              max: 0.5,
+              divisions: 6,
+              valueLabel: _pct(s.orpOffsetPct),
+              onChanged: (v) =>
+                  _set((x) => x.copyWith(orpOffsetPct: v), burst: true),
+            ),
+          SettingSwitch(
+            label: l10n.crosshairs,
+            description: l10n.crosshairsDesc,
+            value: s.crosshairs,
+            onChanged: (v) => _set((x) => x.copyWith(crosshairs: v)),
+          ),
+        ],
+      ),
+      (
+        l10n.uiGroupSpeedResume,
+        [
+          SettingSlider(
+            label: l10n.targetSpeed,
+            description: l10n.targetSpeedDesc,
+            value: s.targetWpm.toDouble(),
+            min: 100,
+            max: 1000,
+            divisions: 36,
+            valueLabel: '${s.targetWpm} ${l10n.wpm}',
+            onChanged: (v) => _set(
+              (x) => x.copyWith(targetWpm: (v / 25).round() * 25),
+              burst: true,
+            ),
+          ),
+          SettingSegmented<int>(
+            label: l10n.speedStep,
+            description: l10n.speedStepDesc,
+            value: s.wpmStep,
+            options: const [(10, '10'), (25, '25'), (50, '50')],
+            onChanged: (v) => _set((x) => x.copyWith(wpmStep: v)),
+          ),
+          SettingSlider(
+            label: l10n.resumeRamp,
+            description: l10n.resumeRampDesc,
+            value: s.rampSeconds,
+            min: 0,
+            max: 5,
+            divisions: 10,
+            // rampSeconds is seconds — this used to read "2.0 min".
+            valueLabel: '${_dec(s.rampSeconds, 1)} ${l10n.uiUnitSecondsShort}',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(rampSeconds: v), burst: true),
+          ),
+          SettingSlider(
+            label: l10n.rewindOnResume,
+            description: l10n.rewindOnResumeDesc,
+            value: s.lookbackWords.toDouble(),
+            min: 0,
+            max: 8,
+            divisions: 8,
+            valueLabel: '${s.lookbackWords}',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(lookbackWords: v.round()), burst: true),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  /// Book-page typography and the Line Guide — shared by Read mode and the
+  /// guided Ka-Chaow book view.
+  List<(String?, List<Widget>)> _pagesGroups(
+    AppSettings s,
+    AppLocalizations l10n,
+  ) {
+    final pt = l10n.uiUnitPt;
+    return [
+      (
+        null,
+        [
+          SettingSegmented<PageTurnStyle>(
+            label: l10n.uiPageTurn,
+            description: l10n.uiPageTurnDesc,
+            value: s.pageTurnStyle,
+            options: [
+              (PageTurnStyle.curl, l10n.uiPageTurnCurl),
+              (PageTurnStyle.slide, l10n.uiPageTurnSlide),
+              (PageTurnStyle.fade, l10n.uiPageTurnFade),
+              (PageTurnStyle.scroll, l10n.uiPageTurnScroll),
+            ],
+            onChanged: (v) => _set((x) => x.copyWith(pageTurnStyle: v)),
+          ),
+        ],
+      ),
+      (
+        l10n.uiGroupText,
+        [
+          SettingSlider(
+            label: l10n.uiBookTextSize,
+            description: l10n.uiBookTextSizeDesc,
+            value: s.bookFontSize,
+            min: 12,
+            max: 40,
+            divisions: 28,
+            valueLabel: '${s.bookFontSize.round()} $pt',
+            onChanged: (v) => _set(
+              (x) => x.copyWith(bookFontSize: v.roundToDouble()),
+              burst: true,
+            ),
+          ),
+          SettingSlider(
+            label: l10n.uiBookLineSpacing,
+            value: s.bookLineHeight,
+            min: 1.1,
+            max: 2.2,
+            divisions: 22,
+            valueLabel: '${_dec(s.bookLineHeight, 2)}×',
+            onChanged: (v) => _set(
+              (x) => x.copyWith(bookLineHeight: (v * 20).round() / 20),
+              burst: true,
+            ),
+          ),
+          SettingSlider(
+            label: l10n.uiBookMargins,
+            value: s.bookMargin,
+            min: 8,
+            max: 64,
+            divisions: 14,
+            valueLabel: '${s.bookMargin.round()} $pt',
+            onChanged: (v) => _set(
+              (x) => x.copyWith(bookMargin: v.roundToDouble()),
+              burst: true,
+            ),
+          ),
+          SettingSwitch(
+            label: l10n.uiBookJustify,
+            description: l10n.uiBookJustifyDesc,
+            value: s.bookJustify,
+            onChanged: (v) => _set((x) => x.copyWith(bookJustify: v)),
+          ),
+        ],
+      ),
+      (
+        l10n.uiLineGuide,
+        [
+          SettingSwitch(
+            label: l10n.uiLineGuide,
+            description: l10n.uiLineGuideDesc,
+            value: s.lineGuideEnabled,
+            onChanged: (v) => _set((x) => x.copyWith(lineGuideEnabled: v)),
+          ),
+          if (s.lineGuideEnabled) ...[
+            SettingSlider(
+              label: l10n.uiLineGuideLines,
+              value: s.lineGuideLines.toDouble(),
+              min: 1,
+              max: 5,
+              divisions: 4,
+              valueLabel: '${s.lineGuideLines}',
+              onChanged: (v) => _set(
+                (x) => x.copyWith(lineGuideLines: v.round()),
+                burst: true,
+              ),
+            ),
+            SettingSlider(
+              label: l10n.uiLineGuideDim,
+              value: s.lineGuideDim,
+              min: 0.2,
+              max: 0.85,
+              divisions: 13,
+              valueLabel: _pct(s.lineGuideDim),
+              onChanged: (v) => _set(
+                (x) => x.copyWith(lineGuideDim: (v * 20).round() / 20),
+                burst: true,
+              ),
+            ),
+            SettingSwitch(
+              label: l10n.uiLineGuideAutoPace,
+              description: l10n.uiLineGuideAutoPaceDesc,
+              value: s.lineGuideAutoPace,
+              onChanged: (v) => _set((x) => x.copyWith(lineGuideAutoPace: v)),
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  List<(String?, List<Widget>)> _pacingGroups(
+    AppSettings s,
+    AppLocalizations l10n,
+  ) {
+    return [
+      (
+        l10n.uiGroupAdvancedPacing,
         [
           SettingSlider(
             label: l10n.sentenceEndPause,
@@ -493,8 +688,9 @@ class _SettingsCategoryScreenState
             min: 1,
             max: 3,
             divisions: 20,
-            valueLabel: '${s.punctEndMul.toStringAsFixed(2)}×',
-            onChanged: (v) => _set((x) => x.copyWith(punctEndMul: v), burst: true),
+            valueLabel: '${_dec(s.punctEndMul, 2)}×',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(punctEndMul: v), burst: true),
           ),
           SettingSlider(
             label: l10n.clausePause,
@@ -503,8 +699,9 @@ class _SettingsCategoryScreenState
             min: 1,
             max: 2.5,
             divisions: 15,
-            valueLabel: '${s.punctClauseMul.toStringAsFixed(2)}×',
-            onChanged: (v) => _set((x) => x.copyWith(punctClauseMul: v), burst: true),
+            valueLabel: '${_dec(s.punctClauseMul, 2)}×',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(punctClauseMul: v), burst: true),
           ),
           SettingSlider(
             label: l10n.longWordSlowdown,
@@ -513,8 +710,9 @@ class _SettingsCategoryScreenState
             min: 1,
             max: 2.5,
             divisions: 15,
-            valueLabel: '${s.lengthMulLong.toStringAsFixed(2)}×',
-            onChanged: (v) => _set((x) => x.copyWith(lengthMulLong: v), burst: true),
+            valueLabel: '${_dec(s.lengthMulLong, 2)}×',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(lengthMulLong: v), burst: true),
           ),
           SettingSlider(
             label: l10n.commonWordSpeedup,
@@ -523,7 +721,7 @@ class _SettingsCategoryScreenState
             min: 0.5,
             max: 1,
             divisions: 10,
-            valueLabel: '${s.freqMul.toStringAsFixed(2)}×',
+            valueLabel: '${_dec(s.freqMul, 2)}×',
             onChanged: (v) => _set((x) => x.copyWith(freqMul: v), burst: true),
           ),
           SettingSlider(
@@ -533,15 +731,16 @@ class _SettingsCategoryScreenState
             min: 1,
             max: 2,
             divisions: 10,
-            valueLabel: '${s.complexityMul.toStringAsFixed(2)}×',
-            onChanged: (v) => _set((x) => x.copyWith(complexityMul: v), burst: true),
+            valueLabel: '${_dec(s.complexityMul, 2)}×',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(complexityMul: v), burst: true),
           ),
         ],
       ),
     ];
   }
 
-  List<(String?, List<Widget>)> _appearanceGroups(
+  List<(String?, List<Widget>)> _displayGroups(
     AppSettings s,
     AppLocalizations l10n,
   ) {
@@ -551,6 +750,7 @@ class _SettingsCategoryScreenState
         [
           SettingSegmented<KaThemeId>(
             label: l10n.theme,
+            description: l10n.uiThemeHint,
             value: s.themeId,
             options: [
               (KaThemeId.obsidian, l10n.obsidian),
@@ -583,10 +783,11 @@ class _SettingsCategoryScreenState
         ],
       ),
       (
-        l10n.readability,
+        l10n.uiGroupFlashWord,
         [
           SettingSegmented<ReadingFont>(
             label: l10n.readingFont,
+            description: l10n.uiReadingFontDesc,
             value: s.readingFont,
             options: [
               (ReadingFont.serif, l10n.serif),
@@ -597,12 +798,14 @@ class _SettingsCategoryScreenState
           ),
           SettingSlider(
             label: l10n.wordSize,
+            description: l10n.uiWordSizeDesc,
             value: s.readingFontSize,
             min: 28,
             max: 80,
             divisions: 26,
-            valueLabel: '${s.readingFontSize.round()} pt',
-            onChanged: (v) => _set((x) => x.copyWith(readingFontSize: v), burst: true),
+            valueLabel: '${s.readingFontSize.round()} ${l10n.uiUnitPt}',
+            onChanged: (v) =>
+                _set((x) => x.copyWith(readingFontSize: v), burst: true),
           ),
           SettingSwitch(
             label: l10n.bionicReading,
@@ -613,113 +816,182 @@ class _SettingsCategoryScreenState
           if (s.bionicEnabled)
             SettingSlider(
               label: l10n.bionicStrength,
+              description: l10n.uiBionicStrengthDesc,
               value: s.bionicIntensity,
               min: 0.3,
               max: 0.7,
               divisions: 8,
-              valueLabel: '${(s.bionicIntensity * 100).round()}%',
-              onChanged: (v) => _set((x) => x.copyWith(bionicIntensity: v), burst: true),
+              valueLabel: _pct(s.bionicIntensity),
+              onChanged: (v) =>
+                  _set((x) => x.copyWith(bionicIntensity: v), burst: true),
             ),
+        ],
+      ),
+      (
+        l10n.language,
+        [
+          // Switching language re-labels this very screen; an undo toast
+          // in the old language would be odd, so it commits directly.
+          SettingSegmented<String>(
+            label: l10n.language,
+            value: s.localeCode,
+            options: [('en', l10n.english), ('tr', l10n.turkish)],
+            onChanged: (v) => ref
+                .read(settingsProvider.notifier)
+                .update((x) => x.copyWith(localeCode: v)),
+          ),
         ],
       ),
     ];
   }
 
-  List<Widget> _soundRows(AppSettings s, AppLocalizations l10n) {
+  List<Widget> _audioRows(AppSettings s, AppLocalizations l10n) {
     return [
-        const NarrationVoiceTile(),
-        SettingSwitch(
-          label: l10n.transitionClicks,
-          description: l10n.transitionClicksDesc,
-          value: s.clicksEnabled,
-          onChanged: (v) => _set((x) => x.copyWith(clicksEnabled: v)),
+      const NarrationVoiceTile(),
+      SettingSwitch(
+        label: l10n.transitionClicks,
+        description: l10n.transitionClicksDesc,
+        value: s.clicksEnabled,
+        onChanged: (v) => _set((x) => x.copyWith(clicksEnabled: v)),
+      ),
+      if (s.clicksEnabled)
+        SettingSlider(
+          label: l10n.clickPitch,
+          description: l10n.clickPitchDesc,
+          value: s.clickPitch,
+          min: 0.5,
+          max: 2,
+          divisions: 15,
+          valueLabel: '${_dec(s.clickPitch, 2)}×',
+          onChanged: (v) => _set((x) => x.copyWith(clickPitch: v), burst: true),
         ),
-        if (s.clicksEnabled)
-          SettingSlider(
-            label: l10n.clickPitch,
-            description: l10n.clickPitchDesc,
-            value: s.clickPitch,
-            min: 0.5,
-            max: 2,
-            divisions: 15,
-            valueLabel: '${s.clickPitch.toStringAsFixed(2)}×',
-            onChanged: (v) => _set((x) => x.copyWith(clickPitch: v), burst: true),
-          ),
-        SettingSegmented<NoiseType>(
-          label: l10n.backgroundNoise,
-          description: l10n.backgroundNoiseDesc,
-          value: s.noiseType,
-          options: [
-            (NoiseType.off, l10n.off),
-            (NoiseType.white, l10n.white),
-            (NoiseType.pink, l10n.pink),
-            (NoiseType.brown, l10n.brown),
-          ],
-          onChanged: (v) => _set((x) => x.copyWith(noiseType: v)),
+      SettingSegmented<NoiseType>(
+        label: l10n.backgroundNoise,
+        description: l10n.backgroundNoiseDesc,
+        value: s.noiseType,
+        options: [
+          (NoiseType.off, l10n.off),
+          (NoiseType.white, l10n.white),
+          (NoiseType.pink, l10n.pink),
+          (NoiseType.brown, l10n.brown),
+        ],
+        onChanged: (v) => _set((x) => x.copyWith(noiseType: v)),
+      ),
+      if (s.noiseType != NoiseType.off)
+        SettingSlider(
+          label: l10n.noiseVolume,
+          description: l10n.noiseVolumeDesc,
+          value: s.noiseVolume,
+          min: 0,
+          max: 1,
+          divisions: 10,
+          valueLabel: _pct(s.noiseVolume),
+          onChanged: (v) =>
+              _set((x) => x.copyWith(noiseVolume: v), burst: true),
         ),
-        if (s.noiseType != NoiseType.off)
-          SettingSlider(
-            label: l10n.noiseVolume,
-            description: l10n.noiseVolumeDesc,
-            value: s.noiseVolume,
-            min: 0,
-            max: 1,
-            divisions: 10,
-            valueLabel: '${(s.noiseVolume * 100).round()}%',
-            onChanged: (v) => _set((x) => x.copyWith(noiseVolume: v), burst: true),
-          ),
     ];
   }
 
   List<Widget> _wellbeingRows(AppSettings s, AppLocalizations l10n) {
     return [
+      SettingSlider(
+        label: l10n.dailyGoal,
+        description: l10n.dailyGoalDesc,
+        value: s.dailyGoalMinutes.toDouble(),
+        min: 5,
+        max: 120,
+        divisions: 23,
+        valueLabel: '${s.dailyGoalMinutes} ${l10n.min}',
+        onChanged: (v) =>
+            _set((x) => x.copyWith(dailyGoalMinutes: v.round()), burst: true),
+      ),
+      SettingSwitch(
+        label: l10n.restReminders,
+        description: l10n.restRemindersDesc,
+        value: s.restRemindersEnabled,
+        onChanged: (v) => _set((x) => x.copyWith(restRemindersEnabled: v)),
+      ),
+      SettingSwitch(
+        label: l10n.pomodoro,
+        description: l10n.pomodoroDesc,
+        value: s.pomodoroEnabled,
+        onChanged: (v) => _set((x) => x.copyWith(pomodoroEnabled: v)),
+      ),
+      if (s.pomodoroEnabled) ...[
         SettingSlider(
-          label: l10n.dailyGoal,
-          description: l10n.dailyGoalDesc,
-          value: s.dailyGoalMinutes.toDouble(),
-          min: 5,
-          max: 120,
-          divisions: 23,
-          valueLabel: '${s.dailyGoalMinutes} ${l10n.min}',
-          onChanged: (v) =>
-              _set((x) => x.copyWith(dailyGoalMinutes: v.round()), burst: true),
-        ),
-        SettingSwitch(
-          label: l10n.restReminders,
-          description: l10n.restRemindersDesc,
-          value: s.restRemindersEnabled,
-          onChanged: (v) => _set((x) => x.copyWith(restRemindersEnabled: v)),
-        ),
-        SettingSwitch(
-          label: l10n.pomodoro,
-          description: l10n.pomodoroDesc,
-          value: s.pomodoroEnabled,
-          onChanged: (v) => _set((x) => x.copyWith(pomodoroEnabled: v)),
-        ),
-        if (s.pomodoroEnabled) ...[
-          SettingSlider(
-            label: l10n.workInterval,
-            description: l10n.workIntervalDesc,
-            value: s.pomodoroWorkMinutes.toDouble(),
-            min: 10,
-            max: 60,
-            divisions: 10,
-            valueLabel: '${s.pomodoroWorkMinutes} ${l10n.min}',
-            onChanged: (v) =>
-                _set((x) => x.copyWith(pomodoroWorkMinutes: v.round()), burst: true),
+          label: l10n.workInterval,
+          description: l10n.workIntervalDesc,
+          value: s.pomodoroWorkMinutes.toDouble(),
+          min: 10,
+          max: 60,
+          divisions: 10,
+          valueLabel: '${s.pomodoroWorkMinutes} ${l10n.min}',
+          onChanged: (v) => _set(
+            (x) => x.copyWith(pomodoroWorkMinutes: v.round()),
+            burst: true,
           ),
-          SettingSlider(
-            label: l10n.breakInterval,
-            description: l10n.breakIntervalDesc,
-            value: s.pomodoroBreakMinutes.toDouble(),
-            min: 3,
-            max: 20,
-            divisions: 17,
-            valueLabel: '${s.pomodoroBreakMinutes} ${l10n.min}',
-            onChanged: (v) =>
-                _set((x) => x.copyWith(pomodoroBreakMinutes: v.round()), burst: true),
+        ),
+        SettingSlider(
+          label: l10n.breakInterval,
+          description: l10n.breakIntervalDesc,
+          value: s.pomodoroBreakMinutes.toDouble(),
+          min: 3,
+          max: 20,
+          divisions: 17,
+          valueLabel: '${s.pomodoroBreakMinutes} ${l10n.min}',
+          onChanged: (v) => _set(
+            (x) => x.copyWith(pomodoroBreakMinutes: v.round()),
+            burst: true,
           ),
-        ],
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _aboutRows(AppLocalizations l10n) {
+    final ka = KaTheme.of(context);
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+        child: Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: ka.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(kAppName, style: ka.display(size: 19)),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.uiAboutTagline,
+                    style: ka
+                        .ui(size: 12)
+                        .copyWith(color: ka.inkMuted, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      SettingValueRow(label: l10n.uiVersion, value: kAppVersion),
+      SettingNavRow(
+        label: l10n.uiLicenses,
+        description: l10n.uiLicensesDesc,
+        onTap: () => showLicensePage(
+          context: context,
+          applicationName: kAppName,
+          applicationVersion: kAppVersion,
+        ),
+      ),
     ];
   }
 }
@@ -737,71 +1009,96 @@ class _OrpPreview extends ConsumerWidget {
       FrequencySet.empty(),
     ).tokenize([RawBlock('recognition')]).first;
 
-    return Container(
-      height: 128,
-      decoration: BoxDecoration(
-        color: ka.readerCanvas,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ka.hairline),
-      ),
-      child: CustomPaint(
-        painter: OrpWordPainter(
-          token: token,
-          settings: s,
-          ka: ka,
-          axisFraction: 0.5,
+    return ExcludeSemantics(
+      child: Container(
+        height: 128,
+        decoration: BoxDecoration(
+          color: ka.readerCanvas,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: ka.hairline),
+        ),
+        child: CustomPaint(
+          painter: OrpWordPainter(
+            token: token,
+            settings: s,
+            ka: ka,
+            axisFraction: 0.5,
+          ),
         ),
       ),
     );
   }
 }
 
-class _LanguageCard extends ConsumerWidget {
-  const _LanguageCard({required this.ka, required this.l10n});
-  final KaTheme ka;
-  final AppLocalizations l10n;
+/// A slice of a book page — text size, line spacing, margins, justification
+/// and the Line Guide band — rendered with the reader's own tokens, so the
+/// Pages knobs show their effect immediately.
+class _PagePreview extends ConsumerWidget {
+  const _PagePreview();
+
+  /// The band sits on the second line, so there's dimmed text above it too.
+  static const _bandStartLine = 1;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    return Container(
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ka.hairline),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Icon(context.icons.globe, size: 20, color: ka.inkMuted),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.language,
-                  style: ka.ui(size: 14, weight: FontWeight.w500),
-                ),
-              ],
+    final s = ref.watch(settingsProvider);
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    const height = 172.0;
+    const top = 16.0;
+    final style = readingTextStyle(
+      s.readingFont,
+      size: s.bookFontSize,
+      color: ka.readerInk,
+      height: s.bookLineHeight,
+    );
+    final lineExtent = s.bookFontSize * s.bookLineHeight;
+    final bandTop = top + lineExtent * _bandStartLine;
+    final bandHeight = lineExtent * s.lineGuideLines;
+    final dim = ka.readerCanvas.withValues(alpha: s.lineGuideDim);
+
+    return ExcludeSemantics(
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: ka.readerCanvas,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: ka.hairline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(s.bookMargin, top, s.bookMargin, 0),
+              child: Text(
+                l10n.uiPagePreviewText,
+                textAlign: s.bookJustify ? TextAlign.justify : TextAlign.start,
+                overflow: TextOverflow.clip,
+                // The preview shows the exact size; system text scaling is
+                // already applied to the real page by the reader.
+                textScaler: TextScaler.noScaling,
+                style: style,
+              ),
             ),
-          ),
-          SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(value: 'en', label: Text(l10n.english)),
-              ButtonSegment(value: 'tr', label: Text(l10n.turkish)),
+            if (s.lineGuideEnabled) ...[
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: bandTop,
+                child: ColoredBox(color: dim),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: bandTop + bandHeight,
+                bottom: 0,
+                child: ColoredBox(color: dim),
+              ),
             ],
-            selected: {settings.localeCode},
-            onSelectionChanged: (s) {
-              Haptics.tick();
-              ref.read(settingsProvider.notifier).update(
-                    (settings) => settings.copyWith(localeCode: s.first),
-                  );
-            },
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

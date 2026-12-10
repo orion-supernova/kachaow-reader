@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/constants.dart';
 import 'core/theme/app_icons.dart';
 import 'core/theme/grain_overlay.dart';
 import 'core/theme/ka_theme.dart';
-import 'features/library/library_screen.dart';
+import 'home_shell.dart';
 import 'l10n/app_localizations.dart';
 import 'providers.dart';
 
@@ -22,11 +23,11 @@ class KaChowApp extends ConsumerWidget {
     final tint = irlenOverlayColor(irlenTint);
 
     return MaterialApp(
-      title: 'Ka-Chaow Reader',
+      title: kAppName,
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
       locale: Locale(localeCode),
-      home: const LibraryScreen(),
+      home: const HomeShell(),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

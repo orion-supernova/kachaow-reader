@@ -1,12 +1,13 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/haptics.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/widgets/ka_back_button.dart';
 import '../../core/widgets/ka_input_dialog.dart';
+import '../../core/widgets/ka_loader.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/reading_stats.dart';
@@ -16,6 +17,9 @@ import 'stats_painters.dart';
 /// Full reading-stats surface: today's goal ring, streaks, a 14-day bar
 /// chart, lifetime tiles, a calendar heatmap, and time per book — all
 /// hand-painted in the app's gauge language.
+///
+/// A top-level tab in the home shell (no back button there); still works
+/// pushed on its own, e.g. from a test or a deep link.
 class StatsScreen extends ConsumerWidget {
   const StatsScreen({super.key});
 
@@ -31,7 +35,8 @@ class StatsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: ka.canvas,
       appBar: AppBar(
-        leading: const KaBackButton(),
+        leading: Navigator.of(context).canPop() ? const KaBackButton() : null,
+        automaticallyImplyLeading: false,
         title: Text(l10n.statsYourReading),
       ),
       body: stats.when(
@@ -41,11 +46,15 @@ class StatsScreen extends ConsumerWidget {
             style: ka.ui(size: 13).copyWith(color: ka.inkMuted),
           ),
         ),
-        loading: () => const SizedBox.shrink(),
+        loading: () => Center(
+          child: Semantics(label: l10n.uiStatsLoading, child: const KaLoader()),
+        ),
         data: (s) => ListView(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 40),
           children: [
-            Center(child: _TodayRing(stats: s, goalMinutes: goalMinutes)),
+            Center(
+              child: _TodayRing(stats: s, goalMinutes: goalMinutes),
+            ),
             const SizedBox(height: 26),
             _StreakRow(stats: s),
             const SizedBox(height: 14),
@@ -98,59 +107,114 @@ class _TodayRing extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final progress = goalMinutes <= 0
-        ? 0.0
-        : stats.minutesToday / goalMinutes;
+    final progress = goalMinutes <= 0 ? 0.0 : stats.minutesToday / goalMinutes;
     final met = progress >= 1;
+    // Long-press on the ring still edits the goal for those who know it,
+    // but the visible "Edit goal" pill below is the discoverable way in.
     return GestureDetector(
       onLongPress: () => _editGoal(context, ref),
       child: Column(
         children: [
-          SizedBox(
-            width: 168,
-            height: 168,
-            child: CustomPaint(
-              painter: GoalRingPainter(
-                progress: progress,
-                track: ka.hairline,
-                accent: ka.accent,
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '${stats.minutesToday}',
-                      style: ka
-                          .display(size: 44, weight: FontWeight.w600)
-                          .copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                    ),
-                    Text(
-                      l10n.statsMinToday,
-                      style: ka
-                          .ui(size: 9.5, weight: FontWeight.w600)
-                          .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
-                    ),
-                  ],
+          Semantics(
+            label: l10n.uiStatsRingSemantics(stats.minutesToday, goalMinutes),
+            excludeSemantics: true,
+            child: SizedBox(
+              width: 168,
+              height: 168,
+              child: CustomPaint(
+                painter: GoalRingPainter(
+                  progress: progress,
+                  track: ka.hairline,
+                  accent: ka.accent,
+                ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${stats.minutesToday}',
+                        style: ka
+                            .display(size: 44, weight: FontWeight.w600)
+                            .copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                      ),
+                      Text(
+                        l10n.statsMinToday,
+                        style: ka
+                            .ui(size: 9.5, weight: FontWeight.w600)
+                            .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => _editGoal(context, ref),
-            child: Text(
-              met
-                  ? l10n.statsGoalMet(goalMinutes)
-                  : l10n.statsOfGoal(goalMinutes),
-              style: ka
-                  .ui(size: 12.5)
-                  .copyWith(color: met ? ka.accent : ka.inkMuted),
+          Text(
+            met
+                ? l10n.statsGoalMet(goalMinutes)
+                : l10n.statsOfGoal(goalMinutes),
+            style: ka
+                .ui(size: 12.5)
+                .copyWith(color: met ? ka.accent : ka.inkMuted),
+          ),
+          const SizedBox(height: 6),
+          _EditGoalButton(onPressed: () => _editGoal(context, ref)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A quiet hairline pill under the ring: the visible way to change the
+/// daily goal. 44pt tall hit area around a ~32pt pill.
+class _EditGoalButton extends StatelessWidget {
+  const _EditGoalButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final label = AppLocalizations.of(context)!.uiStatsEditGoal;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                border: Border.all(color: ka.hairline),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(context.icons.edit, size: 14, color: ka.inkMuted),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: ka
+                        .ui(size: 12.5, weight: FontWeight.w500)
+                        .copyWith(color: ka.ink),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -236,20 +300,34 @@ class _BarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final weekdayLetters =
-        AppLocalizations.of(context)!.statsWeekdayLetters.split(',');
+    final weekdayLetters = AppLocalizations.of(
+      context,
+    )!.statsWeekdayLetters.split(',');
     final labels = stats.last14Days
         .map((d) => weekdayLetters[_weekdayOf(d.dayKey) - 1])
         .toList();
-    return CustomPaint(
-      size: Size.infinite,
-      painter: BarChartPainter(
-        daySeconds: stats.last14Days.map((d) => d.seconds).toList(),
-        dayLabels: labels,
-        goalSeconds: goalMinutes * 60,
-        accent: ka.accent,
-        hairline: ka.hairline,
-        labelStyle: ka.mono(size: 9, color: ka.inkFaint),
+    final goalSeconds = goalMinutes * 60;
+    final days = stats.last14Days;
+    // A painted chart is invisible to screen readers; summarise it.
+    final summary = AppLocalizations.of(context)!.uiStatsBarChartSemantics(
+      days.where((d) => d.seconds > 0).length,
+      goalSeconds > 0 ? days.where((d) => d.seconds >= goalSeconds).length : 0,
+      goalMinutes,
+      stats.minutesToday,
+    );
+    return Semantics(
+      label: summary,
+      image: true,
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: BarChartPainter(
+          daySeconds: days.map((d) => d.seconds).toList(),
+          dayLabels: labels,
+          goalSeconds: goalSeconds,
+          accent: ka.accent,
+          hairline: ka.hairline,
+          labelStyle: ka.mono(size: 9, color: ka.inkFaint),
+        ),
       ),
     );
   }
@@ -269,8 +347,9 @@ class _StatTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final finished = ref.watch(booksFinishedProvider).value ?? 0;
-    Widget tile(String value, String label) =>
-        Expanded(child: _StatTile(value: value, label: label));
+    Widget tile(String value, String label) => Expanded(
+      child: _StatTile(value: value, label: label),
+    );
     return Column(
       children: [
         Row(
@@ -280,18 +359,20 @@ class _StatTiles extends ConsumerWidget {
               l10n.statsTotalTime,
             ),
             const SizedBox(width: 12),
-            tile(formatCount(stats.totalWords), l10n.statsWordsRead),
+            tile(formatCount(context, stats.totalWords), l10n.statsWordsRead),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             tile(
-              stats.avgWpm > 0 ? '${stats.avgWpm.round()}' : '—',
+              stats.avgWpm > 0
+                  ? formatCount(context, stats.avgWpm.round())
+                  : '—',
               l10n.statsAvgWpm,
             ),
             const SizedBox(width: 12),
-            tile('$finished', l10n.statsBooksFinished),
+            tile(formatCount(context, finished), l10n.statsBooksFinished),
           ],
         ),
       ],
@@ -370,17 +451,28 @@ class _HeatmapCard extends ConsumerWidget {
         ],
     ];
 
+    final l10n = AppLocalizations.of(context)!;
+    final shown = [for (final w in weeks) ...w.where((s) => s >= 0)];
+    final goalSeconds = goal * 60;
     return _Card(
-      title: AppLocalizations.of(context)!.statsLastWeeks(_weeksShown),
-      child: AspectRatio(
-        aspectRatio: _weeksShown / 7.6,
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: HeatmapPainter(
-            weeks: weeks,
-            goalSeconds: goal * 60,
-            accent: ka.accent,
-            empty: ka.hairline.withValues(alpha: 0.55),
+      title: l10n.statsLastWeeks(_weeksShown),
+      child: Semantics(
+        label: l10n.uiStatsHeatmapSemantics(
+          _weeksShown,
+          shown.where((s) => s > 0).length,
+          goalSeconds > 0 ? shown.where((s) => s >= goalSeconds).length : 0,
+        ),
+        image: true,
+        child: AspectRatio(
+          aspectRatio: _weeksShown / 7.6,
+          child: CustomPaint(
+            size: Size.infinite,
+            painter: HeatmapPainter(
+              weeks: weeks,
+              goalSeconds: goalSeconds,
+              accent: ka.accent,
+              empty: ka.hairline.withValues(alpha: 0.55),
+            ),
           ),
         ),
       ),
@@ -544,12 +636,10 @@ String formatMinutes(BuildContext context, int minutes) {
       : '$h${l10n.unitHourShort} $m${l10n.unitMinuteShort}';
 }
 
-String formatCount(int n) {
-  if (n < 10000) return '$n';
-  if (n < 1000000) {
-    final k = n / 1000;
-    return k >= 100 ? '${k.round()}k' : '${(k * 10).round() / 10}k';
-  }
-  final m = n / 1000000;
-  return '${(math.max(m, 0.1) * 10).round() / 10}M';
+/// A count in the app's locale: grouped below 10 000 ("9,412" / "9.412"),
+/// compact above it ("12.4K" / "12,4 B").
+String formatCount(BuildContext context, int n) {
+  final locale = Localizations.localeOf(context).toString();
+  if (n < 10000) return NumberFormat.decimalPattern(locale).format(n);
+  return NumberFormat.compact(locale: locale).format(n);
 }

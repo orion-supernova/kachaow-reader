@@ -20,3 +20,11 @@ const Set<String> kSupportedExtensions = {'epub', 'pdf', 'docx', 'txt', 'md'};
 /// framework's 500 ms default, so a held finger gets the menu fast without
 /// colliding with taps or scroll drags.
 const Duration kQuickLongPress = Duration(milliseconds: 280);
+
+/// The app's display name, as shown in the window title and About.
+const String kAppName = 'Ka-Chaow Reader';
+
+/// The marketing version shown in Settings → About. `package_info_plus` isn't
+/// a dependency (and an offline reader shouldn't grow one for a label), so
+/// this mirrors pubspec.yaml's `version:` — bump the two together.
+const String kAppVersion = '0.1.15';

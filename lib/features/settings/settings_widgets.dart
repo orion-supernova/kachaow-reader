@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 
 /// Titled group of settings rows with a hairline divider header.
@@ -64,16 +65,20 @@ class SettingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    // Several description strings are deliberately blank in the ARB files;
+    // a blank one must not leave an empty line's worth of gap.
+    final desc = description;
+    final hasDescription = desc != null && desc.trim().isNotEmpty;
     final labelColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(label, style: ka.ui(size: 14, weight: FontWeight.w500)),
-        if (description != null)
+        if (hasDescription)
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              description!,
+              desc,
               style: ka
                   .ui(size: 11.5)
                   .copyWith(color: ka.inkMuted, height: 1.35),
@@ -83,7 +88,12 @@ class SettingRow extends StatelessWidget {
     );
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, stacked ? 16 : 10, 16, stacked ? 18 : 10),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        stacked ? 16 : 10,
+        16,
+        stacked ? 18 : 10,
+      ),
       child: stacked
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,11 +186,16 @@ class SettingSlider extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 56,
+          // A floor, not a fixed width: "1000 wpm" (or "1000 kelime/dk")
+          // used to wrap inside a fixed 56pt box. Short values keep the old
+          // alignment; long ones take what they need on one line.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 56),
             child: Text(
               valueLabel,
               textAlign: TextAlign.right,
+              maxLines: 1,
+              softWrap: false,
               style: ka.mono(size: 13).copyWith(color: ka.ink),
             ),
           ),
@@ -190,6 +205,9 @@ class SettingSlider extends StatelessWidget {
   }
 }
 
+/// A single choice among a few options. Up to three options render as a
+/// segmented control; with more, the segments get too narrow on a 320pt
+/// phone (and in Turkish), so the options wrap as a row of pill chips.
 class SettingSegmented<T> extends StatelessWidget {
   const SettingSegmented({
     super.key,
@@ -206,22 +224,169 @@ class SettingSegmented<T> extends StatelessWidget {
   final List<(T, String)> options;
   final ValueChanged<T> onChanged;
 
+  /// Above this many options the control switches to wrapping chips.
+  static const maxSegments = 3;
+
   @override
   Widget build(BuildContext context) {
     return SettingRow(
       stacked: true,
       label: label,
       description: description,
-      child: SegmentedButton<T>(
-        showSelectedIcon: false,
-        segments: [
-          for (final (v, l) in options) ButtonSegment(value: v, label: Text(l)),
-        ],
-        selected: {value},
-        onSelectionChanged: (s) {
-          Haptics.tick();
-          onChanged(s.first);
+      child: options.length > maxSegments
+          ? SettingChoiceChips<T>(
+              value: value,
+              options: options,
+              onChanged: onChanged,
+            )
+          : SegmentedButton<T>(
+              showSelectedIcon: false,
+              segments: [
+                for (final (v, l) in options)
+                  ButtonSegment(value: v, label: Text(l)),
+              ],
+              selected: {value},
+              onSelectionChanged: (s) {
+                Haptics.tick();
+                onChanged(s.first);
+              },
+            ),
+    );
+  }
+}
+
+/// Wrapping single-choice pills, in the same language as the library's
+/// collection chips: hairline outline at rest, accent fill when selected.
+class SettingChoiceChips<T> extends StatelessWidget {
+  const SettingChoiceChips({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final T value;
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (v, l) in options)
+          Semantics(
+            button: true,
+            selected: v == value,
+            inMutuallyExclusiveGroup: true,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                onTap: v == value
+                    ? null
+                    : () {
+                        Haptics.tick();
+                        onChanged(v);
+                      },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  curve: Curves.easeOut,
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: v == value ? ka.accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                    border: Border.all(
+                      color: v == value ? ka.accent : ka.hairline,
+                    ),
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      l,
+                      style: ka
+                          .ui(
+                            size: 13,
+                            weight: v == value
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          )
+                          .copyWith(color: v == value ? Colors.white : ka.ink),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A tappable row that opens something (a page, a sheet): label, optional
+/// description and trailing value, and a chevron.
+class SettingNavRow extends StatelessWidget {
+  const SettingNavRow({
+    super.key,
+    required this.label,
+    this.description,
+    this.value,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? description;
+  final String? value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          onTap();
         },
+        child: SettingRow(
+          label: label,
+          description: description,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (value != null) ...[
+                Text(value!, style: ka.mono(size: 12.5)),
+                const SizedBox(width: 6),
+              ],
+              Icon(context.icons.chevronRight, size: 18, color: ka.inkFaint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A read-only label/value row (e.g. the app version).
+class SettingValueRow extends StatelessWidget {
+  const SettingValueRow({super.key, required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return SettingRow(
+      label: label,
+      child: SelectableText(
+        value,
+        style: ka.mono(size: 12.5).copyWith(color: ka.ink),
       ),
     );
   }
