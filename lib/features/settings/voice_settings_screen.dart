@@ -8,12 +8,16 @@ import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
-import '../../core/widgets/ka_back_button.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_dialog.dart';
+import '../../core/widgets/ka_loader.dart';
+import '../../core/widgets/ka_page.dart';
+import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../reader/neural_voices.dart';
 import '../reader/tts_service.dart';
+import '../stats/stats_painters.dart';
 
 /// True when a voice's locale (e.g. 'en-US') belongs to the app's language
 /// code (e.g. 'en').
@@ -137,8 +141,9 @@ class _NarrationVoiceTileState extends ConsumerState<NarrationVoiceTile> {
   Future<List<TtsVoice>> _systemVoices(String localeCode) {
     if (_voicesFuture == null || _voicesLocale != localeCode) {
       _voicesLocale = localeCode;
-      _voicesFuture =
-          ref.read(ttsServiceProvider).getVoices(language: localeCode);
+      _voicesFuture = ref
+          .read(ttsServiceProvider)
+          .getVoices(language: localeCode);
     }
     return _voicesFuture!;
   }
@@ -149,36 +154,40 @@ class _NarrationVoiceTileState extends ConsumerState<NarrationVoiceTile> {
     final l10n = AppLocalizations.of(context)!;
     final s = ref.watch(settingsProvider);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius:
-            const BorderRadius.vertical(top: Radius.circular(14)),
-        onTap: () {
-          Haptics.tap();
-          Navigator.of(context).push(
-            KaPageRoute(builder: (_) => const VoiceSettingsScreen()),
-          );
-        },
+    return KaPressable(
+      pressedScale: 1,
+      pressedOpacity: 0.55,
+      onTap: () => Navigator.of(
+        context,
+      ).push(KaPageRoute(builder: (_) => const VoiceSettingsScreen())),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Row(
             children: [
+              Text(
+                l10n.narrationVoice,
+                style: ka.ui(size: 15.5, weight: FontWeight.w500),
+              ),
+              const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.narrationVoice,
-                      style: ka.ui(size: 14, weight: FontWeight.w500),
-                    ),
-                    const SizedBox(height: 2),
-                    _currentVoiceLabel(ka, l10n, s.narrationVoice, s.localeCode),
-                  ],
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: _currentVoiceLabel(
+                    ka,
+                    l10n,
+                    s.narrationVoice,
+                    s.localeCode,
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(context.icons.chevronRight, size: 20, color: ka.inkFaint),
+              const SizedBox(width: 6),
+              Icon(
+                context.icons.chevronRight,
+                size: 16,
+                color: ka.inkFaint.withValues(alpha: 0.7),
+              ),
             ],
           ),
         ),
@@ -192,7 +201,7 @@ class _NarrationVoiceTileState extends ConsumerState<NarrationVoiceTile> {
     String narrationVoice,
     String localeCode,
   ) {
-    final style = ka.ui(size: 11.5).copyWith(color: ka.inkMuted);
+    final style = ka.ui(size: 15).copyWith(color: ka.inkMuted);
 
     if (narrationVoice.startsWith('neural:')) {
       final id = narrationVoice.substring('neural:'.length);
@@ -266,14 +275,18 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
     Haptics.tap();
     unawaited(_tts.stop()); // never talk over a device-voice preview
     if (_samples.playingId == voice.id) {
-      unawaited(_samples.stop().then((_) {
-        if (mounted) setState(() {});
-      }));
+      unawaited(
+        _samples.stop().then((_) {
+          if (mounted) setState(() {});
+        }),
+      );
       return;
     }
-    unawaited(_samples.play(voice.id, () {
-      if (mounted) setState(() {});
-    }));
+    unawaited(
+      _samples.play(voice.id, () {
+        if (mounted) setState(() {});
+      }),
+    );
   }
 
   Future<List<TtsVoice>> _systemVoices(String localeCode) {
@@ -341,113 +354,96 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
 
     // App-language voices first; the rest keep their catalog order below.
     final neural = [
-      ...kNeuralVoiceCatalog
-          .where((v) => _matchesAppLocale(v.localeCode, locale)),
-      ...kNeuralVoiceCatalog
-          .where((v) => !_matchesAppLocale(v.localeCode, locale)),
+      ...kNeuralVoiceCatalog.where(
+        (v) => _matchesAppLocale(v.localeCode, locale),
+      ),
+      ...kNeuralVoiceCatalog.where(
+        (v) => !_matchesAppLocale(v.localeCode, locale),
+      ),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: const KaBackButton(),
-        title: Text(l10n.narrationVoice),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
-        children: [
-          const SizedBox(height: 4),
-          _card(ka, [_autoRow(ka, l10n, selected)]),
-          _sectionHeader(ka, l10n.neuralVoicesHeader),
-          _card(ka, [
+    return KaPage(
+      title: l10n.narrationVoice,
+      children: [
+        KaGroup(children: [_autoRow(ka, l10n, selected)]),
+        KaGroup(
+          header: l10n.neuralVoicesHeader,
+          children: [
             for (final voice in neural)
               _neuralRow(ka, l10n, store, voice, selected),
-          ]),
-          _sectionHeader(ka, l10n.deviceVoicesHeader),
-          _deviceVoicesCard(ka, l10n, selected, locale),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              l10n.moreVoicesHint,
-              style: ka
-                  .ui(size: 12)
-                  .copyWith(color: ka.inkMuted, height: 1.5),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionHeader(KaTheme ka, String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
-      child: Text(
-        text, // pre-uppercased in the ARBs
-        style: ka
-            .ui(size: 11, weight: FontWeight.w600)
-            .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
-      ),
-    );
-  }
-
-  /// Bordered card, rows separated by hairlines; the clip + inner Material
-  /// keep tap highlights rounded at the corners.
-  Widget _card(KaTheme ka, List<Widget> rows) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ka.hairline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: ka.surface,
-        child: Column(
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Divider(height: 1, color: ka.hairline),
-                ),
-              rows[i],
-            ],
           ],
         ),
+        _deviceVoicesGroup(ka, l10n, selected, locale),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Text(
+            l10n.moreVoicesHint,
+            style: ka.ui(size: 12.5, color: ka.inkMuted).copyWith(height: 1.45),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A trailing check for the selected voice.
+  Widget _check(KaTheme ka) => Container(
+    width: 22,
+    height: 22,
+    decoration: BoxDecoration(color: ka.accent, shape: BoxShape.circle),
+    child: Icon(context.glyphs.check, size: 13, color: Colors.white),
+  );
+
+  /// A tappable row of the voice lists.
+  Widget _row({required VoidCallback? onTap, required Widget child}) {
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        child: child,
       ),
+    );
+    if (onTap == null) return row;
+    return KaPressable(
+      pressedScale: 1,
+      pressedOpacity: 0.55,
+      onTap: onTap,
+      child: row,
     );
   }
 
   Widget _autoRow(KaTheme ka, AppLocalizations l10n, String selected) {
     final isSelected = selected == 'auto';
-    return InkWell(
+    return _row(
       onTap: () => _select('auto'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          children: [
-            Expanded(
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     l10n.voiceAuto,
-                    style: ka.ui(size: 14, weight: FontWeight.w500),
+                    style: ka.ui(size: 15.5, weight: FontWeight.w500),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     l10n.voiceAutoDesc,
-                    style: ka.ui(size: 11.5).copyWith(color: ka.inkMuted),
+                    style: ka
+                        .ui(size: 12.5, color: ka.inkMuted)
+                        .copyWith(height: 1.3),
                   ),
                 ],
               ),
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 8),
-              Icon(context.icons.check, size: 20, color: ka.accent),
-            ],
+          ),
+          if (isSelected) ...[
+            const SizedBox(width: 8),
+            _check(ka),
+            const SizedBox(width: 8),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -461,72 +457,64 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
   ) {
     final status = store.statusOf(voice.id);
     final isSelected = selected == 'neural:${voice.id}';
+    final playing = _samples.playingId == voice.id;
 
     final VoidCallback? onTap = switch (status) {
       NeuralVoiceStatus.ready => () => _select('neural:${voice.id}'),
-      NeuralVoiceStatus.notDownloaded ||
-      NeuralVoiceStatus.failed =>
-        () {
-          Haptics.tap();
-          unawaited(store.download(voice.id));
-        },
+      NeuralVoiceStatus.notDownloaded || NeuralVoiceStatus.failed => () {
+        Haptics.tap();
+        unawaited(store.download(voice.id));
+      },
       NeuralVoiceStatus.downloading => null,
     };
 
-    return InkWell(
+    return _row(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      text: voice.name,
-                      style: ka.ui(size: 14, weight: FontWeight.w500),
-                      children: [
-                        TextSpan(
-                          text: ' · ${voice.sizeMb} MB',
-                          style: ka.mono(size: 11.5),
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (status == NeuralVoiceStatus.failed) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      // The real cause, not just "it failed" — this download
-                      // once failed identically every time with nothing to
-                      // go on but a debugPrint stripped from release builds.
-                      store.errorOf(voice.id) ?? l10n.voiceDownloadFailed,
-                      style: ka.ui(size: 11.5).copyWith(color: ka.accent),
-                    ),
-                  ],
-                ],
-              ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  voice.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ka.ui(size: 15.5, weight: FontWeight.w500),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  // The real cause, not just "it failed": this download once
+                  // failed identically every time with nothing to go on but
+                  // a debugPrint stripped from release builds.
+                  status == NeuralVoiceStatus.failed
+                      ? store.errorOf(voice.id) ?? l10n.voiceDownloadFailed
+                      : '${voice.sizeMb} MB',
+                  style: ka
+                      .ui(
+                        size: 12.5,
+                        color: status == NeuralVoiceStatus.failed
+                            ? ka.accent
+                            : ka.inkMuted,
+                      )
+                      .copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            IconButton(
-              icon: Icon(
-                _samples.playingId == voice.id
-                    ? context.icons.stop
-                    : context.icons.play,
-                size: 20,
-                color: _samples.playingId == voice.id ? ka.accent : ka.inkMuted,
-              ),
-              tooltip: _samples.playingId == voice.id
-                  ? l10n.uiVoiceStopSample
-                  : l10n.voicePlaySample,
-              onPressed: () => _toggleSample(voice),
-            ),
-            ..._neuralTrailing(ka, store, voice, status, isSelected),
-          ],
-        ),
+          ),
+          const SizedBox(width: 6),
+          KaIconButton(
+            icon: playing ? context.icons.stop : context.icons.play,
+            size: 34,
+            iconSize: 16,
+            selected: playing,
+            tooltip: playing ? l10n.uiVoiceStopSample : l10n.voicePlaySample,
+            onPressed: () => _toggleSample(voice),
+          ),
+          ..._neuralTrailing(ka, store, voice, status, isSelected),
+        ],
       ),
     );
   }
@@ -538,12 +526,15 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
     NeuralVoiceStatus status,
     bool isSelected,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     switch (status) {
       case NeuralVoiceStatus.notDownloaded:
         return [
-          IconButton(
-            tooltip: AppLocalizations.of(context)!.uiVoiceDownload,
-            icon: Icon(context.icons.download, size: 20, color: ka.inkMuted),
+          KaIconButton(
+            tooltip: l10n.uiVoiceDownload,
+            icon: context.icons.download,
+            size: 34,
+            iconSize: 16,
             onPressed: () {
               Haptics.tap();
               unawaited(store.download(voice.id));
@@ -551,31 +542,54 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
           ),
         ];
       case NeuralVoiceStatus.downloading:
-        // Null progress means indeterminate — either the server sent no
+        // Null progress means indeterminate: either the server sent no
         // Content-Length, or the bytes are down and we're unpacking.
         final progress = store.progressOf(voice.id);
         return [
           SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(
-              value: progress,
-              strokeWidth: 2,
-              color: ka.accent,
+            width: 44,
+            height: 44,
+            child: Center(
+              child: progress == null
+                  ? const KaLoader(size: 4)
+                  : SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CustomPaint(
+                        painter: GoalRingPainter(
+                          progress: progress,
+                          track: ka.fill,
+                          accent: ka.accent,
+                          strokeWidth: 3,
+                        ),
+                        child: Center(
+                          child: Text(
+                            '${(progress * 100).round()}',
+                            style: ka
+                                .ui(
+                                  size: 8.5,
+                                  weight: FontWeight.w700,
+                                  color: ka.inkMuted,
+                                )
+                                .copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            progress == null ? '···' : '${(progress * 100).round()}%',
-            style: ka.mono(size: 11.5),
-          ),
-          const SizedBox(width: 4),
         ];
       case NeuralVoiceStatus.failed:
         return [
-          IconButton(
-            tooltip: AppLocalizations.of(context)!.uiVoiceRetry,
-            icon: Icon(context.icons.retry, size: 20, color: ka.inkMuted),
+          KaIconButton(
+            tooltip: l10n.uiVoiceRetry,
+            icon: context.icons.retry,
+            size: 34,
+            iconSize: 16,
             onPressed: () {
               Haptics.tap();
               unawaited(store.download(voice.id));
@@ -584,18 +598,21 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
         ];
       case NeuralVoiceStatus.ready:
         return [
-          if (isSelected)
-            Icon(context.icons.check, size: 20, color: ka.accent),
-          IconButton(
-            tooltip: AppLocalizations.of(context)!.uiVoiceDelete,
-            icon: Icon(context.icons.delete, size: 19, color: ka.inkFaint),
+          KaIconButton(
+            tooltip: l10n.uiVoiceDelete,
+            icon: context.icons.delete,
+            filled: false,
+            size: 34,
+            iconSize: 17,
+            color: ka.inkFaint,
             onPressed: () => unawaited(_deleteNeuralVoice(voice)),
           ),
+          if (isSelected) ...[_check(ka), const SizedBox(width: 8)],
         ];
     }
   }
 
-  Widget _deviceVoicesCard(
+  Widget _deviceVoicesGroup(
     KaTheme ka,
     AppLocalizations l10n,
     String selected,
@@ -605,30 +622,30 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
       future: _systemVoices(locale),
       builder: (context, snap) {
         if (!snap.hasData) {
-          return _card(ka, [
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 22),
-              child: Center(
-                child: SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
-          ]);
+          return KaGroup(
+            header: l10n.deviceVoicesHeader,
+            children: const [
+              SizedBox(height: 64, child: Center(child: KaLoader(size: 6))),
+            ],
+          );
         }
         const rank = {'premium': 0, 'enhanced': 1, 'default': 2};
-        final voices = [...snap.data!]..sort((a, b) {
-            final byQuality =
-                (rank[a.quality] ?? 3).compareTo(rank[b.quality] ?? 3);
+        final voices = [...snap.data!]
+          ..sort((a, b) {
+            final byQuality = (rank[a.quality] ?? 3).compareTo(
+              rank[b.quality] ?? 3,
+            );
             if (byQuality != 0) return byQuality;
             return a.name.compareTo(b.name);
           });
         if (voices.isEmpty) return const SizedBox.shrink();
-        return _card(ka, [
-          for (final voice in voices) _deviceRow(ka, l10n, voice, selected, locale),
-        ]);
+        return KaGroup(
+          header: l10n.deviceVoicesHeader,
+          children: [
+            for (final voice in voices)
+              _deviceRow(ka, l10n, voice, selected, locale),
+          ],
+        );
       },
     );
   }
@@ -647,43 +664,37 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
       _ => null,
     };
 
-    return InkWell(
+    return _row(
       onTap: () => _selectSystemVoice(voice, locale, l10n.voicePreviewText),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          children: [
-            Expanded(
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              voice.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ka.ui(size: 15.5, weight: FontWeight.w500),
+            ),
+          ),
+          if (qualityLabel != null) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: ka.fill,
+                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+              ),
               child: Text(
-                voice.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(size: 14, weight: FontWeight.w500),
+                qualityLabel, // pre-uppercased in the ARBs
+                style: ka
+                    .ui(size: 9.5, weight: FontWeight.w700, color: ka.inkMuted)
+                    .copyWith(letterSpacing: 0.8),
               ),
             ),
-            if (qualityLabel != null) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: ka.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  qualityLabel, // pre-uppercased in the ARBs
-                  style: ka
-                      .ui(size: 9, weight: FontWeight.w700)
-                      .copyWith(color: ka.accent, letterSpacing: 1.2),
-                ),
-              ),
-            ],
-            if (isSelected) ...[
-              const SizedBox(width: 8),
-              Icon(context.icons.check, size: 20, color: ka.accent),
-            ],
           ],
-        ),
+          if (isSelected) ...[const SizedBox(width: 10), _check(ka)],
+          const SizedBox(width: 8),
+        ],
       ),
     );
   }

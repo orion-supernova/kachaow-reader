@@ -5,18 +5,21 @@ import 'package:intl/intl.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
-import '../../core/widgets/ka_back_button.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
+import '../../core/widgets/ka_page.dart';
+import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../data/repositories/stats_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/reading_stats.dart';
 import '../../providers.dart';
 import 'stats_painters.dart';
 
-/// Full reading-stats surface: today's goal ring, streaks, a 14-day bar
-/// chart, lifetime tiles, a calendar heatmap, and time per book — all
-/// hand-painted in the app's gauge language.
+/// The reading dashboard: today's goal ring, streaks, a 14-day chart,
+/// lifetime figures, a calendar heatmap, and time per book — hand-painted
+/// in the app's gauge language. Before the first session it becomes an
+/// invitation instead of a wall of zeros.
 ///
 /// A top-level tab in the home shell (no back button there); still works
 /// pushed on its own, e.g. from a test or a deep link.
@@ -32,76 +35,92 @@ class StatsScreen extends ConsumerWidget {
       settingsProvider.select((s) => s.dailyGoalMinutes),
     );
 
-    return Scaffold(
-      backgroundColor: ka.canvas,
-      appBar: AppBar(
-        leading: Navigator.of(context).canPop() ? const KaBackButton() : null,
-        automaticallyImplyLeading: false,
-        title: Text(l10n.statsYourReading),
-      ),
-      body: stats.when(
-        error: (e, _) => Center(
+    final List<Widget> children = stats.when(
+      error: (e, _) => [
+        Padding(
+          padding: const EdgeInsets.only(top: 60),
           child: Text(
             l10n.statsFailedToLoad('$e'),
-            style: ka.ui(size: 13).copyWith(color: ka.inkMuted),
+            textAlign: TextAlign.center,
+            style: ka.ui(size: 13.5, color: ka.inkMuted),
           ),
         ),
-        loading: () => Center(
-          child: Semantics(label: l10n.uiStatsLoading, child: const KaLoader()),
-        ),
-        data: (s) => ListView(
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 40),
-          children: [
-            Center(
-              child: _TodayRing(stats: s, goalMinutes: goalMinutes),
+      ],
+      loading: () => [
+        Padding(
+          padding: const EdgeInsets.only(top: 120),
+          child: Center(
+            child: Semantics(
+              label: l10n.uiStatsLoading,
+              child: const KaLoader(),
             ),
-            const SizedBox(height: 26),
-            _StreakRow(stats: s),
-            const SizedBox(height: 14),
-            _Card(
-              title: l10n.statsLast14Days,
-              child: SizedBox(
-                height: 132,
-                child: _BarChart(stats: s, goalMinutes: goalMinutes),
-              ),
-            ),
-            const SizedBox(height: 14),
-            _StatTiles(stats: s),
-            const SizedBox(height: 14),
-            const _HeatmapCard(),
-            const SizedBox(height: 14),
-            const _PerBookCard(),
-          ],
+          ),
         ),
-      ),
+      ],
+      data: (s) => _hasHistory(s)
+          ? [
+              const SizedBox(height: 16),
+              _TodayCard(stats: s, goalMinutes: goalMinutes),
+              const SizedBox(height: 12),
+              _StreakRow(stats: s),
+              const SizedBox(height: 12),
+              _ChartCard(stats: s, goalMinutes: goalMinutes),
+              _SectionLabel(l10n.sh2StatsAllTime),
+              _StatTiles(stats: s),
+              const SizedBox(height: 12),
+              const _HeatmapCard(),
+              const _PerBookCard(),
+            ]
+          : [
+              const SizedBox(height: 16),
+              _WelcomeCard(goalMinutes: goalMinutes),
+              const SizedBox(height: 12),
+              _ChartCard(stats: s, goalMinutes: goalMinutes, ghost: true),
+              const _PreviewGroup(),
+            ],
     );
+
+    return KaPage(title: l10n.statsYourReading, children: children);
   }
+
+  /// Anything read, ever (a sub-minute session still counts).
+  static bool _hasHistory(ReadingStats s) =>
+      s.totalMinutes > 0 ||
+      s.totalWords > 0 ||
+      s.longestStreak > 0 ||
+      s.last14Days.any((d) => d.seconds > 0);
 }
 
-// ---- Today ring ----------------------------------------------------------
+Future<void> _editGoal(
+  BuildContext context,
+  WidgetRef ref,
+  int goalMinutes,
+) async {
+  Haptics.tap();
+  final l10n = AppLocalizations.of(context)!;
+  final result = await showKaInputDialog(
+    context,
+    title: l10n.statsDailyGoalTitle,
+    initial: '$goalMinutes',
+    hint: '5–120',
+    confirmLabel: l10n.statsSetGoal,
+  );
+  final minutes = int.tryParse(result ?? '');
+  if (minutes == null) return;
+  ref
+      .read(settingsProvider.notifier)
+      .update((s) => s.copyWith(dailyGoalMinutes: minutes.clamp(5, 120)));
+}
 
-class _TodayRing extends ConsumerWidget {
-  const _TodayRing({required this.stats, required this.goalMinutes});
+const _tabular = [FontFeature.tabularFigures()];
+
+// ---- Today ---------------------------------------------------------------
+
+class _TodayCard extends ConsumerWidget {
+  const _TodayCard({required this.stats, required this.goalMinutes});
 
   final ReadingStats stats;
   final int goalMinutes;
-
-  Future<void> _editGoal(BuildContext context, WidgetRef ref) async {
-    Haptics.tap();
-    final l10n = AppLocalizations.of(context)!;
-    final result = await showKaInputDialog(
-      context,
-      title: l10n.statsDailyGoalTitle,
-      initial: '$goalMinutes',
-      hint: '5–120',
-      confirmLabel: l10n.statsSetGoal,
-    );
-    final minutes = int.tryParse(result ?? '');
-    if (minutes == null) return;
-    ref
-        .read(settingsProvider.notifier)
-        .update((s) => s.copyWith(dailyGoalMinutes: minutes.clamp(5, 120)));
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -109,69 +128,131 @@ class _TodayRing extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final progress = goalMinutes <= 0 ? 0.0 : stats.minutesToday / goalMinutes;
     final met = progress >= 1;
-    // Long-press on the ring still edits the goal for those who know it,
-    // but the visible "Edit goal" pill below is the discoverable way in.
-    return GestureDetector(
-      onLongPress: () => _editGoal(context, ref),
-      child: Column(
+    final left = (goalMinutes - stats.minutesToday).clamp(0, goalMinutes);
+    return _Card(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Row(
         children: [
-          Semantics(
-            label: l10n.uiStatsRingSemantics(stats.minutesToday, goalMinutes),
-            excludeSemantics: true,
-            child: SizedBox(
-              width: 168,
-              height: 168,
-              child: CustomPaint(
-                painter: GoalRingPainter(
-                  progress: progress,
-                  track: ka.hairline,
-                  accent: ka.accent,
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${stats.minutesToday}',
-                        style: ka
-                            .display(size: 44, weight: FontWeight.w600)
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                      ),
-                      Text(
-                        l10n.statsMinToday,
-                        style: ka
-                            .ui(size: 9.5, weight: FontWeight.w600)
-                            .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
-                      ),
-                    ],
+          // Long-press on the ring still edits the goal for those who know
+          // it; the visible button is the discoverable way in.
+          GestureDetector(
+            onLongPress: () => _editGoal(context, ref, goalMinutes),
+            child: _Ring(
+              progress: progress,
+              size: 124,
+              semantics: l10n.uiStatsRingSemantics(
+                stats.minutesToday,
+                goalMinutes,
+              ),
+              center: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${stats.minutesToday}',
+                    style: ka
+                        .ui(size: 34, weight: FontWeight.w700)
+                        .copyWith(fontFeatures: _tabular, height: 1.05),
                   ),
-                ),
+                  Text(
+                    l10n.sh2StatsMinUnit,
+                    style: ka.ui(
+                      size: 12.5,
+                      weight: FontWeight.w600,
+                      color: ka.inkMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            met
-                ? l10n.statsGoalMet(goalMinutes)
-                : l10n.statsOfGoal(goalMinutes),
-            style: ka
-                .ui(size: 12.5)
-                .copyWith(color: met ? ka.accent : ka.inkMuted),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.sh2StatsToday,
+                  style: ka.ui(
+                    size: 13,
+                    weight: FontWeight.w600,
+                    color: met ? ka.accent : ka.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  met ? l10n.sh2StatsGoalMet : l10n.sh2StatsToGo(left),
+                  style: ka.display(size: 22).copyWith(height: 1.15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  met
+                      ? l10n.sh2StatsGoalMetBody(
+                          stats.minutesToday,
+                          goalMinutes,
+                        )
+                      : l10n.sh2StatsOfGoal(goalMinutes),
+                  style: ka
+                      .ui(size: 13, color: ka.inkMuted)
+                      .copyWith(height: 1.35, fontFeatures: _tabular),
+                ),
+                const SizedBox(height: 10),
+                _EditGoalButton(
+                  onPressed: () => _editGoal(context, ref, goalMinutes),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          _EditGoalButton(onPressed: () => _editGoal(context, ref)),
         ],
       ),
     );
   }
 }
 
-/// A quiet hairline pill under the ring: the visible way to change the
-/// daily goal. 44pt tall hit area around a ~32pt pill.
+/// The goal ring with a centred label, sized for the dashboard.
+class _Ring extends StatelessWidget {
+  const _Ring({
+    required this.progress,
+    required this.size,
+    required this.center,
+    this.semantics,
+  });
+
+  final double progress;
+  final double size;
+  final Widget center;
+  final String? semantics;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final still = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      label: semantics,
+      excludeSemantics: semantics != null,
+      child: SizedBox.square(
+        dimension: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: progress),
+          duration: still ? Duration.zero : const Duration(milliseconds: 900),
+          curve: Curves.easeOutCubic,
+          builder: (context, p, child) => CustomPaint(
+            painter: GoalRingPainter(
+              progress: p,
+              track: ka.fill,
+              accent: ka.accent,
+              strokeWidth: size * 0.085,
+            ),
+            child: child,
+          ),
+          child: Center(child: center),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small tonal pill: the visible way to change the daily goal. The hit
+/// area is 44pt tall around the ~32pt pill.
 class _EditGoalButton extends StatelessWidget {
   const _EditGoalButton({required this.onPressed});
 
@@ -185,31 +266,29 @@ class _EditGoalButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
+      child: KaPressable(
         onTap: onPressed,
+        haptic: false,
+        pressedScale: 0.94,
         borderRadius: BorderRadius.circular(KaTheme.radiusPill),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
-          child: Center(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
             widthFactor: 1,
             heightFactor: 1,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              padding: const EdgeInsets.fromLTRB(11, 7, 14, 7),
               decoration: BoxDecoration(
+                color: ka.fill,
                 borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                border: Border.all(color: ka.hairline),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(context.icons.edit, size: 14, color: ka.inkMuted),
+                  Icon(context.icons.edit, size: 14, color: ka.ink),
                   const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: ka
-                        .ui(size: 12.5, weight: FontWeight.w500)
-                        .copyWith(color: ka.ink),
-                  ),
+                  Text(label, style: ka.ui(size: 13, weight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -220,7 +299,139 @@ class _EditGoalButton extends StatelessWidget {
   }
 }
 
-// ---- Streak row ----------------------------------------------------------
+// ---- Welcome (no history yet) ----------------------------------------------
+
+class _WelcomeCard extends ConsumerWidget {
+  const _WelcomeCard({required this.goalMinutes});
+
+  final int goalMinutes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final dark = ka.brightness == Brightness.dark;
+    return _Card(
+      padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
+      child: Column(
+        children: [
+          SizedBox.square(
+            dimension: 96,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // A glow of accent behind the ring: an open invitation.
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        ka.accent.withValues(alpha: dark ? 0.22 : 0.14),
+                        ka.accent.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+                _Ring(
+                  progress: 0,
+                  size: 78,
+                  semantics: l10n.uiStatsRingSemantics(0, goalMinutes),
+                  center: Icon(
+                    context.glyphs.flame,
+                    size: 28,
+                    color: ka.accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            l10n.sh2StatsEmptyTitle,
+            textAlign: TextAlign.center,
+            style: ka.display(size: 22).copyWith(height: 1.2),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.sh2StatsEmptyBody,
+            textAlign: TextAlign.center,
+            style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+            decoration: BoxDecoration(
+              color: ka.fill,
+              borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(context.glyphs.target, size: 15, color: ka.inkMuted),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    '${l10n.sh2StatsDailyGoal} · '
+                    '${l10n.sh2FactGoal(goalMinutes)}',
+                    style: ka
+                        .ui(size: 13, weight: FontWeight.w600)
+                        .copyWith(fontFeatures: _tabular),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                KaIconButton(
+                  icon: context.icons.edit,
+                  size: 32,
+                  iconSize: 14,
+                  background: ka.surface,
+                  tooltip: l10n.uiStatsEditGoal,
+                  onPressed: () => _editGoal(context, ref, goalMinutes),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the dashboard will show, as a quiet preview list.
+class _PreviewGroup extends StatelessWidget {
+  const _PreviewGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final g = context.glyphs;
+    return KaGroup(
+      header: l10n.sh2StatsWhatYoullSee,
+      dividerIndent: 60,
+      children: [
+        for (final (icon, hue, title, sub) in [
+          (g.clock, _Hues.time, l10n.sh2StatsTotalTime, l10n.sh2StatsTrackTime),
+          (g.words, _Hues.words, l10n.sh2StatsWords, l10n.sh2StatsTrackWords),
+          (g.pace, _Hues.pace, l10n.sh2StatsPace, l10n.sh2StatsTrackPace),
+          (
+            g.finished,
+            _Hues.books,
+            l10n.sh2StatsFinished,
+            l10n.sh2StatsTrackFinished,
+          ),
+        ])
+          KaListRow(
+            leading: KaIconBadge(icon: icon, color: hue),
+            title: title,
+            subtitle: sub,
+          ),
+      ],
+    );
+  }
+}
+
+// ---- Streaks ---------------------------------------------------------------
 
 class _StreakRow extends StatelessWidget {
   const _StreakRow({required this.stats});
@@ -232,56 +443,32 @@ class _StreakRow extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final lit = stats.currentStreak > 0;
-    return _Card(
+    return IntrinsicHeight(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 26,
-            height: 32,
-            child: CustomPaint(
-              painter: StreakFlamePainter(
-                color: lit ? ka.accent : ka.inkFaint,
-                lit: lit,
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  lit
-                      ? l10n.statsStreakDays(stats.currentStreak)
-                      : l10n.statsNoStreak,
-                  style: ka.ui(size: 16, weight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  lit ? l10n.statsStreakKeepAlive : l10n.statsStreakLight,
-                  style: ka.ui(size: 12).copyWith(color: ka.inkMuted),
-                ),
-              ],
+            child: _StreakTile(
+              icon: lit ? context.glyphs.flame : context.glyphs.flameOutline,
+              iconColor: lit ? ka.accent : ka.inkFaint,
+              glow: lit,
+              value: stats.currentStreak,
+              caption: lit
+                  ? l10n.sh2StatsCurrentStreak
+                  : l10n.sh2StatsStreakStart,
+              semantics: lit
+                  ? l10n.statsStreakDays(stats.currentStreak)
+                  : l10n.sh2StatsStreakStart,
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${stats.longestStreak}',
-                style: ka
-                    .display(size: 22)
-                    .copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-              ),
-              Text(
-                l10n.statsBest,
-                style: ka
-                    .ui(size: 9, weight: FontWeight.w600)
-                    .copyWith(color: ka.inkFaint, letterSpacing: 2),
-              ),
-            ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: _StreakTile(
+              icon: context.glyphs.trophy,
+              iconColor: _Hues.trophy,
+              value: stats.longestStreak,
+              caption: l10n.sh2StatsBestStreak,
+            ),
           ),
         ],
       ),
@@ -289,33 +476,119 @@ class _StreakRow extends StatelessWidget {
   }
 }
 
-// ---- 14-day bar chart ----------------------------------------------------
+class _StreakTile extends StatelessWidget {
+  const _StreakTile({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.caption,
+    this.glow = false,
+    this.semantics,
+  });
 
-class _BarChart extends StatelessWidget {
-  const _BarChart({required this.stats, required this.goalMinutes});
-
-  final ReadingStats stats;
-  final int goalMinutes;
+  final IconData icon;
+  final Color iconColor;
+  final int value;
+  final String caption;
+  final bool glow;
+  final String? semantics;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final weekdayLetters = AppLocalizations.of(
-      context,
-    )!.statsWeekdayLetters.split(',');
-    final labels = stats.last14Days
+    final l10n = AppLocalizations.of(context)!;
+    return MergeSemantics(
+      child: _Card(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: iconColor.withValues(alpha: glow ? 0.16 : 0.12),
+              ),
+              child: Icon(icon, size: 18, color: iconColor),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '$value',
+                  style: ka
+                      .ui(size: 28, weight: FontWeight.w700)
+                      .copyWith(fontFeatures: _tabular, height: 1),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    l10n.sh2StatsDaysUnit(value),
+                    style: ka.ui(
+                      size: 13,
+                      weight: FontWeight.w600,
+                      color: ka.inkMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              caption,
+              semanticsLabel: semantics,
+              style: ka
+                  .ui(size: 12.5, color: ka.inkMuted)
+                  .copyWith(height: 1.3),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---- 14-day chart ----------------------------------------------------------
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({
+    required this.stats,
+    required this.goalMinutes,
+    this.ghost = false,
+  });
+
+  final ReadingStats stats;
+  final int goalMinutes;
+  final bool ghost;
+
+  static int _weekdayOf(int dayKey) =>
+      DateTime(dayKey ~/ 10000, (dayKey ~/ 100) % 100, dayKey % 100).weekday;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final weekdayLetters = l10n.statsWeekdayLetters.split(',');
+    final days = stats.last14Days;
+    final labels = days
         .map((d) => weekdayLetters[_weekdayOf(d.dayKey) - 1])
         .toList();
     final goalSeconds = goalMinutes * 60;
-    final days = stats.last14Days;
+    final totalSeconds = days.fold(0, (sum, d) => sum + d.seconds);
     // A painted chart is invisible to screen readers; summarise it.
-    final summary = AppLocalizations.of(context)!.uiStatsBarChartSemantics(
+    final summary = l10n.uiStatsBarChartSemantics(
       days.where((d) => d.seconds > 0).length,
       goalSeconds > 0 ? days.where((d) => d.seconds >= goalSeconds).length : 0,
       goalMinutes,
       stats.minutesToday,
     );
-    return Semantics(
+    final labelStyle = ka
+        .ui(size: 11, weight: FontWeight.w500, color: ka.inkFaint)
+        .copyWith(fontFeatures: _tabular);
+    final chart = Semantics(
       label: summary,
       image: true,
       child: CustomPaint(
@@ -326,17 +599,92 @@ class _BarChart extends StatelessWidget {
           goalSeconds: goalSeconds,
           accent: ka.accent,
           hairline: ka.hairline,
-          labelStyle: ka.mono(size: 9, color: ka.inkFaint),
+          labelStyle: labelStyle,
+          todayLabelStyle: labelStyle.copyWith(
+            color: ka.accent,
+            fontWeight: FontWeight.w700,
+          ),
+          goalLabel: l10n.sh2StatsGoalLabel,
+          ghost: ghost,
+          neutral: ka.ink.withValues(
+            alpha: ka.brightness == Brightness.dark ? 0.2 : 0.14,
+          ),
         ),
       ),
     );
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Expanded(child: _CardTitle(l10n.sh2StatsLast14)),
+              if (!ghost)
+                Text(
+                  formatMinutes(context, totalSeconds ~/ 60),
+                  style: ka
+                      .ui(size: 14, weight: FontWeight.w600, color: ka.inkMuted)
+                      .copyWith(fontFeatures: _tabular),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 150,
+            child: ghost
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      chart,
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ka.fill,
+                              borderRadius: BorderRadius.circular(
+                                KaTheme.radiusPill,
+                              ),
+                            ),
+                            child: Text(
+                              l10n.sh2StatsEmptyChart,
+                              textAlign: TextAlign.center,
+                              style: ka.ui(
+                                size: 13,
+                                weight: FontWeight.w500,
+                                color: ka.inkMuted,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : chart,
+          ),
+        ],
+      ),
+    );
   }
-
-  static int _weekdayOf(int dayKey) =>
-      DateTime(dayKey ~/ 10000, (dayKey ~/ 100) % 100, dayKey % 100).weekday;
 }
 
-// ---- Lifetime tiles ------------------------------------------------------
+// ---- Lifetime tiles --------------------------------------------------------
+
+/// Badge hues for the dashboard's figures.
+abstract final class _Hues {
+  static const time = Color(0xFF4A79CF);
+  static const words = Color(0xFF3B9878);
+  static const pace = Color(0xFFE0703F);
+  static const books = Color(0xFF8C60C8);
+  static const trophy = Color(0xFFC49230);
+}
 
 class _StatTiles extends ConsumerWidget {
   const _StatTiles({required this.stats});
@@ -346,82 +694,138 @@ class _StatTiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final g = context.glyphs;
     final finished = ref.watch(booksFinishedProvider).value ?? 0;
-    Widget tile(String value, String label) => Expanded(
-      child: _StatTile(value: value, label: label),
-    );
-    return Column(
-      children: [
-        Row(
-          children: [
-            tile(
-              formatMinutes(context, stats.totalMinutes),
-              l10n.statsTotalTime,
+    final tiles = [
+      _StatTile(
+        icon: g.clock,
+        hue: _Hues.time,
+        value: formatMinutes(context, stats.totalMinutes),
+        label: l10n.sh2StatsTotalTime,
+      ),
+      _StatTile(
+        icon: g.words,
+        hue: _Hues.words,
+        value: formatCount(context, stats.totalWords),
+        label: l10n.sh2StatsWords,
+      ),
+      _StatTile(
+        icon: g.pace,
+        hue: _Hues.pace,
+        value: stats.avgWpm > 0
+            ? formatCount(context, stats.avgWpm.round())
+            : '–',
+        unit: stats.avgWpm > 0 ? l10n.sh2StatsWpmUnit : null,
+        label: l10n.sh2StatsPace,
+      ),
+      _StatTile(
+        icon: g.finished,
+        hue: _Hues.books,
+        value: formatCount(context, finished),
+        label: l10n.sh2StatsFinished,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Four across on wide windows, a 2 × 2 grid on phones.
+        final perRow = c.maxWidth >= 600 ? 4 : 2;
+        final rows = <Widget>[];
+        for (var i = 0; i < tiles.length; i += perRow) {
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + perRow; j++) ...[
+                    if (j > i) const SizedBox(width: 12),
+                    Expanded(child: tiles[j]),
+                  ],
+                ],
+              ),
             ),
-            const SizedBox(width: 12),
-            tile(formatCount(context, stats.totalWords), l10n.statsWordsRead),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
+          );
+        }
+        return Column(
           children: [
-            tile(
-              stats.avgWpm > 0
-                  ? formatCount(context, stats.avgWpm.round())
-                  : '—',
-              l10n.statsAvgWpm,
-            ),
-            const SizedBox(width: 12),
-            tile(formatCount(context, finished), l10n.statsBooksFinished),
+            for (final (i, r) in rows.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              r,
+            ],
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({required this.value, required this.label});
+  const _StatTile({
+    required this.icon,
+    required this.hue,
+    required this.value,
+    required this.label,
+    this.unit,
+  });
 
+  final IconData icon;
+  final Color hue;
   final String value;
+  final String? unit;
   final String label;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ka.hairline),
-      ),
-      child: Column(
-        // Centered: the Turkish captions run long enough to wrap, and a
-        // ragged left-aligned second line reads as a layout accident.
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(
-            value,
-            style: ka
-                .display(size: 21)
-                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: ka
-                .ui(size: 9, weight: FontWeight.w600)
-                .copyWith(color: ka.inkFaint, letterSpacing: 1.8),
-          ),
-        ],
+    return MergeSemantics(
+      child: _Card(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            KaIconBadge(icon: icon, color: hue, size: 28),
+            const SizedBox(height: 14),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    value,
+                    style: ka
+                        .ui(size: 24, weight: FontWeight.w700)
+                        .copyWith(fontFeatures: _tabular, height: 1.1),
+                  ),
+                  if (unit != null) ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      unit!,
+                      style: ka.ui(
+                        size: 13,
+                        weight: FontWeight.w600,
+                        color: ka.inkMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: ka
+                  .ui(size: 12.5, color: ka.inkMuted)
+                  .copyWith(height: 1.3),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-// ---- Heatmap -------------------------------------------------------------
+// ---- Heatmap ---------------------------------------------------------------
 
 class _HeatmapCard extends ConsumerWidget {
   const _HeatmapCard();
@@ -454,33 +858,70 @@ class _HeatmapCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final shown = [for (final w in weeks) ...w.where((s) => s >= 0)];
     final goalSeconds = goal * 60;
+    final empty = ka.fill;
+    Widget swatch(Color c) => Container(
+      width: 10,
+      height: 10,
+      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+      decoration: BoxDecoration(
+        color: c,
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
     return _Card(
-      title: l10n.statsLastWeeks(_weeksShown),
-      child: Semantics(
-        label: l10n.uiStatsHeatmapSemantics(
-          _weeksShown,
-          shown.where((s) => s > 0).length,
-          goalSeconds > 0 ? shown.where((s) => s >= goalSeconds).length : 0,
-        ),
-        image: true,
-        child: AspectRatio(
-          aspectRatio: _weeksShown / 7.6,
-          child: CustomPaint(
-            size: Size.infinite,
-            painter: HeatmapPainter(
-              weeks: weeks,
-              goalSeconds: goalSeconds,
-              accent: ka.accent,
-              empty: ka.hairline.withValues(alpha: 0.55),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _CardTitle(l10n.sh2StatsLastWeeks(_weeksShown)),
+          const SizedBox(height: 14),
+          Semantics(
+            label: l10n.uiStatsHeatmapSemantics(
+              _weeksShown,
+              shown.where((s) => s > 0).length,
+              goalSeconds > 0 ? shown.where((s) => s >= goalSeconds).length : 0,
+            ),
+            image: true,
+            child: AspectRatio(
+              aspectRatio: _weeksShown / 7.6,
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: HeatmapPainter(
+                  weeks: weeks,
+                  goalSeconds: goalSeconds,
+                  accent: ka.accent,
+                  empty: empty,
+                ),
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 10),
+          ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Text(
+                  l10n.sh2StatsLess,
+                  style: ka.ui(size: 11.5, color: ka.inkFaint),
+                ),
+                const SizedBox(width: 6),
+                swatch(empty),
+                for (final a in [0.25, 0.48, 0.72, 1.0])
+                  swatch(ka.accent.withValues(alpha: a)),
+                const SizedBox(width: 6),
+                Text(
+                  l10n.sh2StatsMore,
+                  style: ka.ui(size: 11.5, color: ka.inkFaint),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// ---- Per-book list -------------------------------------------------------
+// ---- Per-book list ---------------------------------------------------------
 
 class _PerBookCard extends ConsumerWidget {
   const _PerBookCard();
@@ -498,28 +939,33 @@ class _PerBookCard extends ConsumerWidget {
         .fold(0, (sum, b) => sum + b.seconds);
     final maxSeconds = books.first.seconds;
 
-    return _Card(
-      title: l10n.statsTimePerBook,
-      child: Column(
-        children: [
-          for (final (i, b) in living.take(8).indexed) ...[
-            if (i > 0) const SizedBox(height: 12),
-            _BookTimeRow(
-              title: b.title!,
-              seconds: b.seconds,
-              fraction: maxSeconds > 0 ? b.seconds / maxSeconds : 0,
-            ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _CardTitle(l10n.sh2StatsPerBook),
+            const SizedBox(height: 14),
+            for (final (i, b) in living.take(8).indexed) ...[
+              if (i > 0) const SizedBox(height: 14),
+              _BookTimeRow(
+                title: b.title!,
+                seconds: b.seconds,
+                fraction: maxSeconds > 0 ? b.seconds / maxSeconds : 0,
+              ),
+            ],
+            if (removedSeconds > 0) ...[
+              if (living.isNotEmpty) const SizedBox(height: 14),
+              _BookTimeRow(
+                title: l10n.statsRemovedBooks,
+                seconds: removedSeconds,
+                fraction: maxSeconds > 0 ? removedSeconds / maxSeconds : 0,
+                muted: true,
+              ),
+            ],
           ],
-          if (removedSeconds > 0) ...[
-            if (living.isNotEmpty) const SizedBox(height: 12),
-            _BookTimeRow(
-              title: l10n.statsRemovedBooks,
-              seconds: removedSeconds,
-              fraction: maxSeconds > 0 ? removedSeconds / maxSeconds : 0,
-              muted: true,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -551,32 +997,45 @@ class _BookTimeRow extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: ka
-                    .ui(size: 13, weight: FontWeight.w500)
-                    .copyWith(color: muted ? ka.inkFaint : ka.ink),
+                style: ka.ui(
+                  size: 14,
+                  weight: FontWeight.w500,
+                  color: muted ? ka.inkFaint : ka.ink,
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Text(
               formatMinutes(context, seconds ~/ 60),
-              style: ka.mono(size: 11.5, color: ka.inkMuted),
+              style: ka
+                  .ui(size: 13, weight: FontWeight.w600, color: ka.inkMuted)
+                  .copyWith(fontFeatures: _tabular),
             ),
           ],
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 7),
         ClipRRect(
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(3),
           child: SizedBox(
-            height: 4,
+            height: 6,
             child: Stack(
               children: [
-                Container(color: ka.hairline.withValues(alpha: 0.6)),
+                Container(color: ka.fill),
                 FractionallySizedBox(
-                  widthFactor: fraction.clamp(0.02, 1.0),
-                  child: ColoredBox(
-                    color: muted
-                        ? ka.inkFaint
-                        : ka.accent.withValues(alpha: 0.85),
+                  widthFactor: fraction.clamp(0.03, 1.0),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: muted ? ka.inkFaint.withValues(alpha: 0.5) : null,
+                      borderRadius: BorderRadius.circular(3),
+                      gradient: muted
+                          ? null
+                          : LinearGradient(
+                              colors: [
+                                ka.accent.withValues(alpha: 0.55),
+                                ka.accent,
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ],
@@ -588,39 +1047,71 @@ class _BookTimeRow extends StatelessWidget {
   }
 }
 
-// ---- Shared chrome & formatting -------------------------------------------
+// ---- Shared chrome & formatting ---------------------------------------------
 
+/// The dashboard's card: a soft filled surface, no outline.
 class _Card extends StatelessWidget {
-  const _Card({required this.child, this.title});
+  const _Card({
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(18, 16, 18, 16),
+  });
 
-  final String? title;
   final Widget child;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final dark = ka.brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      padding: padding,
       decoration: BoxDecoration(
         color: ka.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ka.hairline),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 1.5),
+                ),
+              ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null) ...[
-            Text(
-              title!,
-              style: ka
-                  .ui(size: 10, weight: FontWeight.w700)
-                  .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
-            ),
-            const SizedBox(height: 14),
-          ],
-          child,
-        ],
+      child: child,
+    );
+  }
+}
+
+class _CardTitle extends StatelessWidget {
+  const _CardTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Text(text, style: ka.ui(size: 15.5, weight: FontWeight.w700));
+  }
+}
+
+/// A small caption between dashboard sections.
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+      child: Text(
+        text.toUpperCase(),
+        style: ka
+            .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
+            .copyWith(letterSpacing: 0.6),
       ),
     );
   }

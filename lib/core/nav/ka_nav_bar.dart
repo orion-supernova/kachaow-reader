@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../haptics.dart';
 import '../theme/ka_theme.dart';
+import '../ui/ka_ui.dart';
 
 /// One destination in a [KaNavBar].
 class KaNavItem {
@@ -17,13 +18,15 @@ class KaNavItem {
   final String label;
 }
 
-/// The phone tab bar, in the app's quiet chrome rather than stock Material:
-/// a [KaTheme.surface] strip under a single hairline, muted glyphs at rest,
-/// and the selected tab in accent with a short accent rule above it — the
-/// same "one saturated mark" language as the ORP pivot.
+/// The phone tab bar: a frosted-glass capsule floating above the home
+/// indicator, centred, with content scrolling underneath. The selected tab
+/// sits on a soft accent pill that glides between destinations; the others
+/// rest in muted ink.
 ///
-/// Each item is a full-height, ≥ 44pt hit target and announces itself as a
-/// selected/unselected tab to screen readers.
+/// Each item is a ≥ 44pt hit target and announces itself as a selected /
+/// unselected tab to screen readers. The bar takes its own bottom inset into
+/// account, so place it flush with the bottom of the screen; [clearance]
+/// says how much of the bottom edge it covers.
 class KaNavBar extends StatelessWidget {
   const KaNavBar({
     super.key,
@@ -36,36 +39,103 @@ class KaNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// Height of the bar above the bottom safe-area inset.
-  static const double height = 58;
+  /// Height of the capsule itself.
+  static const double height = 62;
+
+  /// Widest the capsule grows (tablets, landscape).
+  static const double maxWidth = 360;
+
+  static const double _pad = 5;
+
+  /// Gap between the capsule and the bottom inset (or the screen edge).
+  static double _gap(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom > 0 ? 4 : 14;
+
+  /// Height of the screen's bottom edge the bar covers, including the
+  /// system inset: what scrolling content should pad by to clear it.
+  static double clearance(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom + _gap(context) + height + 12;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: ka.surface,
-        border: Border(top: BorderSide(color: ka.hairline)),
-      ),
-      child: SafeArea(
-        top: false,
+    final bottom = MediaQuery.paddingOf(context).bottom + _gap(context);
+    final width = MediaQuery.sizeOf(context).width;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
+      child: Center(
+        heightFactor: 1,
         child: SizedBox(
+          width: (width - 40).clamp(0.0, maxWidth),
           height: height,
-          child: Row(
-            children: [
-              for (final (i, item) in items.indexed)
-                Expanded(
-                  child: _KaNavButton(
-                    item: item,
-                    selected: i == selectedIndex,
-                    onTap: () {
-                      if (i == selectedIndex) return;
-                      Haptics.tick();
-                      onSelected(i);
-                    },
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(height / 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: ka.brightness == Brightness.dark ? 0.4 : 0.1,
                   ),
+                  blurRadius: 24,
+                  offset: const Offset(0, 2),
                 ),
-            ],
+              ],
+            ),
+            child: KaGlass(
+              borderRadius: BorderRadius.circular(height / 2),
+              opacity: ka.brightness == Brightness.dark ? 0.72 : 0.8,
+              child: Padding(
+                padding: const EdgeInsets.all(_pad),
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final slot = c.maxWidth / items.length;
+                    return Stack(
+                      children: [
+                        // The selection pill, gliding between slots.
+                        AnimatedPositioned(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 320),
+                          curve: Curves.easeOutBack,
+                          left: slot * selectedIndex,
+                          top: 0,
+                          bottom: 0,
+                          width: slot,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: ka.accent.withValues(
+                                alpha: ka.brightness == Brightness.dark
+                                    ? 0.2
+                                    : 0.11,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                (height - _pad * 2) / 2,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (final (i, item) in items.indexed)
+                              Expanded(
+                                child: _KaNavButton(
+                                  item: item,
+                                  selected: i == selectedIndex,
+                                  onTap: () {
+                                    if (i == selectedIndex) return;
+                                    Haptics.tick();
+                                    onSelected(i);
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -93,56 +163,41 @@ class _KaNavButton extends StatelessWidget {
       selected: selected,
       label: item.label,
       excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkResponse(
-          onTap: onTap,
-          // A soft, contained splash instead of Material's full ink wash.
-          radius: 32,
-          highlightShape: BoxShape.circle,
-          child: Stack(
-            fit: StackFit.expand,
-            alignment: Alignment.center,
+      child: KaPressable(
+        onTap: onTap,
+        haptic: false,
+        pressedScale: 0.92,
+        pressedOpacity: 0.8,
+        hoverColor: Colors.transparent,
+        child: SizedBox.expand(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // The accent rule: grows in from the centre on selection.
-              Positioned(
-                top: 0,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  width: selected ? 22 : 0,
-                  height: 2,
-                  decoration: BoxDecoration(
-                    color: ka.accent,
-                    borderRadius: BorderRadius.circular(1),
-                  ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOutBack,
+                transitionBuilder: (child, a) =>
+                    ScaleTransition(scale: a, child: child),
+                child: Icon(
+                  selected ? item.activeIcon : item.icon,
+                  key: ValueKey(selected),
+                  size: 22,
+                  color: color,
                 ),
               ),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 160),
-                    child: Icon(
-                      selected ? item.activeIcon : item.icon,
-                      key: ValueKey(selected),
-                      size: 22,
-                      color: color,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka
-                        .ui(
-                          size: 10.5,
-                          weight: selected ? FontWeight.w700 : FontWeight.w500,
-                        )
-                        .copyWith(color: color, letterSpacing: 0.3),
-                  ),
-                ],
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 180),
+                style: ka.ui(
+                  size: 11,
+                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                ),
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

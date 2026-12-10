@@ -8,10 +8,13 @@ import '../../l10n/app_localizations.dart';
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
-import '../../core/widgets/ka_back_button.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
+import '../../core/ui/ka_ui.dart';
+import '../../core/widgets/ka_app_mark.dart';
+import '../../core/widgets/ka_page.dart';
+import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../ingestion/enrichment/frequency_set.dart';
 import '../../ingestion/extractors/raw_block.dart';
 import '../../ingestion/tokenizer/tokenizer.dart';
@@ -19,6 +22,7 @@ import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../reader/orp_word_painter.dart';
 import 'settings_widgets.dart';
+import 'theme_picker.dart';
 import 'voice_settings_screen.dart';
 
 /// The tunable areas of the app — focused screens, each grouping related
@@ -63,141 +67,211 @@ extension on SettingsCategory {
     };
   }
 
+  /// The category's badge glyph (filled, white on its hue).
   IconData icon(BuildContext context) {
-    final icons = context.icons;
+    final g = context.glyphs;
     return switch (this) {
-      SettingsCategory.reading => icons.catReading,
-      SettingsCategory.pages => icons.catPages,
-      SettingsCategory.pacing => icons.catPacing,
-      SettingsCategory.display => icons.catAppearance,
-      SettingsCategory.audio => icons.catSound,
-      SettingsCategory.wellbeing => icons.wellbeing,
-      SettingsCategory.about => icons.info,
+      SettingsCategory.reading => g.reading,
+      SettingsCategory.pages => g.pages,
+      SettingsCategory.pacing => g.pacing,
+      SettingsCategory.display => g.display,
+      SettingsCategory.audio => g.audio,
+      SettingsCategory.wellbeing => g.wellbeing,
+      SettingsCategory.about => g.about,
     };
   }
+
+  /// One calm, distinct hue per category, tuned to sit well on both the
+  /// warm Atelier paper and the dark identities.
+  Color get hue => switch (this) {
+    SettingsCategory.reading => const Color(0xFFE0703F),
+    SettingsCategory.pages => const Color(0xFFC49230),
+    SettingsCategory.pacing => const Color(0xFF3B9878),
+    SettingsCategory.display => const Color(0xFF4A79CF),
+    SettingsCategory.audio => const Color(0xFF8C60C8),
+    SettingsCategory.wellbeing => const Color(0xFFD2577E),
+    SettingsCategory.about => const Color(0xFF7A828D),
+  };
 }
 
-/// Settings index: a tidy list of categories, each opening its own screen.
+/// Settings index: a header card (the app's mark and your reading set-up
+/// at a glance) over grouped category rows, each opening its own page.
 /// Lives as a top-level tab in the home shell (no back button there), but
 /// still works pushed on its own.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  static const _groups = [
+    [SettingsCategory.reading, SettingsCategory.pages, SettingsCategory.pacing],
+    [SettingsCategory.display, SettingsCategory.audio],
+    [SettingsCategory.wellbeing],
+    [SettingsCategory.about],
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // About sits apart from the tuning categories, in its own small card.
-    final tuning = SettingsCategory.values
-        .where((c) => c != SettingsCategory.about)
-        .toList();
+    return KaPage(
+      title: l10n.settings,
+      children: [
+        const SizedBox(height: 14),
+        const _IdentityCard(),
+        for (final group in _groups)
+          KaGroup(
+            dividerIndent: 60,
+            children: [for (final c in group) _CategoryRow(category: c)],
+          ),
+      ],
+    );
+  }
+}
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: Navigator.of(context).canPop() ? const KaBackButton() : null,
-        automaticallyImplyLeading: false,
-        title: Text(l10n.settings),
+class _CategoryRow extends StatelessWidget {
+  const _CategoryRow({required this.category});
+
+  final SettingsCategory category;
+
+  @override
+  Widget build(BuildContext context) {
+    return KaListRow(
+      leading: KaIconBadge(icon: category.icon(context), color: category.hue),
+      title: category.title(context),
+      subtitle: category.blurb(context),
+      onTap: () => Navigator.of(context).push(
+        KaPageRoute(builder: (_) => SettingsCategoryScreen(category: category)),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+    );
+  }
+}
+
+/// The card atop Settings: the app's mark and version, and a one-line
+/// portrait of how you read — identity, pace and daily goal.
+class _IdentityCard extends ConsumerWidget {
+  const _IdentityCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final s = ref.watch(settingsProvider);
+    final themeName = switch (s.themeId) {
+      KaThemeId.obsidian => l10n.obsidian,
+      KaThemeId.atelier => l10n.atelier,
+      KaThemeId.velocity => l10n.velocity,
+    };
+    final dark = ka.brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: ka.surface,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: dark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 14,
+                  offset: const Offset(0, 1.5),
+                ),
+              ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _CategoryCard(categories: tuning),
-          const SizedBox(height: 20),
-          const _CategoryCard(categories: [SettingsCategory.about]),
+          Row(
+            children: [
+              const KaAppMark(size: 54),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(kAppName, style: ka.display(size: 20)),
+                    const SizedBox(height: 3),
+                    Text(
+                      l10n.sh2SettingsVersion(kAppVersion),
+                      style: ka
+                          .ui(size: 13, color: ka.inkMuted)
+                          .copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Fact(
+                leading: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: KaTheme.forId(s.themeId).canvas,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: KaTheme.forId(s.themeId).accent,
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                label: themeName,
+              ),
+              _Fact(
+                leading: Icon(
+                  context.icons.catSpeed,
+                  size: 14,
+                  color: ka.inkMuted,
+                ),
+                label: l10n.sh2FactPace(s.targetWpm),
+              ),
+              _Fact(
+                leading: Icon(
+                  context.glyphs.target,
+                  size: 14,
+                  color: ka.inkMuted,
+                ),
+                label: l10n.sh2FactGoal(s.dailyGoalMinutes),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.categories});
+class _Fact extends StatelessWidget {
+  const _Fact({required this.leading, required this.label});
 
-  final List<SettingsCategory> categories;
+  final Widget leading;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    // The clip + inner Material keep tile tap highlights rounded at the
-    // card's corners instead of flashing square edges.
     return Container(
+      padding: const EdgeInsets.fromLTRB(9, 6, 11, 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ka.hairline),
+        color: ka.fill,
+        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: ka.surface,
-        child: Column(
-          children: [
-            for (var i = 0; i < categories.length; i++) ...[
-              if (i > 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 66),
-                  child: Divider(height: 1, color: ka.hairline),
-                ),
-              _CategoryTile(category: categories[i]),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category});
-
-  final SettingsCategory category;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return InkWell(
-      onTap: () {
-        Haptics.tap();
-        Navigator.of(context).push(
-          KaPageRoute(
-            builder: (_) => SettingsCategoryScreen(category: category),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: ka
+                .ui(size: 12.5, weight: FontWeight.w600)
+                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: ka.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(category.icon(context), size: 19, color: ka.accent),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    category.title(context),
-                    style: ka.ui(size: 14.5, weight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    category.blurb(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka.ui(size: 11.5).copyWith(color: ka.inkMuted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(context.icons.chevronRight, size: 20, color: ka.inkFaint),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -336,7 +410,6 @@ class _SettingsCategoryScreenState
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final s = ref.watch(settingsProvider);
     // Live previews sit where their inputs live: the flashed word for the
@@ -346,68 +419,19 @@ class _SettingsCategoryScreenState
       SettingsCategory.reading ||
       SettingsCategory.display => const _OrpPreview(),
       SettingsCategory.pages => const _PagePreview(),
+      SettingsCategory.about => const _AboutHero(),
       _ => null,
     };
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: const KaBackButton(),
-        title: Text(widget.category.title(context)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 48),
-        children: [
-          ?preview,
-          if (widget.category == SettingsCategory.pacing)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-              child: Text(
-                l10n.uiPacingIntro,
-                style: ka
-                    .ui(size: 13)
-                    .copyWith(color: ka.inkMuted, height: 1.45),
-              ),
-            ),
-          SizedBox(height: preview != null ? 20 : 4),
-          for (final (label, rows) in _groups(s)) ...[
-            if (label != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
-                child: Text(
-                  label.toUpperCase(),
-                  style: ka
-                      .ui(size: 11, weight: FontWeight.w600)
-                      .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
-                ),
-              ),
-            Container(
-              decoration: BoxDecoration(
-                color: ka.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ka.hairline),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: _divided(ka, rows),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Stacks rows with a hairline between each so the card doesn't read as one
-  /// squashed block.
-  Widget _divided(KaTheme ka, List<Widget> rows) {
-    return Column(
+    return KaPage(
+      title: widget.category.title(context),
+      intro: widget.category == SettingsCategory.pacing
+          ? l10n.uiPacingIntro
+          : null,
       children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Divider(height: 1, color: ka.hairline),
-            ),
-          rows[i],
-        ],
+        if (preview != null) ...[const SizedBox(height: 14), preview],
+        for (final (label, rows) in _groups(s))
+          KaGroup(header: label, children: rows),
       ],
     );
   }
@@ -796,16 +820,14 @@ class _SettingsCategoryScreenState
       (
         null,
         [
-          SettingSegmented<KaThemeId>(
+          SettingRow(
+            stacked: true,
             label: l10n.theme,
             description: l10n.uiThemeHint,
-            value: s.themeId,
-            options: [
-              (KaThemeId.obsidian, l10n.obsidian),
-              (KaThemeId.atelier, l10n.atelier),
-              (KaThemeId.velocity, l10n.velocity),
-            ],
-            onChanged: (v) => _set((x) => x.copyWith(themeId: v)),
+            child: ThemePicker(
+              value: s.themeId,
+              onChanged: (v) => _set((x) => x.copyWith(themeId: v)),
+            ),
           ),
           SettingSegmented<IrlenTint>(
             label: l10n.colourOverlay,
@@ -997,39 +1019,7 @@ class _SettingsCategoryScreenState
   }
 
   List<Widget> _aboutRows(AppLocalizations l10n) {
-    final ka = KaTheme.of(context);
     return [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-        child: Row(
-          children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: ka.accent,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(kAppName, style: ka.display(size: 19)),
-                  const SizedBox(height: 3),
-                  Text(
-                    l10n.uiAboutTagline,
-                    style: ka
-                        .ui(size: 12)
-                        .copyWith(color: ka.inkMuted, height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
       SettingValueRow(label: l10n.uiVersion, value: kAppVersion),
       SettingNavRow(
         label: l10n.uiLicenses,
@@ -1041,6 +1031,33 @@ class _SettingsCategoryScreenState
         ),
       ),
     ];
+  }
+}
+
+/// The About page's header: the app's mark, name and one-line promise.
+class _AboutHero extends StatelessWidget {
+  const _AboutHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        children: [
+          const KaAppMark(size: 84),
+          const SizedBox(height: 16),
+          Text(kAppName, style: ka.display(size: 24)),
+          const SizedBox(height: 6),
+          Text(
+            l10n.uiAboutTagline,
+            textAlign: TextAlign.center,
+            style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.4),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1060,11 +1077,7 @@ class _OrpPreview extends ConsumerWidget {
     return ExcludeSemantics(
       child: Container(
         height: 128,
-        decoration: BoxDecoration(
-          color: ka.readerCanvas,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ka.hairline),
-        ),
+        decoration: _previewDecoration(ka),
         child: CustomPaint(
           painter: OrpWordPainter(
             token: token,
@@ -1108,11 +1121,7 @@ class _PagePreview extends ConsumerWidget {
     return ExcludeSemantics(
       child: Container(
         height: height,
-        decoration: BoxDecoration(
-          color: ka.readerCanvas,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ka.hairline),
-        ),
+        decoration: _previewDecoration(ka),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
@@ -1150,4 +1159,28 @@ class _PagePreview extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The live previews' frame: the reading surface on a soft raised card.
+BoxDecoration _previewDecoration(KaTheme ka) {
+  final dark = ka.brightness == Brightness.dark;
+  return BoxDecoration(
+    color: ka.readerCanvas,
+    borderRadius: BorderRadius.circular(KaTheme.radiusGroup + 4),
+    border: Border.all(
+      color: dark
+          ? Colors.white.withValues(alpha: 0.06)
+          : Colors.black.withValues(alpha: 0.05),
+      width: 0.6,
+    ),
+    boxShadow: dark
+        ? null
+        : [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 14,
+              offset: const Offset(0, 1.5),
+            ),
+          ],
+  );
 }

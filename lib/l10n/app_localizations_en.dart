@@ -1703,4 +1703,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String lib2CardSemantics(String title, String status) {
     return '$title, $status';
   }
+
+  @override
+  String sh2SettingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String sh2FactPace(int wpm) {
+    return '$wpm wpm';
+  }
+
+  @override
+  String sh2FactGoal(int minutes) {
+    return '$minutes min a day';
+  }
+
+  @override
+  String get sh2StatsToday => 'Today';
+
+  @override
+  String get sh2StatsMinUnit => 'min';
+
+  @override
+  String sh2StatsToGo(int minutes) {
+    return '$minutes min to go';
+  }
+
+  @override
+  String sh2StatsOfGoal(int minutes) {
+    return 'of your $minutes-minute daily goal';
+  }
+
+  @override
+  String get sh2StatsGoalMet => 'Goal met';
+
+  @override
+  String sh2StatsGoalMetBody(int minutes, int goal) {
+    return '$minutes of $goal minutes. Anything more is a bonus.';
+  }
+
+  @override
+  String get sh2StatsCurrentStreak => 'Current streak';
+
+  @override
+  String get sh2StatsBestStreak => 'Best streak';
+
+  @override
+  String sh2StatsDaysUnit(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'days',
+      one: 'day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sh2StatsStreakStart => 'Read a minute today to start one';
+
+  @override
+  String get sh2StatsLast14 => 'Last 14 days';
+
+  @override
+  String get sh2StatsGoalLabel => 'goal';
+
+  @override
+  String get sh2StatsAllTime => 'All time';
+
+  @override
+  String get sh2StatsTotalTime => 'Total time';
+
+  @override
+  String get sh2StatsWords => 'Words read';
+
+  @override
+  String get sh2StatsPace => 'Average pace';
+
+  @override
+  String get sh2StatsWpmUnit => 'wpm';
+
+  @override
+  String get sh2StatsFinished => 'Books finished';
+
+  @override
+  String sh2StatsLastWeeks(int weeks) {
+    return 'Last $weeks weeks';
+  }
+
+  @override
+  String get sh2StatsLess => 'Less';
+
+  @override
+  String get sh2StatsMore => 'More';
+
+  @override
+  String get sh2StatsPerBook => 'Time per book';
+
+  @override
+  String get sh2StatsEmptyTitle => 'Your reading story starts here';
+
+  @override
+  String get sh2StatsEmptyBody => 'Open a book and read for a few minutes. Your ring, streak and pace fill in as you go.';
+
+  @override
+  String get sh2StatsEmptyChart => 'Your last two weeks will take shape here';
+
+  @override
+  String get sh2StatsWhatYoullSee => 'What you\'ll see';
+
+  @override
+  String get sh2StatsTrackTime => 'Every minute you spend reading, across all your books';
+
+  @override
+  String get sh2StatsTrackWords => 'How many words have passed before your eyes';
+
+  @override
+  String get sh2StatsTrackPace => 'Your average speed in words per minute';
+
+  @override
+  String get sh2StatsTrackFinished => 'Books you have read to the very last page';
+
+  @override
+  String get sh2StatsDailyGoal => 'Daily goal';
 }

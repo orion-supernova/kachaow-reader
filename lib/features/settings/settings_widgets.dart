@@ -342,7 +342,9 @@ class SettingValueRow extends StatelessWidget {
       label: label,
       child: SelectableText(
         value,
-        style: ka.mono(size: 12.5).copyWith(color: ka.ink),
+        style: ka
+            .ui(size: 15, color: ka.inkMuted)
+            .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
       ),
     );
   }

@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Design-review harness: renders the app's main surfaces to PNGs with the
 // real bundled fonts, so the UI can be audited without a device.
 //

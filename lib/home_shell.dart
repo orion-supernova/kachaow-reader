@@ -12,7 +12,7 @@ import 'l10n/app_localizations.dart';
 
 /// The app's top level: Library, Stats and Settings as sibling tabs.
 ///
-///  * Phones get a [KaNavBar] along the bottom.
+///  * Phones get a floating [KaNavBar] capsule over the bottom of the tabs.
 ///  * Desktop (≥ [kDesktopBreakpoint]) keeps the library sidebar, which now
 ///    lists the three destinations alongside the collections.
 ///
@@ -46,6 +46,34 @@ class HomeShell extends ConsumerWidget {
       ],
     );
 
+    final navBar = KaNavBar(
+      selectedIndex: tab.index,
+      onSelected: (i) =>
+          ref.read(homeTabProvider.notifier).select(HomeTab.values[i]),
+      items: [
+        KaNavItem(
+          icon: icons.navLibrary,
+          activeIcon: icons.navLibraryActive,
+          label: l10n.uiNavLibrary,
+        ),
+        KaNavItem(
+          icon: icons.navStats,
+          activeIcon: icons.navStatsActive,
+          label: l10n.uiNavStats,
+        ),
+        KaNavItem(
+          icon: icons.navSettings,
+          activeIcon: icons.navSettingsActive,
+          label: l10n.uiNavSettings,
+        ),
+      ],
+    );
+
+    // On phones the tab bar floats over the tabs: they run to the bottom
+    // edge (content scrolls under the glass) and see the bar's clearance as
+    // bottom media padding, so SafeAreas and padded scroll views end above
+    // it without knowing it exists.
+    final clearance = isDesktop ? 0.0 : KaNavBar.clearance(context);
     final Widget shell = isDesktop
         ? Scaffold(
             body: Row(
@@ -56,27 +84,26 @@ class HomeShell extends ConsumerWidget {
             ),
           )
         : Scaffold(
-            body: pages,
-            bottomNavigationBar: KaNavBar(
-              selectedIndex: tab.index,
-              onSelected: (i) =>
-                  ref.read(homeTabProvider.notifier).select(HomeTab.values[i]),
-              items: [
-                KaNavItem(
-                  icon: icons.navLibrary,
-                  activeIcon: icons.navLibraryActive,
-                  label: l10n.uiNavLibrary,
+            resizeToAvoidBottomInset: false,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: Builder(
+                    builder: (context) {
+                      final mq = MediaQuery.of(context);
+                      return MediaQuery(
+                        data: mq.copyWith(
+                          padding: mq.padding.copyWith(bottom: clearance),
+                          viewPadding: mq.viewPadding.copyWith(
+                            bottom: clearance,
+                          ),
+                        ),
+                        child: pages,
+                      );
+                    },
+                  ),
                 ),
-                KaNavItem(
-                  icon: icons.navStats,
-                  activeIcon: icons.navStatsActive,
-                  label: l10n.uiNavStats,
-                ),
-                KaNavItem(
-                  icon: icons.navSettings,
-                  activeIcon: icons.navSettingsActive,
-                  label: l10n.uiNavSettings,
-                ),
+                Positioned(left: 0, right: 0, bottom: 0, child: navBar),
               ],
             ),
           );
@@ -90,7 +117,7 @@ class HomeShell extends ConsumerWidget {
           ref.read(homeTabProvider.notifier).select(HomeTab.library);
         }
       },
-      child: HomeShellScope(child: shell),
+      child: HomeShellScope(bottomInset: clearance, child: shell),
     );
   }
 }

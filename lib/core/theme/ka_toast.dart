@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../ui/ka_ui.dart';
 import 'ka_theme.dart';
 
-/// A refined transient pill shown at the bottom of the screen — the app's
-/// single replacement for the plain Material SnackBar. Matches the reader's
-/// "Jumped position · Undo" affordance: a rounded [ka.surface] pill with a
-/// hairline border, optional leading icon, and an optional accent action.
+/// Where a [KaToast] appears.
+enum KaToastPosition { top, bottom }
+
+/// A transient frosted-glass capsule that springs in from the bottom (or
+/// the top) of the screen — the app's single replacement for the Material
+/// SnackBar. Optional leading icon, and an optional accent action (Undo).
 class KaToast {
   static OverlayEntry? _active;
 
@@ -26,6 +29,7 @@ class KaToast {
     String? actionLabel,
     VoidCallback? onAction,
     Duration duration = const Duration(seconds: 4),
+    KaToastPosition position = KaToastPosition.bottom,
   }) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return const KaToastHandle._(null);
@@ -33,7 +37,17 @@ class KaToast {
     _active?.remove();
     _active = null;
 
-    final lift = _chromeBelow(context, overlay);
+    // Clear whatever sits at the bottom: bottom chrome of the caller's
+    // Scaffold, or the caller's own bottom media padding (which inside the
+    // home shell includes the floating tab bar).
+    final chrome = _chromeBelow(context, overlay);
+    final lift = chrome > 0
+        ? chrome + 14
+        : (MediaQuery.paddingOf(context).bottom + 10).clamp(
+            24.0,
+            double.infinity,
+          );
+    final topLift = MediaQuery.paddingOf(context).top + 10;
 
     late OverlayEntry entry;
     entry = OverlayEntry(
@@ -44,6 +58,8 @@ class KaToast {
         onAction: onAction,
         duration: duration,
         lift: lift,
+        topLift: topLift,
+        position: position,
         onDismiss: () {
           if (entry.mounted) entry.remove();
           if (identical(_active, entry)) _active = null;
@@ -102,6 +118,8 @@ class _KaToast extends StatefulWidget {
     required this.onAction,
     required this.duration,
     required this.lift,
+    required this.topLift,
+    required this.position,
     required this.onDismiss,
   });
 
@@ -111,18 +129,23 @@ class _KaToast extends StatefulWidget {
   final VoidCallback? onAction;
   final Duration duration;
 
-  /// Bottom chrome to clear (see [KaToast._chromeBelow]).
+  /// Distance from the bottom of the overlay to the capsule.
   final double lift;
+
+  /// Distance from the top of the overlay, for [KaToastPosition.top].
+  final double topLift;
+  final KaToastPosition position;
   final VoidCallback onDismiss;
 
   @override
   State<_KaToast> createState() => _KaToastState();
 }
 
-class _KaToastState extends State<_KaToast> with SingleTickerProviderStateMixin {
+class _KaToastState extends State<_KaToast>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 420),
     reverseDuration: const Duration(milliseconds: 200),
   );
   Timer? _timer;
@@ -158,102 +181,126 @@ class _KaToastState extends State<_KaToast> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+    final still = MediaQuery.disableAnimationsOf(context);
+    final fade = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0, 0.5, curve: Curves.easeOut),
+    );
+    final spring = CurvedAnimation(
+      parent: _c,
+      curve: Curves.easeOutBack,
+      reverseCurve: Curves.easeInCubic,
+    );
     final hasAction = widget.actionLabel != null;
-    // Above the tab bar when there is one (it already includes the system
-    // inset); otherwise above the inset itself. Counted once — a SafeArea
-    // here as well used to double the bottom inset.
-    final bottom = widget.lift > 0
-        ? widget.lift + 14
-        : MediaQuery.paddingOf(context).bottom + 28;
-    return Positioned(
-      left: 20,
-      right: 20,
-      bottom: bottom,
-      child: SafeArea(
-        top: false,
-        bottom: false,
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: FadeTransition(
-            opacity: curve,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.5),
-                end: Offset.zero,
-              ).animate(curve),
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  // With an action, its 44pt-tall hit area sets the pill
-                  // height, so the vertical padding shrinks to keep the pill
-                  // at the size it has always been.
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    hasAction ? 2 : 9,
-                    hasAction ? 4 : 18,
-                    hasAction ? 2 : 9,
+    final fromTop = widget.position == KaToastPosition.top;
+    final dark = ka.brightness == Brightness.dark;
+
+    Widget capsule = KaGlass(
+      borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+      tint: ka.surfaceRaised,
+      opacity: dark ? 0.8 : 0.86,
+      child: Padding(
+        // With an action, its 44pt hit area sets the capsule height.
+        padding: EdgeInsets.fromLTRB(
+          widget.icon != null ? 8 : 18,
+          hasAction ? 3 : 12,
+          hasAction ? 6 : 20,
+          hasAction ? 3 : 12,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.icon != null) ...[
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: ka.fill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(widget.icon, size: 16, color: ka.ink),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Flexible(
+              child: Text(
+                widget.message,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: ka.ui(size: 14, weight: FontWeight.w500),
+              ),
+            ),
+            if (hasAction) ...[
+              const SizedBox(width: 6),
+              KaPressable(
+                onTap: _onAction,
+                pressedScale: 0.92,
+                semanticLabel: widget.actionLabel,
+                borderRadius: BorderRadius.circular(22),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
-                  decoration: BoxDecoration(
-                    color: ka.surface,
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: ka.hairline),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.22),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 7,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.icon != null) ...[
-                        Icon(widget.icon, size: 16, color: ka.inkMuted),
-                        const SizedBox(width: 10),
-                      ],
-                      Flexible(
-                        child: Text(
-                          widget.message,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: ka.ui(size: 13).copyWith(color: ka.ink),
+                      decoration: BoxDecoration(
+                        color: ka.accent.withValues(alpha: dark ? 0.2 : 0.1),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        widget.actionLabel!,
+                        style: ka.ui(
+                          size: 13.5,
+                          weight: FontWeight.w700,
+                          color: ka.accent,
                         ),
                       ),
-                      if (hasAction) ...[
-                        const SizedBox(width: 12),
-                        Container(width: 1, height: 18, color: ka.hairline),
-                        InkWell(
-                          onTap: _onAction,
-                          borderRadius: BorderRadius.circular(22),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: 44,
-                              minHeight: 44,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child: Center(
-                                widthFactor: 1,
-                                heightFactor: 1,
-                                child: Text(
-                                  widget.actionLabel!,
-                                  style: ka
-                                      .ui(size: 13, weight: FontWeight.w700)
-                                      .copyWith(color: ka.accent),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
                 ),
               ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (!still) {
+      capsule = AnimatedBuilder(
+        animation: spring,
+        builder: (context, child) {
+          final t = spring.value;
+          return Transform.translate(
+            offset: Offset(0, (1 - t) * (fromTop ? -36 : 36)),
+            child: Transform.scale(scale: 0.86 + 0.14 * t, child: child),
+          );
+        },
+        child: capsule,
+      );
+    }
+
+    return Positioned(
+      left: 20,
+      right: 20,
+      top: fromTop ? widget.topLift : null,
+      bottom: fromTop ? null : widget.lift,
+      child: Align(
+        alignment: fromTop ? Alignment.topCenter : Alignment.bottomCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: FadeTransition(
+            opacity: fade,
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: Material(type: MaterialType.transparency, child: capsule),
             ),
           ),
         ),

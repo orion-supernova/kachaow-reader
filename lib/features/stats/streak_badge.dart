@@ -5,6 +5,7 @@ import '../../core/haptics.dart';
 import '../../core/nav/home_tab.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import 'stats_painters.dart';
@@ -12,7 +13,7 @@ import 'stats_screen.dart';
 
 /// Compact stats entry point for the library header: today's goal ring
 /// wrapped around a streak flame, with the streak count beside it. Stays
-/// quiet (hairline outline, no count) until there's anything to show.
+/// quiet (outline flame, no count) until there's anything to show.
 ///
 /// Inside the home shell a tap switches to the Stats tab; elsewhere it
 /// pushes [StatsScreen]. The hit area is at least 44pt square even though
@@ -41,7 +42,7 @@ class StreakBadge extends ConsumerWidget {
       child: CustomPaint(
         painter: GoalRingPainter(
           progress: progress,
-          track: ka.hairline,
+          track: ka.fill,
           accent: ka.accent,
           strokeWidth: 2.6,
         ),
@@ -75,7 +76,11 @@ class StreakBadge extends ConsumerWidget {
               ),
               Text(
                 '$minutes${l10n.unitMinuteShort}',
-                style: ka.mono(size: 11.5, color: ka.inkFaint),
+                style: ka
+                    .ui(size: 12.5, weight: FontWeight.w600, color: ka.inkFaint)
+                    .copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
               ),
             ],
           )
@@ -101,7 +106,9 @@ class StreakBadge extends ConsumerWidget {
     return Semantics(
       button: true,
       label: l10n.streakBadgeSemantics(streak, minutes),
-      child: InkWell(
+      child: KaPressable(
+        haptic: false,
+        pressedScale: 0.92,
         onTap: () {
           Haptics.tap();
           if (HomeShellScope.of(context)) {

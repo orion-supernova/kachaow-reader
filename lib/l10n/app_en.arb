@@ -559,5 +559,98 @@
   "lib2About": "About this book",
   "lib2YourReading": "Your reading",
   "lib2CardSemantics": "{title}, {status}",
-  "@lib2CardSemantics": { "placeholders": { "title": { "type": "String"}, "status": { "type": "String"} }}
+  "@lib2CardSemantics": { "placeholders": { "title": { "type": "String"}, "status": { "type": "String"} }},
+  "sh2SettingsVersion": "Version {version}",
+  "@sh2SettingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "sh2FactPace": "{wpm} wpm",
+  "@sh2FactPace": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2FactGoal": "{minutes} min a day",
+  "@sh2FactGoal": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2StatsToday": "Today",
+  "sh2StatsMinUnit": "min",
+  "sh2StatsToGo": "{minutes} min to go",
+  "@sh2StatsToGo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2StatsOfGoal": "of your {minutes}-minute daily goal",
+  "@sh2StatsOfGoal": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2StatsGoalMet": "Goal met",
+  "sh2StatsGoalMetBody": "{minutes} of {goal} minutes. Anything more is a bonus.",
+  "@sh2StatsGoalMetBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2StatsCurrentStreak": "Current streak",
+  "sh2StatsBestStreak": "Best streak",
+  "sh2StatsDaysUnit": "{days, plural, =1{day} other{days}}",
+  "@sh2StatsDaysUnit": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2StatsStreakStart": "Read a minute today to start one",
+  "sh2StatsLast14": "Last 14 days",
+  "sh2StatsGoalLabel": "goal",
+  "sh2StatsAllTime": "All time",
+  "sh2StatsTotalTime": "Total time",
+  "sh2StatsWords": "Words read",
+  "sh2StatsPace": "Average pace",
+  "sh2StatsWpmUnit": "wpm",
+  "sh2StatsFinished": "Books finished",
+  "sh2StatsLastWeeks": "Last {weeks} weeks",
+  "@sh2StatsLastWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "sh2StatsLess": "Less",
+  "sh2StatsMore": "More",
+  "sh2StatsPerBook": "Time per book",
+  "sh2StatsEmptyTitle": "Your reading story starts here",
+  "sh2StatsEmptyBody": "Open a book and read for a few minutes. Your ring, streak and pace fill in as you go.",
+  "sh2StatsEmptyChart": "Your last two weeks will take shape here",
+  "sh2StatsWhatYoullSee": "What you'll see",
+  "sh2StatsTrackTime": "Every minute you spend reading, across all your books",
+  "sh2StatsTrackWords": "How many words have passed before your eyes",
+  "sh2StatsTrackPace": "Your average speed in words per minute",
+  "sh2StatsTrackFinished": "Books you have read to the very last page",
+  "sh2StatsDailyGoal": "Daily goal"
 }
