@@ -510,7 +510,20 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
     _normalController.pace.seed(ref.read(readingStatsProvider).value?.avgWpm);
     // Live-apply settings changes to the running engine and audio bed.
-    ref.listen(settingsProvider, (_, next) {
+    ref.listen(settingsProvider, (prev, next) {
+      // Pages ⇄ Scroll, whoever flipped it (the bar, a key, the sheet):
+      // the outgoing layout is still on screen here, so it hands its top
+      // line to the incoming one, which opens with that line in place.
+      if (prev != null &&
+          prev.readingMode == ReaderMode.normal &&
+          next.readingMode == ReaderMode.normal &&
+          isPagedTurnStyle(prev.pageTurnStyle) !=
+              isPagedTurnStyle(next.pageTurnStyle)) {
+        _bookScroll = null;
+        if (_normalController.captureHandoff() == null) {
+          _normalController.flushPosition();
+        }
+      }
       _controller.updateSettings(next);
       // Full re-evaluation, not just setNoise: toggling noise/clicks or
       // switching modes has to acquire or release the audio device, not only
@@ -577,6 +590,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           )
         : isNormal
         ? SafeArea(
+            // The sides stay full width: the surface sets the page's own
+            // margins (clear of any notch) so lines wrap as on a page.
+            left: false,
+            right: false,
             // Taps and scrolls are the only signal that self-paced reading
             // is still happening — each one keeps the session clock alive.
             child: NotificationListener<ScrollNotification>(
@@ -594,11 +611,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 onSurfaceTap: _toggleReadChrome,
                 onActivity: _recorder.touch,
                 annotationHost: _annotationHost,
+                headerVisible: !chromeVisible,
               ),
             ),
           )
         : isBook
         ? SafeArea(
+            left: false,
+            right: false,
             child: GuidedBookView(
               controller: _controller,
               bookController: _bookController,
@@ -609,6 +629,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               onScrollState: _saveBookScroll,
               onSurfaceTap: _surfaceToggle,
               onJump: _showUndo,
+              headerVisible: !chromeVisible,
             ),
           )
         : isAudio
@@ -1022,10 +1043,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final scrolling = !isPagedTurnStyle(s.pageTurnStyle);
     if (scrolling == scroll) return;
     Haptics.tick();
-    // The scrolling surface only reports a spot the reader scrolled to by
-    // hand, so flushing never rounds a page's exact word back to its
-    // paragraph's start.
-    _normalController.flushPosition();
+    // The handoff itself (the top line, exact to the pixel) happens as the
+    // setting changes — see the settings listener in [build].
     ref
         .read(settingsProvider.notifier)
         .update(
@@ -2037,10 +2056,7 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
                 child: _StatusBuilder(
                   valueListenable: widget.status,
                   builder: (context, status, _) => ListenableBuilder(
-                    listenable: Listenable.merge([
-                      c.currentIndex,
-                      widget.pace,
-                    ]),
+                    listenable: Listenable.merge([c.currentIndex, widget.pace]),
                     builder: (context, _) {
                       final index = c.index;
                       final value =

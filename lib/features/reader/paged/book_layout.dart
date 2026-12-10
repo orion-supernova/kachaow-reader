@@ -146,6 +146,36 @@ List<BookChapter> buildChapters(List<ParagraphSlice> paragraphs) {
   return chapters;
 }
 
+/// Space between [slice] and the paragraph before it ([previous]) when
+/// both sit on one page — and, so the two read as the same book, between
+/// them on the scrolling surfaces too. Heading air by level, tighter
+/// between the paragraphs of one block quotation, a scene break's band.
+/// Zero before the book's first paragraph.
+double bookGapAbove(
+  ParagraphSlice slice,
+  ParagraphSlice? previous,
+  BookTypography t,
+) {
+  if (previous == null) return 0;
+  final prevHeading = previous.isHeading;
+  double gap;
+  if (slice.isHeading) {
+    gap = prevHeading
+        ? t.paragraphGap * 0.5
+        : slice.headingLevel >= 3
+        ? t.headingGapAbove * 0.6
+        : t.headingGapAbove;
+  } else if (prevHeading) {
+    gap = t.headingGapBelow;
+  } else if (slice.isBlockquote && previous.isBlockquote) {
+    gap = t.paragraphGap * 0.45;
+  } else {
+    gap = t.paragraphGap;
+  }
+  if (slice.sectionBreakBefore) gap = math.max(gap, t.sectionGapPx);
+  return gap;
+}
+
 /// A pagination unit: a whole chapter, or a slice of a very long one.
 class BookSection {
   const BookSection({
@@ -795,8 +825,7 @@ class BookLayout {
         ? TextAlign.start
         : t.textAlign;
     final hang = t.verseHangPx;
-    final indent =
-        t.firstLineIndent > 0 && bookParagraphIndents(slice, tokens)
+    final indent = t.firstLineIndent > 0 && bookParagraphIndents(slice, tokens)
         ? t.firstLineIndent
         : 0.0;
     final composed = composeParagraph(
@@ -849,24 +878,11 @@ class BookLayout {
           ? t.em * (t.body.height ?? 1.4)
           : 0;
     }
-    final prev = paragraph > 0 ? paragraphs[paragraph - 1] : null;
-    final prevHeading = prev?.isHeading ?? false;
-    double gap;
-    if (slice.isHeading) {
-      gap = prevHeading
-          ? t.paragraphGap * 0.5
-          : slice.headingLevel >= 3
-          ? t.headingGapAbove * 0.6
-          : t.headingGapAbove;
-    } else if (prevHeading) {
-      gap = t.headingGapBelow;
-    } else if (slice.isBlockquote && (prev?.isBlockquote ?? false)) {
-      gap = t.paragraphGap * 0.45;
-    } else {
-      gap = t.paragraphGap;
-    }
-    if (slice.sectionBreakBefore) gap = math.max(gap, t.sectionGapPx);
-    return gap;
+    return bookGapAbove(
+      slice,
+      paragraph > 0 ? paragraphs[paragraph - 1] : null,
+      t,
+    );
   }
 
   /// Whether a scene-break ornament is drawn above [paragraph] when it is

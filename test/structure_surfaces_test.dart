@@ -105,8 +105,15 @@ void main() {
         ),
       );
       await tester.pump();
-      double top(String text) =>
-          tester.getTopLeft(find.textContaining(text, findRichText: true)).dy;
+      // In the list (the header band's running head repeats the part).
+      double top(String text) => tester
+          .getTopLeft(
+            find.descendant(
+              of: find.byType(ListView),
+              matching: find.textContaining(text, findRichText: true),
+            ),
+          )
+          .dy;
       return {
         for (final t in [
           'Part One',

@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../models/token.dart';
+import 'book_typography.dart';
 import 'paged/book_layout.dart';
 
 /// Page numbers like a printed book's: "Page 9 of 212" for the whole book.
@@ -281,10 +282,13 @@ Size estimatedPageTextBlock(
 }) {
   final spread = showsSpread(s.pageSpread, surface);
   final width = spread ? surface.width / 2 : surface.width;
-  final maxText = s.bookFontSize * 36;
-  final minMargin = spread ? math.max(s.bookMargin, 36.0) : s.bookMargin;
-  final margin = math.max(minMargin, (width - maxText) / 2);
-  const header = 44.0, footer = 40.0;
+  final margin = bookPageMargin(
+    s,
+    width,
+    spread: spread,
+    insets: spread ? EdgeInsets.zero : padding,
+  );
+  const header = kBookHeaderBand, footer = kBookFooterBand;
   final height =
       surface.height - padding.top - padding.bottom - header - footer;
   return Size(math.max(40, width - margin * 2), math.max(40, height));
