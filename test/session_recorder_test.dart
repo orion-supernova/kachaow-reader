@@ -175,7 +175,9 @@ T _await<T>(Future<T> future, FakeAsync async) {
       result = v;
       done = true;
     },
-    onError: (Object e) => error = e,
+    onError: (Object e) {
+      error = e;
+    },
   );
   async.flushMicrotasks();
   if (error != null) throw error!;
