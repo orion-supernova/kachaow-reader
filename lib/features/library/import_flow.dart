@@ -31,9 +31,12 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) {
+      // whenComplete's own future re-throws a picker error; that error is
+      // reported where pickFuture is awaited below, so ignore this copy
+      // rather than let it surface as an unhandled async error.
       pickFuture.whenComplete(() {
         if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-      });
+      }).ignore();
       return _ImportProgressDialog(label: l10n.openingFileBrowser);
     },
   );
