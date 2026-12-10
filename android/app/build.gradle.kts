@@ -42,3 +42,9 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // On-device OCR for scanned PDFs (OcrPlugin.kt). The bundled Latin
+    // model works offline from first launch — no Play Services download.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}

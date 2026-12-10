@@ -9,6 +9,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    OcrPlugin.register(with: flutterViewController.registrar(forPlugin: "OcrPlugin"))
 
     super.awakeFromNib()
   }
