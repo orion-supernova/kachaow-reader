@@ -5,6 +5,7 @@ import 'package:xml/xml.dart';
 
 import 'block_builder.dart';
 import 'extractor.dart';
+import 'math/omml_to_text.dart';
 import 'raw_block.dart';
 import 'text_decoding.dart';
 import 'txt_extractor.dart' show PlainTextStructurer, titleFromFileName;
@@ -537,8 +538,12 @@ class _Field {
 
 /// Paragraph content being collected.
 class _Para {
-  final BlockBuilder text = BlockBuilder();
+  BlockBuilder text = BlockBuilder();
   final List<XmlElement> textBoxes = [];
+
+  /// Pieces already split off by a display equation (`m:oMathPara`):
+  /// (builder, isDisplayMath), in order. [text] is the piece after them.
+  final List<(BlockBuilder, bool)> pieces = [];
 }
 
 class _Walker {
@@ -624,6 +629,11 @@ class _Walker {
         if (child.name.local == 'AlternateContent') {
           final choice = _choice(child);
           if (choice != null) blockContainer(choice);
+        } else if (child.name.local == 'oMathPara' ||
+            child.name.local == 'oMath') {
+          // Math straight in the body (not inside a w:p): its own block.
+          final b = _mathBlock(child);
+          if (b != null) _emit(b);
         }
         continue;
       }
@@ -672,6 +682,10 @@ class _Walker {
 
     final para = _Para();
     _inline(p, para, style);
+    if (para.pieces.isNotEmpty) {
+      _splitParagraph(para, props, style);
+      return;
+    }
 
     final isToc =
         style.names.isNotEmpty && _tocName.hasMatch(style.names.first);
@@ -688,6 +702,49 @@ class _Walker {
     }
     for (final box in para.textBoxes) {
       blockContainer(box);
+    }
+  }
+
+  /// A paragraph with display equations: the text around each equation
+  /// and each equation become blocks of their own, in order. The list
+  /// label (and heading style) belong to the first text piece.
+  void _splitParagraph(_Para para, _Props props, _ResolvedStyle style) {
+    if (!para.text.isEmpty) para.pieces.add((para.text, false));
+    var first = true;
+    for (final (builder, display) in para.pieces) {
+      final piece = _Para()..text = builder;
+      if (display) {
+        final block = builder.build(kind: BlockKind.paragraph);
+        if (block != null) _emit(block);
+        continue;
+      }
+      if (first) {
+        _finishParagraph(piece, props, style);
+        first = false;
+      } else {
+        final rest = _Props()..inherit(props);
+        rest.numId = null;
+        _finishParagraph(piece, rest, style);
+      }
+    }
+    for (final box in para.textBoxes) {
+      blockContainer(box);
+    }
+  }
+
+  /// A display equation as its own block (rows of an equation array on
+  /// their own lines).
+  RawBlock? _mathBlock(XmlElement math) {
+    final b = BlockBuilder();
+    _writeMath(b, ommlToText(math, display: true));
+    return b.build(kind: BlockKind.paragraph);
+  }
+
+  static void _writeMath(BlockBuilder b, String text) {
+    final lines = text.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (i > 0) b.lineBreak();
+      b.write(lines[i]);
     }
   }
 
@@ -823,9 +880,23 @@ class _Walker {
   void _inline(XmlElement el, _Para para, _ResolvedStyle paraStyle) {
     for (final child in el.childElements) {
       if (!ns.isW(child)) {
-        if (child.name.local == 'AlternateContent') {
-          final choice = _choice(child);
-          if (choice != null) _inline(choice, para, paraStyle);
+        switch (child.name.local) {
+          case 'AlternateContent':
+            final choice = _choice(child);
+            if (choice != null) _inline(choice, para, paraStyle);
+          case 'oMathPara':
+            // A display equation: a paragraph of its own.
+            if (_skipping) continue;
+            final math = BlockBuilder();
+            _writeMath(math, ommlToText(child, display: true));
+            if (math.isEmpty) continue;
+            if (!para.text.isEmpty) para.pieces.add((para.text, false));
+            para.pieces.add((math, true));
+            para.text = BlockBuilder();
+          case 'oMath':
+            // Inline math reads within the sentence.
+            if (_skipping) continue;
+            para.text.write(ommlToText(child));
         }
         continue;
       }
