@@ -25,6 +25,7 @@ import '../reader_context.dart';
 import 'book_layout.dart';
 import 'page_painter.dart';
 import 'page_turn.dart';
+import 'resize_letterbox.dart';
 
 /// Read mode, paged: the book set as real pages, turned with a curl, a
 /// slide or a fade — one page at a time, or two facing pages (a spread) on
@@ -107,6 +108,27 @@ class _LayoutKey {
   @override
   int get hashCode => Object.hash(size, typography, content, spread);
 }
+
+/// What was on screen just before a settled resize re-laid the book out:
+/// painted over the new layout and faded away, so the change of measure
+/// reads as one soft crossfade instead of a jump. Owns [layout] until it
+/// is dropped.
+class _Ghost {
+  _Ghost(this.layout, this.pages, this.frame, this.size);
+  final BookLayout layout;
+  final List<PlacedPage> pages;
+  final PageFrame frame;
+  final Size size;
+}
+
+/// How long a surface size must hold still before the book is set again
+/// for it. Every frame of a window drag, the macOS full-screen animation
+/// or an iPad rotation would otherwise re-paginate (dropping frames, the
+/// text jumping, a spread flipping between one and two pages mid-way).
+const Duration kPagedResizeSettle = Duration(milliseconds: 180);
+
+/// The crossfade from the pre-resize pages to the re-set ones.
+const Duration kPagedResizeFade = Duration(milliseconds: 220);
 
 /// A page on screen: which page, and how far from the surface's left edge
 /// it is drawn (0, or one page width for a spread's right page).
@@ -210,6 +232,34 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   PageRef _ref = const PageRef(0, 0);
   Timer? _paginate;
 
+  /// The page-spread and margin settings the current layout was set with:
+  /// a change to those (or to the typography) re-lays out at once, while a
+  /// change of size alone waits for the resize to settle.
+  PageSpread? _laidSpreadSetting;
+  double? _laidMargin;
+
+  /// Armed while the surface size differs from the laid-out one; fires
+  /// once the size has held still for [kPagedResizeSettle].
+  Timer? _resizeSettle;
+
+  /// Set by [_resizeSettle]: the next layout pass may re-set the book.
+  bool _resizeDue = false;
+
+  /// The pre-resize pages, fading out over the new layout.
+  _Ghost? _ghost;
+  late final AnimationController _ghostFade =
+      AnimationController(vsync: this, duration: kPagedResizeFade)
+        ..addStatusListener((status) {
+          if (status == AnimationStatus.completed) _dropGhost();
+        });
+  late final Animation<double> _ghostOpacity = Tween(
+    begin: 1.0,
+    end: 0.0,
+  ).animate(CurvedAnimation(parent: _ghostFade, curve: Curves.easeOut));
+
+  /// How many times the book has been laid out (for tests).
+  int _layoutCount = 0;
+
   late final AnimationController _settle = AnimationController(vsync: this)
     ..addListener(_onSettleTick)
     ..addStatusListener(_onSettleStatus);
@@ -288,10 +338,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     widget.normalController?.detach(this);
     _c.currentIndex.removeListener(_onCursor);
     _paginate?.cancel();
+    _resizeSettle?.cancel();
     _guideTimer?.cancel();
     _edgeTurn?.cancel();
     _selection.dispose();
     _settle.dispose();
+    _ghostFade.dispose();
+    _ghost?.layout.dispose();
     _turn?.dispose();
     _layout?.dispose();
     super.dispose();
@@ -333,10 +386,43 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       MediaQuery.textScalerOf(context),
     );
     final key = _LayoutKey(size, typography, frame.content, spread);
-    if (key == _key && _layout != null) return;
+    if (key == _key && _layout != null) {
+      // Back to the size the book is set for (a resize that returned).
+      _resizeSettle?.cancel();
+      _resizeSettle = null;
+      _resizeDue = false;
+      return;
+    }
+    final old = _layout;
+    final oldKey = _key;
+    // Only the surface changed (its size, or the safe-area insets that
+    // shape the frame): keep the pages already set — letterboxed by the
+    // build — until the size settles, then re-set once and crossfade.
+    final geometryOnly =
+        old != null &&
+        oldKey != null &&
+        !old.isEmpty &&
+        oldKey.typography == typography &&
+        _laidSpreadSetting == s.pageSpread &&
+        _laidMargin == s.bookMargin;
+    if (geometryOnly && !_resizeDue) {
+      _deferRelayout();
+      return;
+    }
+    _resizeSettle?.cancel();
+    _resizeSettle = null;
+    _resizeDue = false;
     _paginate?.cancel();
     _cancelTurn();
-    _layout?.dispose();
+    if (geometryOnly) {
+      _ghost?.layout.dispose();
+      _ghost = _Ghost(old, _placed(_ref), _frame!, _surfaceSize);
+      _ghostFade.forward(from: 0);
+    } else {
+      _dropGhost(rebuild: false);
+      old?.dispose();
+    }
+    _layoutCount++;
     final layout = BookLayout(
       tokens: _c.tokens,
       paragraphs: widget.paragraphs,
@@ -349,6 +435,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _frame = frame;
     _surfaceSize = size;
     _spread = spread;
+    _laidSpreadSetting = s.pageSpread;
+    _laidMargin = s.bookMargin;
     if (layout.isEmpty) return;
     // Re-anchor on the cursor: a font change keeps you on the same line.
     final anchor = _c.index;
@@ -361,6 +449,32 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     });
   }
 
+  /// (Re)arms the resize settle: the book is set again for the new size
+  /// once it has held still for [kPagedResizeSettle].
+  void _deferRelayout() {
+    _resizeSettle?.cancel();
+    _resizeSettle = Timer(kPagedResizeSettle, () {
+      _resizeSettle = null;
+      if (!mounted) return;
+      // A turn in flight lands first, so the new layout anchors on the
+      // page it was turning to.
+      if (_turn != null) _finishTurnNow();
+      setState(() => _resizeDue = true);
+    });
+  }
+
+  /// True while the surface shows pages set for another size.
+  bool get _resizing => _resizeSettle != null;
+
+  void _dropGhost({bool rebuild = true}) {
+    final ghost = _ghost;
+    if (ghost == null) return;
+    _ghostFade.stop();
+    _ghost = null;
+    ghost.layout.dispose();
+    if (rebuild && mounted) setState(() {});
+  }
+
   /// Lays out the rest of the book a section at a time, nearest first,
   /// leaving room for frames in between.
   void _schedulePagination() {
@@ -369,8 +483,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     if (layout == null || layout.isComplete) return;
     _paginate = Timer(const Duration(milliseconds: 12), () {
       if (!mounted || _layout != layout) return;
-      // Never mid-turn: a section's layout would land as a dropped frame.
-      if (_turn == null) {
+      // Never mid-turn or mid-resize: a section's layout would land as a
+      // dropped frame (and mid-resize it is for a layout about to go).
+      if (_turn == null && !_resizing) {
         layout.paginateNextPending(near: _ref.section);
         _publishStatus();
       }
@@ -1203,6 +1318,26 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   @visibleForTesting
   List<PageRef?> get debugUnit => _layout == null ? const [] : _unitOf(_ref);
 
+  /// How many times the book has been paginated from scratch, for tests.
+  @visibleForTesting
+  int get debugLayoutCount => _layoutCount;
+
+  /// The surface size the current layout was set for, for tests.
+  @visibleForTesting
+  Size get debugLayoutSize => _surfaceSize;
+
+  /// Whether a resize is waiting to settle, for tests.
+  @visibleForTesting
+  bool get debugResizePending => _resizing;
+
+  /// Whether the pre-resize pages are still fading out, for tests.
+  @visibleForTesting
+  bool get debugCrossfading => _ghost != null;
+
+  /// First token on screen, for tests.
+  @visibleForTesting
+  int get debugFirstToken => _startToken;
+
   /// Whether the surface shows two-page spreads, for tests.
   @visibleForTesting
   bool get debugSpread => _spread;
@@ -1223,7 +1358,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   Widget _menu(BuildContext overlayContext) {
     final anchor = _selectionAnchor();
-    if (anchor == null || _turn != null) return const SizedBox.shrink();
+    if (anchor == null || _turn != null || _resizing) {
+      return const SizedBox.shrink();
+    }
     return SelectionMenuOverlay(
       anchor: anchor,
       child: SelectionMenuAppear(
@@ -1238,7 +1375,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     if (range == null || _shown.isEmpty || _selection.isEditing) {
       return const [];
     }
-    if (_turn != null) return const [];
+    if (_turn != null || _resizing) return const [];
     final rects = _selectionRects();
     if (rects.isEmpty) return const [];
     return [
@@ -1532,7 +1669,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
             : null;
         final l10n = AppLocalizations.of(context)!;
         final selecting = _selection.isActive;
-        return RawGestureDetector(
+        final page = RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
             TapGestureRecognizer:
@@ -1598,6 +1735,42 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                 ..._handles(ka),
               ],
             ),
+          ),
+        );
+        final ghost = _ghost;
+        return ColoredBox(
+          color: ka.readerCanvas,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Mid-resize the pages set for the old size stay up, centred
+              // (and scaled down if the surface shrank); input waits for
+              // the re-set pages.
+              IgnorePointer(
+                ignoring: _resizing,
+                child: ResizeLetterbox(childSize: _surfaceSize, child: page),
+              ),
+              if (ghost != null)
+                IgnorePointer(
+                  child: FadeTransition(
+                    opacity: _ghostOpacity,
+                    child: ResizeLetterbox(
+                      childSize: ghost.size,
+                      child: CustomPaint(
+                        size: Size.infinite,
+                        painter: BookPagesPainter(
+                          layout: ghost.layout,
+                          pages: ghost.pages,
+                          frame: ghost.frame,
+                          visuals: _visuals(ka),
+                          highlightQuery: widget.highlightQuery,
+                          marks: _marks(ka),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },

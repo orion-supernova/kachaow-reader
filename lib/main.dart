@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/theme/ka_theme.dart';
+import 'core/window/live_resize.dart';
 import 'data/repositories/cover_paths.dart';
 import 'providers.dart';
 
@@ -28,6 +30,9 @@ Future<void> main() async {
   pdfrxFlutterInitialize();
 
   if (_isDesktop) {
+    // The Mac runner draws the content under a transparent titlebar (no
+    // jump when full screen toggles); learn the inset to keep clear.
+    if (Platform.isMacOS) await WindowChrome.init();
     await windowManager.ensureInitialized();
     const options = WindowOptions(
       title: 'Ka-Chaow Reader',
@@ -49,7 +54,27 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
-      child: const KaChowApp(),
+      child: const _WindowCanvasSync(
+        child: WindowTitlebarInset(child: KaChowApp()),
+      ),
     ),
   );
+}
+
+/// Keeps the native window's background in the theme's canvas colour, so
+/// a resize or the full-screen animation never flashes black or grey
+/// around the Flutter view.
+class _WindowCanvasSync extends ConsumerWidget {
+  const _WindowCanvasSync({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (_isDesktop) {
+      final themeId = ref.watch(settingsProvider.select((s) => s.themeId));
+      unawaited(WindowChrome.setCanvasColor(KaTheme.forId(themeId).canvas));
+    }
+    return child;
+  }
 }

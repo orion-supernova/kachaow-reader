@@ -206,9 +206,11 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     _paragraphs = widget.paragraphs ?? ReaderContext.paragraphs(_tokens);
     // keepScrollOffset: false — the route's PageStorage would otherwise
     // override the seeded offset with a stale one on repeat mode entries.
-    _scroll = ScrollController(
+    _scroll = _AnchoredScrollController(
       initialScrollOffset: widget.initialOffset ?? 0,
       keepScrollOffset: false,
+      correction: _anchorCorrection,
+      onMoved: _releaseAnchor,
     )..addListener(_reportScroll);
     _settled = widget.initialOffset != null;
     _attach();
@@ -242,10 +244,141 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   void dispose() {
     widget.normalController?.detach(this);
     _guideTicker?.dispose();
+    _resizeSettle?.cancel();
     _selection.dispose();
     _scroll.dispose();
     super.dispose();
   }
+
+  // ---- Resize anchoring ---------------------------------------------------
+  //
+  // A width change re-wraps every paragraph, so the same pixel offset lands
+  // on different text — and as the window animates (a drag, the macOS
+  // full-screen transition, an iPad rotation) the page would crawl frame by
+  // frame. Instead the line at the top of the viewport is pinned: captured
+  // from the old layout when the width first changes, then restored inside
+  // every layout pass (before anything paints) until the size settles.
+
+  /// The width the list was last laid out at.
+  double? _laidWidth;
+
+  /// The pinned line, while a resize is live.
+  _ScrollAnchor? _anchor;
+
+  /// Releases [_anchor] once the width has held still.
+  Timer? _resizeSettle;
+
+  static const Duration _resizeSettleDelay = Duration(milliseconds: 200);
+
+  /// The list's viewport, the frame of reference for the pinned line.
+  RenderBox? _viewportOf(RenderObject child) {
+    final viewport = RenderAbstractViewport.maybeOf(child);
+    return viewport is RenderBox ? viewport as RenderBox : null;
+  }
+
+  /// The first line of text at (or just below) the top of the viewport,
+  /// read off the current layout.
+  _ScrollAnchor? _captureAnchor() {
+    final indexes = _textKeys.keys.toList()..sort();
+    for (final i in indexes) {
+      final para = _renderParagraph(i);
+      if (para == null) continue;
+      final viewport = _viewportOf(para);
+      if (viewport == null) return null;
+      final top = para.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      final height = para.size.height;
+      if (top + height <= 0) continue; // above the viewport
+      final index = _charIndex[i];
+      if (index == null) continue;
+      final double y = (-top).clamp(0.0, math.max(0.0, height - 1));
+      final pos = para.getPositionForOffset(Offset(0, y));
+      final int token = index
+          .tokenAtChar(pos.offset)
+          .clamp(
+            index.firstToken,
+            math.max(index.firstToken, index.endToken - 1),
+          );
+      final lineTop = _lineTopOf(para, index, token);
+      if (lineTop == null) return null;
+      return _ScrollAnchor(paragraph: i, token: token, y: top + lineTop);
+    }
+    return null;
+  }
+
+  /// The top of the line [token] sits on, in [para]'s coordinates.
+  double? _lineTopOf(RenderParagraph para, TokenCharIndex index, int token) {
+    final i = token - index.firstToken;
+    if (i < 0 || i >= index.starts.length) return null;
+    return para
+        .getOffsetForCaret(TextPosition(offset: index.starts[i]), Rect.zero)
+        .dy;
+  }
+
+  /// How far the pinned line has drifted from where it was captured (in
+  /// the layout being performed), or null when there is nothing to pin.
+  double? _anchorCorrection() {
+    final a = _anchor;
+    if (a == null) return null;
+    final para = _renderParagraph(a.paragraph);
+    final index = _charIndex[a.paragraph];
+    if (para == null || index == null) return null;
+    final viewport = _viewportOf(para);
+    final lineTop = _lineTopOf(para, index, a.token);
+    if (viewport == null || lineTop == null) return null;
+    final top = para.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    return top + lineTop - a.y;
+  }
+
+  /// The reader scrolled (or something jumped): the pin no longer applies.
+  void _releaseAnchor() => _anchor = null;
+
+  /// Called on every layout of the view with its width: a change pins the
+  /// top line until the width has settled.
+  void _onLayoutWidth(double width) {
+    final before = _laidWidth;
+    _laidWidth = width;
+    if (before == null || before == width) return;
+    _anchor ??= _captureAnchor();
+    _resizeSettle?.cancel();
+    _resizeSettle = Timer(_resizeSettleDelay, () {
+      _resizeSettle = null;
+      _anchor = null;
+      if (!mounted) return;
+      // The offset the host keeps for mode switches belongs to the new
+      // width now.
+      _reportScroll();
+      if (_selection.isActive) setState(() {}); // handles back
+
+    });
+  }
+
+  /// The pinned line, for tests: (token, y in the viewport).
+  @visibleForTesting
+  (int, double)? get debugAnchor => switch (_anchor) {
+    final a? => (a.token, a.y),
+    null => null,
+  };
+
+  /// The top of [token]'s line in the viewport, for tests.
+  @visibleForTesting
+  double? debugLineTopOf(int token) {
+    final i = _paraIndexFor(token);
+    final para = _renderParagraph(i);
+    final index = _charIndex[i];
+    if (para == null || index == null) return null;
+    final viewport = _viewportOf(para);
+    final lineTop = _lineTopOf(para, index, token);
+    if (viewport == null || lineTop == null) return null;
+    return para.localToGlobal(Offset.zero, ancestor: viewport).dy + lineTop;
+  }
+
+  /// The token at the top line of the viewport and that line's y, for
+  /// tests.
+  @visibleForTesting
+  (int, double)? debugTopLine() => switch (_captureAnchor()) {
+    final a? => (a.token, a.y),
+    null => null,
+  };
 
   void _attach() => widget.normalController?.attach(
     this,
@@ -738,7 +871,9 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
 
   Widget _menu(BuildContext overlayContext) {
     final anchor = _selectionAnchor();
-    if (anchor == null) return const SizedBox.shrink();
+    if (anchor == null || _resizeSettle != null) {
+      return const SizedBox.shrink();
+    }
     return SelectionMenuOverlay(
       anchor: anchor,
       child: SelectionMenuAppear(
@@ -751,6 +886,8 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
   List<Widget> _handles(KaTheme ka) {
     final range = _selection.range;
     if (range == null || _selection.isEditing) return const [];
+    // Mid-resize the text is re-wrapping under them; back once it settles.
+    if (_resizeSettle != null) return const [];
     final rects = _selectionRects();
     if (rects.isEmpty) return const [];
     final startShown = _renderParagraph(_paraIndexFor(range.start)) != null;
@@ -854,6 +991,9 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // Runs in layout, before the list re-wraps: the old geometry is
+          // still there to pin the top line to.
+          _onLayoutWidth(constraints.maxWidth);
           final viewport = constraints.maxHeight;
           final bandHeight =
               bookLineExtent(settings, MediaQuery.textScalerOf(context)) *
@@ -908,6 +1048,103 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
         },
       ),
     );
+  }
+}
+
+/// A line of text pinned through a resize: [token]'s line stays [y] below
+/// the top of the viewport.
+class _ScrollAnchor {
+  const _ScrollAnchor({
+    required this.paragraph,
+    required this.token,
+    required this.y,
+  });
+  final int paragraph;
+  final int token;
+  final double y;
+}
+
+/// A scroll controller whose position can re-pin the reading line inside
+/// the viewport's own layout pass — so a re-wrapped page is corrected
+/// before it is ever painted (a post-frame jump would show one wrong frame
+/// per resize frame: jitter).
+class _AnchoredScrollController extends ScrollController {
+  _AnchoredScrollController({
+    super.initialScrollOffset,
+    super.keepScrollOffset,
+    required this.correction,
+    required this.onMoved,
+  });
+
+  final double? Function() correction;
+  final VoidCallback onMoved;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _AnchoredScrollPosition(
+    physics: physics,
+    context: context,
+    initialPixels: initialScrollOffset,
+    keepScrollOffset: keepScrollOffset,
+    oldPosition: oldPosition,
+    debugLabel: debugLabel,
+    correction: correction,
+    onMoved: onMoved,
+  );
+}
+
+class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
+  _AnchoredScrollPosition({
+    required super.physics,
+    required super.context,
+    super.initialPixels,
+    super.keepScrollOffset,
+    super.oldPosition,
+    super.debugLabel,
+    required this.correction,
+    required this.onMoved,
+  });
+
+  final double? Function() correction;
+  final VoidCallback onMoved;
+
+  /// Corrections in the current layout pass; the viewport allows only a
+  /// handful of re-layouts, and one or two always converge.
+  int _corrections = 0;
+
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    if (!super.applyContentDimensions(minScrollExtent, maxScrollExtent)) {
+      return false;
+    }
+    final delta = _corrections < 3 ? correction() : null;
+    if (delta != null && delta.abs() > 0.5) {
+      final target = (pixels + delta).clamp(minScrollExtent, maxScrollExtent);
+      if ((target - pixels).abs() > 0.5) {
+        _corrections++;
+        correctPixels(target);
+        return false; // lay out again at the pinned offset
+      }
+    }
+    _corrections = 0;
+    return true;
+  }
+
+  // Drags and flings go through setPixels; jumps and wheel scrolls through
+  // forcePixels. A correction (correctPixels) is neither.
+  @override
+  double setPixels(double newPixels) {
+    if (newPixels != pixels) onMoved();
+    return super.setPixels(newPixels);
+  }
+
+  @override
+  void forcePixels(double value) {
+    if (value != pixels) onMoved();
+    super.forcePixels(value);
   }
 }
 
