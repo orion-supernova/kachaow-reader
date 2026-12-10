@@ -5092,6 +5092,1260 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'One hundred days'**
   String get gl4TitleStreak100;
+
+  /// No description provided for @ob4Back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ob4Back;
+
+  /// No description provided for @ob4Skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get ob4Skip;
+
+  /// No description provided for @ob4Next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ob4Next;
+
+  /// No description provided for @ob4NextNice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nicely done. Next'**
+  String get ob4NextNice;
+
+  /// No description provided for @ob4Done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ob4Done;
+
+  /// No description provided for @ob4Close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get ob4Close;
+
+  /// No description provided for @ob4Continue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get ob4Continue;
+
+  /// No description provided for @ob4NotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get ob4NotNow;
+
+  /// No description provided for @ob4Off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get ob4Off;
+
+  /// No description provided for @ob4Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get ob4Play;
+
+  /// No description provided for @ob4Pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get ob4Pause;
+
+  /// No description provided for @ob4Progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String ob4Progress(int step, int total);
+
+  /// No description provided for @ob4Wpm.
+  ///
+  /// In en, this message translates to:
+  /// **'{wpm} wpm'**
+  String ob4Wpm(int wpm);
+
+  /// No description provided for @ob4Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String ob4Minutes(int minutes);
+
+  /// No description provided for @ob4WelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the way your mind wants to'**
+  String get ob4WelcomeTitle;
+
+  /// No description provided for @ob4WelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Four ways to read any book: turn real pages, listen, follow a guide, or let Ka-Chaow flash it one word at a time.'**
+  String get ob4WelcomeBody;
+
+  /// No description provided for @ob4WelcomeCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Show me'**
+  String get ob4WelcomeCta;
+
+  /// No description provided for @ob4TourEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'The tour'**
+  String get ob4TourEyebrow;
+
+  /// No description provided for @ob4TourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Four ways to read, in one minute'**
+  String get ob4TourTitle;
+
+  /// No description provided for @ob4TourStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the tour'**
+  String get ob4TourStart;
+
+  /// No description provided for @ob4FlashRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get ob4FlashRead;
+
+  /// No description provided for @ob4FlashListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get ob4FlashListen;
+
+  /// No description provided for @ob4FlashGuided.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get ob4FlashGuided;
+
+  /// No description provided for @ob4FlashKaChaow.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow'**
+  String get ob4FlashKaChaow;
+
+  /// No description provided for @ob4FlashFly.
+  ///
+  /// In en, this message translates to:
+  /// **'Fly'**
+  String get ob4FlashFly;
+
+  /// No description provided for @ob4ModeEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Way {n} of {total}'**
+  String ob4ModeEyebrow(int n, int total);
+
+  /// No description provided for @ob4KaChaowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow: one word at a time'**
+  String get ob4KaChaowTitle;
+
+  /// No description provided for @ob4KaChaowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Words come to where your eyes already are, each one centred on its red letter. No eye travel, so you read faster without trying. Tap to pause.'**
+  String get ob4KaChaowBody;
+
+  /// No description provided for @ob4ReadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read: turn real pages'**
+  String get ob4ReadTitle;
+
+  /// No description provided for @ob4ReadStageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice page. Swipe or tap the sides to turn, hold to highlight, tap the middle for controls.'**
+  String get ob4ReadStageLabel;
+
+  /// No description provided for @ob4TaskSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe the page to the left to turn it. The paper follows your finger.'**
+  String get ob4TaskSwipe;
+
+  /// No description provided for @ob4TaskTapRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the right side of the page to go forward.'**
+  String get ob4TaskTapRight;
+
+  /// No description provided for @ob4TaskTapLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the left side to go back a page.'**
+  String get ob4TaskTapLeft;
+
+  /// No description provided for @ob4TaskHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a line to highlight it.'**
+  String get ob4TaskHold;
+
+  /// No description provided for @ob4TaskTapMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the middle of the page to show the controls.'**
+  String get ob4TaskTapMiddle;
+
+  /// No description provided for @ob4TaskNice.
+  ///
+  /// In en, this message translates to:
+  /// **'Nice!'**
+  String get ob4TaskNice;
+
+  /// No description provided for @ob4TaskAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You know every gesture. The same ones work in every book.'**
+  String get ob4TaskAllDone;
+
+  /// No description provided for @ob4ChipSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe'**
+  String get ob4ChipSwipe;
+
+  /// No description provided for @ob4ChipTapRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap right'**
+  String get ob4ChipTapRight;
+
+  /// No description provided for @ob4ChipTapLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap left'**
+  String get ob4ChipTapLeft;
+
+  /// No description provided for @ob4ChipHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get ob4ChipHold;
+
+  /// No description provided for @ob4ChipMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap middle'**
+  String get ob4ChipMiddle;
+
+  /// No description provided for @ob4ZoneNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ob4ZoneNext;
+
+  /// No description provided for @ob4ZoneBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ob4ZoneBack;
+
+  /// No description provided for @ob4ZoneMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls'**
+  String get ob4ZoneMenu;
+
+  /// No description provided for @ob4ListenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen: any book, read aloud'**
+  String get ob4ListenTitle;
+
+  /// No description provided for @ob4ListenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A natural voice reads to you while each word lights up, so you can follow along or close your eyes.'**
+  String get ob4ListenBody;
+
+  /// No description provided for @ob4ListenPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear it'**
+  String get ob4ListenPlay;
+
+  /// No description provided for @ob4ListenStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get ob4ListenStop;
+
+  /// No description provided for @ob4VoicesSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System voices · free'**
+  String get ob4VoicesSystem;
+
+  /// No description provided for @ob4VoicesNeural.
+  ///
+  /// In en, this message translates to:
+  /// **'Neural voices · free'**
+  String get ob4VoicesNeural;
+
+  /// No description provided for @ob4VoicesPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced & ElevenLabs · Pro'**
+  String get ob4VoicesPro;
+
+  /// No description provided for @ob4GuidedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guided: a pace-setter on the page'**
+  String get ob4GuidedTitle;
+
+  /// No description provided for @ob4GuidedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A soft highlight moves through the page at your speed. It keeps your place and gently pulls you forward.'**
+  String get ob4GuidedBody;
+
+  /// No description provided for @ob4GuidedWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Word by word'**
+  String get ob4GuidedWord;
+
+  /// No description provided for @ob4GuidedSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentence by sentence'**
+  String get ob4GuidedSentence;
+
+  /// No description provided for @ob4PersonalEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it yours'**
+  String get ob4PersonalEyebrow;
+
+  /// No description provided for @ob4RhythmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading rhythm'**
+  String get ob4RhythmTitle;
+
+  /// No description provided for @ob4RhythmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A small daily goal builds a lasting habit. You can change both any time.'**
+  String get ob4RhythmBody;
+
+  /// No description provided for @ob4GoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get ob4GoalLabel;
+
+  /// No description provided for @ob4FavouriteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open books in'**
+  String get ob4FavouriteLabel;
+
+  /// No description provided for @ob4ModeReadLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages you turn yourself'**
+  String get ob4ModeReadLine;
+
+  /// No description provided for @ob4ModeListenLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud with the words lit'**
+  String get ob4ModeListenLine;
+
+  /// No description provided for @ob4ModeGuidedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'A highlight sets the pace'**
+  String get ob4ModeGuidedLine;
+
+  /// No description provided for @ob4ModeKaChaowLine.
+  ///
+  /// In en, this message translates to:
+  /// **'One word at a time, fast'**
+  String get ob4ModeKaChaowLine;
+
+  /// No description provided for @ob4LookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your look'**
+  String get ob4LookTitle;
+
+  /// No description provided for @ob4LookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an identity for the app and a paper for your books.'**
+  String get ob4LookBody;
+
+  /// No description provided for @ob4ThemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'App theme'**
+  String get ob4ThemeLabel;
+
+  /// No description provided for @ob4ThemeObsidianLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark and warm, for night reading'**
+  String get ob4ThemeObsidianLine;
+
+  /// No description provided for @ob4ThemeAtelierLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Light paper, like a printed book'**
+  String get ob4ThemeAtelierLine;
+
+  /// No description provided for @ob4ThemeVelocityLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark and crisp, built for speed'**
+  String get ob4ThemeVelocityLine;
+
+  /// No description provided for @ob4PageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get ob4PageLabel;
+
+  /// No description provided for @ob4LookFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts, spacing and more live in Settings → Pages.'**
+  String get ob4LookFootnote;
+
+  /// No description provided for @ob4SpeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast do you read?'**
+  String get ob4SpeedTitle;
+
+  /// No description provided for @ob4SpeedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a short passage at your normal pace and tap Done at the end. We\'ll set Ka-Chaow\'s starting speed from it.'**
+  String get ob4SpeedBody;
+
+  /// No description provided for @ob4SpeedReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Read at your normal pace, then tap Done.'**
+  String get ob4SpeedReading;
+
+  /// No description provided for @ob4SpeedHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'The passage appears when you start.'**
+  String get ob4SpeedHidden;
+
+  /// No description provided for @ob4SpeedTooFast.
+  ///
+  /// In en, this message translates to:
+  /// **'That was very quick. Did you read it all? Try once more at your usual pace.'**
+  String get ob4SpeedTooFast;
+
+  /// No description provided for @ob4SpeedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start reading'**
+  String get ob4SpeedStart;
+
+  /// No description provided for @ob4SpeedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get ob4SpeedDone;
+
+  /// No description provided for @ob4SpeedSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this'**
+  String get ob4SpeedSkip;
+
+  /// No description provided for @ob4SpeedAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ob4SpeedAgain;
+
+  /// No description provided for @ob4SpeedUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Ka-Chaow at {wpm} wpm'**
+  String ob4SpeedUse(int wpm);
+
+  /// No description provided for @ob4SpeedResult.
+  ///
+  /// In en, this message translates to:
+  /// **'You read about {wpm} words a minute'**
+  String ob4SpeedResult(int wpm);
+
+  /// No description provided for @ob4SpeedResultBody.
+  ///
+  /// In en, this message translates to:
+  /// **'With no eye travel, Ka-Chaow usually feels easy a little faster, so we\'ll start you at {wpm} wpm. Change it any time.'**
+  String ob4SpeedResultBody(int wpm);
+
+  /// No description provided for @ob4CalibrationText.
+  ///
+  /// In en, this message translates to:
+  /// **'The lighthouse keeper climbed the spiral stairs every evening at the same hour. He counted the steps out of habit, not because he needed to, and paused at the small window halfway up to look at the sea. Some nights it was calm and silver; some nights it threw itself against the rocks as if it had somewhere urgent to be. At the top he wound the clockwork, trimmed the wick and lit the great lamp. Then he sat with a book until morning, reading a few pages at a time and looking up, now and then, to make sure the light was still turning.'**
+  String get ob4CalibrationText;
+
+  /// No description provided for @ob4ReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A gentle daily nudge?'**
+  String get ob4ReminderTitle;
+
+  /// No description provided for @ob4ReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'One reminder a day to reach your {minutes}-minute goal. Nothing else, ever.'**
+  String ob4ReminderBody(int minutes);
+
+  /// No description provided for @ob4ReminderCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me'**
+  String get ob4ReminderCta;
+
+  /// No description provided for @ob4ReminderDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for Ka-Chaow. You can allow them in your device settings.'**
+  String get ob4ReminderDenied;
+
+  /// No description provided for @ob4ReminderNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to read'**
+  String get ob4ReminderNoteTitle;
+
+  /// No description provided for @ob4ReminderNoteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} minutes today keeps your streak alive.'**
+  String ob4ReminderNoteBody(int minutes);
+
+  /// No description provided for @ob4ReminderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get ob4ReminderRow;
+
+  /// No description provided for @ob4ReminderSheetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Once a day, toward your goal'**
+  String get ob4ReminderSheetLine;
+
+  /// No description provided for @ob4ReminderSheetFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time. Ka-Chaow never sends anything else.'**
+  String get ob4ReminderSheetFoot;
+
+  /// No description provided for @ob4AlmostEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost there'**
+  String get ob4AlmostEyebrow;
+
+  /// No description provided for @ob4BookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first book'**
+  String get ob4BookTitle;
+
+  /// No description provided for @ob4BookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your own, or start with a short sampler of five classic fables.'**
+  String get ob4BookBody;
+
+  /// No description provided for @ob4BookSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the sample book'**
+  String get ob4BookSample;
+
+  /// No description provided for @ob4BookSampleLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Five Fables from Aesop · a few minutes'**
+  String get ob4BookSampleLine;
+
+  /// No description provided for @ob4BookImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a book'**
+  String get ob4BookImport;
+
+  /// No description provided for @ob4BookImportLine.
+  ///
+  /// In en, this message translates to:
+  /// **'EPUB, PDF, Word, Markdown, text and more'**
+  String get ob4BookImportLine;
+
+  /// No description provided for @ob4BookAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding to your library…'**
+  String get ob4BookAdding;
+
+  /// No description provided for @ob4BookAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” is in your library'**
+  String ob4BookAdded(String title);
+
+  /// No description provided for @ob4BookLater.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll add one later'**
+  String get ob4BookLater;
+
+  /// No description provided for @ob4SampleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Five Fables from Aesop'**
+  String get ob4SampleTitle;
+
+  /// No description provided for @ob4SampleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sample couldn\'t be added. Try importing a book instead.'**
+  String get ob4SampleFailed;
+
+  /// No description provided for @ob4OfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New: a one-minute tour'**
+  String get ob4OfferTitle;
+
+  /// No description provided for @ob4OfferBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See the four ways to read and every page gesture, hands-on.'**
+  String get ob4OfferBody;
+
+  /// No description provided for @ob4OfferCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the tour'**
+  String get ob4OfferCta;
+
+  /// No description provided for @ob4ReplayTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay the tour'**
+  String get ob4ReplayTour;
+
+  /// No description provided for @ob4ReplayTourLine.
+  ///
+  /// In en, this message translates to:
+  /// **'The four ways to read and the gestures'**
+  String get ob4ReplayTourLine;
+
+  /// No description provided for @ob4RedoPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo personalisation'**
+  String get ob4RedoPersonal;
+
+  /// No description provided for @ob4RedoPersonalLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal, favourite mode, look, speed'**
+  String get ob4RedoPersonalLine;
+
+  /// No description provided for @ob4PaywallHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Read further. Listen better.'**
+  String get ob4PaywallHeadline;
+
+  /// No description provided for @ob4PaywallSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow Pro adds lifelike voices, exports and the full library of looks. Everything you read with today stays free.'**
+  String get ob4PaywallSub;
+
+  /// No description provided for @ob4WhatYouGet.
+  ///
+  /// In en, this message translates to:
+  /// **'What you get'**
+  String get ob4WhatYouGet;
+
+  /// No description provided for @ob4FreeStaysFree.
+  ///
+  /// In en, this message translates to:
+  /// **'All four reading modes, imports and highlights stay free.'**
+  String get ob4FreeStaysFree;
+
+  /// No description provided for @ob4BenefitAdvancedVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced voices'**
+  String get ob4BenefitAdvancedVoices;
+
+  /// No description provided for @ob4BenefitAdvancedVoicesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger on-device neural voices with richer, more human reading. Offline and private.'**
+  String get ob4BenefitAdvancedVoicesBody;
+
+  /// No description provided for @ob4BenefitElevenLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs voices'**
+  String get ob4BenefitElevenLabs;
+
+  /// No description provided for @ob4BenefitElevenLabsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your ElevenLabs key for studio-quality narration of any book.'**
+  String get ob4BenefitElevenLabsBody;
+
+  /// No description provided for @ob4BenefitExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export highlights'**
+  String get ob4BenefitExport;
+
+  /// No description provided for @ob4BenefitExportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send highlights and notebooks to Markdown, notes apps and more.'**
+  String get ob4BenefitExportBody;
+
+  /// No description provided for @ob4BenefitStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Your whole reading story'**
+  String get ob4BenefitStats;
+
+  /// No description provided for @ob4BenefitStatsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Full history, per-book charts and speed trends.'**
+  String get ob4BenefitStatsBody;
+
+  /// No description provided for @ob4BenefitType.
+  ///
+  /// In en, this message translates to:
+  /// **'The full type library'**
+  String get ob4BenefitType;
+
+  /// No description provided for @ob4BenefitTypeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every reading font and page theme, tuned for long reading.'**
+  String get ob4BenefitTypeBody;
+
+  /// No description provided for @ob4BenefitCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited collections'**
+  String get ob4BenefitCollections;
+
+  /// No description provided for @ob4BenefitCollectionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Organise your library beyond {count} shelves.'**
+  String ob4BenefitCollectionsBody(int count);
+
+  /// No description provided for @ob4BenefitLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Activity'**
+  String get ob4BenefitLive;
+
+  /// No description provided for @ob4BenefitLiveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your book and sleep timer on the Lock Screen and Dynamic Island.'**
+  String get ob4BenefitLiveBody;
+
+  /// No description provided for @ob4HeadlineAdvancedVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Advanced voices'**
+  String get ob4HeadlineAdvancedVoices;
+
+  /// No description provided for @ob4HeadlineElevenLabs.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs voices for every book'**
+  String get ob4HeadlineElevenLabs;
+
+  /// No description provided for @ob4HeadlineExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Take your highlights anywhere'**
+  String get ob4HeadlineExport;
+
+  /// No description provided for @ob4HeadlineStats.
+  ///
+  /// In en, this message translates to:
+  /// **'See your whole reading story'**
+  String get ob4HeadlineStats;
+
+  /// No description provided for @ob4HeadlineType.
+  ///
+  /// In en, this message translates to:
+  /// **'The full type library'**
+  String get ob4HeadlineType;
+
+  /// No description provided for @ob4HeadlineCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelves without limits'**
+  String get ob4HeadlineCollections;
+
+  /// No description provided for @ob4HeadlineLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Your book on the Lock Screen'**
+  String get ob4HeadlineLive;
+
+  /// No description provided for @ob4PlanMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get ob4PlanMonthly;
+
+  /// No description provided for @ob4PlanYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get ob4PlanYearly;
+
+  /// No description provided for @ob4PlanLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime'**
+  String get ob4PlanLifetime;
+
+  /// No description provided for @ob4PerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'per month'**
+  String get ob4PerMonth;
+
+  /// No description provided for @ob4PerYear.
+  ///
+  /// In en, this message translates to:
+  /// **'per year'**
+  String get ob4PerYear;
+
+  /// No description provided for @ob4Once.
+  ///
+  /// In en, this message translates to:
+  /// **'one time'**
+  String get ob4Once;
+
+  /// No description provided for @ob4PerMonthEquivalent.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} a month, billed yearly'**
+  String ob4PerMonthEquivalent(String price);
+
+  /// No description provided for @ob4MonthlyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel any time'**
+  String get ob4MonthlyLine;
+
+  /// No description provided for @ob4LifetimeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay once, keep Pro forever'**
+  String get ob4LifetimeLine;
+
+  /// No description provided for @ob4Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String ob4Save(int percent);
+
+  /// No description provided for @ob4TrialBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}-day free trial'**
+  String ob4TrialBadge(int days);
+
+  /// No description provided for @ob4IntroBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro offer'**
+  String get ob4IntroBadge;
+
+  /// No description provided for @ob4CtaTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start {days}-day free trial'**
+  String ob4CtaTrial(int days);
+
+  /// No description provided for @ob4CtaSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe'**
+  String get ob4CtaSubscribe;
+
+  /// No description provided for @ob4CtaLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock Pro forever'**
+  String get ob4CtaLifetime;
+
+  /// No description provided for @ob4ContinueFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with the free app'**
+  String get ob4ContinueFree;
+
+  /// No description provided for @ob4TermsTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days free, then {price} {period}. Renews automatically until cancelled. Cancel any time in {store} at least 24 hours before the trial ends and you won\'t be charged.'**
+  String ob4TermsTrial(int days, String price, String period, String store);
+
+  /// No description provided for @ob4TermsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'{introPrice} for the first {days} days, then {price} {period}. Renews automatically until cancelled; cancel any time in {store}.'**
+  String ob4TermsIntro(String introPrice, int days, String price, String period, String store);
+
+  /// No description provided for @ob4TermsRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} {period}. Renews automatically until cancelled; cancel any time in {store} at least 24 hours before renewal.'**
+  String ob4TermsRenew(String price, String period, String store);
+
+  /// No description provided for @ob4TermsLifetime.
+  ///
+  /// In en, this message translates to:
+  /// **'One payment of {price}. No subscription, nothing renews.'**
+  String ob4TermsLifetime(String price);
+
+  /// No description provided for @ob4StoreApple.
+  ///
+  /// In en, this message translates to:
+  /// **'your App Store settings'**
+  String get ob4StoreApple;
+
+  /// No description provided for @ob4StoreGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Play'**
+  String get ob4StoreGoogle;
+
+  /// No description provided for @ob4StoreGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'your store settings'**
+  String get ob4StoreGeneric;
+
+  /// No description provided for @ob4Restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get ob4Restore;
+
+  /// No description provided for @ob4Restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get ob4Restoring;
+
+  /// No description provided for @ob4RestoreLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought Pro before? Bring it back.'**
+  String get ob4RestoreLine;
+
+  /// No description provided for @ob4RestoreDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro restored. Welcome back!'**
+  String get ob4RestoreDone;
+
+  /// No description provided for @ob4RestoreNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous Pro purchase was found for this account.'**
+  String get ob4RestoreNothing;
+
+  /// No description provided for @ob4RestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring didn\'t work. Please try again.'**
+  String get ob4RestoreFailed;
+
+  /// No description provided for @ob4Terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get ob4Terms;
+
+  /// No description provided for @ob4Privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get ob4Privacy;
+
+  /// No description provided for @ob4LinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link.'**
+  String get ob4LinkFailed;
+
+  /// No description provided for @ob4Retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ob4Retry;
+
+  /// No description provided for @ob4Working.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get ob4Working;
+
+  /// No description provided for @ob4LoadingPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading plans'**
+  String get ob4LoadingPlans;
+
+  /// No description provided for @ob4StoreUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The store isn\'t available here'**
+  String get ob4StoreUnavailableTitle;
+
+  /// No description provided for @ob4StoreUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases can\'t be made on this device right now. Everything in the free app keeps working.'**
+  String get ob4StoreUnavailableBody;
+
+  /// No description provided for @ob4StoreUnavailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The store isn\'t available on this device.'**
+  String get ob4StoreUnavailableShort;
+
+  /// No description provided for @ob4StoreErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the store'**
+  String get ob4StoreErrorTitle;
+
+  /// No description provided for @ob4StoreErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get ob4StoreErrorBody;
+
+  /// No description provided for @ob4StoreEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans are available right now. Please try again in a moment.'**
+  String get ob4StoreEmptyBody;
+
+  /// No description provided for @ob4PurchasePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your purchase is waiting for approval. Pro unlocks as soon as it\'s approved.'**
+  String get ob4PurchasePending;
+
+  /// No description provided for @ob4PurchaseOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'You already own Pro. Restoring it…'**
+  String get ob4PurchaseOwned;
+
+  /// No description provided for @ob4PurchaseNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases are turned off on this device.'**
+  String get ob4PurchaseNotAllowed;
+
+  /// No description provided for @ob4PurchaseNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the store. Check your internet and try again.'**
+  String get ob4PurchaseNetwork;
+
+  /// No description provided for @ob4PurchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The purchase didn\'t go through. You haven\'t been charged.'**
+  String get ob4PurchaseFailed;
+
+  /// No description provided for @ob4WelcomePro.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Pro'**
+  String get ob4WelcomePro;
+
+  /// No description provided for @ob4AlreadyPro.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re Pro'**
+  String get ob4AlreadyPro;
+
+  /// No description provided for @ob4WelcomeProBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is unlocked on this account. Thank you for supporting Ka-Chaow.'**
+  String get ob4WelcomeProBody;
+
+  /// No description provided for @ob4ProCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow Pro'**
+  String get ob4ProCardTitle;
+
+  /// No description provided for @ob4ProCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced voices, exports, full stats and more.'**
+  String get ob4ProCardBody;
+
+  /// No description provided for @ob4ProCardCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Try Pro'**
+  String get ob4ProCardCta;
+
+  /// No description provided for @ob4ProActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow Pro is active'**
+  String get ob4ProActive;
+
+  /// No description provided for @ob4ProInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the free app'**
+  String get ob4ProInactive;
+
+  /// No description provided for @ob4ProDebugLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced on (developer)'**
+  String get ob4ProDebugLine;
+
+  /// No description provided for @ob4Renews.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} · renews {date}'**
+  String ob4Renews(String plan, String date);
+
+  /// No description provided for @ob4Expires.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} · ends {date}'**
+  String ob4Expires(String plan, String date);
+
+  /// No description provided for @ob4TrialEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} trial · ends {date}'**
+  String ob4TrialEnds(String plan, String date);
+
+  /// No description provided for @ob4SeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get ob4SeePlans;
+
+  /// No description provided for @ob4Manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage subscription'**
+  String get ob4Manage;
+
+  /// No description provided for @ob4ManageLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Change plan or cancel in the store'**
+  String get ob4ManageLine;
+
+  /// No description provided for @ob4DevTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer'**
+  String get ob4DevTitle;
+
+  /// No description provided for @ob4DevStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store status: {status}'**
+  String ob4DevStore(String status);
+
+  /// No description provided for @ob4DevProDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro (debug)'**
+  String get ob4DevProDebug;
+
+  /// No description provided for @ob4DevFollowStore.
+  ///
+  /// In en, this message translates to:
+  /// **'Store'**
+  String get ob4DevFollowStore;
+
+  /// No description provided for @ob4DevForcePro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get ob4DevForcePro;
+
+  /// No description provided for @ob4DevForceFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get ob4DevForceFree;
+
+  /// No description provided for @ob4DevShowPaywall.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the paywall'**
+  String get ob4DevShowPaywall;
+
+  /// No description provided for @ob4DevResetOnboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset onboarding'**
+  String get ob4DevResetOnboarding;
+
+  /// No description provided for @ob4DevResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Onboarding will show on the next launch.'**
+  String get ob4DevResetDone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

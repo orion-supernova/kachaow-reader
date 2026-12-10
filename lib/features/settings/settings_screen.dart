@@ -19,6 +19,8 @@ import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../goals/goal_wheel_picker.dart';
+import '../onboarding/onboarding_settings.dart';
+import '../pro/pro_settings.dart';
 import '../reader/line_guide_controls.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart';
@@ -157,6 +159,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               dividerIndent: 60,
               children: [for (final c in group) _CategoryRow(category: c)],
             ),
+          const ProSettingsCard(),
+          const TourSettingsGroup(),
         ] else
           ..._results(context, l10n, q),
       ],

@@ -23,11 +23,10 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications uses java.time on older Android.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        // flutter_local_notifications (goal-reached notifications) uses
-        // java.time APIs back-ported to older Android versions.
-        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -71,8 +70,8 @@ flutter {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // On-device OCR for scanned PDFs (OcrPlugin.kt). The bundled Latin
     // model works offline from first launch — no Play Services download.
     implementation("com.google.mlkit:text-recognition:16.0.1")
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

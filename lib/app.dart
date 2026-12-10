@@ -7,6 +7,7 @@ import 'core/theme/app_icons.dart';
 import 'core/theme/grain_overlay.dart';
 import 'core/theme/ka_theme.dart';
 import 'features/goals/goal_notifications.dart';
+import 'features/onboarding/startup_gate.dart';
 import 'home_shell.dart';
 import 'l10n/app_localizations.dart';
 import 'providers.dart';
@@ -30,7 +31,8 @@ class KaChowApp extends ConsumerWidget {
       theme: buildThemeData(ka),
       scrollBehavior: const KaScrollBehavior(),
       locale: Locale(localeCode),
-      home: const HomeShell(),
+      // First launch shows onboarding before the library.
+      home: const AppStartGate(home: HomeShell()),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
