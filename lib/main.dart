@@ -10,9 +10,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/pro/pro.dart';
 import 'core/theme/ka_theme.dart';
 import 'core/window/live_resize.dart';
 import 'data/repositories/cover_paths.dart';
+import 'features/pro/paywall_screen.dart';
 import 'providers.dart';
 
 bool get _isDesktop =>
@@ -54,6 +56,9 @@ Future<void> main() async {
       }),
     );
   }
+
+  // Ka-Chaow Pro: the real paywall behind ProPaywall.ensure().
+  ProPaywall.presenter = presentProPaywall;
 
   final prefs = await SharedPreferences.getInstance();
   await CoverPaths.init();

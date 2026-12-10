@@ -58,16 +58,32 @@ class ProStatus extends Notifier<bool> {
 }
 
 /// Whether [feature] requires Pro. Kept as data so the product decision
-/// (docs/premium.html) maps to code in one place.
+/// (docs/premium.html, "Free vs Pro") maps to code in one place.
+///
+/// The free app stays a complete reader: every reading mode, every import
+/// format, system and small neural voices, highlights and notes, themes,
+/// the core fonts (including the accessibility faces), the daily goal and
+/// streak. Pro adds what costs us money or serves power readers:
+///
+///  * voices: the large "Advanced" on-device models and ElevenLabs;
+///  * the Live Activity (plain lock-screen controls stay free);
+///  * exporting highlights and notebooks (copying one stays free);
+///  * the extended font and page-theme library;
+///  * full statistics history and charts (today, the week and the streak
+///    stay free);
+///  * more than three collections.
 bool isProFeatureGated(ProFeature feature) => switch (feature) {
   ProFeature.elevenLabsVoices => true,
   ProFeature.advancedVoices => true,
-  ProFeature.liveActivity => false,
-  ProFeature.annotationExport => false,
-  ProFeature.premiumTypography => false,
-  ProFeature.advancedStats => false,
-  ProFeature.unlimitedCollections => false,
+  ProFeature.liveActivity => true,
+  ProFeature.annotationExport => true,
+  ProFeature.premiumTypography => true,
+  ProFeature.advancedStats => true,
+  ProFeature.unlimitedCollections => true,
 };
+
+/// Collections a free library may hold ([ProFeature.unlimitedCollections]).
+const int kFreeCollectionLimit = 3;
 
 /// True when the user may use [feature] now.
 bool canUseProFeature(WidgetRef ref, ProFeature feature) =>
