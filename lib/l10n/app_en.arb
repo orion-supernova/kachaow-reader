@@ -351,5 +351,6 @@
   "uiThemeHint": "Obsidian and Velocity are dark; Atelier is light.",
   "uiReadingFontDesc": "Typeface for the flashed word and sentence.",
   "uiWordSizeDesc": "Size of the flashed word.",
-  "uiBionicStrengthDesc": "How much of each word is bolded."
+  "uiBionicStrengthDesc": "How much of each word is bolded.",
+  "uiPagePreviewText": "The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained."
 }

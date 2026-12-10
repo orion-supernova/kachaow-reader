@@ -345,5 +345,6 @@
   "uiThemeHint": "Obsidian ve Velocity koyu, Atelier açık bir tema.",
   "uiReadingFontDesc": "Akan kelime ve cümlenin yazı tipi.",
   "uiWordSizeDesc": "Akan kelimenin boyutu.",
-  "uiBionicStrengthDesc": "Her kelimenin ne kadarı kalın yazılsın."
+  "uiBionicStrengthDesc": "Her kelimenin ne kadarı kalın yazılsın.",
+  "uiPagePreviewText": "Masadaki lamba sönmeye yüz tutmuştu ama o okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekti; sonunda dışarıdaki şehir, yağmur ve geç saat silinip gitti, geriye yalnızca hikâye kaldı."
 }

@@ -2014,6 +2014,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How much of each word is bolded.'**
   String get uiBionicStrengthDesc;
+
+  /// No description provided for @uiPagePreviewText.
+  ///
+  /// In en, this message translates to:
+  /// **'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.'**
+  String get uiPagePreviewText;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

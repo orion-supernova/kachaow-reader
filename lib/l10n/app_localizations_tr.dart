@@ -1017,4 +1017,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get uiBionicStrengthDesc => 'Her kelimenin ne kadarı kalın yazılsın.';
+
+  @override
+  String get uiPagePreviewText => 'Masadaki lamba sönmeye yüz tutmuştu ama o okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekti; sonunda dışarıdaki şehir, yağmur ve geç saat silinip gitti, geriye yalnızca hikâye kaldı.';
 }

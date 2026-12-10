@@ -1017,4 +1017,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiBionicStrengthDesc => 'How much of each word is bolded.';
+
+  @override
+  String get uiPagePreviewText => 'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.';
 }

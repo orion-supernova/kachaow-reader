@@ -1,57 +1,89 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/constants.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/features/settings/settings_screen.dart';
+import 'package:kachaow_reader/features/settings/settings_widgets.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
+import 'package:kachaow_reader/models/app_settings.dart';
 import 'package:kachaow_reader/providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Pumps the settings index, returning a ref for reading settings back.
+Future<WidgetRef> _pumpSettings(
+  WidgetTester tester, {
+  Size size = const Size(900, 1600),
+  Locale? locale,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+
+  late WidgetRef capturedRef;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: buildThemeData(KaTheme.obsidian),
+        home: Consumer(
+          builder: (context, ref, _) {
+            capturedRef = ref;
+            return const SettingsScreen();
+          },
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return capturedRef;
+}
+
+/// Lets the debounced undo toast arm, appear, and auto-dismiss so no timers
+/// remain pending at teardown.
+Future<void> _drainUndoToast(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(seconds: 7));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('index lists categories, opens one, and updates a setting', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(900, 1600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-
-    late WidgetRef capturedRef;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: buildThemeData(KaTheme.obsidian),
-          home: Consumer(
-            builder: (context, ref, _) {
-              capturedRef = ref;
-              return const SettingsScreen();
-            },
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    final ref = await _pumpSettings(tester);
 
     // The surface is a short index of categories, not one long form.
     expect(tester.takeException(), isNull);
-    expect(find.text('Reading modes'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
-    expect(find.text('Wellbeing'), findsOneWidget);
+    for (final title in [
+      'Reading',
+      'Pages',
+      'Pacing',
+      'Display',
+      'Audio',
+      'Goals & wellbeing',
+      'About',
+    ]) {
+      expect(find.text(title), findsOneWidget, reason: title);
+    }
 
-    // Open Appearance (readability now lives there as a labelled group) and
-    // toggle bionic reading via its actual Switch, verifying the write
-    // reaches the settings notifier.
-    await tester.tap(find.text('Appearance'));
+    // Open Display (the flash-word typography lives there as a labelled
+    // group) and toggle bionic reading via its actual Switch, verifying the
+    // write reaches the settings notifier.
+    await tester.tap(find.text('Display'));
     await tester.pumpAndSettle();
-    expect(find.text('READABILITY'), findsOneWidget);
+    expect(find.text('FLASH WORD'), findsOneWidget);
+    // The language control moved here from the index.
+    expect(find.text('LANGUAGE'), findsOneWidget);
     await tester.ensureVisible(find.text('Bionic reading'));
     await tester.pumpAndSettle();
-    expect(find.text('Bionic reading'), findsOneWidget);
 
     final row = find.ancestor(
       of: find.text('Bionic reading'),
@@ -63,41 +95,93 @@ void main() {
     );
     await tester.ensureVisible(bionicSwitch.first);
     await tester.pumpAndSettle();
-    final before = capturedRef.read(settingsProvider).bionicEnabled;
+    final before = ref.read(settingsProvider).bionicEnabled;
     await tester.tap(bionicSwitch.first);
     await tester.pump();
-    expect(capturedRef.read(settingsProvider).bionicEnabled, !before);
+    expect(ref.read(settingsProvider).bionicEnabled, !before);
 
-    // Let the debounced undo toast arm, appear, and auto-dismiss so no
-    // timers remain pending at teardown.
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 7));
-    await tester.pumpAndSettle();
+    await _drainUndoToast(tester);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('renders in Turkish when the locale is tr', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
-        child: MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: buildThemeData(KaTheme.obsidian),
-          home: const SettingsScreen(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await _pumpSettings(tester, locale: const Locale('tr'));
 
     expect(find.text('Ayarlar'), findsOneWidget);
-    // The wellbeing category uses the user-approved natural translation.
-    expect(find.text('Denge'), findsOneWidget);
-    expect(find.text('İyilik hali'), findsNothing);
+    // The goals category uses the natural "healthy reading" phrasing, not
+    // the old "Denge" (balance).
+    expect(find.text('Hedefler ve sağlıklı okuma'), findsOneWidget);
+    expect(find.text('Denge'), findsNothing);
+  });
+
+  testWidgets('four-option rows wrap as chips and fit a 320pt phone', (
+    tester,
+  ) async {
+    final ref = await _pumpSettings(tester, size: const Size(320, 900));
+
+    await tester.tap(find.text('Display'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Colour overlay has four options: chips, not a squeezed segmented bar.
+    expect(find.byType(SettingChoiceChips<IrlenTint>), findsOneWidget);
+    await tester.tap(find.text('Mint'));
+    await tester.pump();
+    expect(ref.read(settingsProvider).irlenTint, IrlenTint.mint);
+
+    await _drainUndoToast(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Reading shows the resume ramp in seconds', (tester) async {
+    await _pumpSettings(tester);
+    await tester.tap(find.text('Reading'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Resume ramp'));
+    await tester.pumpAndSettle();
+    // Default rampSeconds is 2.0 — it used to be labelled "2.0 min".
+    expect(find.text('2.0 s'), findsOneWidget);
+    expect(find.text('2.0 min'), findsNothing);
+  });
+
+  testWidgets('Pages binds the book typography and Line Guide', (tester) async {
+    final ref = await _pumpSettings(tester);
+    await tester.tap(find.text('Pages'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Scroll'));
+    await tester.pump();
+    expect(ref.read(settingsProvider).pageTurnStyle, PageTurnStyle.scroll);
+
+    // The band's own controls appear only once the guide is on.
+    expect(find.text('Lines in the band'), findsNothing);
+    final guideRow = find.ancestor(
+      of: find.text(
+        'A reading ruler: keeps a band of lines lit and dims the rest.',
+      ),
+      matching: find.byType(Row),
+    );
+    final guideSwitch = find.descendant(
+      of: guideRow,
+      matching: find.byType(Switch),
+    );
+    await tester.ensureVisible(guideSwitch.first);
+    await tester.pumpAndSettle();
+    await tester.tap(guideSwitch.first);
+    await tester.pumpAndSettle();
+    expect(ref.read(settingsProvider).lineGuideEnabled, isTrue);
+    expect(find.text('Lines in the band'), findsOneWidget);
+
+    await _drainUndoToast(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('About shows the version and a licenses entry', (tester) async {
+    await _pumpSettings(tester);
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text(kAppVersion), findsOneWidget);
+    expect(find.text('Licenses'), findsOneWidget);
   });
 }
