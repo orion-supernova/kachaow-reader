@@ -57,69 +57,77 @@ class ContinueReadingCard extends StatelessWidget {
           ),
           const SizedBox(width: 18),
           Expanded(
-            child: SizedBox(
-              height: 144,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.uiContinueReadingEyebrow,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka
-                        .ui(size: 11, weight: FontWeight.w700, color: ka.accent)
-                        .copyWith(letterSpacing: 1.2),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    book.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka.display(size: 20).copyWith(height: 1.15),
-                  ),
-                  if (book.author.isNotEmpty) ...[
-                    const SizedBox(height: 3),
+            // At least the cover's height, taller when a two-line title
+            // (narrow phones, large text) needs the room.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 144),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      book.author,
+                      l10n.uiContinueReadingEyebrow,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: ka.ui(size: 13.5, color: ka.inkMuted),
+                      style: ka
+                          .ui(
+                            size: 11,
+                            weight: FontWeight.w700,
+                            color: ka.accent,
+                          )
+                          .copyWith(letterSpacing: 1.2),
                     ),
-                  ],
-                  const Spacer(),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: LibraryProgressBar(
-                          value: _progress,
-                          height: 4,
-                          track: ka.ink.withValues(alpha: dark ? 0.14 : 0.10),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
+                    const SizedBox(height: 6),
+                    Text(
+                      book.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ka.display(size: 20).copyWith(height: 1.15),
+                    ),
+                    if (book.author.isNotEmpty) ...[
+                      const SizedBox(height: 3),
                       Text(
-                        l10n.uiPercentRead(percent),
-                        style: ka
-                            .ui(
-                              size: 12.5,
-                              weight: FontWeight.w500,
-                              color: ka.inkMuted,
-                            )
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                        book.author,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ka.ui(size: 13.5, color: ka.inkMuted),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  KaButton(
-                    label: l10n.lib2Continue,
-                    icon: context.icons.play,
-                    onPressed: () => _open(context),
-                  ),
-                ],
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: LibraryProgressBar(
+                            value: _progress,
+                            height: 4,
+                            track: ka.ink.withValues(alpha: dark ? 0.14 : 0.10),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          l10n.uiPercentRead(percent),
+                          style: ka
+                              .ui(
+                                size: 12.5,
+                                weight: FontWeight.w500,
+                                color: ka.inkMuted,
+                              )
+                              .copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    KaButton(
+                      label: l10n.lib2Continue,
+                      icon: context.icons.play,
+                      onPressed: () => _open(context),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
