@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** Android implementation of TTS using the TextToSpeech API. */
 class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener {
@@ -32,6 +33,11 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
     private var defaultVoiceName: String? = null
     private var currentText: String = ""
     private var availableVoices: Set<Voice> = emptySet()
+
+    // utteranceId -> Dart requestId. Events echo it so the narrator can drop
+    // events from superseded requests (same contract as iOS). Written on the
+    // main thread, read on the TTS engine's thread.
+    private val utteranceRequestIds = ConcurrentHashMap<String, Int>()
 
     // Channel calls must run on the main thread; UtteranceProgressListener
     // callbacks arrive on the TTS engine's thread.
@@ -125,6 +131,12 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
         val rate = args["rate"] as? Double ?: defaultRate.toDouble()
         tts?.setSpeechRate(rate.toFloat())
 
+        // Voice (overrides the language's default voice)
+        val voiceId = args["voiceId"] as? String
+        if (voiceId != null) {
+            availableVoices.find { it.name == voiceId }?.let { tts?.voice = it }
+        }
+
         // Pitch
         val pitch = args["pitch"] as? Double ?: defaultPitch.toDouble()
         tts?.setPitch(pitch.toFloat())
@@ -133,15 +145,20 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
         val volume = args["volume"] as? Double ?: defaultVolume.toDouble()
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.toFloat())
 
+        val utteranceId = UUID.randomUUID().toString()
+        utteranceRequestIds.clear()
+        (args["requestId"] as? Number)?.let { utteranceRequestIds[utteranceId] = it.toInt() }
+
         isSpeaking = true
         currentText = text
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, UUID.randomUUID().toString())
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
 
         result.success(true)
     }
 
     private fun stop(result: Result) {
         tts?.stop()
+        utteranceRequestIds.clear()
         isSpeaking = false
         result.success(true)
     }
@@ -253,6 +270,7 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
 
     private fun teardown() {
         tts?.stop()
+        utteranceRequestIds.clear()
         tts?.shutdown()
         tts = null
         isInitialized = false
@@ -263,15 +281,22 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
         mainHandler.post { channel?.invokeMethod(method, arguments) }
     }
 
+    private fun eventArgs(utteranceId: String?, extra: Map<String, Any> = emptyMap()): Map<String, Any> {
+        val requestId = utteranceId?.let { utteranceRequestIds[it] }
+        return if (requestId == null) extra else extra + ("requestId" to requestId)
+    }
+
     private val utteranceProgressListener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String) {
             isSpeaking = true
-            invokeOnMain("onStart", null)
+            invokeOnMain("onStart", eventArgs(utteranceId))
         }
 
         override fun onDone(utteranceId: String) {
             isSpeaking = false
-            invokeOnMain("onFinish", null)
+            val args = eventArgs(utteranceId)
+            utteranceRequestIds.remove(utteranceId)
+            invokeOnMain("onFinish", args)
         }
 
         override fun onRangeStart(utteranceId: String, start: Int, end: Int, frame: Int) {
@@ -279,18 +304,25 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
             // willSpeakRangeOfSpeechString.
             invokeOnMain(
                 "onWordBoundary",
-                mapOf("start" to start, "end" to end, "text" to currentText)
+                eventArgs(utteranceId, mapOf("start" to start, "end" to end, "text" to currentText))
             )
+        }
+
+        override fun onStop(utteranceId: String, interrupted: Boolean) {
+            // Dart-initiated stop / flush: event-silent, like iOS didCancel.
+            utteranceRequestIds.remove(utteranceId)
         }
 
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String) {
             isSpeaking = false
+            utteranceRequestIds.remove(utteranceId)
             invokeOnMain("onError", utteranceId)
         }
 
         override fun onError(utteranceId: String, errorCode: Int) {
             isSpeaking = false
+            utteranceRequestIds.remove(utteranceId)
             invokeOnMain("onError", "$utteranceId ($errorCode)")
         }
     }
