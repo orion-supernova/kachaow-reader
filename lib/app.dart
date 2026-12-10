@@ -54,7 +54,17 @@ class KaChowApp extends ConsumerWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                ?child,
+                // WidgetsApp's root text style is a red, double-yellow-
+                // underlined error style, shown by any text that isn't
+                // under a Material (overlays, custom routes, dialogs). Give
+                // everything a real default so that can never surface.
+                if (child != null)
+                  DefaultTextStyle(
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                      decoration: TextDecoration.none,
+                    ),
+                    child: child,
+                  ),
                 GrainOverlay(opacity: ka.grainOpacity),
                 if (tint != null)
                   IgnorePointer(child: ColoredBox(color: tint)),

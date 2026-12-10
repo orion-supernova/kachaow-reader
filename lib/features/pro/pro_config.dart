@@ -60,16 +60,14 @@ abstract final class ProConfig {
 
 /// Legal and store links shown on the paywall and in Settings.
 ///
-/// [terms] and [privacy] are PLACEHOLDERS: replace them with the published
-/// pages before submitting (App Store Schedule 2 §3.8(b), guideline
-/// 5.1.1(i); Google Play subscriptions policy).
+/// [terms] and [privacy] are the published pages on walhallaa.com (App Store
+/// Schedule 2 §3.8(b), guideline 5.1.1(i); Google Play subscriptions policy).
 abstract final class ProLinks {
-  /// PLACEHOLDER: the Terms of Use (EULA). Apple's standard EULA is a valid
-  /// choice: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-  static const terms = 'https://kachaow.app/terms';
+  /// The Terms of Use (they incorporate Apple's standard EULA on iOS).
+  static const terms = 'https://walhallaa.com/kachaow-privacy-terms#terms';
 
-  /// PLACEHOLDER: the Privacy Policy.
-  static const privacy = 'https://kachaow.app/privacy';
+  /// The Privacy Policy.
+  static const privacy = 'https://walhallaa.com/kachaow-privacy-terms';
 
   /// App Store subscription management (iOS, iPadOS, macOS).
   static const appleManage = 'https://apps.apple.com/account/subscriptions';
