@@ -61,6 +61,16 @@ Uint8List _minimalEpub({required String bodyHtml, String title = 'Test Book'}) {
   });
 }
 
+String _encryptionXml({required String algorithm, required String uri}) =>
+    '''<?xml version="1.0"?>
+<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container"
+    xmlns:enc="http://www.w3.org/2001/04/xmlenc#">
+  <enc:EncryptedData>
+    <enc:EncryptionMethod Algorithm="$algorithm"/>
+    <enc:CipherData><enc:CipherReference URI="$uri"/></enc:CipherData>
+  </enc:EncryptedData>
+</encryption>''';
+
 void main() {
   group('EpubExtractor', () {
     test('reads spine content, title, author and styles', () async {
@@ -123,7 +133,10 @@ void main() {
     test('rejects DRM-encrypted books with a clear message', () async {
       final bytes = _zip({
         'mimetype': 'application/epub+zip',
-        'META-INF/encryption.xml': '<encryption/>',
+        'META-INF/encryption.xml': _encryptionXml(
+          algorithm: 'http://www.w3.org/2001/04/xmlenc#aes128-cbc',
+          uri: 'OEBPS/ch1.xhtml',
+        ),
         'META-INF/container.xml': '<container/>',
       });
       expect(
@@ -135,6 +148,107 @@ void main() {
             contains('DRM'),
           ),
         ),
+      );
+    });
+
+    test('font obfuscation alone is not DRM', () async {
+      final epub = _minimalEpub(bodyHtml: '<p>Readable prose.</p>');
+      final archive = ZipDecoder().decodeBytes(epub);
+      final xml = utf8.encode(
+        _encryptionXml(
+          algorithm: 'http://www.idpf.org/2008/embedding',
+          uri: 'OEBPS/fonts/Body.otf',
+        ),
+      );
+      archive.addFile(
+        ArchiveFile('META-INF/encryption.xml', xml.length, xml),
+      );
+      final bytes = Uint8List.fromList(ZipEncoder().encode(archive));
+
+      final result = await const EpubExtractor().extract(
+        bytes,
+        fileName: 'fonts.epub',
+      );
+      expect(result.blocks.single.text, 'Readable prose.');
+    });
+
+    test('encryptsContent distinguishes fonts from content documents', () {
+      expect(
+        EpubExtractor.encryptsContent(
+          _encryptionXml(
+            algorithm: 'http://ns.adobe.com/pdf/enc#RC',
+            uri: 'OEBPS/ch1.xhtml',
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        EpubExtractor.encryptsContent(
+          _encryptionXml(
+            algorithm: 'http://www.w3.org/2001/04/xmlenc#aes128-cbc',
+            uri: 'OEBPS/font.ttf',
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        EpubExtractor.encryptsContent(
+          _encryptionXml(
+            algorithm: 'http://www.w3.org/2001/04/xmlenc#aes128-cbc',
+            uri: 'OEBPS/Text/chapter.html',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('manual fallback resolves ../ and percent-encoded hrefs', () async {
+      final bytes = _zip({
+        'mimetype': 'application/epub+zip',
+        'META-INF/container.xml': '''<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles><rootfile full-path="OEBPS/opf/content.opf"
+    media-type="application/oebps-package+xml"/></rootfiles>
+</container>''',
+        'OEBPS/opf/content.opf': '''<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>Odd Paths</dc:title><dc:identifier id="id">x</dc:identifier>
+  </metadata>
+  <manifest>
+    <item id="ch1" href="../Text/Chapter%201.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="ch1"/></spine>
+</package>''',
+        'OEBPS/Text/Chapter 1.xhtml':
+            '<html><body><p>Found it.</p></body></html>',
+      });
+      final result = await const EpubExtractor().extract(
+        bytes,
+        fileName: 'paths.epub',
+      );
+      expect(result.blocks.single.text, 'Found it.');
+    });
+
+    test('resolveEpubHref normalizes paths', () {
+      expect(
+        EpubExtractor.resolveEpubHref('OEBPS/', './a/../b/c.xhtml#frag'),
+        'OEBPS/b/c.xhtml',
+      );
+      expect(EpubExtractor.resolveEpubHref('', 'x%20y.html'), 'x y.html');
+    });
+
+    test('a malformed OPF fails with a clean extraction message', () async {
+      final bytes = _zip({
+        'mimetype': 'application/epub+zip',
+        'META-INF/container.xml':
+            '<container><rootfiles><rootfile full-path="content.opf"/>'
+            '</rootfiles></container>',
+        'content.opf': '<package><manifest><item id="a"',
+      });
+      expect(
+        () => const EpubExtractor().extract(bytes, fileName: 'bad.epub'),
+        throwsA(isA<ExtractionException>()),
       );
     });
   });
