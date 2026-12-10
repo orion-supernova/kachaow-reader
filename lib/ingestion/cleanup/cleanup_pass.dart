@@ -11,6 +11,11 @@ class CleanupStats {
   int hyphensRepaired = 0;
   int linesMerged = 0;
   int suspiciousBlocks = 0;
+  int garbledCharsRemoved = 0;
+  int dropCapsRepaired = 0;
+  int headingsInferred = 0;
+  int pagesRecognized = 0;
+  int unreadablePages = 0;
   final List<String> warnings = [];
 
   ImportQuality toQuality({required int wordsRecovered}) => ImportQuality(
@@ -22,6 +27,11 @@ class CleanupStats {
     hyphensRepaired: hyphensRepaired,
     linesMerged: linesMerged,
     suspiciousBlocks: suspiciousBlocks,
+    garbledCharsRemoved: garbledCharsRemoved,
+    dropCapsRepaired: dropCapsRepaired,
+    headingsInferred: headingsInferred,
+    pagesRecognized: pagesRecognized,
+    unreadablePages: unreadablePages,
     warnings: List.unmodifiable(warnings),
   );
 }

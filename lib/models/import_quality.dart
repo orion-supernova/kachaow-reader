@@ -13,6 +13,11 @@ class ImportQuality {
     this.hyphensRepaired = 0,
     this.linesMerged = 0,
     this.suspiciousBlocks = 0,
+    this.garbledCharsRemoved = 0,
+    this.dropCapsRepaired = 0,
+    this.headingsInferred = 0,
+    this.pagesRecognized = 0,
+    this.unreadablePages = 0,
     this.warnings = const [],
   });
 
@@ -27,7 +32,29 @@ class ImportQuality {
   /// Blocks the pipeline kept but could not confidently classify.
   final int suspiciousBlocks;
 
+  /// Unmappable characters dropped: "(cid:N)" placeholders, private-use
+  /// glyph codes, replacement characters — fonts without a text map.
+  final int garbledCharsRemoved;
+
+  /// Oversized initial letters re-joined to the rest of their word.
+  final int dropCapsRepaired;
+
+  /// Headings recognised from layout or wording (not declared by the
+  /// source's own structure).
+  final int headingsInferred;
+
+  /// Pages whose text came from on-device text recognition (OCR).
+  final int pagesRecognized;
+
+  /// Pages whose text could not be recovered reliably (garbled fonts
+  /// with no working fallback). Non-zero means the import is degraded.
+  final int unreadablePages;
+
   final List<String> warnings;
+
+  /// True when part of the book is known to be missing or garbled — the
+  /// preview should present the import as low quality.
+  bool get isDegraded => unreadablePages > 0;
 
   int get totalRepairs =>
       headerFooterLinesStripped +
@@ -35,7 +62,9 @@ class ImportQuality {
       tocLinesStripped +
       footnoteMarkersStripped +
       hyphensRepaired +
-      linesMerged;
+      linesMerged +
+      garbledCharsRemoved +
+      dropCapsRepaired;
 
   ImportQuality copyWith({
     int? wordsRecovered,
@@ -46,6 +75,11 @@ class ImportQuality {
     int? hyphensRepaired,
     int? linesMerged,
     int? suspiciousBlocks,
+    int? garbledCharsRemoved,
+    int? dropCapsRepaired,
+    int? headingsInferred,
+    int? pagesRecognized,
+    int? unreadablePages,
     List<String>? warnings,
   }) {
     return ImportQuality(
@@ -59,6 +93,11 @@ class ImportQuality {
       hyphensRepaired: hyphensRepaired ?? this.hyphensRepaired,
       linesMerged: linesMerged ?? this.linesMerged,
       suspiciousBlocks: suspiciousBlocks ?? this.suspiciousBlocks,
+      garbledCharsRemoved: garbledCharsRemoved ?? this.garbledCharsRemoved,
+      dropCapsRepaired: dropCapsRepaired ?? this.dropCapsRepaired,
+      headingsInferred: headingsInferred ?? this.headingsInferred,
+      pagesRecognized: pagesRecognized ?? this.pagesRecognized,
+      unreadablePages: unreadablePages ?? this.unreadablePages,
       warnings: warnings ?? this.warnings,
     );
   }
@@ -72,9 +111,15 @@ class ImportQuality {
     'hyphensRepaired': hyphensRepaired,
     'linesMerged': linesMerged,
     'suspiciousBlocks': suspiciousBlocks,
+    'garbledCharsRemoved': garbledCharsRemoved,
+    'dropCapsRepaired': dropCapsRepaired,
+    'headingsInferred': headingsInferred,
+    'pagesRecognized': pagesRecognized,
+    'unreadablePages': unreadablePages,
     'warnings': warnings,
   };
 
+  /// Missing keys (reports saved before a field existed) read as 0.
   factory ImportQuality.fromJson(Map<String, Object?> json) {
     int i(Object? v) => v is num ? v.toInt() : 0;
     return ImportQuality(
@@ -86,6 +131,11 @@ class ImportQuality {
       hyphensRepaired: i(json['hyphensRepaired']),
       linesMerged: i(json['linesMerged']),
       suspiciousBlocks: i(json['suspiciousBlocks']),
+      garbledCharsRemoved: i(json['garbledCharsRemoved']),
+      dropCapsRepaired: i(json['dropCapsRepaired']),
+      headingsInferred: i(json['headingsInferred']),
+      pagesRecognized: i(json['pagesRecognized']),
+      unreadablePages: i(json['unreadablePages']),
       warnings: (json['warnings'] as List?)?.cast<String>() ?? const [],
     );
   }
