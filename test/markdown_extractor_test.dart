@@ -24,18 +24,18 @@ void main() {
         '  - Nested child.\n',
       );
       expect(result.map((b) => b.text), [
-        'First item.',
+        '• First item.',
         'More of it.',
-        'Second item.',
-        'Nested child.',
+        '• Second item.',
+        '• Nested child.',
       ]);
       final second = result[2];
-      expect(second.rangeItalic(7, 11), isTrue);
+      expect(second.rangeItalic(9, 13), isTrue);
     });
 
     test('tight list items are one block each', () async {
       final result = await blocks('1. one\n2. two\n');
-      expect(result.map((b) => b.text), ['one', 'two']);
+      expect(result.map((b) => b.text), ['1. one', '2. two']);
     });
 
     test('YAML front matter is skipped', () async {
