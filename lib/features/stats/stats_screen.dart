@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
-import '../../core/widgets/ka_input_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../core/widgets/ka_page.dart';
 import '../../core/widgets/ka_shell_glyphs.dart';
@@ -14,6 +12,8 @@ import '../../data/repositories/stats_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/reading_stats.dart';
 import '../../providers.dart';
+import '../goals/goal_history_card.dart';
+import '../goals/goal_wheel_picker.dart';
 import 'stats_painters.dart';
 
 /// The reading dashboard: today's goal ring, streaks, a 14-day chart,
@@ -64,6 +64,8 @@ class StatsScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               _StreakRow(stats: s),
               const SizedBox(height: 12),
+              const GoalHistoryCard(),
+              const SizedBox(height: 12),
               _ChartCard(stats: s, goalMinutes: goalMinutes),
               _SectionLabel(l10n.sh2StatsAllTime),
               _StatTiles(stats: s),
@@ -91,27 +93,6 @@ class StatsScreen extends ConsumerWidget {
       s.last14Days.any((d) => d.seconds > 0);
 }
 
-Future<void> _editGoal(
-  BuildContext context,
-  WidgetRef ref,
-  int goalMinutes,
-) async {
-  Haptics.tap();
-  final l10n = AppLocalizations.of(context)!;
-  final result = await showKaInputDialog(
-    context,
-    title: l10n.statsDailyGoalTitle,
-    initial: '$goalMinutes',
-    hint: '5–120',
-    confirmLabel: l10n.statsSetGoal,
-  );
-  final minutes = int.tryParse(result ?? '');
-  if (minutes == null) return;
-  ref
-      .read(settingsProvider.notifier)
-      .update((s) => s.copyWith(dailyGoalMinutes: minutes.clamp(5, 120)));
-}
-
 const _tabular = [FontFeature.tabularFigures()];
 
 // ---- Today ---------------------------------------------------------------
@@ -136,7 +117,7 @@ class _TodayCard extends ConsumerWidget {
           // Long-press on the ring still edits the goal for those who know
           // it; the visible button is the discoverable way in.
           GestureDetector(
-            onLongPress: () => _editGoal(context, ref, goalMinutes),
+            onLongPress: () => showGoalPickerSheet(context, ref),
             child: _Ring(
               progress: progress,
               size: 124,
@@ -197,7 +178,7 @@ class _TodayCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 _EditGoalButton(
-                  onPressed: () => _editGoal(context, ref, goalMinutes),
+                  onPressed: () => showGoalPickerSheet(context, ref),
                 ),
               ],
             ),
@@ -387,7 +368,7 @@ class _WelcomeCard extends ConsumerWidget {
                   iconSize: 14,
                   background: ka.surface,
                   tooltip: l10n.uiStatsEditGoal,
-                  onPressed: () => _editGoal(context, ref, goalMinutes),
+                  onPressed: () => showGoalPickerSheet(context, ref),
                 ),
               ],
             ),

@@ -21,10 +21,14 @@ class ModePreview extends StatelessWidget {
     required this.surface,
     required this.settings,
     this.flashStyle,
+    this.playing = true,
   });
 
   final ReaderSurface surface;
   final AppSettings settings;
+
+  /// False rests the preview on a still frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   /// For Ka-Chaow: word or sentence (defaults to the stored style).
   final KaChaowStyle? flashStyle;
@@ -37,13 +41,22 @@ class ModePreview extends StatelessWidget {
         style: s.pageTurnStyle,
         settings: s,
         pagePadding: 5,
+        playing: playing,
       ),
-      ReaderSurface.listen => FlowPreview(settings: s, listen: true),
-      ReaderSurface.guided => FlowPreview(settings: s, listen: false),
+      ReaderSurface.listen => FlowPreview(
+        settings: s,
+        listen: true,
+        playing: playing,
+      ),
+      ReaderSurface.guided => FlowPreview(
+        settings: s,
+        listen: false,
+        playing: playing,
+      ),
       ReaderSurface.kaChaow =>
         (flashStyle ?? s.kaChaowStyle) == KaChaowStyle.sentence
-            ? SentenceFlashPreview(settings: s)
-            : RsvpPreview(settings: s),
+            ? SentenceFlashPreview(settings: s, playing: playing)
+            : RsvpPreview(settings: s, playing: playing),
     };
   }
 }
@@ -210,7 +223,11 @@ class RsvpPreview extends StatelessWidget {
     this.maxWordSize = 30,
     this.showSpeed = false,
     this.crosshairs,
+    this.playing = true,
   });
+
+  /// False rests the preview on a still frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   final AppSettings settings;
 
@@ -247,7 +264,8 @@ class RsvpPreview extends StatelessWidget {
       child: PreviewPaper(
         look: look,
         child: PreviewLoop(
-          stillAt: 1.0,
+          stillAt: _restAt(schedule),
+          playing: playing,
           builder: (context, time) => _Derived<int>(
             time: time,
             deps: (schedule.total, settings, text),
@@ -300,6 +318,19 @@ class RsvpPreview extends StatelessWidget {
   }
 }
 
+/// Where a resting word preview stops: midway through the first word with
+/// some body to it (a pivot letter worth showing), not on "a" or "the".
+double _restAt(StreamSchedule schedule) {
+  final tokens = schedule.tokens;
+  for (var i = 0; i < tokens.length; i++) {
+    final letters = tokens[i].text.replaceAll(RegExp(r'[^\p{L}]', unicode: true), '');
+    if (letters.length >= 5) {
+      return (schedule.starts[i] + schedule.starts[i + 1]) / 2000;
+    }
+  }
+  return 1.0;
+}
+
 // ---------------------------------------------------------------------------
 // Ka-Chaow · Sentence
 // ---------------------------------------------------------------------------
@@ -307,9 +338,16 @@ class RsvpPreview extends StatelessWidget {
 /// A whole sentence at a time, the word under the pace lit, as the
 /// sentence flash does it.
 class SentenceFlashPreview extends StatelessWidget {
-  const SentenceFlashPreview({super.key, required this.settings});
+  const SentenceFlashPreview({
+    super.key,
+    required this.settings,
+    this.playing = true,
+  });
 
   final AppSettings settings;
+
+  /// False rests the preview on a still frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   @override
   Widget build(BuildContext context) {
@@ -326,6 +364,7 @@ class SentenceFlashPreview extends StatelessWidget {
         look: look,
         child: PreviewLoop(
           stillAt: 1.6,
+          playing: playing,
           builder: (context, time) => _Derived<int>(
             time: time,
             deps: (schedule.total, settings),
@@ -390,7 +429,11 @@ class FlowPreview extends StatelessWidget {
     required this.settings,
     required this.listen,
     this.fontSize,
+    this.playing = true,
   });
+
+  /// False rests the preview on a still frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   final AppSettings settings;
   final bool listen;
@@ -417,6 +460,7 @@ class FlowPreview extends StatelessWidget {
         look: look,
         child: PreviewLoop(
           stillAt: 2.2,
+          playing: playing,
           builder: (context, time) => LayoutBuilder(
             builder: (context, c) => CustomPaint(
               size: Size(c.maxWidth, c.maxHeight),

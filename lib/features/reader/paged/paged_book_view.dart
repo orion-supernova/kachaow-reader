@@ -336,7 +336,36 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     toggleGuidePlayback: _toggleGuidePlayback,
     chapterPage: (c) => _numbers?.chapterStartPage(c),
     tokenPage: (t) => _numbers?.pageIndexOfToken(t),
+    handoff: _handoffOut,
   );
+
+  /// Pages → Scroll: the reading spot (as [_syncCursor] sets it) and the
+  /// top of its line on screen, so the scroll opens with that line exactly
+  /// where the page shows it.
+  BookHandoff? _handoffOut() {
+    _syncCursor();
+    final y = _lineTopOnScreen(_c.index);
+    return y == null ? null : BookHandoff(token: _c.index, y: y);
+  }
+
+  /// The top of [token]'s line on screen (global), when it is shown.
+  double? _lineTopOnScreen(int token) {
+    final frame = _frame;
+    final box = context.findRenderObject() as RenderBox?;
+    if (frame == null || box == null || !box.hasSize) return null;
+    for (final s in _shown) {
+      for (final line in s.page.lines) {
+        if (token >= line.startToken && token < line.endToken) {
+          return box.localToGlobal(Offset(0, frame.content.top + line.top)).dy;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// The top of [token]'s line on screen, for tests.
+  @visibleForTesting
+  double? debugLineTopOnScreen(int token) => _lineTopOnScreen(token);
 
   @override
   void didUpdateWidget(PagedBookView old) {
@@ -371,11 +400,14 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   PageFrame _frameFor(Size size, AppSettings s, {required bool spread}) {
     final pad = MediaQuery.paddingOf(context);
     // A comfortable measure on wide screens: never more than ~70
-    // characters a line, centred.
-    final maxText = s.bookFontSize * 36;
-    final minMargin = spread ? math.max(s.bookMargin, 36.0) : s.bookMargin;
-    final margin = math.max(minMargin, (size.width - maxText) / 2);
-    const header = 44.0, footer = 40.0;
+    // characters a line, centred — the same margin the scroll sets.
+    final margin = bookPageMargin(
+      s,
+      size.width,
+      spread: spread,
+      insets: spread ? EdgeInsets.zero : pad,
+    );
+    const header = kBookHeaderBand, footer = kBookFooterBand;
     final content = Rect.fromLTRB(
       margin,
       pad.top + header,
@@ -1027,9 +1059,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final s = ref.read(settingsProvider);
     final x = d.localPosition.dx;
     final w = _surfaceSize.width;
-    if (s.lineGuideEnabled &&
-        s.lineGuideTapToMove &&
-        _guideStops.isNotEmpty) {
+    if (s.lineGuideEnabled && s.lineGuideTapToMove && _guideStops.isNotEmpty) {
       final band = _bandRect(s);
       final y = d.localPosition.dy;
       final inMiddle = x > w * 0.22 && x < w * 0.78;

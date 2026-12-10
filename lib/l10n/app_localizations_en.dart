@@ -2540,4 +2540,1304 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
+
+  @override
+  String get fx4LicensesTitle => 'Licenses';
+
+  @override
+  String get fx4LicensesIntro => 'Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.';
+
+  @override
+  String fx4LicensesVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String fx4LicensesPackageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesFontCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fonts',
+      one: '1 font',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count licenses',
+      one: '1 license',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fx4LicensesSearchHint => 'Search packages and license text';
+
+  @override
+  String get fx4LicensesSearchClear => 'Clear search';
+
+  @override
+  String get fx4LicensesSectionFonts => 'Fonts';
+
+  @override
+  String get fx4LicensesSectionPackages => 'Packages';
+
+  @override
+  String get fx4LicensesTextMatch => 'Matches in license text';
+
+  @override
+  String get fx4LicensesLoading => 'Gathering licenses…';
+
+  @override
+  String get fx4LicensesEmptyTitle => 'No matches';
+
+  @override
+  String fx4LicensesEmptyBody(String query) {
+    return 'Nothing matches “$query”. Try a package name or a phrase from a license.';
+  }
+
+  @override
+  String get fx4LicensesNone => 'No licenses are registered.';
+
+  @override
+  String get fx4LicenseKindOther => 'Custom';
+
+  @override
+  String fx4LicensesEntryOf(int index, int count) {
+    return 'License $index of $count';
+  }
+
+  @override
+  String get fx4LicensesFontSpecimen => 'The quick brown fox jumps over the lazy dog.';
+
+  @override
+  String get fx4Hyphenation => 'Hyphenation';
+
+  @override
+  String get fx4HyphenationDesc => 'Breaks long words at line ends so spacing stays even. On automatically with justified text.';
+
+  @override
+  String rx4ModeButton(String mode) {
+    return 'Reading mode: $mode';
+  }
+
+  @override
+  String get rx4ModeGuidedDesc => 'The page lights up word by word at your pace';
+
+  @override
+  String get rx4ModeKaChaowDesc => 'One word or one sentence at a time, at speed';
+
+  @override
+  String get rx4MenuFullscreenDesc => 'Just the page, nothing else on screen';
+
+  @override
+  String get rx4MenuFullscreenExitDesc => 'Bring back the status bar and controls';
+
+  @override
+  String get rx4ShowControls => 'Show controls';
+
+  @override
+  String get gl4EyebrowGoal => 'Daily goal';
+
+  @override
+  String get gl4EyebrowStreak => 'Streak milestone';
+
+  @override
+  String get gl4EyebrowBook => 'Book finished';
+
+  @override
+  String get gl4TitleGoal => 'Goal reached';
+
+  @override
+  String gl4TitleStreak(int days) {
+    return '$days days strong';
+  }
+
+  @override
+  String get gl4TitleBook => 'You finished it';
+
+  @override
+  String gl4MinutesToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'minutes read today',
+      one: 'minute read today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4DaysInARow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'days in a row',
+      one: 'day in a row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4MinutesWithBook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'minutes with this book',
+      one: 'minute with this book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4BodyGoal(int goal) {
+    return 'You read past your $goal-minute goal today. Keep the rhythm going.';
+  }
+
+  @override
+  String get gl4BodyStreak7 => 'A full week of reading, every single day. That\'s a habit taking root.';
+
+  @override
+  String get gl4BodyStreak30 => 'Thirty days without a gap. Reading is part of your days now.';
+
+  @override
+  String get gl4BodyStreak100 => 'One hundred days in a row. Truly remarkable.';
+
+  @override
+  String gl4BodyStreakOther(int days) {
+    return '$days days in a row. Keep it going.';
+  }
+
+  @override
+  String gl4BodyBook(String title) {
+    return '“$title” is done. Every page, read.';
+  }
+
+  @override
+  String gl4WeekSemantics(int count) {
+    return 'This week: goal met on $count of 7 days';
+  }
+
+  @override
+  String get gl4Share => 'Share';
+
+  @override
+  String get gl4AdjustGoal => 'Adjust goal';
+
+  @override
+  String get gl4Done => 'Done';
+
+  @override
+  String get gl4Close => 'Close';
+
+  @override
+  String get gl4PickerTitle => 'Daily reading goal';
+
+  @override
+  String get gl4PickerUnit => 'min/day';
+
+  @override
+  String get gl4PickerHint => 'Small and steady beats big and rare. Most readers start with 15 to 30 minutes.';
+
+  @override
+  String get gl4SaveGoal => 'Save goal';
+
+  @override
+  String gl4GoalSaved(int minutes) {
+    return 'Goal saved: $minutes min a day';
+  }
+
+  @override
+  String get gl4ToastGoal => 'Daily goal reached';
+
+  @override
+  String gl4ToastStreak(int days) {
+    return '$days-day streak';
+  }
+
+  @override
+  String get gl4ToastBook => 'Book finished';
+
+  @override
+  String gl4ToastMinutes(int minutes) {
+    return '$minutes min today · Tap to celebrate';
+  }
+
+  @override
+  String get gl4ToastTap => 'Tap to celebrate';
+
+  @override
+  String gl4NotifGoalBody(int minutes) {
+    return '$minutes minutes of reading today. Nicely done.';
+  }
+
+  @override
+  String gl4NotifStreakBody(int days) {
+    return 'You\'ve read every day for $days days. Tap to celebrate.';
+  }
+
+  @override
+  String gl4NotifBookBody(String title) {
+    return 'You finished “$title”.';
+  }
+
+  @override
+  String get gl4NotifChannel => 'Reading goals';
+
+  @override
+  String get gl4NotifChannelDesc => 'When you reach your daily goal, a streak milestone or the end of a book';
+
+  @override
+  String get gl4CardMinToday => 'min today';
+
+  @override
+  String get gl4CardDayStreak => 'day streak';
+
+  @override
+  String get gl4CardGoal => 'min goal';
+
+  @override
+  String get gl4CardWithBook => 'min with this book';
+
+  @override
+  String gl4ShareText(String title) {
+    return '$title · Ka-Chaow Reader';
+  }
+
+  @override
+  String get gl4HistoryTitle => 'Milestones';
+
+  @override
+  String get gl4HistoryEmpty => 'Reach your daily goal and it will be kept here, along with streaks and finished books.';
+
+  @override
+  String gl4HistoryGoal(int minutes) {
+    return 'Daily goal · $minutes min';
+  }
+
+  @override
+  String gl4HistoryStreak(int days) {
+    return '$days-day streak';
+  }
+
+  @override
+  String gl4HistoryBook(String title) {
+    return 'Finished $title';
+  }
+
+  @override
+  String gl4GoalDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days at goal',
+      one: '1 day at goal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gl4ThisWeek => 'This week';
+
+  @override
+  String get gl4ShowAll => 'Show all';
+
+  @override
+  String get gl4ShowLess => 'Show less';
+
+  @override
+  String get gl4TitleStreak7 => 'One full week';
+
+  @override
+  String get gl4TitleStreak30 => 'A month of reading';
+
+  @override
+  String get gl4TitleStreak100 => 'One hundred days';
+
+  @override
+  String get ob4Back => 'Back';
+
+  @override
+  String get ob4Skip => 'Skip';
+
+  @override
+  String get ob4Next => 'Next';
+
+  @override
+  String get ob4NextNice => 'Nicely done. Next';
+
+  @override
+  String get ob4Done => 'Done';
+
+  @override
+  String get ob4Close => 'Close';
+
+  @override
+  String get ob4Continue => 'Continue';
+
+  @override
+  String get ob4NotNow => 'Not now';
+
+  @override
+  String get ob4Off => 'Off';
+
+  @override
+  String get ob4Play => 'Play';
+
+  @override
+  String get ob4Pause => 'Pause';
+
+  @override
+  String ob4Progress(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String ob4Wpm(int wpm) {
+    return '$wpm wpm';
+  }
+
+  @override
+  String ob4Minutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get ob4WelcomeTitle => 'Read the way your mind wants to';
+
+  @override
+  String get ob4WelcomeBody => 'Four ways to read any book: turn real pages, listen, follow a guide, or let Ka-Chaow flash it one word at a time.';
+
+  @override
+  String get ob4WelcomeCta => 'Show me';
+
+  @override
+  String get ob4TourEyebrow => 'The tour';
+
+  @override
+  String get ob4TourTitle => 'Four ways to read, in one minute';
+
+  @override
+  String get ob4TourStart => 'Start the tour';
+
+  @override
+  String get ob4FlashRead => 'Read';
+
+  @override
+  String get ob4FlashListen => 'Listen';
+
+  @override
+  String get ob4FlashGuided => 'Follow';
+
+  @override
+  String get ob4FlashKaChaow => 'Ka-Chaow';
+
+  @override
+  String get ob4FlashFly => 'Fly';
+
+  @override
+  String ob4ModeEyebrow(int n, int total) {
+    return 'Way $n of $total';
+  }
+
+  @override
+  String get ob4KaChaowTitle => 'Ka-Chaow: one word at a time';
+
+  @override
+  String get ob4KaChaowBody => 'Words come to where your eyes already are, each one centred on its red letter. No eye travel, so you read faster without trying. Tap to pause.';
+
+  @override
+  String get ob4ReadTitle => 'Read: turn real pages';
+
+  @override
+  String get ob4ReadStageLabel => 'Practice page. Swipe or tap the sides to turn, hold to highlight, tap the middle for controls.';
+
+  @override
+  String get ob4TaskSwipe => 'Swipe the page to the left to turn it. The paper follows your finger.';
+
+  @override
+  String get ob4TaskTapRight => 'Tap the right side of the page to go forward.';
+
+  @override
+  String get ob4TaskTapLeft => 'Tap the left side to go back a page.';
+
+  @override
+  String get ob4TaskHold => 'Touch and hold a line to highlight it.';
+
+  @override
+  String get ob4TaskTapMiddle => 'Tap the middle of the page to show the controls.';
+
+  @override
+  String get ob4TaskNice => 'Nice!';
+
+  @override
+  String get ob4TaskAllDone => 'You know every gesture. The same ones work in every book.';
+
+  @override
+  String get ob4ChipSwipe => 'Swipe';
+
+  @override
+  String get ob4ChipTapRight => 'Tap right';
+
+  @override
+  String get ob4ChipTapLeft => 'Tap left';
+
+  @override
+  String get ob4ChipHold => 'Hold';
+
+  @override
+  String get ob4ChipMiddle => 'Tap middle';
+
+  @override
+  String get ob4ZoneNext => 'Next';
+
+  @override
+  String get ob4ZoneBack => 'Back';
+
+  @override
+  String get ob4ZoneMenu => 'Controls';
+
+  @override
+  String get ob4ListenTitle => 'Listen: any book, read aloud';
+
+  @override
+  String get ob4ListenBody => 'A natural voice reads to you while each word lights up, so you can follow along or close your eyes.';
+
+  @override
+  String get ob4ListenPlay => 'Hear it';
+
+  @override
+  String get ob4ListenStop => 'Stop';
+
+  @override
+  String get ob4VoicesSystem => 'System voices · free';
+
+  @override
+  String get ob4VoicesNeural => 'Neural voices · free';
+
+  @override
+  String get ob4VoicesPro => 'Advanced & ElevenLabs · Pro';
+
+  @override
+  String get ob4GuidedTitle => 'Guided: a pace-setter on the page';
+
+  @override
+  String get ob4GuidedBody => 'A soft highlight moves through the page at your speed. It keeps your place and gently pulls you forward.';
+
+  @override
+  String get ob4GuidedWord => 'Word by word';
+
+  @override
+  String get ob4GuidedSentence => 'Sentence by sentence';
+
+  @override
+  String get ob4PersonalEyebrow => 'Make it yours';
+
+  @override
+  String get ob4RhythmTitle => 'Your reading rhythm';
+
+  @override
+  String get ob4RhythmBody => 'A small daily goal builds a lasting habit. You can change both any time.';
+
+  @override
+  String get ob4GoalLabel => 'Daily goal';
+
+  @override
+  String get ob4FavouriteLabel => 'Open books in';
+
+  @override
+  String get ob4ModeReadLine => 'Pages you turn yourself';
+
+  @override
+  String get ob4ModeListenLine => 'Read aloud with the words lit';
+
+  @override
+  String get ob4ModeGuidedLine => 'A highlight sets the pace';
+
+  @override
+  String get ob4ModeKaChaowLine => 'One word at a time, fast';
+
+  @override
+  String get ob4LookTitle => 'Your look';
+
+  @override
+  String get ob4LookBody => 'Pick an identity for the app and a paper for your books.';
+
+  @override
+  String get ob4ThemeLabel => 'App theme';
+
+  @override
+  String get ob4ThemeObsidianLine => 'Dark and warm, for night reading';
+
+  @override
+  String get ob4ThemeAtelierLine => 'Light paper, like a printed book';
+
+  @override
+  String get ob4ThemeVelocityLine => 'Dark and crisp, built for speed';
+
+  @override
+  String get ob4PageLabel => 'Page';
+
+  @override
+  String get ob4LookFootnote => 'Fonts, spacing and more live in Settings → Pages.';
+
+  @override
+  String get ob4SpeedTitle => 'How fast do you read?';
+
+  @override
+  String get ob4SpeedBody => 'Read a short passage at your normal pace and tap Done at the end. We\'ll set Ka-Chaow\'s starting speed from it.';
+
+  @override
+  String get ob4SpeedReading => 'Read at your normal pace, then tap Done.';
+
+  @override
+  String get ob4SpeedHidden => 'The passage appears when you start.';
+
+  @override
+  String get ob4SpeedTooFast => 'That was very quick. Did you read it all? Try once more at your usual pace.';
+
+  @override
+  String get ob4SpeedStart => 'Start reading';
+
+  @override
+  String get ob4SpeedDone => 'Done';
+
+  @override
+  String get ob4SpeedSkip => 'Skip this';
+
+  @override
+  String get ob4SpeedAgain => 'Try again';
+
+  @override
+  String ob4SpeedUse(int wpm) {
+    return 'Start Ka-Chaow at $wpm wpm';
+  }
+
+  @override
+  String ob4SpeedResult(int wpm) {
+    return 'You read about $wpm words a minute';
+  }
+
+  @override
+  String ob4SpeedResultBody(int wpm) {
+    return 'With no eye travel, Ka-Chaow usually feels easy a little faster, so we\'ll start you at $wpm wpm. Change it any time.';
+  }
+
+  @override
+  String get ob4CalibrationText => 'The lighthouse keeper climbed the spiral stairs every evening at the same hour. He counted the steps out of habit, not because he needed to, and paused at the small window halfway up to look at the sea. Some nights it was calm and silver; some nights it threw itself against the rocks as if it had somewhere urgent to be. At the top he wound the clockwork, trimmed the wick and lit the great lamp. Then he sat with a book until morning, reading a few pages at a time and looking up, now and then, to make sure the light was still turning.';
+
+  @override
+  String get ob4ReminderTitle => 'A gentle daily nudge?';
+
+  @override
+  String ob4ReminderBody(int minutes) {
+    return 'One reminder a day to reach your $minutes-minute goal. Nothing else, ever.';
+  }
+
+  @override
+  String get ob4ReminderCta => 'Remind me';
+
+  @override
+  String get ob4ReminderDenied => 'Notifications are off for Ka-Chaow. You can allow them in your device settings.';
+
+  @override
+  String get ob4ReminderNoteTitle => 'Time to read';
+
+  @override
+  String ob4ReminderNoteBody(int minutes) {
+    return '$minutes minutes today keeps your streak alive.';
+  }
+
+  @override
+  String get ob4ReminderRow => 'Daily reminder';
+
+  @override
+  String get ob4ReminderSheetLine => 'Once a day, toward your goal';
+
+  @override
+  String get ob4ReminderSheetFoot => 'Pick a time. Ka-Chaow never sends anything else.';
+
+  @override
+  String get ob4AlmostEyebrow => 'Almost there';
+
+  @override
+  String get ob4BookTitle => 'Your first book';
+
+  @override
+  String get ob4BookBody => 'Bring your own, or start with a short sampler of five classic fables.';
+
+  @override
+  String get ob4BookSample => 'Try the sample book';
+
+  @override
+  String get ob4BookSampleLine => 'Five Fables from Aesop · a few minutes';
+
+  @override
+  String get ob4BookImport => 'Import a book';
+
+  @override
+  String get ob4BookImportLine => 'EPUB, PDF, Word, Markdown, text and more';
+
+  @override
+  String get ob4BookAdding => 'Adding to your library…';
+
+  @override
+  String ob4BookAdded(String title) {
+    return '“$title” is in your library';
+  }
+
+  @override
+  String get ob4BookLater => 'I\'ll add one later';
+
+  @override
+  String get ob4SampleTitle => 'Five Fables from Aesop';
+
+  @override
+  String get ob4SampleFailed => 'The sample couldn\'t be added. Try importing a book instead.';
+
+  @override
+  String get ob4OfferTitle => 'New: a one-minute tour';
+
+  @override
+  String get ob4OfferBody => 'See the four ways to read and every page gesture, hands-on.';
+
+  @override
+  String get ob4OfferCta => 'Take the tour';
+
+  @override
+  String get ob4ReplayTour => 'Replay the tour';
+
+  @override
+  String get ob4ReplayTourLine => 'The four ways to read and the gestures';
+
+  @override
+  String get ob4RedoPersonal => 'Redo personalisation';
+
+  @override
+  String get ob4RedoPersonalLine => 'Goal, favourite mode, look, speed';
+
+  @override
+  String get ob4PaywallHeadline => 'Read further. Listen better.';
+
+  @override
+  String get ob4PaywallSub => 'Ka-Chaow Pro adds lifelike voices, exports and the full library of looks. Everything you read with today stays free.';
+
+  @override
+  String get ob4WhatYouGet => 'What you get';
+
+  @override
+  String get ob4FreeStaysFree => 'All four reading modes, imports and highlights stay free.';
+
+  @override
+  String get ob4BenefitAdvancedVoices => 'Advanced voices';
+
+  @override
+  String get ob4BenefitAdvancedVoicesBody => 'Larger on-device neural voices with richer, more human reading. Offline and private.';
+
+  @override
+  String get ob4BenefitElevenLabs => 'ElevenLabs voices';
+
+  @override
+  String get ob4BenefitElevenLabsBody => 'Bring your ElevenLabs key for studio-quality narration of any book.';
+
+  @override
+  String get ob4BenefitExport => 'Export highlights';
+
+  @override
+  String get ob4BenefitExportBody => 'Send highlights and notebooks to Markdown, notes apps and more.';
+
+  @override
+  String get ob4BenefitStats => 'Your whole reading story';
+
+  @override
+  String get ob4BenefitStatsBody => 'Full history, per-book charts and speed trends.';
+
+  @override
+  String get ob4BenefitType => 'The full type library';
+
+  @override
+  String get ob4BenefitTypeBody => 'Every reading font and page theme, tuned for long reading.';
+
+  @override
+  String get ob4BenefitCollections => 'Unlimited collections';
+
+  @override
+  String ob4BenefitCollectionsBody(int count) {
+    return 'Organise your library beyond $count shelves.';
+  }
+
+  @override
+  String get ob4BenefitLive => 'Live Activity';
+
+  @override
+  String get ob4BenefitLiveBody => 'Your book and sleep timer on the Lock Screen and Dynamic Island.';
+
+  @override
+  String get ob4HeadlineAdvancedVoices => 'Unlock Advanced voices';
+
+  @override
+  String get ob4HeadlineElevenLabs => 'ElevenLabs voices for every book';
+
+  @override
+  String get ob4HeadlineExport => 'Take your highlights anywhere';
+
+  @override
+  String get ob4HeadlineStats => 'See your whole reading story';
+
+  @override
+  String get ob4HeadlineType => 'The full type library';
+
+  @override
+  String get ob4HeadlineCollections => 'Shelves without limits';
+
+  @override
+  String get ob4HeadlineLive => 'Your book on the Lock Screen';
+
+  @override
+  String get ob4PlanMonthly => 'Monthly';
+
+  @override
+  String get ob4PlanYearly => 'Yearly';
+
+  @override
+  String get ob4PlanLifetime => 'Lifetime';
+
+  @override
+  String get ob4PerMonth => 'per month';
+
+  @override
+  String get ob4PerYear => 'per year';
+
+  @override
+  String get ob4Once => 'one time';
+
+  @override
+  String ob4PerMonthEquivalent(String price) {
+    return '$price a month, billed yearly';
+  }
+
+  @override
+  String get ob4MonthlyLine => 'Cancel any time';
+
+  @override
+  String get ob4LifetimeLine => 'Pay once, keep Pro forever';
+
+  @override
+  String ob4Save(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
+  String ob4TrialBadge(int days) {
+    return '$days-day free trial';
+  }
+
+  @override
+  String get ob4IntroBadge => 'Intro offer';
+
+  @override
+  String ob4CtaTrial(int days) {
+    return 'Start $days-day free trial';
+  }
+
+  @override
+  String get ob4CtaSubscribe => 'Subscribe';
+
+  @override
+  String get ob4CtaLifetime => 'Unlock Pro forever';
+
+  @override
+  String get ob4ContinueFree => 'Continue with the free app';
+
+  @override
+  String ob4TermsTrial(int days, String price, String period, String store) {
+    return '$days days free, then $price $period. Renews automatically until cancelled. Cancel any time in $store at least 24 hours before the trial ends and you won\'t be charged.';
+  }
+
+  @override
+  String ob4TermsIntro(String introPrice, int days, String price, String period, String store) {
+    return '$introPrice for the first $days days, then $price $period. Renews automatically until cancelled; cancel any time in $store.';
+  }
+
+  @override
+  String ob4TermsRenew(String price, String period, String store) {
+    return '$price $period. Renews automatically until cancelled; cancel any time in $store at least 24 hours before renewal.';
+  }
+
+  @override
+  String ob4TermsLifetime(String price) {
+    return 'One payment of $price. No subscription, nothing renews.';
+  }
+
+  @override
+  String get ob4StoreApple => 'your App Store settings';
+
+  @override
+  String get ob4StoreGoogle => 'Google Play';
+
+  @override
+  String get ob4StoreGeneric => 'your store settings';
+
+  @override
+  String get ob4Restore => 'Restore purchases';
+
+  @override
+  String get ob4Restoring => 'Restoring…';
+
+  @override
+  String get ob4RestoreLine => 'Bought Pro before? Bring it back.';
+
+  @override
+  String get ob4RestoreDone => 'Pro restored. Welcome back!';
+
+  @override
+  String get ob4RestoreNothing => 'No previous Pro purchase was found for this account.';
+
+  @override
+  String get ob4RestoreFailed => 'Restoring didn\'t work. Please try again.';
+
+  @override
+  String get ob4Terms => 'Terms of Use';
+
+  @override
+  String get ob4Privacy => 'Privacy Policy';
+
+  @override
+  String get ob4LinkFailed => 'Couldn\'t open the link.';
+
+  @override
+  String get ob4Retry => 'Try again';
+
+  @override
+  String get ob4Working => 'Working…';
+
+  @override
+  String get ob4LoadingPlans => 'Loading plans';
+
+  @override
+  String get ob4StoreUnavailableTitle => 'The store isn\'t available here';
+
+  @override
+  String get ob4StoreUnavailableBody => 'Purchases can\'t be made on this device right now. Everything in the free app keeps working.';
+
+  @override
+  String get ob4StoreUnavailableShort => 'The store isn\'t available on this device.';
+
+  @override
+  String get ob4StoreErrorTitle => 'Couldn\'t reach the store';
+
+  @override
+  String get ob4StoreErrorBody => 'Check your connection and try again.';
+
+  @override
+  String get ob4StoreEmptyBody => 'No plans are available right now. Please try again in a moment.';
+
+  @override
+  String get ob4PurchasePending => 'Your purchase is waiting for approval. Pro unlocks as soon as it\'s approved.';
+
+  @override
+  String get ob4PurchaseOwned => 'You already own Pro. Restoring it…';
+
+  @override
+  String get ob4PurchaseNotAllowed => 'Purchases are turned off on this device.';
+
+  @override
+  String get ob4PurchaseNetwork => 'No connection to the store. Check your internet and try again.';
+
+  @override
+  String get ob4PurchaseFailed => 'The purchase didn\'t go through. You haven\'t been charged.';
+
+  @override
+  String get ob4WelcomePro => 'Welcome to Pro';
+
+  @override
+  String get ob4AlreadyPro => 'You\'re Pro';
+
+  @override
+  String get ob4WelcomeProBody => 'Everything is unlocked on this account. Thank you for supporting Ka-Chaow.';
+
+  @override
+  String get ob4ProCardTitle => 'Ka-Chaow Pro';
+
+  @override
+  String get ob4ProCardBody => 'Advanced voices, exports, full stats and more.';
+
+  @override
+  String get ob4ProCardCta => 'Try Pro';
+
+  @override
+  String get ob4ProActive => 'Ka-Chaow Pro is active';
+
+  @override
+  String get ob4ProInactive => 'You\'re on the free app';
+
+  @override
+  String get ob4ProDebugLine => 'Forced on (developer)';
+
+  @override
+  String ob4Renews(String plan, String date) {
+    return '$plan · renews $date';
+  }
+
+  @override
+  String ob4Expires(String plan, String date) {
+    return '$plan · ends $date';
+  }
+
+  @override
+  String ob4TrialEnds(String plan, String date) {
+    return '$plan trial · ends $date';
+  }
+
+  @override
+  String get ob4SeePlans => 'See plans';
+
+  @override
+  String get ob4Manage => 'Manage subscription';
+
+  @override
+  String get ob4ManageLine => 'Change plan or cancel in the store';
+
+  @override
+  String get ob4DevTitle => 'Developer';
+
+  @override
+  String ob4DevStore(String status) {
+    return 'Store status: $status';
+  }
+
+  @override
+  String get ob4DevProDebug => 'Pro (debug)';
+
+  @override
+  String get ob4DevFollowStore => 'Store';
+
+  @override
+  String get ob4DevForcePro => 'Pro';
+
+  @override
+  String get ob4DevForceFree => 'Free';
+
+  @override
+  String get ob4DevShowPaywall => 'Show the paywall';
+
+  @override
+  String get ob4DevResetOnboarding => 'Reset onboarding';
+
+  @override
+  String get ob4DevResetDone => 'Onboarding will show on the next launch.';
+
+  @override
+  String au4ChapterOf(int current, int total) {
+    return 'Chapter $current of $total';
+  }
+
+  @override
+  String au4Wpm(int wpm) {
+    return '$wpm wpm';
+  }
+
+  @override
+  String au4SleepIn(int minutes) {
+    return 'Sleep in $minutes min';
+  }
+
+  @override
+  String get au4SleepAtChapterEnd => 'Sleeps at chapter end';
+
+  @override
+  String get au4SleepOff => 'No sleep timer';
+
+  @override
+  String get au4Play => 'Play';
+
+  @override
+  String get au4Pause => 'Pause';
+
+  @override
+  String get au4SkipBack => 'Back 15 seconds';
+
+  @override
+  String get au4SkipForward => 'Forward 15 seconds';
+
+  @override
+  String get au4SleepMinus => 'Sleep timer minus 5 minutes';
+
+  @override
+  String get au4SleepPlus => 'Sleep timer plus 5 minutes';
+
+  @override
+  String get au4Speed => 'Change speed';
+
+  @override
+  String get au4Close => 'Close';
+
+  @override
+  String get au4ChannelName => 'Listening';
+
+  @override
+  String get au4SleepTimer => 'Sleep timer';
+
+  @override
+  String get au4SleepFineTune => 'Fine-tune';
+
+  @override
+  String au4SleepLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String au4SleepAddMinutes(int minutes) {
+    return '+$minutes min';
+  }
+
+  @override
+  String au4SleepRemoveMinutes(int minutes) {
+    return '−$minutes min';
+  }
+
+  @override
+  String get au4SleepLockScreenHint => 'You can also adjust it from the lock screen.';
+
+  @override
+  String get vo4TierSystem => 'Device voices';
+
+  @override
+  String get vo4TierSystemDesc => 'Built into your device, always available.';
+
+  @override
+  String get vo4TierNeural => 'Neural voices';
+
+  @override
+  String get vo4TierNeuralDesc => 'Natural on-device voices. Download once, then they work offline.';
+
+  @override
+  String get vo4TierAdvanced => 'Advanced voices';
+
+  @override
+  String get vo4TierAdvancedDesc => 'Larger on-device models with richer, more expressive reading. Offline and private.';
+
+  @override
+  String get vo4TierCloud => 'ElevenLabs';
+
+  @override
+  String get vo4TierCloudDesc => 'Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.';
+
+  @override
+  String get vo4BadgePro => 'PRO';
+
+  @override
+  String get vo4BadgeFree => 'FREE';
+
+  @override
+  String get vo4QualityPersonal => 'PERSONAL';
+
+  @override
+  String vo4ShowAllVoices(int count) {
+    return 'Show all $count voices';
+  }
+
+  @override
+  String get vo4ShowFewerVoices => 'Show fewer';
+
+  @override
+  String get vo4BetterVoicesTitle => 'Get better device voices';
+
+  @override
+  String get vo4BetterVoicesIos => 'Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.';
+
+  @override
+  String get vo4BetterVoicesAndroid => 'More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).';
+
+  @override
+  String get vo4OpenSettings => 'Open Settings';
+
+  @override
+  String get vo4PersonalVoiceTitle => 'Your Personal Voice';
+
+  @override
+  String get vo4PersonalVoiceDesc => 'Let Ka-Chaow read in the voice you created on this device.';
+
+  @override
+  String get vo4PersonalVoiceAllow => 'Allow';
+
+  @override
+  String get vo4PersonalVoiceDenied => 'Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.';
+
+  @override
+  String get vo4PersonalVoiceNone => 'Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.';
+
+  @override
+  String vo4ModelLanguages(String languages, int size) {
+    return '$languages · $size MB';
+  }
+
+  @override
+  String get vo4LangEnTr => 'English, Turkish + 29 more';
+
+  @override
+  String get vo4LangEn => 'English';
+
+  @override
+  String get vo4DownloadModel => 'Download';
+
+  @override
+  String get vo4ResumeDownload => 'Resume';
+
+  @override
+  String get vo4PauseDownload => 'Pause download';
+
+  @override
+  String vo4Paused(String percent) {
+    return 'Paused at $percent%';
+  }
+
+  @override
+  String vo4Downloading(int done, int total) {
+    return '$done of $total MB';
+  }
+
+  @override
+  String get vo4Unpacking => 'Unpacking…';
+
+  @override
+  String get vo4DeleteModelTitle => 'Delete this model?';
+
+  @override
+  String get vo4DeleteModelMessage => 'Its voices will stop working until you download it again.';
+
+  @override
+  String get vo4DownloadFirst => 'Download the model to use this voice';
+
+  @override
+  String get vo4AccentUs => 'American';
+
+  @override
+  String get vo4AccentGb => 'British';
+
+  @override
+  String get vo4Female => 'Female';
+
+  @override
+  String get vo4Male => 'Male';
+
+  @override
+  String get vo4CloudAddKey => 'Connect ElevenLabs';
+
+  @override
+  String get vo4CloudAddKeyDesc => 'Paste an API key from elevenlabs.io › Developers › API keys.';
+
+  @override
+  String get vo4CloudKeyTitle => 'ElevenLabs API key';
+
+  @override
+  String get vo4CloudKeyHint => 'sk_…';
+
+  @override
+  String get vo4CloudKeyHelp => 'Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.';
+
+  @override
+  String get vo4CloudKeyPaste => 'Paste';
+
+  @override
+  String get vo4CloudKeySave => 'Connect';
+
+  @override
+  String get vo4CloudKeyChecking => 'Checking key…';
+
+  @override
+  String get vo4CloudKeyRow => 'API key';
+
+  @override
+  String get vo4CloudRemoveKey => 'Disconnect';
+
+  @override
+  String get vo4CloudRemoveKeyTitle => 'Disconnect ElevenLabs?';
+
+  @override
+  String get vo4CloudRemoveKeyMessage => 'The key is deleted from this device. Narration switches to the automatic voice.';
+
+  @override
+  String vo4CloudUsage(String left, String limit) {
+    return '$left of $limit characters left this period';
+  }
+
+  @override
+  String get vo4CloudModel => 'Model';
+
+  @override
+  String get vo4CloudModelQuality => 'Best quality';
+
+  @override
+  String get vo4CloudModelFast => 'Faster, half the cost';
+
+  @override
+  String get vo4CloudVoicesLoading => 'Loading your voices…';
+
+  @override
+  String get vo4CloudNoVoices => 'No voices in your ElevenLabs library yet.';
+
+  @override
+  String get vo4CloudRetry => 'Try again';
+
+  @override
+  String get vo4CloudClearCache => 'Clear saved audio';
+
+  @override
+  String vo4CloudCacheSize(String size) {
+    return '$size MB saved for replay';
+  }
+
+  @override
+  String get vo4ErrNoKey => 'Connect your ElevenLabs account first.';
+
+  @override
+  String get vo4ErrInvalidKey => 'ElevenLabs didn’t accept this key. Check it, or create a new one.';
+
+  @override
+  String get vo4ErrPermission => 'This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.';
+
+  @override
+  String get vo4ErrQuota => 'Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.';
+
+  @override
+  String get vo4ErrRateLimited => 'ElevenLabs is busy. Narration uses the device voice and tries again shortly.';
+
+  @override
+  String get vo4ErrVoiceMissing => 'This voice is no longer in your ElevenLabs library.';
+
+  @override
+  String get vo4ErrOffline => 'You’re offline. Narration uses the device voice until you reconnect.';
+
+  @override
+  String get vo4ErrServer => 'ElevenLabs had a problem. Narration uses the device voice for now.';
+
+  @override
+  String get vo4FallbackNote => 'Narrating with the device voice';
+
+  @override
+  String get vo4SampleUnavailable => 'No sample for this voice';
+
+  @override
+  String get vo4LangTr => 'Turkish';
+
+  @override
+  String vo4VoiceSize(String language, int size) {
+    return '$language · $size MB';
+  }
 }

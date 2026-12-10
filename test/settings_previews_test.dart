@@ -217,6 +217,126 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Reading stays calm: one preview moves at a time', (
+    tester,
+  ) async {
+    final ref = await _pumpCategory(
+      tester,
+      SettingsCategory.reading,
+      tweak: (x) => x.copyWith(
+        readingMode: ReaderMode.kaChaow,
+        kaChaowStyle: KaChaowStyle.word,
+      ),
+    );
+    bool modePlaying(ReaderSurface m) => tester
+        .widget<ModePreview>(
+          find.byWidgetPredicate((w) => w is ModePreview && w.surface == m),
+        )
+        .playing;
+    final speed = find.byWidgetPredicate(
+      (w) => w is RsvpPreview && w.showSpeed,
+    );
+    bool speedPlaying() => tester.widget<RsvpPreview>(speed).playing;
+    // Word-flashing previews that are playing right now.
+    int flashersPlaying() => [
+      ...tester.widgetList<RsvpPreview>(find.byType(RsvpPreview)),
+    ].where((w) => w.playing).length +
+        [
+          ...tester.widgetList<FocusPointPreview>(
+            find.byType(FocusPointPreview),
+          ),
+        ].where((w) => w.playing).length;
+
+    // Only the chosen mode moves; the speed and focus previews rest.
+    expect(modePlaying(ReaderSurface.kaChaow), isTrue);
+    for (final m in [
+      ReaderSurface.read,
+      ReaderSurface.listen,
+      ReaderSurface.guided,
+    ]) {
+      expect(modePlaying(m), isFalse, reason: '$m holds a still frame');
+    }
+    expect(speedPlaying(), isFalse);
+    expect(flashersPlaying(), 1);
+
+    // Tuning the speed brings its preview to life — and the mode tile
+    // rests meanwhile, so two words never flash at once.
+    ref
+        .read(settingsProvider.notifier)
+        .update((x) => x.copyWith(targetWpm: x.targetWpm + 50));
+    await tester.pump();
+    await tester.pump();
+    expect(speedPlaying(), isTrue);
+    expect(modePlaying(ReaderSurface.kaChaow), isFalse);
+    expect(flashersPlaying(), 1);
+
+    // A few seconds after the last change it rests on a word again.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(speedPlaying(), isFalse);
+    expect(modePlaying(ReaderSurface.kaChaow), isTrue);
+    expect(flashersPlaying(), 1);
+
+    // Picking another mode moves the motion with it.
+    await tester.tap(find.text('Guided'));
+    await tester.pump();
+    expect(modePlaying(ReaderSurface.guided), isTrue);
+    expect(modePlaying(ReaderSurface.kaChaow), isFalse);
+    await _drain(tester);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a resting preview holds its still frame', (tester) async {
+    PreviewTime? time;
+    var playing = false;
+    late StateSetter set;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return PreviewLoop(
+              stillAt: 1.5,
+              playing: playing,
+              builder: (context, t) {
+                time = t;
+                return const SizedBox(width: 10, height: 10);
+              },
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(time!.still, isTrue);
+    expect(time!.t, 1.5);
+    set(() => playing = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(time!.still, isFalse);
+    set(() => playing = false);
+    await tester.pump();
+    expect(time!.still, isTrue);
+    expect(time!.t, 1.5);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Pages animates only the chosen turn', (tester) async {
+    await _pumpCategory(
+      tester,
+      SettingsCategory.pages,
+      tweak: (x) => x.copyWith(pageTurnStyle: PageTurnStyle.slide),
+    );
+    final previews = tester.widgetList<PageTurnPreview>(
+      find.byType(PageTurnPreview),
+    );
+    expect(
+      [for (final p in previews) if (p.playing) p.style],
+      [PageTurnStyle.slide],
+    );
+    await _drain(tester);
+  });
+
   testWidgets('page turn tiles pick the style and remember the paged one', (
     tester,
   ) async {

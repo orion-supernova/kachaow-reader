@@ -2527,4 +2527,1300 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pv3BionicSample => 'Sessiz oda kayboldu ve geriye yalnızca hikâye kaldı.';
+
+  @override
+  String get fx4LicensesTitle => 'Lisanslar';
+
+  @override
+  String get fx4LicensesIntro => 'Ka-Chaow Reader açık kaynak yazılımlar üzerine kuruldu ve açık yazı tipleriyle dizildi. Emeği geçen herkese teşekkürler.';
+
+  @override
+  String fx4LicensesVersion(String version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String fx4LicensesPackageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paket',
+      one: '1 paket',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesFontCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yazı tipi',
+      one: '1 yazı tipi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fx4LicensesEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lisans',
+      one: '1 lisans',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fx4LicensesSearchHint => 'Paketlerde ve lisans metninde ara';
+
+  @override
+  String get fx4LicensesSearchClear => 'Aramayı temizle';
+
+  @override
+  String get fx4LicensesSectionFonts => 'Yazı tipleri';
+
+  @override
+  String get fx4LicensesSectionPackages => 'Paketler';
+
+  @override
+  String get fx4LicensesTextMatch => 'Lisans metninde eşleşme';
+
+  @override
+  String get fx4LicensesLoading => 'Lisanslar toplanıyor…';
+
+  @override
+  String get fx4LicensesEmptyTitle => 'Eşleşme yok';
+
+  @override
+  String fx4LicensesEmptyBody(String query) {
+    return '“$query” ile eşleşen bir şey yok. Bir paket adı ya da lisanstan bir ifade deneyin.';
+  }
+
+  @override
+  String get fx4LicensesNone => 'Kayıtlı lisans yok.';
+
+  @override
+  String get fx4LicenseKindOther => 'Özel';
+
+  @override
+  String fx4LicensesEntryOf(int index, int count) {
+    return 'Lisans $index / $count';
+  }
+
+  @override
+  String get fx4LicensesFontSpecimen => 'Pijamalı hasta yağız şoföre çabucak güvendi.';
+
+  @override
+  String get fx4Hyphenation => 'Heceleme';
+
+  @override
+  String get fx4HyphenationDesc => 'Satır sonlarında uzun kelimeleri heceden böler, aralıklar düzgün kalır. İki yana yaslı metinde kendiliğinden açıktır.';
+
+  @override
+  String rx4ModeButton(String mode) {
+    return 'Okuma modu: $mode';
+  }
+
+  @override
+  String get rx4ModeGuidedDesc => 'Sayfa, kendi hızınızda kelime kelime aydınlanır';
+
+  @override
+  String get rx4ModeKaChaowDesc => 'Bir seferde tek kelime ya da tek cümle, hızla';
+
+  @override
+  String get rx4MenuFullscreenDesc => 'Yalnızca sayfa, ekranda başka hiçbir şey yok';
+
+  @override
+  String get rx4MenuFullscreenExitDesc => 'Durum çubuğunu ve kontrolleri geri getir';
+
+  @override
+  String get rx4ShowControls => 'Kontrolleri göster';
+
+  @override
+  String get gl4EyebrowGoal => 'Günlük hedef';
+
+  @override
+  String get gl4EyebrowStreak => 'Seri dönüm noktası';
+
+  @override
+  String get gl4EyebrowBook => 'Kitap bitti';
+
+  @override
+  String get gl4TitleGoal => 'Hedef tamam';
+
+  @override
+  String gl4TitleStreak(int days) {
+    return 'Aralıksız $days gün';
+  }
+
+  @override
+  String get gl4TitleBook => 'Bitirdin';
+
+  @override
+  String gl4MinutesToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dakika bugün okundu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4DaysInARow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'gün üst üste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4MinutesWithBook(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'dakika bu kitapla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gl4BodyGoal(int goal) {
+    return 'Bugün $goal dakikalık hedefini geçtin. Ritmi koru.';
+  }
+
+  @override
+  String get gl4BodyStreak7 => 'Koca bir hafta, her gün okuyarak. Bir alışkanlık kök salıyor.';
+
+  @override
+  String get gl4BodyStreak30 => 'Arasız otuz gün. Okumak artık günlerinin bir parçası.';
+
+  @override
+  String get gl4BodyStreak100 => 'Üst üste yüz gün. Gerçekten olağanüstü.';
+
+  @override
+  String gl4BodyStreakOther(int days) {
+    return 'Üst üste $days gün. Böyle devam.';
+  }
+
+  @override
+  String gl4BodyBook(String title) {
+    return '“$title” bitti. Her sayfası okundu.';
+  }
+
+  @override
+  String gl4WeekSemantics(int count) {
+    return 'Bu hafta: 7 günün $count gününde hedef tamam';
+  }
+
+  @override
+  String get gl4Share => 'Paylaş';
+
+  @override
+  String get gl4AdjustGoal => 'Hedefi ayarla';
+
+  @override
+  String get gl4Done => 'Tamam';
+
+  @override
+  String get gl4Close => 'Kapat';
+
+  @override
+  String get gl4PickerTitle => 'Günlük okuma hedefi';
+
+  @override
+  String get gl4PickerUnit => 'dk/gün';
+
+  @override
+  String get gl4PickerHint => 'Az ve düzenli, çok ve seyrekten iyidir. Çoğu okur 15 ila 30 dakikayla başlar.';
+
+  @override
+  String get gl4SaveGoal => 'Hedefi kaydet';
+
+  @override
+  String gl4GoalSaved(int minutes) {
+    return 'Hedef kaydedildi: günde $minutes dk';
+  }
+
+  @override
+  String get gl4ToastGoal => 'Günlük hedef tamam';
+
+  @override
+  String gl4ToastStreak(int days) {
+    return '$days günlük seri';
+  }
+
+  @override
+  String get gl4ToastBook => 'Kitap bitti';
+
+  @override
+  String gl4ToastMinutes(int minutes) {
+    return 'Bugün $minutes dk · Kutlamak için dokun';
+  }
+
+  @override
+  String get gl4ToastTap => 'Kutlamak için dokun';
+
+  @override
+  String gl4NotifGoalBody(int minutes) {
+    return 'Bugün $minutes dakika okudun. Harika iş.';
+  }
+
+  @override
+  String gl4NotifStreakBody(int days) {
+    return '$days gündür her gün okuyorsun. Kutlamak için dokun.';
+  }
+
+  @override
+  String gl4NotifBookBody(String title) {
+    return '“$title” kitabını bitirdin.';
+  }
+
+  @override
+  String get gl4NotifChannel => 'Okuma hedefleri';
+
+  @override
+  String get gl4NotifChannelDesc => 'Günlük hedefine, bir seri dönüm noktasına ya da bir kitabın sonuna ulaştığında';
+
+  @override
+  String get gl4CardMinToday => 'dk bugün';
+
+  @override
+  String get gl4CardDayStreak => 'günlük seri';
+
+  @override
+  String get gl4CardGoal => 'dk hedef';
+
+  @override
+  String get gl4CardWithBook => 'dk bu kitapla';
+
+  @override
+  String gl4ShareText(String title) {
+    return '$title · Ka-Chaow Reader';
+  }
+
+  @override
+  String get gl4HistoryTitle => 'Dönüm noktaları';
+
+  @override
+  String get gl4HistoryEmpty => 'Günlük hedefine ulaştığında burada saklanır; seriler ve bitirdiğin kitaplar da.';
+
+  @override
+  String gl4HistoryGoal(int minutes) {
+    return 'Günlük hedef · $minutes dk';
+  }
+
+  @override
+  String gl4HistoryStreak(int days) {
+    return '$days günlük seri';
+  }
+
+  @override
+  String gl4HistoryBook(String title) {
+    return '$title bitti';
+  }
+
+  @override
+  String gl4GoalDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün hedefte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gl4ThisWeek => 'Bu hafta';
+
+  @override
+  String get gl4ShowAll => 'Tümünü göster';
+
+  @override
+  String get gl4ShowLess => 'Daha az göster';
+
+  @override
+  String get gl4TitleStreak7 => 'Koca bir hafta';
+
+  @override
+  String get gl4TitleStreak30 => 'Bir ay boyunca okuma';
+
+  @override
+  String get gl4TitleStreak100 => 'Tam yüz gün';
+
+  @override
+  String get ob4Back => 'Geri';
+
+  @override
+  String get ob4Skip => 'Atla';
+
+  @override
+  String get ob4Next => 'İleri';
+
+  @override
+  String get ob4NextNice => 'Harika. İleri';
+
+  @override
+  String get ob4Done => 'Bitti';
+
+  @override
+  String get ob4Close => 'Kapat';
+
+  @override
+  String get ob4Continue => 'Devam et';
+
+  @override
+  String get ob4NotNow => 'Şimdi değil';
+
+  @override
+  String get ob4Off => 'Kapalı';
+
+  @override
+  String get ob4Play => 'Oynat';
+
+  @override
+  String get ob4Pause => 'Duraklat';
+
+  @override
+  String ob4Progress(int step, int total) {
+    return 'Adım $step / $total';
+  }
+
+  @override
+  String ob4Wpm(int wpm) {
+    return '$wpm kd';
+  }
+
+  @override
+  String ob4Minutes(int minutes) {
+    return '$minutes dk';
+  }
+
+  @override
+  String get ob4WelcomeTitle => 'Zihnin nasıl istiyorsa öyle oku';
+
+  @override
+  String get ob4WelcomeBody => 'Her kitabı dört şekilde okuyabilirsin: gerçek sayfalar çevir, dinle, rehberi takip et ya da Ka-Chaow her seferinde tek kelime göstersin.';
+
+  @override
+  String get ob4WelcomeCta => 'Göster';
+
+  @override
+  String get ob4TourEyebrow => 'Tur';
+
+  @override
+  String get ob4TourTitle => 'Bir dakikada dört okuma biçimi';
+
+  @override
+  String get ob4TourStart => 'Turu başlat';
+
+  @override
+  String get ob4FlashRead => 'Oku';
+
+  @override
+  String get ob4FlashListen => 'Dinle';
+
+  @override
+  String get ob4FlashGuided => 'İzle';
+
+  @override
+  String get ob4FlashKaChaow => 'Ka-Chaow';
+
+  @override
+  String get ob4FlashFly => 'Uç';
+
+  @override
+  String ob4ModeEyebrow(int n, int total) {
+    return 'Biçim $n / $total';
+  }
+
+  @override
+  String get ob4KaChaowTitle => 'Ka-Chaow: her seferinde tek kelime';
+
+  @override
+  String get ob4KaChaowBody => 'Kelimeler gözünün zaten baktığı yere gelir, her biri kırmızı harfinin üstünde ortalanır. Göz gezdirmek yok, böylece zorlanmadan daha hızlı okursun. Durdurmak için dokun.';
+
+  @override
+  String get ob4ReadTitle => 'Oku: gerçek sayfalar çevir';
+
+  @override
+  String get ob4ReadStageLabel => 'Alıştırma sayfası. Çevirmek için kaydır ya da kenarlara dokun, vurgulamak için basılı tut, kontroller için ortaya dokun.';
+
+  @override
+  String get ob4TaskSwipe => 'Sayfayı çevirmek için sola kaydır. Kâğıt parmağını takip eder.';
+
+  @override
+  String get ob4TaskTapRight => 'İleri gitmek için sayfanın sağ tarafına dokun.';
+
+  @override
+  String get ob4TaskTapLeft => 'Bir sayfa geri gitmek için sol tarafa dokun.';
+
+  @override
+  String get ob4TaskHold => 'Vurgulamak için bir satıra dokunup basılı tut.';
+
+  @override
+  String get ob4TaskTapMiddle => 'Kontrolleri göstermek için sayfanın ortasına dokun.';
+
+  @override
+  String get ob4TaskNice => 'Harika!';
+
+  @override
+  String get ob4TaskAllDone => 'Tüm hareketleri biliyorsun. Her kitapta aynıları geçerli.';
+
+  @override
+  String get ob4ChipSwipe => 'Kaydır';
+
+  @override
+  String get ob4ChipTapRight => 'Sağa dokun';
+
+  @override
+  String get ob4ChipTapLeft => 'Sola dokun';
+
+  @override
+  String get ob4ChipHold => 'Basılı tut';
+
+  @override
+  String get ob4ChipMiddle => 'Ortaya dokun';
+
+  @override
+  String get ob4ZoneNext => 'İleri';
+
+  @override
+  String get ob4ZoneBack => 'Geri';
+
+  @override
+  String get ob4ZoneMenu => 'Kontroller';
+
+  @override
+  String get ob4ListenTitle => 'Dinle: her kitap, sesli';
+
+  @override
+  String get ob4ListenBody => 'Doğal bir ses sana okurken her kelime yanar; ister takip et ister gözlerini kapat.';
+
+  @override
+  String get ob4ListenPlay => 'Dinle';
+
+  @override
+  String get ob4ListenStop => 'Durdur';
+
+  @override
+  String get ob4VoicesSystem => 'Sistem sesleri · ücretsiz';
+
+  @override
+  String get ob4VoicesNeural => 'Nöral sesler · ücretsiz';
+
+  @override
+  String get ob4VoicesPro => 'Gelişmiş ve ElevenLabs · Pro';
+
+  @override
+  String get ob4GuidedTitle => 'Rehberli: sayfada bir tempo belirleyici';
+
+  @override
+  String get ob4GuidedBody => 'Yumuşak bir vurgu sayfada senin hızında ilerler. Yerini korur ve seni nazikçe ileri taşır.';
+
+  @override
+  String get ob4GuidedWord => 'Kelime kelime';
+
+  @override
+  String get ob4GuidedSentence => 'Cümle cümle';
+
+  @override
+  String get ob4PersonalEyebrow => 'Kendine göre ayarla';
+
+  @override
+  String get ob4RhythmTitle => 'Okuma ritmin';
+
+  @override
+  String get ob4RhythmBody => 'Küçük bir günlük hedef kalıcı bir alışkanlık kurar. İkisini de istediğin zaman değiştirebilirsin.';
+
+  @override
+  String get ob4GoalLabel => 'Günlük hedef';
+
+  @override
+  String get ob4FavouriteLabel => 'Kitapları şununla aç';
+
+  @override
+  String get ob4ModeReadLine => 'Kendi çevirdiğin sayfalar';
+
+  @override
+  String get ob4ModeListenLine => 'Kelimeler yanarken sesli okuma';
+
+  @override
+  String get ob4ModeGuidedLine => 'Tempoyu bir vurgu belirler';
+
+  @override
+  String get ob4ModeKaChaowLine => 'Her seferinde tek kelime, hızlı';
+
+  @override
+  String get ob4LookTitle => 'Görünümün';
+
+  @override
+  String get ob4LookBody => 'Uygulama için bir kimlik, kitapların için bir kâğıt seç.';
+
+  @override
+  String get ob4ThemeLabel => 'Uygulama teması';
+
+  @override
+  String get ob4ThemeObsidianLine => 'Koyu ve sıcak, gece okumaları için';
+
+  @override
+  String get ob4ThemeAtelierLine => 'Açık kâğıt, basılı bir kitap gibi';
+
+  @override
+  String get ob4ThemeVelocityLine => 'Koyu ve keskin, hız için';
+
+  @override
+  String get ob4PageLabel => 'Sayfa';
+
+  @override
+  String get ob4LookFootnote => 'Yazı tipleri, aralıklar ve fazlası Ayarlar → Sayfalar\'da.';
+
+  @override
+  String get ob4SpeedTitle => 'Ne kadar hızlı okuyorsun?';
+
+  @override
+  String get ob4SpeedBody => 'Kısa bir metni normal hızında oku ve sonunda Bitti\'ye dokun. Ka-Chaow\'un başlangıç hızını buna göre ayarlayacağız.';
+
+  @override
+  String get ob4SpeedReading => 'Normal hızında oku, sonra Bitti\'ye dokun.';
+
+  @override
+  String get ob4SpeedHidden => 'Metin başladığında görünür.';
+
+  @override
+  String get ob4SpeedTooFast => 'Bu çok hızlıydı. Hepsini okudun mu? Bir kez daha, her zamanki hızında dene.';
+
+  @override
+  String get ob4SpeedStart => 'Okumaya başla';
+
+  @override
+  String get ob4SpeedDone => 'Bitti';
+
+  @override
+  String get ob4SpeedSkip => 'Bunu atla';
+
+  @override
+  String get ob4SpeedAgain => 'Tekrar dene';
+
+  @override
+  String ob4SpeedUse(int wpm) {
+    return 'Ka-Chaow\'u $wpm kd ile başlat';
+  }
+
+  @override
+  String ob4SpeedResult(int wpm) {
+    return 'Dakikada yaklaşık $wpm kelime okuyorsun';
+  }
+
+  @override
+  String ob4SpeedResultBody(int wpm) {
+    return 'Göz gezdirme olmadığı için Ka-Chaow biraz daha hızlıda bile rahat gelir; seni $wpm kd ile başlatacağız. İstediğin zaman değiştir.';
+  }
+
+  @override
+  String get ob4CalibrationText => 'Deniz feneri bekçisi her akşam aynı saatte döner merdiveni tırmanırdı. Basamakları ihtiyaçtan değil alışkanlıktan sayar, yarı yoldaki küçük pencerede durup denize bakardı. Bazı geceler deniz sakin ve gümüş rengindeydi; bazı geceler ise acele bir işi varmış gibi kendini kayalara çarpardı. Tepeye varınca saat mekanizmasını kurar, fitili düzeltir ve büyük lambayı yakardı. Sonra sabaha kadar elinde bir kitapla oturur, birkaç sayfa okuyup arada bir başını kaldırarak ışığın hâlâ döndüğünden emin olurdu.';
+
+  @override
+  String get ob4ReminderTitle => 'Her gün nazik bir hatırlatma?';
+
+  @override
+  String ob4ReminderBody(int minutes) {
+    return '$minutes dakikalık hedefine ulaşman için günde bir hatırlatma. Başka hiçbir şey, asla.';
+  }
+
+  @override
+  String get ob4ReminderCta => 'Bana hatırlat';
+
+  @override
+  String get ob4ReminderDenied => 'Ka-Chaow için bildirimler kapalı. Cihaz ayarlarından izin verebilirsin.';
+
+  @override
+  String get ob4ReminderNoteTitle => 'Okuma zamanı';
+
+  @override
+  String ob4ReminderNoteBody(int minutes) {
+    return 'Bugün $minutes dakika, serini canlı tutar.';
+  }
+
+  @override
+  String get ob4ReminderRow => 'Günlük hatırlatma';
+
+  @override
+  String get ob4ReminderSheetLine => 'Günde bir kez, hedefine doğru';
+
+  @override
+  String get ob4ReminderSheetFoot => 'Bir saat seç. Ka-Chaow başka hiçbir şey göndermez.';
+
+  @override
+  String get ob4AlmostEyebrow => 'Neredeyse tamam';
+
+  @override
+  String get ob4BookTitle => 'İlk kitabın';
+
+  @override
+  String get ob4BookBody => 'Kendi kitabını getir ya da beş klasik masaldan oluşan kısa bir örnekle başla.';
+
+  @override
+  String get ob4BookSample => 'Örnek kitabı dene';
+
+  @override
+  String get ob4BookSampleLine => 'Ezop\'tan Beş Masal · birkaç dakika';
+
+  @override
+  String get ob4BookImport => 'Kitap içe aktar';
+
+  @override
+  String get ob4BookImportLine => 'EPUB, PDF, Word, Markdown, metin ve fazlası';
+
+  @override
+  String get ob4BookAdding => 'Kütüphanene ekleniyor…';
+
+  @override
+  String ob4BookAdded(String title) {
+    return '“$title” kütüphanende';
+  }
+
+  @override
+  String get ob4BookLater => 'Sonra eklerim';
+
+  @override
+  String get ob4SampleTitle => 'Ezop\'tan Beş Masal';
+
+  @override
+  String get ob4SampleFailed => 'Örnek eklenemedi. Bunun yerine bir kitap içe aktarmayı dene.';
+
+  @override
+  String get ob4OfferTitle => 'Yeni: bir dakikalık tur';
+
+  @override
+  String get ob4OfferBody => 'Dört okuma biçimini ve tüm sayfa hareketlerini uygulamalı gör.';
+
+  @override
+  String get ob4OfferCta => 'Tura katıl';
+
+  @override
+  String get ob4ReplayTour => 'Turu tekrar izle';
+
+  @override
+  String get ob4ReplayTourLine => 'Dört okuma biçimi ve hareketler';
+
+  @override
+  String get ob4RedoPersonal => 'Kişiselleştirmeyi yenile';
+
+  @override
+  String get ob4RedoPersonalLine => 'Hedef, favori mod, görünüm, hız';
+
+  @override
+  String get ob4PaywallHeadline => 'Daha ileri oku. Daha iyi dinle.';
+
+  @override
+  String get ob4PaywallSub => 'Ka-Chaow Pro gerçekçi sesler, dışa aktarma ve tüm görünüm kütüphanesini ekler. Bugün okumak için kullandığın her şey ücretsiz kalır.';
+
+  @override
+  String get ob4WhatYouGet => 'Neler var';
+
+  @override
+  String get ob4FreeStaysFree => 'Dört okuma modu, içe aktarma ve vurgular ücretsiz kalır.';
+
+  @override
+  String get ob4BenefitAdvancedVoices => 'Gelişmiş sesler';
+
+  @override
+  String get ob4BenefitAdvancedVoicesBody => 'Daha zengin ve insansı okuyan büyük cihaz içi nöral sesler. Çevrimdışı ve gizli.';
+
+  @override
+  String get ob4BenefitElevenLabs => 'ElevenLabs sesleri';
+
+  @override
+  String get ob4BenefitElevenLabsBody => 'Her kitabın stüdyo kalitesinde seslendirilmesi için ElevenLabs anahtarını kullan.';
+
+  @override
+  String get ob4BenefitExport => 'Vurguları dışa aktar';
+
+  @override
+  String get ob4BenefitExportBody => 'Vurguları ve defterleri Markdown\'a, not uygulamalarına ve fazlasına gönder.';
+
+  @override
+  String get ob4BenefitStats => 'Tüm okuma hikâyen';
+
+  @override
+  String get ob4BenefitStatsBody => 'Tam geçmiş, kitap başına grafikler ve hız eğilimleri.';
+
+  @override
+  String get ob4BenefitType => 'Tüm yazı tipi kütüphanesi';
+
+  @override
+  String get ob4BenefitTypeBody => 'Uzun okumalar için ayarlanmış tüm yazı tipleri ve sayfa temaları.';
+
+  @override
+  String get ob4BenefitCollections => 'Sınırsız koleksiyon';
+
+  @override
+  String ob4BenefitCollectionsBody(int count) {
+    return 'Kütüphaneni $count rafın ötesinde düzenle.';
+  }
+
+  @override
+  String get ob4BenefitLive => 'Canlı Etkinlik';
+
+  @override
+  String get ob4BenefitLiveBody => 'Kitabın ve uyku zamanlayıcın Kilit Ekranı\'nda ve Dynamic Island\'da.';
+
+  @override
+  String get ob4HeadlineAdvancedVoices => 'Gelişmiş seslerin kilidini aç';
+
+  @override
+  String get ob4HeadlineElevenLabs => 'Her kitap için ElevenLabs sesleri';
+
+  @override
+  String get ob4HeadlineExport => 'Vurgularını her yere götür';
+
+  @override
+  String get ob4HeadlineStats => 'Tüm okuma hikâyeni gör';
+
+  @override
+  String get ob4HeadlineType => 'Tüm yazı tipi kütüphanesi';
+
+  @override
+  String get ob4HeadlineCollections => 'Sınırsız raflar';
+
+  @override
+  String get ob4HeadlineLive => 'Kitabın Kilit Ekranı\'nda';
+
+  @override
+  String get ob4PlanMonthly => 'Aylık';
+
+  @override
+  String get ob4PlanYearly => 'Yıllık';
+
+  @override
+  String get ob4PlanLifetime => 'Ömür boyu';
+
+  @override
+  String get ob4PerMonth => 'aylık';
+
+  @override
+  String get ob4PerYear => 'yıllık';
+
+  @override
+  String get ob4Once => 'tek seferlik';
+
+  @override
+  String ob4PerMonthEquivalent(String price) {
+    return 'Aylık $price, yıllık faturalanır';
+  }
+
+  @override
+  String get ob4MonthlyLine => 'İstediğin zaman iptal et';
+
+  @override
+  String get ob4LifetimeLine => 'Bir kez öde, Pro sonsuza dek senin';
+
+  @override
+  String ob4Save(int percent) {
+    return '%$percent tasarruf';
+  }
+
+  @override
+  String ob4TrialBadge(int days) {
+    return '$days gün ücretsiz';
+  }
+
+  @override
+  String get ob4IntroBadge => 'Tanışma teklifi';
+
+  @override
+  String ob4CtaTrial(int days) {
+    return '$days günlük ücretsiz denemeyi başlat';
+  }
+
+  @override
+  String get ob4CtaSubscribe => 'Abone ol';
+
+  @override
+  String get ob4CtaLifetime => 'Pro\'yu kalıcı aç';
+
+  @override
+  String get ob4ContinueFree => 'Ücretsiz uygulamayla devam et';
+
+  @override
+  String ob4TermsTrial(int days, String price, String period, String store) {
+    return '$days gün ücretsiz, ardından $period $price. İptal edilene kadar otomatik yenilenir. Deneme bitmeden en az 24 saat önce $store üzerinden iptal edersen ücret alınmaz.';
+  }
+
+  @override
+  String ob4TermsIntro(String introPrice, int days, String price, String period, String store) {
+    return 'İlk $days gün $introPrice, ardından $period $price. İptal edilene kadar otomatik yenilenir; $store üzerinden istediğin zaman iptal et.';
+  }
+
+  @override
+  String ob4TermsRenew(String price, String period, String store) {
+    return '$period $price. İptal edilene kadar otomatik yenilenir; yenilemeden en az 24 saat önce $store üzerinden istediğin zaman iptal et.';
+  }
+
+  @override
+  String ob4TermsLifetime(String price) {
+    return 'Tek seferlik $price ödeme. Abonelik yok, hiçbir şey yenilenmez.';
+  }
+
+  @override
+  String get ob4StoreApple => 'App Store ayarların';
+
+  @override
+  String get ob4StoreGoogle => 'Google Play';
+
+  @override
+  String get ob4StoreGeneric => 'mağaza ayarların';
+
+  @override
+  String get ob4Restore => 'Satın alımları geri yükle';
+
+  @override
+  String get ob4Restoring => 'Geri yükleniyor…';
+
+  @override
+  String get ob4RestoreLine => 'Daha önce Pro aldın mı? Geri getir.';
+
+  @override
+  String get ob4RestoreDone => 'Pro geri yüklendi. Tekrar hoş geldin!';
+
+  @override
+  String get ob4RestoreNothing => 'Bu hesap için önceki bir Pro satın alımı bulunamadı.';
+
+  @override
+  String get ob4RestoreFailed => 'Geri yükleme olmadı. Lütfen tekrar dene.';
+
+  @override
+  String get ob4Terms => 'Kullanım Koşulları';
+
+  @override
+  String get ob4Privacy => 'Gizlilik Politikası';
+
+  @override
+  String get ob4LinkFailed => 'Bağlantı açılamadı.';
+
+  @override
+  String get ob4Retry => 'Tekrar dene';
+
+  @override
+  String get ob4Working => 'İşleniyor…';
+
+  @override
+  String get ob4LoadingPlans => 'Planlar yükleniyor';
+
+  @override
+  String get ob4StoreUnavailableTitle => 'Mağaza burada kullanılamıyor';
+
+  @override
+  String get ob4StoreUnavailableBody => 'Bu cihazda şu an satın alma yapılamıyor. Ücretsiz uygulamadaki her şey çalışmaya devam ediyor.';
+
+  @override
+  String get ob4StoreUnavailableShort => 'Mağaza bu cihazda kullanılamıyor.';
+
+  @override
+  String get ob4StoreErrorTitle => 'Mağazaya ulaşılamadı';
+
+  @override
+  String get ob4StoreErrorBody => 'Bağlantını kontrol edip tekrar dene.';
+
+  @override
+  String get ob4StoreEmptyBody => 'Şu an uygun plan yok. Lütfen biraz sonra tekrar dene.';
+
+  @override
+  String get ob4PurchasePending => 'Satın alımın onay bekliyor. Onaylanır onaylanmaz Pro açılır.';
+
+  @override
+  String get ob4PurchaseOwned => 'Pro zaten senin. Geri yükleniyor…';
+
+  @override
+  String get ob4PurchaseNotAllowed => 'Bu cihazda satın almalar kapalı.';
+
+  @override
+  String get ob4PurchaseNetwork => 'Mağazayla bağlantı yok. İnternetini kontrol edip tekrar dene.';
+
+  @override
+  String get ob4PurchaseFailed => 'Satın alma tamamlanmadı. Senden ücret alınmadı.';
+
+  @override
+  String get ob4WelcomePro => 'Pro\'ya hoş geldin';
+
+  @override
+  String get ob4AlreadyPro => 'Pro\'sun';
+
+  @override
+  String get ob4WelcomeProBody => 'Bu hesapta her şey açık. Ka-Chaow\'u desteklediğin için teşekkürler.';
+
+  @override
+  String get ob4ProCardTitle => 'Ka-Chaow Pro';
+
+  @override
+  String get ob4ProCardBody => 'Gelişmiş sesler, dışa aktarma, tam istatistikler ve fazlası.';
+
+  @override
+  String get ob4ProCardCta => 'Pro\'yu dene';
+
+  @override
+  String get ob4ProActive => 'Ka-Chaow Pro etkin';
+
+  @override
+  String get ob4ProInactive => 'Ücretsiz sürümdesin';
+
+  @override
+  String get ob4ProDebugLine => 'Zorla açık (geliştirici)';
+
+  @override
+  String ob4Renews(String plan, String date) {
+    return '$plan · $date tarihinde yenilenir';
+  }
+
+  @override
+  String ob4Expires(String plan, String date) {
+    return '$plan · $date tarihinde biter';
+  }
+
+  @override
+  String ob4TrialEnds(String plan, String date) {
+    return '$plan deneme · $date tarihinde biter';
+  }
+
+  @override
+  String get ob4SeePlans => 'Planları gör';
+
+  @override
+  String get ob4Manage => 'Aboneliği yönet';
+
+  @override
+  String get ob4ManageLine => 'Mağazada planı değiştir ya da iptal et';
+
+  @override
+  String get ob4DevTitle => 'Geliştirici';
+
+  @override
+  String ob4DevStore(String status) {
+    return 'Mağaza durumu: $status';
+  }
+
+  @override
+  String get ob4DevProDebug => 'Pro (hata ayıklama)';
+
+  @override
+  String get ob4DevFollowStore => 'Mağaza';
+
+  @override
+  String get ob4DevForcePro => 'Pro';
+
+  @override
+  String get ob4DevForceFree => 'Ücretsiz';
+
+  @override
+  String get ob4DevShowPaywall => 'Ödeme ekranını göster';
+
+  @override
+  String get ob4DevResetOnboarding => 'Tanıtımı sıfırla';
+
+  @override
+  String get ob4DevResetDone => 'Tanıtım bir sonraki açılışta gösterilecek.';
+
+  @override
+  String au4ChapterOf(int current, int total) {
+    return 'Bölüm $current / $total';
+  }
+
+  @override
+  String au4Wpm(int wpm) {
+    return '$wpm kelime/dk';
+  }
+
+  @override
+  String au4SleepIn(int minutes) {
+    return '$minutes dk sonra uyku';
+  }
+
+  @override
+  String get au4SleepAtChapterEnd => 'Bölüm sonunda durur';
+
+  @override
+  String get au4SleepOff => 'Uyku zamanlayıcısı yok';
+
+  @override
+  String get au4Play => 'Oynat';
+
+  @override
+  String get au4Pause => 'Duraklat';
+
+  @override
+  String get au4SkipBack => '15 saniye geri';
+
+  @override
+  String get au4SkipForward => '15 saniye ileri';
+
+  @override
+  String get au4SleepMinus => 'Uyku zamanlayıcısı eksi 5 dakika';
+
+  @override
+  String get au4SleepPlus => 'Uyku zamanlayıcısı artı 5 dakika';
+
+  @override
+  String get au4Speed => 'Hızı değiştir';
+
+  @override
+  String get au4Close => 'Kapat';
+
+  @override
+  String get au4ChannelName => 'Dinleme';
+
+  @override
+  String get au4SleepTimer => 'Uyku zamanlayıcısı';
+
+  @override
+  String get au4SleepFineTune => 'İnce ayar';
+
+  @override
+  String au4SleepLeft(String time) {
+    return '$time kaldı';
+  }
+
+  @override
+  String au4SleepAddMinutes(int minutes) {
+    return '+$minutes dk';
+  }
+
+  @override
+  String au4SleepRemoveMinutes(int minutes) {
+    return '−$minutes dk';
+  }
+
+  @override
+  String get au4SleepLockScreenHint => 'Kilit ekranından da ayarlayabilirsin.';
+
+  @override
+  String get vo4TierSystem => 'Cihaz sesleri';
+
+  @override
+  String get vo4TierSystemDesc => 'Cihazınızda yerleşik, her zaman hazır.';
+
+  @override
+  String get vo4TierNeural => 'Nöral sesler';
+
+  @override
+  String get vo4TierNeuralDesc => 'Cihazda çalışan doğal sesler. Bir kez indirin, sonra çevrimdışı çalışır.';
+
+  @override
+  String get vo4TierAdvanced => 'Gelişmiş sesler';
+
+  @override
+  String get vo4TierAdvancedDesc => 'Daha zengin ve etkileyici okuma için daha büyük cihaz içi modeller. Çevrimdışı ve gizli.';
+
+  @override
+  String get vo4TierCloud => 'ElevenLabs';
+
+  @override
+  String get vo4TierCloudDesc => 'Kendi ElevenLabs hesabınızla stüdyo kalitesinde bulut sesleri. İnternet gerekir; kullanım ElevenLabs planınızdan düşer.';
+
+  @override
+  String get vo4BadgePro => 'PRO';
+
+  @override
+  String get vo4BadgeFree => 'ÜCRETSİZ';
+
+  @override
+  String get vo4QualityPersonal => 'KİŞİSEL';
+
+  @override
+  String vo4ShowAllVoices(int count) {
+    return '$count sesin tümünü göster';
+  }
+
+  @override
+  String get vo4ShowFewerVoices => 'Daha az göster';
+
+  @override
+  String get vo4BetterVoicesTitle => 'Daha iyi cihaz sesleri edinin';
+
+  @override
+  String get vo4BetterVoicesIos => 'Gelişmiş ve Premium sesler Apple’dan ücretsizdir. Ayarlar’da Erişilebilirlik › Seslendirilen İçerik › Sesler’e gidin, bir dil seçip bir ses indirin. Ses burada otomatik olarak görünür.';
+
+  @override
+  String get vo4BetterVoicesAndroid => 'Daha doğal sesler cihazınızın metin okuma ayarlarından yüklenebilir (Google › Ses verilerini yükle).';
+
+  @override
+  String get vo4OpenSettings => 'Ayarlar’ı aç';
+
+  @override
+  String get vo4PersonalVoiceTitle => 'Kişisel Sesiniz';
+
+  @override
+  String get vo4PersonalVoiceDesc => 'Ka-Chaow bu cihazda oluşturduğunuz sesle okusun.';
+
+  @override
+  String get vo4PersonalVoiceAllow => 'İzin ver';
+
+  @override
+  String get vo4PersonalVoiceDenied => 'Erişim kapalı. Ayarlar › Erişilebilirlik › Kişisel Ses’te “Uygulamaların Kullanım İstemesine İzin Ver”i açın.';
+
+  @override
+  String get vo4PersonalVoiceNone => 'İzin verildi. Ayarlar › Erişilebilirlik › Kişisel Ses’te bir Kişisel Ses oluşturun; burada görünecek.';
+
+  @override
+  String vo4ModelLanguages(String languages, int size) {
+    return '$languages · $size MB';
+  }
+
+  @override
+  String get vo4LangEnTr => 'Türkçe, İngilizce + 29 dil';
+
+  @override
+  String get vo4LangEn => 'İngilizce';
+
+  @override
+  String get vo4DownloadModel => 'İndir';
+
+  @override
+  String get vo4ResumeDownload => 'Devam et';
+
+  @override
+  String get vo4PauseDownload => 'İndirmeyi duraklat';
+
+  @override
+  String vo4Paused(String percent) {
+    return '%$percent noktasında duraklatıldı';
+  }
+
+  @override
+  String vo4Downloading(int done, int total) {
+    return '$done / $total MB';
+  }
+
+  @override
+  String get vo4Unpacking => 'Açılıyor…';
+
+  @override
+  String get vo4DeleteModelTitle => 'Bu model silinsin mi?';
+
+  @override
+  String get vo4DeleteModelMessage => 'Tekrar indirene kadar bu modelin sesleri çalışmaz.';
+
+  @override
+  String get vo4DownloadFirst => 'Bu sesi kullanmak için modeli indirin';
+
+  @override
+  String get vo4AccentUs => 'Amerikan';
+
+  @override
+  String get vo4AccentGb => 'İngiliz';
+
+  @override
+  String get vo4Female => 'Kadın';
+
+  @override
+  String get vo4Male => 'Erkek';
+
+  @override
+  String get vo4CloudAddKey => 'ElevenLabs’i bağla';
+
+  @override
+  String get vo4CloudAddKeyDesc => 'elevenlabs.io › Developers › API keys bölümünden bir API anahtarı yapıştırın.';
+
+  @override
+  String get vo4CloudKeyTitle => 'ElevenLabs API anahtarı';
+
+  @override
+  String get vo4CloudKeyHint => 'sk_…';
+
+  @override
+  String get vo4CloudKeyHelp => 'Yalnızca Ka-Chaow için Text to Speech, Voices (okuma) ve User (okuma) erişimi olan bir anahtar oluşturun ve kredi sınırı koyun. Anahtar cihazınızın anahtar zincirinde saklanır ve yalnızca ElevenLabs’e gönderilir.';
+
+  @override
+  String get vo4CloudKeyPaste => 'Yapıştır';
+
+  @override
+  String get vo4CloudKeySave => 'Bağla';
+
+  @override
+  String get vo4CloudKeyChecking => 'Anahtar denetleniyor…';
+
+  @override
+  String get vo4CloudKeyRow => 'API anahtarı';
+
+  @override
+  String get vo4CloudRemoveKey => 'Bağlantıyı kes';
+
+  @override
+  String get vo4CloudRemoveKeyTitle => 'ElevenLabs bağlantısı kesilsin mi?';
+
+  @override
+  String get vo4CloudRemoveKeyMessage => 'Anahtar bu cihazdan silinir. Seslendirme otomatik sese geçer.';
+
+  @override
+  String vo4CloudUsage(String left, String limit) {
+    return 'Bu dönem $limit karakterden $left kaldı';
+  }
+
+  @override
+  String get vo4CloudModel => 'Model';
+
+  @override
+  String get vo4CloudModelQuality => 'En iyi kalite';
+
+  @override
+  String get vo4CloudModelFast => 'Daha hızlı, yarı maliyet';
+
+  @override
+  String get vo4CloudVoicesLoading => 'Sesleriniz yükleniyor…';
+
+  @override
+  String get vo4CloudNoVoices => 'ElevenLabs kitaplığınızda henüz ses yok.';
+
+  @override
+  String get vo4CloudRetry => 'Tekrar dene';
+
+  @override
+  String get vo4CloudClearCache => 'Kayıtlı sesleri temizle';
+
+  @override
+  String vo4CloudCacheSize(String size) {
+    return 'Tekrar dinleme için $size MB kayıtlı';
+  }
+
+  @override
+  String get vo4ErrNoKey => 'Önce ElevenLabs hesabınızı bağlayın.';
+
+  @override
+  String get vo4ErrInvalidKey => 'ElevenLabs bu anahtarı kabul etmedi. Anahtarı denetleyin ya da yeni bir tane oluşturun.';
+
+  @override
+  String get vo4ErrPermission => 'Bu anahtar ya da plan bunu kullanamıyor. Anahtara Text to Speech ve Voices erişimi verin ya da başka bir ses seçin.';
+
+  @override
+  String get vo4ErrQuota => 'Bu dönemki ElevenLabs krediniz bitti. Krediler yenilenene kadar seslendirme cihaz sesiyle sürer.';
+
+  @override
+  String get vo4ErrRateLimited => 'ElevenLabs şu an yoğun. Seslendirme cihaz sesiyle sürüyor ve birazdan yeniden denenecek.';
+
+  @override
+  String get vo4ErrVoiceMissing => 'Bu ses artık ElevenLabs kitaplığınızda değil.';
+
+  @override
+  String get vo4ErrOffline => 'Çevrimdışısınız. Yeniden bağlanana kadar seslendirme cihaz sesiyle sürer.';
+
+  @override
+  String get vo4ErrServer => 'ElevenLabs’te bir sorun oluştu. Şimdilik seslendirme cihaz sesiyle sürüyor.';
+
+  @override
+  String get vo4FallbackNote => 'Cihaz sesiyle seslendiriliyor';
+
+  @override
+  String get vo4SampleUnavailable => 'Bu ses için örnek yok';
+
+  @override
+  String get vo4LangTr => 'Türkçe';
+
+  @override
+  String vo4VoiceSize(String language, int size) {
+    return '$language · $size MB';
+  }
 }

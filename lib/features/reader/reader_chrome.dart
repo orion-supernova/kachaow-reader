@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,16 +9,18 @@ import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
-import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import 'book_typography.dart';
+import '../audio/sleep_timer_sheet.dart';
 import 'reader_icons.dart';
+import 'reader_sheet_kit.dart';
 import 'sleep_timer.dart';
 import 'wpm_gauge.dart';
 
-/// The four reading surfaces as the reader presents them: one switcher,
+/// The four reading surfaces as the reader presents them: one picker,
 /// four plain names. (Guided is Ka-Chaow's book style under the hood.)
 enum ReaderSurface { read, listen, guided, kaChaow }
 
@@ -32,14 +35,17 @@ ReaderSurface readerSurfaceOf(ReaderMode mode, KaChaowStyle style) =>
             : ReaderSurface.kaChaow,
     };
 
-String _surfaceLabel(AppLocalizations l10n, ReaderSurface s) => switch (s) {
-  ReaderSurface.read => l10n.readingModeNormal,
-  ReaderSurface.listen => l10n.readingModeAudio,
-  ReaderSurface.guided => l10n.readingModeBook,
-  ReaderSurface.kaChaow => l10n.readingModeKaChaow,
-};
+/// The surface's name, as the mode picker shows it.
+String readerSurfaceLabel(AppLocalizations l10n, ReaderSurface s) =>
+    switch (s) {
+      ReaderSurface.read => l10n.readingModeNormal,
+      ReaderSurface.listen => l10n.readingModeAudio,
+      ReaderSurface.guided => l10n.readingModeBook,
+      ReaderSurface.kaChaow => l10n.readingModeKaChaow,
+    };
 
-IconData _surfaceIcon(BuildContext context, ReaderSurface s) {
+/// The surface's glyph.
+IconData readerSurfaceIcon(BuildContext context, ReaderSurface s) {
   final icons = context.icons;
   return switch (s) {
     ReaderSurface.read => icons.readPages,
@@ -53,332 +59,100 @@ IconData _surfaceIcon(BuildContext context, ReaderSurface s) {
 const _tabular = [FontFeature.tabularFigures()];
 
 // ---------------------------------------------------------------------------
-// Top bar
+// Title line (top)
 // ---------------------------------------------------------------------------
 
-/// One trailing/leading action in the top bar, with its drop priority
-/// (lower survives longer on a narrow screen).
-class _BarAction {
-  const _BarAction(this.priority, this.leading, this.button);
+/// The only chrome at the top of the page: one quiet line — the book, and
+/// the chapter after it — set where a page prints its running head, on the
+/// paper itself (a scrim of the reader's canvas covers the head beneath).
+/// It takes no touch: the page keeps the screen, and on macOS the strip
+/// above it stays the window's drag area.
+class ReaderTitleLine extends StatelessWidget {
+  const ReaderTitleLine({super.key, required this.title, this.chapter});
 
-  final int priority;
-  final bool leading;
-  final Widget button;
-}
-
-/// The reader's top chrome: a frosted bar with a round close button, a
-/// centred title (book, with the chapter beneath), round actions —
-/// Contents, search, Aa, bookmark (or the scrub lock while pacing), full
-/// screen and more — and, beneath, the mode switcher. On narrow screens the
-/// least essential actions step out (they all live in the "more" menu too),
-/// so nothing ever crowds or truncates the title to a stub.
-class ReaderTopBar extends StatelessWidget {
-  const ReaderTopBar({
-    super.key,
-    required this.controller,
-    required this.book,
-    required this.positionLocked,
-    required this.onToggleLock,
-    required this.readingMode,
-    required this.kaChaowStyle,
-    required this.onChangeMode,
-    required this.onMenu,
-    this.onToggleBookmark,
-    this.bookmarked = false,
-    this.onContents,
-    this.onSearch,
-    this.onAppearance,
-    this.onToggleFullscreen,
-    this.fullscreen = false,
-    this.chapterTitle,
-    this.flashStyle = KaChaowStyle.word,
-  });
-
-  final RsvpController controller;
-  final Book book;
-  final bool positionLocked;
-  final VoidCallback onToggleLock;
-  final ReaderMode readingMode;
-  final KaChaowStyle kaChaowStyle;
-  final void Function(ReaderMode mode, {KaChaowStyle? style}) onChangeMode;
-
-  /// Opens the reader menu (contents, search, appearance, Line Guide).
-  final VoidCallback onMenu;
-
-  /// When set (Read mode), shows the bookmark ribbon in place of the
-  /// scrub lock — there is no pace cursor to protect while reading.
-  final VoidCallback? onToggleBookmark;
-
-  /// Whether the spot being read already carries a bookmark.
-  final bool bookmarked;
-
-  final VoidCallback? onContents;
-  final VoidCallback? onSearch;
-  final VoidCallback? onAppearance;
-  final VoidCallback? onToggleFullscreen;
-
-  /// The reader is in full screen: the button offers the way out.
-  final bool fullscreen;
-
-  /// The chapter being read, under the book title.
-  final String? chapterTitle;
-
-  /// The Ka-Chaow flash style to return to when the switcher picks
-  /// Ka-Chaow from another surface (word or sentence, never book).
-  final KaChaowStyle flashStyle;
-
-  void _pickSurface(ReaderSurface s) {
-    switch (s) {
-      case ReaderSurface.read:
-        onChangeMode(ReaderMode.normal);
-      case ReaderSurface.listen:
-        onChangeMode(ReaderMode.audio);
-      case ReaderSurface.guided:
-        onChangeMode(ReaderMode.kaChaow, style: KaChaowStyle.book);
-      case ReaderSurface.kaChaow:
-        onChangeMode(
-          ReaderMode.kaChaow,
-          style: flashStyle == KaChaowStyle.book
-              ? KaChaowStyle.word
-              : flashStyle,
-        );
-    }
-  }
+  final String title;
+  final String? chapter;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final glyphs = context.readerGlyphs;
-    final surface = readerSurfaceOf(readingMode, kaChaowStyle);
-    final isFlash = surface == ReaderSurface.kaChaow;
-
-    Widget btn(
-      IconData icon,
-      String tooltip,
-      VoidCallback? onTap, {
-      bool selected = false,
-    }) => KaIconButton(
-      icon: icon,
-      tooltip: tooltip,
-      onPressed: onTap,
-      selected: selected,
-      size: 36,
-      iconSize: 18,
+    final paper = ka.readerCanvas;
+    final cap = chapter?.trim();
+    final showCap = cap != null && cap.isNotEmpty && cap != title.trim();
+    final pad = MediaQuery.paddingOf(context);
+    final style = ka.ui(
+      size: 12.5,
+      weight: FontWeight.w600,
+      color: ka.inkMuted,
     );
-
-    final actions = <_BarAction>[
-      if (onContents != null)
-        _BarAction(
-          4,
-          true,
-          btn(glyphs.contents, l10n.readerContents, onContents),
-        ),
-      if (onSearch != null)
-        _BarAction(
-          5,
-          true,
-          btn(context.icons.search, l10n.readerSearch, onSearch),
-        ),
-      if (onAppearance != null)
-        _BarAction(
-          3,
-          false,
-          btn(glyphs.appearance, l10n.readerAppearance, onAppearance),
-        ),
-      if (onToggleBookmark != null)
-        _BarAction(
-          2,
-          false,
-          btn(
-            bookmarked ? context.icons.bookmarkFilled : context.icons.bookmark,
-            bookmarked ? l10n.readerRemoveBookmark : l10n.readerBookmarkPage,
-            () {
-              Haptics.press();
-              onToggleBookmark!();
-            },
-            selected: bookmarked,
-          ),
-        )
-      else
-        _BarAction(
-          2,
-          false,
-          btn(
-            positionLocked ? context.icons.lock : context.icons.lockOpen,
-            positionLocked ? l10n.tooltipScrubLocked : l10n.tooltipLockScrub,
-            () {
-              Haptics.tick();
-              onToggleLock();
-            },
-            selected: positionLocked,
-          ),
-        ),
-      if (onToggleFullscreen != null)
-        _BarAction(
-          1,
-          false,
-          btn(
-            fullscreen ? glyphs.exitFullscreen : glyphs.enterFullscreen,
-            fullscreen ? l10n.rc2ExitFullscreen : l10n.rc2EnterFullscreen,
-            onToggleFullscreen,
-            selected: fullscreen,
-          ),
-        ),
-      _BarAction(0, false, btn(context.icons.more, l10n.readerMenu, onMenu)),
-    ];
-
-    return KaGlass(
-      opacity: 0.84,
-      border: false,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: ka.hairline, width: 0.6)),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
-            child: LayoutBuilder(
-              builder: (context, c) {
-                // Wide windows: one row — title at the left, the switcher
-                // dead centre, actions at the right. Phones: the actions row
-                // with the title between, the switcher beneath.
-                final wide = c.maxWidth >= 980;
-                const slot = 44.0;
-                const switcherW = 420.0;
-                // Shed actions from the least essential up until the row
-                // fits with a comfortable title.
-                final titleMin = wide
-                    ? 0.0
-                    : (c.maxWidth < 500 ? 150.0 : 110.0);
-                final room = c.maxWidth - slot - titleMin;
-                final fit = wide
-                    ? actions.length
-                    : math.max(1, (room / slot).floor());
-                final kept = [...actions]
-                  ..sort((a, b) => a.priority.compareTo(b.priority));
-                final shown = kept.take(fit).toSet();
-                final lead = [
-                  for (final a in actions)
-                    if (a.leading && shown.contains(a)) a.button,
-                ];
-                final trail = [
-                  for (final a in actions)
-                    if (!a.leading && shown.contains(a)) a.button,
-                ];
-                final close = KaIconButton(
-                  icon: context.icons.close,
-                  tooltip: l10n.rc2CloseBook,
-                  size: 36,
-                  iconSize: 17,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                );
-                final switcher = ReaderModeSwitcher(
-                  value: surface,
-                  onChanged: _pickSurface,
-                );
-                // Ka-Chaow's own sub-choice: one word or a whole sentence.
-                final flashRow = AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: isFlash
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Semantics(
-                            label: l10n.rc2FlashStyle,
-                            child: SizedBox(
-                              width: 200,
-                              child: KaSegmented<KaChaowStyle>(
-                                height: 30,
-                                value: kaChaowStyle,
-                                options: [
-                                  (KaChaowStyle.word, l10n.readingModeWord),
-                                  (
-                                    KaChaowStyle.sentence,
-                                    l10n.readingModeSentence,
-                                  ),
-                                ],
-                                onChanged: (s) =>
-                                    onChangeMode(ReaderMode.kaChaow, style: s),
-                              ),
-                            ),
-                          ),
-                        )
-                      : const SizedBox(width: double.infinity),
-                );
-                if (wide) {
-                  final titleMax = math.max(
-                    0.0,
-                    (c.maxWidth - switcherW) / 2 -
-                        slot * (1 + lead.length) -
-                        16,
-                  );
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
+    return IgnorePointer(
+      child: Semantics(
+        header: true,
+        label: showCap ? '$title, $cap' : title,
+        child: ExcludeSemantics(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [paper, paper, paper.withValues(alpha: 0)],
+                // Solid over the page's own running head, then a short
+                // fade into the page.
+                stops: [
+                  0,
+                  (pad.top + kBookHeaderBand) /
+                      (pad.top + kBookHeaderBand + 14),
+                  1,
+                ],
+              ),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                pad.left + 28,
+                pad.top,
+                pad.right + 28,
+                14,
+              ),
+              child: SizedBox(
+                height: kBookHeaderBand,
+                child: LayoutBuilder(
+                  // The chapter keeps up to 45% of the line; the title has
+                  // the rest, and only what doesn't fit is elided.
+                  builder: (context, c) => Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(
-                        height: 48,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Row(
-                              children: [
-                                close,
-                                ...lead,
-                                ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: titleMax,
-                                  ),
-                                  child: _TitleBlock(
-                                    title: book.title,
-                                    caption: chapterTitle,
-                                    alignStart: true,
-                                  ),
-                                ),
-                                const Spacer(),
-                                ...trail,
-                              ],
-                            ),
-                            SizedBox(width: switcherW, child: switcher),
-                          ],
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
                         ),
                       ),
-                      flashRow,
-                    ],
-                  );
-                }
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      height: 48,
-                      child: Row(
-                        children: [
-                          close,
-                          ...lead,
-                          Expanded(
-                            child: _TitleBlock(
-                              title: book.title,
-                              caption: chapterTitle,
-                            ),
+                      if (showCap) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          child: Text(
+                            '·',
+                            style: style.copyWith(color: ka.inkFaint),
                           ),
-                          ...trail,
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: switcher,
-                      ),
-                    ),
-                    flashRow,
-                  ],
-                );
-              },
+                        ),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: c.maxWidth * 0.45,
+                          ),
+                          child: Text(
+                            cap,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ka.ui(size: 12.5, color: ka.inkMuted),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -387,53 +161,553 @@ class ReaderTopBar extends StatelessWidget {
   }
 }
 
-/// The bar's centred title: the book, and the chapter in a quieter line.
-class _TitleBlock extends StatelessWidget {
-  const _TitleBlock({
-    required this.title,
-    this.caption,
-    this.alignStart = false,
+// ---------------------------------------------------------------------------
+// Action bar (bottom)
+// ---------------------------------------------------------------------------
+
+/// The reader's controls, down where the thumb rests: close on its own at
+/// the leading edge (away from a stray tap), and one floating glass
+/// capsule at the trailing edge — the reading mode, then Contents, Aa, the
+/// bookmark (or, while pacing, the scrub lock), full screen and the menu.
+/// Too narrow for all of it, full screen steps into the menu (where it
+/// always is too).
+class ReaderActionBar extends StatelessWidget {
+  const ReaderActionBar({
+    super.key,
+    required this.surface,
+    required this.onClose,
+    required this.onPickMode,
+    required this.onContents,
+    required this.onAppearance,
+    required this.onMenu,
+    this.modeButtonKey,
+    this.onToggleBookmark,
+    this.bookmarked = false,
+    this.positionLocked = false,
+    this.onToggleLock,
+    this.onToggleFullscreen,
+    this.fullscreen = false,
   });
 
-  final String title;
-  final String? caption;
+  final ReaderSurface surface;
+  final VoidCallback onClose;
 
-  /// Left-aligned (the wide one-row bar) instead of centred.
-  final bool alignStart;
+  /// Opens the mode picker, given the mode button's rect on screen.
+  final void Function(Rect anchor) onPickMode;
+  final VoidCallback onContents;
+  final VoidCallback onAppearance;
+  final VoidCallback onMenu;
+  final Key? modeButtonKey;
+
+  /// Read mode: the bookmark ribbon. Null on the pacing surfaces, which
+  /// get the scrub lock ([onToggleLock]) in its place.
+  final VoidCallback? onToggleBookmark;
+  final bool bookmarked;
+  final bool positionLocked;
+  final VoidCallback? onToggleLock;
+  final VoidCallback? onToggleFullscreen;
+  final bool fullscreen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final glyphs = context.readerGlyphs;
+    final icons = context.icons;
+
+    Widget btn(
+      IconData icon,
+      String tooltip,
+      VoidCallback? onTap, {
+      bool selected = false,
+    }) => ReaderPanelAnchor(
+      child: KaIconButton(
+        icon: icon,
+        tooltip: tooltip,
+        onPressed: onTap,
+        selected: selected,
+        filled: selected,
+        size: 38,
+        iconSize: 20,
+      ),
+    );
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Close + capsule with every button needs ~360pt; below that full
+        // screen moves to the menu. Wide windows name the mode too.
+        final roomy = c.maxWidth >= 366;
+        final wide = c.maxWidth >= 480;
+        final capsule = KaGlass(
+          borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+          opacity: 0.9,
+          shadow: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 2, 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ReaderModeButton(
+                  key: modeButtonKey,
+                  surface: surface,
+                  showLabel: wide,
+                  onPressed: onPickMode,
+                ),
+                const _CapsuleDivider(),
+                btn(glyphs.contents, l10n.readerContents, onContents),
+                btn(glyphs.appearance, l10n.readerAppearance, onAppearance),
+                if (onToggleBookmark != null)
+                  btn(
+                    bookmarked ? icons.bookmarkFilled : icons.bookmark,
+                    bookmarked
+                        ? l10n.readerRemoveBookmark
+                        : l10n.readerBookmarkPage,
+                    () {
+                      Haptics.press();
+                      onToggleBookmark!();
+                    },
+                    selected: bookmarked,
+                  )
+                else if (onToggleLock != null)
+                  btn(
+                    positionLocked ? icons.lock : icons.lockOpen,
+                    positionLocked
+                        ? l10n.tooltipScrubLocked
+                        : l10n.tooltipLockScrub,
+                    () {
+                      Haptics.tick();
+                      onToggleLock!();
+                    },
+                    selected: positionLocked,
+                  ),
+                if (onToggleFullscreen != null && roomy)
+                  btn(
+                    fullscreen ? glyphs.exitFullscreen : glyphs.enterFullscreen,
+                    fullscreen
+                        ? l10n.rc2ExitFullscreen
+                        : l10n.rc2EnterFullscreen,
+                    onToggleFullscreen,
+                    selected: fullscreen,
+                  ),
+                btn(icons.more, l10n.readerMenu, onMenu),
+              ],
+            ),
+          ),
+        );
+        return Row(
+          children: [
+            KaGlass(
+              borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+              opacity: 0.9,
+              shadow: true,
+              child: KaIconButton(
+                icon: icons.close,
+                tooltip: l10n.rc2CloseBook,
+                filled: false,
+                size: 38,
+                iconSize: 19,
+                onPressed: onClose,
+              ),
+            ),
+            const Spacer(),
+            // Text scaled past what fits shrinks the capsule rather than
+            // clipping a button.
+            Flexible(
+              flex: 0,
+              child: FittedBox(fit: BoxFit.scaleDown, child: capsule),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CapsuleDivider extends StatelessWidget {
+  const _CapsuleDivider();
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final cap = caption?.trim();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: alignStart
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: [
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: alignStart ? TextAlign.start : TextAlign.center,
-            style: ka
-                .ui(size: 14, weight: FontWeight.w600, color: ka.ink)
-                .copyWith(letterSpacing: -0.1),
+    return Container(
+      width: 1,
+      height: 20,
+      margin: const EdgeInsets.only(left: 4, right: 2),
+      color: ka.hairline,
+    );
+  }
+}
+
+/// The reading-mode button at the head of the capsule: the mode's glyph on
+/// a soft accent wash, its name where there is room, and a small caret
+/// saying it opens a choice.
+class ReaderModeButton extends StatelessWidget {
+  const ReaderModeButton({
+    super.key,
+    required this.surface,
+    required this.onPressed,
+    this.showLabel = false,
+  });
+
+  final ReaderSurface surface;
+  final void Function(Rect anchor) onPressed;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final dark = ka.brightness == Brightness.dark;
+    final label = readerSurfaceLabel(l10n, surface);
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return KaPressable(
+      onTap: () {
+        final box = context.findRenderObject() as RenderBox?;
+        onPressed(
+          box == null || !box.hasSize
+              ? Rect.zero
+              : box.localToGlobal(Offset.zero) & box.size,
+        );
+      },
+      pressedScale: 0.94,
+      tooltip: l10n.tooltipReadingMode,
+      semanticLabel: l10n.rx4ModeButton(label),
+      borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+      hoverColor: Colors.transparent,
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: Container(
+            height: 34,
+            padding: EdgeInsets.fromLTRB(10, 0, 8, 0),
+            decoration: BoxDecoration(
+              color: ka.accent.withValues(alpha: dark ? 0.2 : 0.11),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSwitcher(
+                  duration: Duration(milliseconds: reduce ? 0 : 200),
+                  child: Icon(
+                    readerSurfaceIcon(context, surface),
+                    key: ValueKey(surface),
+                    size: 18,
+                    color: ka.accent,
+                  ),
+                ),
+                if (showLabel) ...[
+                  const SizedBox(width: 7),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: ka.ui(
+                      size: 13.5,
+                      weight: FontWeight.w600,
+                      color: ka.ink,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 3),
+                Icon(
+                  context.icons.chevronDown,
+                  size: 12,
+                  color: ka.accent.withValues(alpha: 0.85),
+                ),
+              ],
+            ),
           ),
-          if (cap != null && cap.isNotEmpty && cap != title)
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Text(
-                cap,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: alignStart ? TextAlign.start : TextAlign.center,
-                style: ka.ui(size: 11.5, color: ka.inkMuted),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Mode picker
+// ---------------------------------------------------------------------------
+
+/// Opens the reading-mode picker: a small glass card rising from the mode
+/// button ([anchor], global) with the four ways to read, each named and
+/// explained in a line, and — in Ka-Chaow — its own choice of one word or
+/// a whole sentence beneath. Keyboard: Tab / ↑ ↓ move, Return picks, 1–4
+/// pick directly, Esc closes.
+Future<void> showReaderModePicker(
+  BuildContext context, {
+  required Rect anchor,
+  required ReaderSurface current,
+  required ValueChanged<ReaderSurface> onPick,
+  KaChaowStyle? flashStyle,
+  ValueChanged<KaChaowStyle>? onFlashStyle,
+}) {
+  final ka = KaTheme.of(context);
+  final dark = ka.brightness == Brightness.dark;
+  final reduce = MediaQuery.disableAnimationsOf(context);
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context).context,
+  );
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: dark ? 0.24 : 0.08),
+    transitionDuration: Duration(milliseconds: reduce ? 0 : 220),
+    pageBuilder: (dialogContext, _, _) {
+      void close() => Navigator.of(dialogContext).pop();
+      final card = ReaderModePicker(
+        current: current,
+        onPick: (s) {
+          close();
+          if (s != current) onPick(s);
+        },
+        flashStyle: flashStyle,
+        onFlashStyle: onFlashStyle == null
+            ? null
+            : (s) {
+                close();
+                onFlashStyle(s);
+              },
+      );
+      return themes.wrap(
+        anchor == Rect.zero
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340),
+                  child: card,
+                ),
+              )
+            : ReaderAnchoredLayout(anchor: anchor, maxWidth: 340, child: card),
+      );
+    },
+    transitionBuilder: (context, animation, _, child) {
+      final t = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: t,
+        child: ScaleTransition(
+          alignment: anchor == Rect.zero
+              ? Alignment.center
+              : ReaderAnchoredLayout.growFrom(context, anchor),
+          scale: Tween(begin: 0.9, end: 1.0).animate(t),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// The mode picker's card (see [showReaderModePicker]).
+class ReaderModePicker extends StatelessWidget {
+  const ReaderModePicker({
+    super.key,
+    required this.current,
+    required this.onPick,
+    this.flashStyle,
+    this.onFlashStyle,
+  });
+
+  final ReaderSurface current;
+  final ValueChanged<ReaderSurface> onPick;
+  final KaChaowStyle? flashStyle;
+  final ValueChanged<KaChaowStyle>? onFlashStyle;
+
+  static bool get _desktop =>
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    String desc(ReaderSurface s) => switch (s) {
+      ReaderSurface.read => l10n.readerReadModeDesc,
+      ReaderSurface.listen => l10n.readerListenModeDesc,
+      ReaderSurface.guided => l10n.rx4ModeGuidedDesc,
+      ReaderSurface.kaChaow => l10n.rx4ModeKaChaowDesc,
+    };
+    final style = flashStyle;
+    final pickStyle = onFlashStyle;
+    final showStyle =
+        current == ReaderSurface.kaChaow && style != null && pickStyle != null;
+    return KaGlass(
+      borderRadius: BorderRadius.circular(24),
+      opacity: 0.95,
+      shadow: true,
+      child: Shortcuts(
+        shortcuts: {
+          const SingleActivator(LogicalKeyboardKey.arrowDown):
+              const NextFocusIntent(),
+          const SingleActivator(LogicalKeyboardKey.arrowUp):
+              const PreviousFocusIntent(),
+          for (final (i, key) in const [
+            LogicalKeyboardKey.digit1,
+            LogicalKeyboardKey.digit2,
+            LogicalKeyboardKey.digit3,
+            LogicalKeyboardKey.digit4,
+          ].indexed)
+            SingleActivator(key): _PickIntent(ReaderSurface.values[i]),
+        },
+        child: Actions(
+          actions: {
+            _PickIntent: CallbackAction<_PickIntent>(
+              onInvoke: (i) {
+                onPick(i.surface);
+                return null;
+              },
+            ),
+          },
+          child: FocusScope(
+            autofocus: true,
+            child: Semantics(
+              explicitChildNodes: true,
+              label: l10n.tooltipReadingMode,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, s) in ReaderSurface.values.indexed)
+                      _ModeRow(
+                        surface: s,
+                        description: desc(s),
+                        selected: s == current,
+                        shortcut: _desktop
+                            ? (mac ? '⌘${i + 1}' : 'Ctrl ${i + 1}')
+                            : null,
+                        onTap: () => onPick(s),
+                      ),
+                    if (showStyle)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
+                        child: Semantics(
+                          label: l10n.rc2FlashStyle,
+                          container: true,
+                          child: KaSegmented<KaChaowStyle>(
+                            height: 34,
+                            value: style == KaChaowStyle.book
+                                ? KaChaowStyle.word
+                                : style,
+                            options: [
+                              (KaChaowStyle.word, l10n.readingModeWord),
+                              (KaChaowStyle.sentence, l10n.readingModeSentence),
+                            ],
+                            onChanged: pickStyle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-        ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PickIntent extends Intent {
+  const _PickIntent(this.surface);
+  final ReaderSurface surface;
+}
+
+class _ModeRow extends StatelessWidget {
+  const _ModeRow({
+    required this.surface,
+    required this.description,
+    required this.selected,
+    required this.onTap,
+    this.shortcut,
+  });
+
+  final ReaderSurface surface;
+  final String description;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? shortcut;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final dark = ka.brightness == Brightness.dark;
+    final name = readerSurfaceLabel(l10n, surface);
+    return KaPressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      selected: selected,
+      semanticLabel: '$name. $description',
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? ka.accent.withValues(alpha: dark ? 0.16 : 0.08)
+              : null,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: ExcludeSemantics(
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? ka.accent.withValues(alpha: dark ? 0.26 : 0.14)
+                      : ka.fill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  readerSurfaceIcon(context, surface),
+                  size: 18,
+                  color: selected ? ka.accent : ka.inkMuted,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      style: ka.ui(
+                        size: 15,
+                        weight: FontWeight.w600,
+                        color: selected ? ka.accent : ka.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: ka
+                          .ui(size: 12.5, color: ka.inkMuted)
+                          .copyWith(height: 1.3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (selected)
+                Icon(context.icons.check, size: 18, color: ka.accent)
+              else if (shortcut != null)
+                Text(
+                  shortcut!,
+                  style: ka
+                      .ui(size: 12, color: ka.inkFaint)
+                      .copyWith(fontFeatures: _tabular),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -581,35 +855,6 @@ class _CapsuleSegmented<T> extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// Read / Listen / Guided / Ka-Chaow, one tap each.
-class ReaderModeSwitcher extends StatelessWidget {
-  const ReaderModeSwitcher({
-    super.key,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final ReaderSurface value;
-  final ValueChanged<ReaderSurface> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      label: l10n.tooltipReadingMode,
-      container: true,
-      child: _CapsuleSegmented<ReaderSurface>(
-        value: value,
-        onChanged: onChanged,
-        options: [
-          for (final s in ReaderSurface.values)
-            (s, _surfaceIcon(context, s), _surfaceLabel(l10n, s)),
-        ],
-      ),
     );
   }
 }
@@ -1071,7 +1316,7 @@ class _ReaderControlsState extends State<ReaderControls> {
           _SleepChip(
             timer: widget.sleepTimer!,
             onTap: () =>
-                showSleepTimerSheet(context, timer: widget.sleepTimer!),
+                showListenSleepSheet(context, timer: widget.sleepTimer!),
           ),
         ],
       ],
@@ -1346,75 +1591,4 @@ class _SleepChip extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The sleep-timer preset picker.
-Future<void> showSleepTimerSheet(
-  BuildContext context, {
-  required SleepTimerController timer,
-}) {
-  final l10n = AppLocalizations.of(context)!;
-  String presetLabel(SleepPreset p) => switch (p) {
-    SleepPreset.off => l10n.sleepTimerOff,
-    SleepPreset.m5 => l10n.sleepTimerMinutes(5),
-    SleepPreset.m15 => l10n.sleepTimerMinutes(15),
-    SleepPreset.m30 => l10n.sleepTimerMinutes(30),
-    SleepPreset.m60 => l10n.sleepTimerMinutes(60),
-    SleepPreset.endOfChapter => l10n.sleepTimerEndOfChapter,
-  };
-  return showKaSheet<void>(
-    context,
-    builder: (sheetContext) {
-      final ka = KaTheme.of(sheetContext);
-      return SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              KaSheetHeader(
-                title: l10n.sleepTimer,
-                onClose: () => Navigator.pop(sheetContext),
-                closeTooltip: l10n.rc2Dismiss,
-              ),
-              KaGroup(
-                margin: const EdgeInsets.only(top: 4),
-                dividerIndent: 52,
-                children: [
-                  for (final p in SleepPreset.values)
-                    KaListRow(
-                      title: presetLabel(p),
-                      chevron: false,
-                      leading: Icon(
-                        p == SleepPreset.off
-                            ? sheetContext.icons.close
-                            : sheetContext.icons.sleep,
-                        size: 20,
-                        color: p == timer.preset.value
-                            ? ka.accent
-                            : ka.inkMuted,
-                      ),
-                      trailing: p == timer.preset.value
-                          ? Icon(
-                              sheetContext.icons.check,
-                              size: 18,
-                              color: ka.accent,
-                            )
-                          : null,
-                      onTap: () {
-                        Haptics.tick();
-                        timer.start(p);
-                        Navigator.pop(sheetContext);
-                      },
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
 }

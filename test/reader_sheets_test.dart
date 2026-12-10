@@ -1,9 +1,20 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/core/ui/ka_ui.dart';
+import 'package:kachaow_reader/data/db/app_database.dart';
+import 'package:kachaow_reader/features/reader/normal_book_view.dart'
+    show PageStatus;
+import 'package:kachaow_reader/features/reader/page_numbers.dart'
+    show PageCount;
+import 'package:kachaow_reader/features/reader/paged/book_layout.dart';
+import 'package:kachaow_reader/features/reader/reader_context.dart';
+import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
+import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
+import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
 import 'package:kachaow_reader/features/reader/reader_sheets.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
@@ -22,8 +33,13 @@ Future<(ProviderContainer, BuildContext)> _pump(
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  addTearDown(db.close);
   final container = ProviderContainer(
-    overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      appDatabaseProvider.overrideWithValue(db),
+    ],
   );
   addTearDown(container.dispose);
   if (tweak != null) container.read(settingsProvider.notifier).update(tweak);
@@ -127,6 +143,18 @@ void main() {
       showAppearanceSheet(ctx, readMode: true);
       await tester.pumpAndSettle();
       final before = c.read(settingsProvider).bookFontSize;
+      // The turn tiles above are page-sized now: bring the Text card in
+      // (it's right below them), then step.
+      await tester.scrollUntilVisible(
+        find.byTooltip(l10n.rs2Larger),
+        120,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(l10n.rs2Larger));
       await tester.pumpAndSettle();
       expect(c.read(settingsProvider).bookFontSize, before + 1);
@@ -213,5 +241,53 @@ void main() {
     expect(panel.left, greaterThan(800), reason: 'under the top-right tools');
     // No layout switch outside Read mode.
     expect(find.byType(KaSegmented<bool>), findsNothing);
+  });
+
+  testWidgets('contents page numbers read "~" while they are estimates', (
+    tester,
+  ) async {
+    final (_, ctx) = await _pump(tester);
+    final tokens = Tokenizer(FrequencySet(const ['the'])).tokenize([
+      for (var c = 1; c <= 3; c++) ...[
+        RawBlock('Part $c', kind: BlockKind.heading),
+        RawBlock([for (var w = 0; w < 30; w++) 'word$c$w'].join(' ')),
+      ],
+    ]);
+    final chapters = buildChapters(ReaderContext.paragraphs(tokens));
+    // The surface's readout: an estimated total while the book is still
+    // being set.
+    final status = ValueNotifier<PageStatus?>(
+      const PageStatus(
+        chapterTitle: null,
+        total: PageCount(30, exact: false),
+      ),
+    );
+    addTearDown(status.dispose);
+    showContentsSheet(
+      ctx,
+      bookId: 'b',
+      title: 'T',
+      author: 'A',
+      tokens: tokens,
+      chapters: chapters,
+      currentToken: 0,
+      onJump: (_) {},
+      pageForChapter: (c) => c * 10,
+      pagesChanged: status,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('~11'), findsOneWidget);
+    expect(find.text('~21'), findsOneWidget);
+    expect(find.text('11'), findsNothing);
+
+    // Pagination finished: exact numbers, no tilde.
+    status.value = const PageStatus(
+      chapterTitle: null,
+      total: PageCount(31),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('11'), findsOneWidget);
+    expect(find.text('21'), findsOneWidget);
+    expect(find.textContaining('~'), findsNothing);
   });
 }

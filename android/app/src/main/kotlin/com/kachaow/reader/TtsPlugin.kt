@@ -1,6 +1,7 @@
 package com.kachaow.reader
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -14,6 +15,8 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
+import java.io.File
+import java.io.RandomAccessFile
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -61,6 +64,14 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
             isInitialized = true
             availableVoices = tts?.voices ?: emptySet()
             tts?.setOnUtteranceProgressListener(utteranceProgressListener)
+            // Narration is media: it follows the media volume, takes media
+            // audio focus (ListenPlaybackService) and shows in media controls.
+            tts?.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
             Log.d("TtsPlugin", "TTS initialized successfully")
             pendingResult?.success(true)
             pendingResult = null
@@ -86,6 +97,7 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
             "setPitch" -> setPitch(call, result)
             "setVolume" -> setVolume(call, result)
             "shutdown" -> shutdown(result)
+            "measureSpeech" -> measureSpeech(call, result)
             "isSpeaking" -> result.success(isSpeaking)
             else -> result.notImplemented()
         }
@@ -224,7 +236,10 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
         val language = args["language"] as? String
 
         val voices = availableVoices.filter { voice ->
-            language == null || voice.locale.toLanguageTag().startsWith(language)
+            (language == null || voice.locale.toLanguageTag().startsWith(language)) &&
+                // Google TTS lists voices whose data isn't downloaded yet;
+                // picking one would fail offline.
+                !(voice.features?.contains("notInstalled") ?: false)
         }.map { voice ->
             mapOf(
                 "id" to voice.name, // Use name as ID since Android doesn't have stable IDs
@@ -232,7 +247,13 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
                 "language" to voice.locale.toLanguageTag(),
                 "locale" to voice.locale.toLanguageTag(),
                 "isNetwork" to voice.isNetworkConnectionRequired,
-                "gender" to "unknown"
+                "gender" to "unknown",
+                // Same tiers as iOS so the voice list ranks them alike.
+                "quality" to when {
+                    voice.quality >= Voice.QUALITY_VERY_HIGH -> "premium"
+                    voice.quality >= Voice.QUALITY_HIGH -> "enhanced"
+                    else -> "default"
+                }
             )
         }
 
@@ -275,6 +296,127 @@ class TtsPlugin : FlutterPlugin, MethodCallHandler, TextToSpeech.OnInitListener 
         tts = null
         isInitialized = false
         isSpeaking = false
+    }
+
+    /**
+     * Renders text to a WAV at the native normal rate (1.0) on a SEPARATE
+     * engine instance — the narrating one flushes its queue every sentence,
+     * which would cancel a queued render — and returns the seconds of
+     * speech (leading/trailing silence trimmed). Feeds the Dart side's
+     * per-voice pace calibration (lib/features/audio/speech_rate.dart).
+     */
+    private fun measureSpeech(call: MethodCall, result: Result) {
+        val ctx = context
+        val args = call.arguments as? Map<*, *> ?: emptyMap<String, Any>()
+        val text = args["text"] as? String
+        if (ctx == null || text.isNullOrEmpty()) {
+            result.success(null)
+            return
+        }
+        val language = args["language"] as? String
+        val voiceName = args["voiceId"] as? String
+        val engineName = tts?.defaultEngine
+        val file = File.createTempFile("kachow_pace", ".wav", ctx.cacheDir)
+        var replied = false
+        fun reply(value: Double?) {
+            mainHandler.post {
+                if (!replied) {
+                    replied = true
+                    result.success(value)
+                }
+            }
+        }
+        var probe: TextToSpeech? = null
+        probe = TextToSpeech(ctx, { status ->
+            val engine = probe
+            if (status != TextToSpeech.SUCCESS || engine == null) {
+                reply(null)
+                engine?.shutdown()
+                file.delete()
+                return@TextToSpeech
+            }
+            if (language != null) engine.setLanguage(Locale.forLanguageTag(language))
+            if (voiceName != null) {
+                engine.voices?.find { it.name == voiceName }?.let { engine.voice = it }
+            }
+            engine.setSpeechRate(1.0f)
+            engine.setPitch(1.0f)
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String) {}
+                override fun onDone(utteranceId: String) {
+                    val seconds = try { speechSecondsInWav(file) } catch (e: Exception) { null }
+                    reply(seconds)
+                    file.delete()
+                    mainHandler.post { engine.shutdown() }
+                }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String) {
+                    reply(null)
+                    file.delete()
+                    mainHandler.post { engine.shutdown() }
+                }
+            })
+            val code = engine.synthesizeToFile(text, Bundle(), file, "measure-" + UUID.randomUUID())
+            if (code != TextToSpeech.SUCCESS) {
+                reply(null)
+                file.delete()
+                engine.shutdown()
+            }
+        }, engineName)
+        // Never leave the Dart future hanging.
+        mainHandler.postDelayed({
+            if (!replied) {
+                reply(null)
+                probe?.shutdown()
+                file.delete()
+            }
+        }, 15000)
+    }
+
+    /** Seconds between the first and last non-silent sample of a PCM WAV. */
+    private fun speechSecondsInWav(file: File): Double? {
+        RandomAccessFile(file, "r").use { raf ->
+            val bytes = ByteArray(raf.length().toInt())
+            raf.readFully(bytes)
+            fun u16(at: Int) = (bytes[at].toInt() and 0xff) or ((bytes[at + 1].toInt() and 0xff) shl 8)
+            fun u32(at: Int) = u16(at) or (u16(at + 2) shl 16)
+            if (bytes.size < 44 || String(bytes, 0, 4) != "RIFF") return null
+            var pos = 12
+            var sampleRate = 0
+            var channels = 1
+            var bits = 16
+            var dataStart = -1
+            var dataLen = 0
+            while (pos + 8 <= bytes.size) {
+                val id = String(bytes, pos, 4)
+                val len = u32(pos + 4)
+                if (id == "fmt ") {
+                    channels = u16(pos + 10)
+                    sampleRate = u32(pos + 12)
+                    bits = u16(pos + 22)
+                } else if (id == "data") {
+                    dataStart = pos + 8
+                    dataLen = minOf(len, bytes.size - dataStart)
+                    break
+                }
+                pos += 8 + len + (len and 1)
+            }
+            if (dataStart < 0 || sampleRate <= 0 || bits != 16 || channels < 1) return null
+            val frameBytes = 2 * channels
+            val frames = dataLen / frameBytes
+            var first = -1
+            var last = -1
+            for (i in 0 until frames) {
+                val at = dataStart + i * frameBytes
+                val sample = (u16(at).toShort()).toInt()
+                if (kotlin.math.abs(sample) > 500) {
+                    if (first < 0) first = i
+                    last = i
+                }
+            }
+            if (first < 0 || last <= first) return null
+            return (last - first).toDouble() / sampleRate
+        }
     }
 
     private fun invokeOnMain(method: String, arguments: Any?) {

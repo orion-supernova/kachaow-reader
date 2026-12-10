@@ -155,11 +155,12 @@ Future<T?> showImportDialog<T>(
 /// recognizing text page x of y (determinate bar), repairing. Other
 /// formats run in a single isolate hop and keep the indeterminate loader.
 ///
-/// Cancel flips the flag the OCR loop polls between pages, closes the
-/// card straight away and shows "Import cancelled.". Nothing reaches
-/// disk before commit, so there is nothing else to undo: a still-running
-/// extraction finishes (or stops at the next page) in the background and
-/// its result or error is dropped.
+/// Cancel flips the job's flag, closes the card straight away and shows
+/// "Import cancelled.". The flag stops the work itself for every format:
+/// the ingestion isolate is killed within a few dozen milliseconds, and a
+/// PDF's main-isolate repair steps (second engine, OCR) stop at the next
+/// page. Nothing reaches disk before commit, so there is nothing else to
+/// undo; a late result or error is dropped.
 Future<PendingImport?> runIngestStep(
   BuildContext context,
   WidgetRef ref,

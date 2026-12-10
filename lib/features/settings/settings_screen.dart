@@ -18,13 +18,18 @@ import '../../core/widgets/ka_page.dart';
 import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import '../goals/goal_wheel_picker.dart';
+import '../onboarding/onboarding_settings.dart';
+import '../pro/pro_settings.dart';
 import '../reader/line_guide_controls.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart';
 import '../reader/typography_presets.dart';
+import 'licenses_screen.dart';
 import 'previews/mode_previews.dart';
 import 'previews/pacing_previews.dart';
 import 'previews/page_turn_previews.dart';
+import 'previews/preview_clock.dart';
 import 'previews/preview_demos.dart';
 import 'previews/preview_widgets.dart';
 import 'previews/wellbeing_previews.dart';
@@ -154,6 +159,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               dividerIndent: 60,
               children: [for (final c in group) _CategoryRow(category: c)],
             ),
+          const ProSettingsCard(),
+          const TourSettingsGroup(),
         ] else
           ..._results(context, l10n, q),
       ],
@@ -496,6 +503,24 @@ class _SettingsCategoryScreenState
   /// Which pacing reason the Pacing preview points at: the last group
   /// touched.
   PacingFocus _pacingFocus = PacingFocus.all;
+
+  /// The preview a setting the reader is tuning brought to life (speed,
+  /// focus point, word size…), or null. While one plays, the page's other
+  /// moving previews rest, so there is only ever one thing moving — never
+  /// two word-flashers at once.
+  Object? _spotlight;
+
+  /// [PlayAfterChange.onPlayingChanged] for the preview keyed [key].
+  ValueChanged<bool> _spot(Object key) => (playing) {
+    if (!mounted) return;
+    final next = playing ? key : (_spotlight == key ? null : _spotlight);
+    if (next != _spotlight) setState(() => _spotlight = next);
+  };
+
+  /// Whether the preview keyed [key] may play now: [changed] says its
+  /// setting was just adjusted.
+  bool _lit(Object key, bool changed) =>
+      changed && (_spotlight == null || _spotlight == key);
 
   /// The row a search jumped to, and a handle on the page's scroll view.
   final GlobalKey _focusKey = GlobalKey(debugLabel: 'settings-focus');
@@ -881,10 +906,14 @@ class _SettingsCategoryScreenState
                         selected: surface == m,
                         label: surfaceName(l10n, m),
                         previewHeight: 92,
+                        // Only the chosen way of reading moves; the others
+                        // hold a still frame. It rests too while a tuned
+                        // setting's own preview has the stage.
                         preview: ModePreview(
                           surface: m,
                           settings: s,
                           flashStyle: flash,
+                          playing: surface == m && _spotlight == null,
                         ),
                         onTap: () => _setSurface(m),
                       ),
@@ -920,10 +949,17 @@ class _SettingsCategoryScreenState
                 settings: s,
                 onUse: (w) => _set((x) => x.copyWith(targetWpm: w)),
               ),
-              child: RsvpPreview(
-                settings: s,
-                showSpeed: true,
-                crosshairs: false,
+              // Rests on a word; plays while the speed is being tuned and
+              // a few seconds after, so the change can be seen.
+              child: PlayAfterChange(
+                value: s.targetWpm,
+                onPlayingChanged: _spot(#speed),
+                builder: (context, changed) => RsvpPreview(
+                  settings: s,
+                  showSpeed: true,
+                  crosshairs: false,
+                  playing: _lit(#speed, changed),
+                ),
               ),
             ),
           ),
@@ -958,7 +994,14 @@ class _SettingsCategoryScreenState
                   burst: true,
                 ),
               ),
-              child: FocusPointPreview(settings: s),
+              child: PlayAfterChange(
+                value: (s.orpOffsetPct, s.orpEnabled, s.crosshairs),
+                onPlayingChanged: _spot(#focus),
+                builder: (context, changed) => FocusPointPreview(
+                  settings: s,
+                  playing: _lit(#focus, changed),
+                ),
+              ),
             ),
           ),
           SettingSwitch(
@@ -1014,7 +1057,13 @@ class _SettingsCategoryScreenState
                         selected: s.pageTurnStyle == t,
                         label: pageTurnLabel(l10n, t),
                         previewHeight: 108,
-                        preview: PageTurnPreview(style: t, settings: s),
+                        // Only the chosen turn plays; the rest hold the
+                        // turn caught halfway, which says it best.
+                        preview: PageTurnPreview(
+                          style: t,
+                          settings: s,
+                          playing: s.pageTurnStyle == t,
+                        ),
                         onTap: () => _set((x) => _withTurn(x, t)),
                       ),
                   ],
@@ -1324,9 +1373,19 @@ class _SettingsCategoryScreenState
           PreviewRow(
             child: PreviewCard(
               height: 124,
-              child: RsvpPreview(
-                settings: s,
-                maxWordSize: wordPreview,
+              child: PlayAfterChange(
+                value: (
+                  s.readingFontSize,
+                  s.readingFont,
+                  s.bionicEnabled,
+                  s.themeId,
+                ),
+                onPlayingChanged: _spot(#word),
+                builder: (context, changed) => RsvpPreview(
+                  settings: s,
+                  maxWordSize: wordPreview,
+                  playing: _lit(#word, changed),
+                ),
               ),
             ),
           ),
@@ -1450,19 +1509,22 @@ class _SettingsCategoryScreenState
       (
         l10n.pv3GroupGoal,
         [
-          PreviewRow(child: DailyGoalPreview(minutes: s.dailyGoalMinutes)),
-          SettingSlider(
+          PreviewRow(
+            child: PlayAfterChange(
+              value: s.dailyGoalMinutes,
+              onPlayingChanged: _spot(#goal),
+              builder: (context, changed) => DailyGoalPreview(
+                minutes: s.dailyGoalMinutes,
+                playing: _lit(#goal, changed),
+              ),
+            ),
+          ),
+          // The same goal wheel as Stats and the celebration screen.
+          SettingNavRow(
             label: l10n.dailyGoal,
             description: l10n.dailyGoalDesc,
-            value: s.dailyGoalMinutes.toDouble(),
-            min: 5,
-            max: 120,
-            divisions: 23,
-            valueLabel: '${s.dailyGoalMinutes} ${l10n.min}',
-            onChanged: (v) => _set(
-              (x) => x.copyWith(dailyGoalMinutes: v.round()),
-              burst: true,
-            ),
+            value: '${s.dailyGoalMinutes} ${l10n.min}',
+            onTap: () => showGoalPickerSheet(context, ref),
           ),
         ],
       ),
@@ -1530,11 +1592,9 @@ class _SettingsCategoryScreenState
       SettingNavRow(
         label: l10n.uiLicenses,
         description: l10n.uiLicensesDesc,
-        onTap: () => showLicensePage(
-          context: context,
-          applicationName: kAppName,
-          applicationVersion: kAppVersion,
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(KaPageRoute<void>(builder: (_) => const LicensesScreen())),
       ),
     ];
   }

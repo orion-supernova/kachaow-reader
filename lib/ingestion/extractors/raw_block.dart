@@ -29,6 +29,21 @@ enum BlockKind {
   line,
 }
 
+/// Layout facts about a line whose first word is a lone capital letter
+/// ("A long time…"), measured by the PDF analyzer. They tell a
+/// decorative initial set apart from its word (join) from the one-letter
+/// word "A"/"I"/"O" (keep the space).
+class LeadInitial {
+  const LeadInitial({required this.scale, this.wideGap = false});
+
+  /// The initial's font size over the size of the rest of the line.
+  final double scale;
+
+  /// The gap after the initial is a layout gap (much wider than the
+  /// line's word spaces), not an ordinary space.
+  final bool wideGap;
+}
+
 /// The common intermediate representation every extractor emits and every
 /// cleanup pass transforms. Layout metadata ([pageIndex], [y]...) is only
 /// present for coordinate-based sources and lets the PDF passes detect
@@ -45,6 +60,7 @@ class RawBlock {
     this.pageHeight,
     this.pageWidth,
     this.fontSize,
+    this.leadInitial,
     this.level,
     this.quote = false,
     this.centered = false,
@@ -77,6 +93,10 @@ class RawBlock {
   final double? pageWidth;
   final double? fontSize;
 
+  /// See [LeadInitial]; null when unknown or the line doesn't start with
+  /// a lone capital.
+  final LeadInitial? leadInitial;
+
   bool get hasCoordinates => pageIndex != null && y != null;
 
   RawBlock withText(String newText, {List<StyleSpan>? newSpans}) => RawBlock(
@@ -90,6 +110,7 @@ class RawBlock {
     pageHeight: pageHeight,
     pageWidth: pageWidth,
     fontSize: fontSize,
+    leadInitial: leadInitial,
     level: level,
     quote: quote,
     centered: centered,
@@ -114,6 +135,7 @@ class RawBlock {
     pageHeight: pageHeight,
     pageWidth: pageWidth,
     fontSize: fontSize,
+    leadInitial: leadInitial,
     level: level ?? this.level,
     quote: quote ?? this.quote,
     centered: centered ?? this.centered,
@@ -131,6 +153,7 @@ class RawBlock {
     pageHeight: pageHeight,
     pageWidth: pageWidth,
     fontSize: fontSize,
+    leadInitial: leadInitial,
     level: level,
     quote: quote,
     centered: centered,

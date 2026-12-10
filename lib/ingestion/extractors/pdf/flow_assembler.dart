@@ -152,11 +152,11 @@ class PdfFlowAssembler {
         final l = lines[i];
         if (roles[i] != _Role.body) continue;
         final outside =
-            l.right < blockLeft - _bodySize ||
-            l.left > blockRight + _bodySize;
+            l.right < blockLeft - _bodySize || l.left > blockRight + _bodySize;
         if (outside && l.width < page.width * 0.25 && !l.isDropCap) {
           roles[i] = _numericOnly.hasMatch(l.text)
-              ? _Role.dropped // line numbers, margin page refs
+              ? _Role
+                    .dropped // line numbers, margin page refs
               : _Role.marginal;
         }
       }
@@ -313,7 +313,8 @@ class PdfFlowAssembler {
         buf.write(l.text);
       } else {
         final s = buf.toString();
-        if (s.endsWith('-') && RegExp(r'^\p{Ll}', unicode: true).hasMatch(l.text)) {
+        if (s.endsWith('-') &&
+            RegExp(r'^\p{Ll}', unicode: true).hasMatch(l.text)) {
           buf
             ..clear()
             ..write(s.substring(0, s.length - 1))
@@ -348,6 +349,7 @@ class PdfFlowAssembler {
     pageHeight: page.height,
     pageWidth: page.width,
     fontSize: l.fontSize,
+    leadInitial: l.leadInitial,
   );
 
   RawBlock _headingBlock(AnalyzedPage page, _OutlineHit hit) {
@@ -436,8 +438,7 @@ class PdfFlowAssembler {
             concat.length <= title.length * 2) {
           // The line carries the title plus more ("Chapter 1: Title").
           score = 2;
-        } else if ((title.startsWith(concat) ||
-                title.startsWith(unnumbered)) &&
+        } else if ((title.startsWith(concat) || title.startsWith(unnumbered)) &&
             concat.length >= 3) {
           continue; // partial: maybe the next line completes it
         } else {

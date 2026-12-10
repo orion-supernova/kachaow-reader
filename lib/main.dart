@@ -10,9 +10,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/pro/pro.dart';
 import 'core/theme/ka_theme.dart';
 import 'core/window/live_resize.dart';
 import 'data/repositories/cover_paths.dart';
+import 'features/goals/goal_notifications.dart';
+import 'features/reader/page_numbers.dart';
+import 'features/pro/paywall_screen.dart';
 import 'providers.dart';
 
 bool get _isDesktop =>
@@ -30,6 +34,17 @@ Future<void> main() async {
     for (final (family, file) in kReadingFontLicenses) {
       final ofl = await rootBundle.loadString('assets/fonts/licenses/$file');
       yield LicenseEntryWithLineBreaks([family], ofl);
+    }
+  });
+  // The bundled hyphenation patterns (hyph-utf8), one notice per language.
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString(
+      'assets/data/hyphenation_licenses.txt',
+    );
+    for (final notice in text.split('\n=====\n')) {
+      yield LicenseEntryWithLineBreaks(const [
+        'hyph-utf8 hyphenation patterns',
+      ], notice.trim());
     }
   });
 
@@ -55,8 +70,13 @@ Future<void> main() async {
     );
   }
 
+  // Ka-Chaow Pro: the real paywall behind ProPaywall.ensure().
+  ProPaywall.presenter = presentProPaywall;
+
   final prefs = await SharedPreferences.getInstance();
   await CoverPaths.init();
+  // The learnt reading pace ("N min left") carries over between sessions.
+  ReadingPace.defaultStore = PrefsReadingPaceStore(prefs);
 
   runApp(
     ProviderScope(
@@ -66,6 +86,8 @@ Future<void> main() async {
       ),
     ),
   );
+  // Goal / streak notifications, and opening their celebration on tap.
+  installGoalNotifications(prefs);
 }
 
 /// Keeps the native window's background in the theme's canvas colour, so

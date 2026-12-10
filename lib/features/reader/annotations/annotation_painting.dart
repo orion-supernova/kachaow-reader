@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart' show Brightness;
 import '../../../data/db/app_database.dart';
 import '../../../models/highlight_color.dart';
 import '../../../models/token.dart';
+import '../hyphenation/display_offsets.dart';
 
 /// A half-open token range `[start, end)` — the coordinate system every
 /// selection, highlight and bookmark in the reader speaks. Token indices
@@ -102,14 +103,21 @@ class MarkStyle {
 /// each (a space, or `\n` at a verse line break) — exactly how
 /// [ReaderContext.paragraphs] builds it. A laid-out verse paragraph may
 /// carry extra characters (a hanging-indent placeholder after each wrapped
-/// line), so the composer hands over its own tables; either way character
+/// line, a first-line indent, soft hyphens where hyphenation may break a
+/// word), so the composer hands over its own tables; either way character
 /// offsets from a text layout map back to token indices through here.
+///
+/// [starts] and [ends] are *display* offsets — offsets in the text as laid
+/// out. [offsets] maps those to and from the paragraph's source text (the
+/// plain joined tokens) for anything that works on characters rather than
+/// tokens, such as search matches.
 class TokenCharIndex {
   TokenCharIndex(
     this.starts,
     this.firstToken,
     this.textLength, [
     List<int>? ends,
+    this.offsets = DisplayOffsetMap.identity,
   ]) : ends = ends ?? _endsFromStarts(starts, textLength);
 
   factory TokenCharIndex.forTokens(List<Token> tokens, int start, int end) {
@@ -131,6 +139,10 @@ class TokenCharIndex {
   ];
 
   final List<int> starts;
+
+  /// Display ↔ source offsets (identity unless the composer inserted
+  /// characters).
+  final DisplayOffsetMap offsets;
 
   /// Exclusive end of each token's own characters (separators excluded).
   final List<int> ends;

@@ -4,6 +4,7 @@ import 'package:html/parser.dart' as html_parser;
 import 'html/css.dart';
 import 'html/fixed_layout.dart';
 import 'html/text_hygiene.dart';
+import 'math/mathml_to_text.dart';
 import 'raw_block.dart';
 
 /// Resolves a stylesheet `href` (as written in a `<link>`) to a parsed
@@ -220,7 +221,7 @@ const Set<String> _blockTags = {
 /// annotation half of `<ruby>` (the reading aid, not the text).
 const Set<String> _dropTags = {
   'audio', 'button', 'canvas', 'embed', 'figure', 'head', 'iframe', 'input', //
-  'link', 'map', 'math', 'meta', 'nav', 'noscript', 'object', 'rp', 'rt',
+  'link', 'map', 'meta', 'nav', 'noscript', 'object', 'rp', 'rt',
   'rtc', 'script', 'select', 'style', 'template', 'textarea', 'title',
   'video',
 };
@@ -651,6 +652,11 @@ class _Walker {
     if (id != null && id.isNotEmpty) _pendingAnchors.add(id);
 
     final style = _computeStyle(el, tag, decls, ctx.style);
+
+    if (tag == 'math' || tag.endsWith(':math')) {
+      _math(el, ctx.copyWith(style: style, lowerCase: false), decls);
+      return;
+    }
 
     switch (tag) {
       case 'br':
@@ -1113,6 +1119,30 @@ class _Walker {
         _flush();
       }
     }
+  }
+
+  /// MathML, read as linear text ("x² + y² = r²"). A display equation
+  /// (`display="block"`) is a paragraph of its own, aligned rows on their
+  /// own lines; inline math reads within the sentence.
+  void _math(dom.Element el, _Ctx ctx, Map<String, String> decls) {
+    final display =
+        !ctx.flatten &&
+        (mathmlIsDisplay(el) ||
+            (decls['display'] ?? '').trim().toLowerCase() == 'block');
+    final text = mathmlToText(el, display: display);
+    if (text.isEmpty) return;
+    if (!display) {
+      _write(text.replaceAll('\n', '; '), ctx);
+      return;
+    }
+    _flush();
+    final lines = text.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      if (i > 0) _newline();
+      final line = lines[i].trim();
+      if (line.isNotEmpty) _write(line, ctx);
+    }
+    _flush();
   }
 
   /// Fixed layout: each absolutely positioned box is read on its own and

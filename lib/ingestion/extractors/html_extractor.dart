@@ -2,7 +2,8 @@ import 'dart:typed_data';
 
 import 'extractor.dart';
 import 'html_blocks.dart';
-import 'txt_extractor.dart' show decodeTextBytes, titleFromFileName;
+import 'text_decoding.dart' show decodeHtmlBytes;
+import 'txt_extractor.dart' show titleFromFileName;
 
 /// A standalone web page or saved article (`.html`, `.htm`, `.xhtml`):
 /// the same block walker the EPUB extractor uses, so CSS, headings, verse,
@@ -19,10 +20,9 @@ class HtmlExtractor implements Extractor {
     Uint8List bytes, {
     required String fileName,
   }) async {
-    // BOM → strict UTF-8 → Windows-1252/1254. A `<meta charset>` naming a
-    // legacy code page is honoured implicitly: such bytes are not valid
-    // UTF-8, so they reach the code-page fallback.
-    final source = decodeTextBytes(bytes);
+    // BOM → `<meta charset>` (CJK and non-Western code pages; UTF-8 is
+    // verified) → UTF-8 → CJK / single-byte code-page detection.
+    final source = decodeHtmlBytes(bytes);
     var conversion = _html.convertDocument(source);
     if (conversion.blocks.isEmpty && conversion.skippedFrontMatter) {
       conversion = _html.convertDocument(source, skipFrontMatter: false);

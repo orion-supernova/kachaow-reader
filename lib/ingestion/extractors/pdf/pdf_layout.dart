@@ -87,6 +87,7 @@ class LayoutLine {
     required this.fontSize,
     required this.column,
     this.isDropCap = false,
+    this.leadInitial,
   });
 
   final String text;
@@ -102,6 +103,10 @@ class LayoutLine {
 
   /// An oversized initial, emitted just before the line it starts.
   final bool isDropCap;
+
+  /// Size/gap facts when the line starts with a lone capital letter kept
+  /// inline (not lifted out as a drop cap).
+  final LeadInitial? leadInitial;
 
   double get width => right - left;
 }

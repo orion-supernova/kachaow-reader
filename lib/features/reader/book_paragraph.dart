@@ -7,6 +7,8 @@ import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import 'annotations/annotation_painting.dart';
 import 'book_typography.dart';
+import 'hyphenation/book_hyphenator.dart';
+import 'hyphenation/display_offsets.dart';
 import 'reader_context.dart';
 
 /// How a paragraph's structure is set on a book surface, shared by the
@@ -130,6 +132,12 @@ Set<int> verseWraps({
 /// word being read); separators take the style of the token after them.
 /// An [indent] > 0 opens the paragraph with a first-line indent of that
 /// width (one U+FFFC placeholder, like the verse hangs).
+///
+/// With a [hyphenator], words get soft hyphens (U+00AD) at their permitted
+/// breaks — display-only characters, like the placeholders. Every inserted
+/// character is recorded in the index's [TokenCharIndex.offsets], so token
+/// ranges (highlights, selection, the reading cursor) and character ranges
+/// (search matches) still land on exactly the right glyphs.
 ComposedParagraph composeParagraph({
   required List<Token> tokens,
   required int start,
@@ -139,10 +147,12 @@ ComposedParagraph composeParagraph({
   Set<int> wraps = const {},
   double hang = 0,
   double indent = 0,
+  BookHyphenator? hyphenator,
 }) {
   final children = <InlineSpan>[];
   final starts = <int>[];
   final ends = <int>[];
+  final inserted = <int>[];
   var at = 0;
   var placeholders = 0;
   final run = StringBuffer();
@@ -155,6 +165,7 @@ ComposedParagraph composeParagraph({
         child: SizedBox(width: indent, height: 0),
       ),
     );
+    inserted.add(at);
     at += 1; // U+FFFC
     placeholders++;
   }
@@ -186,6 +197,7 @@ ComposedParagraph composeParagraph({
             child: SizedBox(width: hang, height: 0),
           ),
         );
+        inserted.add(at);
         at += 1; // U+FFFC
         placeholders++;
       } else {
@@ -193,13 +205,29 @@ ComposedParagraph composeParagraph({
       }
     }
     starts.add(at);
-    write(tokens[t].text, s);
+    // The paragraph's last word is never broken: a last line holding only
+    // the tail of a word ("…büyük-" / "tü.") reads as a mistake.
+    final hyphenated = t == end - 1 ? null : hyphenator?.hyphenate(tokens[t]);
+    if (hyphenated != null) {
+      for (final i in hyphenated.inserted) {
+        inserted.add(at + i);
+      }
+      write(hyphenated.text, s);
+    } else {
+      write(tokens[t].text, s);
+    }
     ends.add(at);
   }
   flush();
   return ComposedParagraph(
     span: TextSpan(style: style, children: children),
-    charIndex: TokenCharIndex(starts, start, at, ends),
+    charIndex: TokenCharIndex(
+      starts,
+      start,
+      at,
+      ends,
+      inserted.isEmpty ? DisplayOffsetMap.identity : DisplayOffsetMap(inserted),
+    ),
     placeholders: placeholders,
     hang: hang,
     indent: indent,
@@ -308,6 +336,48 @@ BookParagraphLook bookParagraphLook(
   return BookParagraphLook(style: style, align: align, inset: inset);
 }
 
+/// How much narrower a hyphenated paragraph is set than its measure, so
+/// the hyphen a line break draws stays (mostly) inside the text block.
+///
+/// The text engine fits a line to the full width *before* it adds the
+/// hyphen at a soft-hyphen break, so a justified line ending in "hy-"
+/// carries its hyphen entirely past the right edge. Setting hyphenated
+/// paragraphs half a hyphen narrower lets that hyphen hang only half its
+/// width into the margin — the optical margin alignment fine typesetting
+/// uses for hyphens anyway — while unbroken lines lose barely 2–4 px.
+double hyphenMarginFor(TextStyle style, TextScaler scaler) {
+  final key = (style, scaler);
+  final hit = _hyphenMargins[key];
+  if (hit != null) return hit;
+  final tp = TextPainter(
+    text: TextSpan(text: '-', style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+  final w = tp.width / 2;
+  tp.dispose();
+  if (_hyphenMargins.length > 64) _hyphenMargins.clear();
+  return _hyphenMargins[key] = w;
+}
+
+final Map<(TextStyle, TextScaler), double> _hyphenMargins = {};
+
+/// Whether [slice] may be hyphenated at all: running body text and block
+/// quotations. Headings, centred lines and verse (whose line breaks are
+/// the poet's) never are.
+bool bookParagraphHyphenates(ParagraphSlice slice) =>
+    !slice.isHeading && !slice.isCentered && !slice.hasLineBreaks;
+
+/// The hyphenator for [slice] under [s], or null when it is set unbroken
+/// (setting off, paragraph excluded, language unknown).
+BookHyphenator? bookHyphenatorFor(
+  ParagraphSlice slice,
+  List<Token> tokens,
+  AppSettings s,
+) => bookHyphenates(s) && bookParagraphHyphenates(slice)
+    ? BookHyphenator.forTokens(tokens)
+    : null;
+
 /// Vertical margins of a scrolling surface's paragraph tile. Consecutive
 /// block-quote paragraphs sit closer together; headings get air above by
 /// level. Shared by the scroll and guided views so their layouts (and so
@@ -380,13 +450,17 @@ class BookParagraphText extends StatelessWidget {
     if (styleOf != null) perToken = (t) => styleOf(style, t);
 
     final indent = bookFirstLineIndent(slice, tokens, settings, scaler);
+    final hyphenator = bookHyphenatorFor(slice, tokens, settings);
+    final hyphenHang = hyphenator == null
+        ? 0.0
+        : hyphenMarginFor(style, scaler);
 
     Widget build(double? width) {
       final verse = slice.hasLineBreaks && width != null;
       final hang = scaler.scale(bookFontSizeOf(settings)) * kVerseHangEm;
       final Widget text;
       final TokenCharIndex index;
-      if (!verse && perToken == null && indent == 0) {
+      if (!verse && perToken == null && indent == 0 && hyphenator == null) {
         text = Text(
           slice.text,
           key: textKey,
@@ -407,6 +481,7 @@ class BookParagraphText extends StatelessWidget {
           styleOf: perToken,
           hang: hang,
           indent: indent,
+          hyphenator: hyphenator,
           wraps: verse
               ? verseWraps(
                   tokens: tokens,
@@ -421,6 +496,12 @@ class BookParagraphText extends StatelessWidget {
         );
         text = Text.rich(composed.span, key: textKey, textAlign: look.align);
         index = composed.charIndex;
+      }
+      if (hyphenHang > 0) {
+        return Padding(
+          padding: EdgeInsets.only(right: hyphenHang),
+          child: decorate?.call(text, index) ?? text,
+        );
       }
       return decorate?.call(text, index) ?? text;
     }

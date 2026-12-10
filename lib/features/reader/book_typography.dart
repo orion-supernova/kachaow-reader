@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 
 import '../../core/theme/ka_theme.dart';
@@ -61,13 +63,12 @@ TextStyle _bookStyle(
   color: color,
   weight: weight,
   height: height,
-  // Spacing is in ems of the body size, so it scales with the text.
-  letterSpacing: s.bookLetterSpacing == 0
-      ? null
-      : s.bookLetterSpacing * bookFontSizeOf(s),
-  wordSpacing: s.bookWordSpacing == 0
-      ? null
-      : s.bookWordSpacing * bookFontSizeOf(s),
+  // Spacing is in ems of the body size, so it scales with the text. Zero
+  // is spelled out: a null would let a scrolling surface's ambient text
+  // style (the theme's body tracking) leak in, and its lines would wrap
+  // differently from the same page's.
+  letterSpacing: s.bookLetterSpacing * bookFontSizeOf(s),
+  wordSpacing: s.bookWordSpacing * bookFontSizeOf(s),
 );
 
 TextStyle bookBodyStyle(AppSettings s, {required Color color}) => _bookStyle(
@@ -155,6 +156,7 @@ BookTypography bookTypographyFor(AppSettings s, KaTheme ka, TextScaler scaler) {
     ],
     quote: bookQuoteStyle(s, color: ka.readerInk),
     firstLineIndent: em * bookIndentEm(s.bookIndent),
+    hyphenate: bookHyphenates(s),
   );
 }
 
@@ -173,3 +175,31 @@ double bookListInset(AppSettings s) => (s.bookMargin - 14).clamp(0.0, 64.0);
 /// tiles' original 6px, none closes them up, the widest opens them out.
 double bookTileBase(AppSettings s) =>
     6.0 * (s.bookParagraphSpacing / kDefaultParagraphSpacing);
+
+/// The header and footer bands of a book page: the running head and the
+/// folio live in them, and the text block sits between. The scrolling
+/// surfaces keep the same bands (the head fading the text away under it),
+/// so a line read at the top of a page sits at the same height in a scroll.
+const double kBookHeaderBand = 44.0;
+const double kBookFooterBand = 40.0;
+
+/// The side margin of a page [width] wide: the configured margin, opened
+/// out to keep a comfortable measure (~70 characters) on wide screens,
+/// and never under a notch or rounded corner ([insets] are the surface's
+/// safe-area insets). A spread's pages keep a little more at the gutter.
+/// Every book surface sets its text with this margin, so switching
+/// between them never re-wraps a line.
+double bookPageMargin(
+  AppSettings s,
+  double width, {
+  bool spread = false,
+  EdgeInsets insets = EdgeInsets.zero,
+}) {
+  final maxText = s.bookFontSize * 36;
+  final minMargin = spread ? math.max(s.bookMargin, 36.0) : s.bookMargin;
+  final safe = math.max(insets.left, insets.right);
+  return math.max(
+    math.max(minMargin, (width - maxText) / 2),
+    safe > 0 ? safe + 8 : 0,
+  );
+}

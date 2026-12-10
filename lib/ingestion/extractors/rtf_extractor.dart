@@ -15,9 +15,10 @@ import 'txt_extractor.dart' show PlainTextStructurer, titleFromFileName;
 /// parser keeps a stack of states. What matters for reading:
 ///
 ///  * **Text**: `\'hh` bytes decode in the current font's charset or the
-///    document's `\ansicpg` (1251 Cyrillic, 1254 Turkish…); `\uN` is
-///    Unicode, followed by `\ucN` fallback characters that are skipped;
-///    Symbol/Wingdings fonts map to Unicode equivalents.
+///    document's `\ansicpg` (1251 Cyrillic, 1254 Turkish, 932/936/949/950
+///    double-byte CJK…); `\uN` is Unicode, followed by `\ucN` fallback
+///    characters that are skipped; Symbol/Wingdings fonts map to Unicode
+///    equivalents.
 ///  * **Structure**: `\par` ends a paragraph, `\line` is a line break,
 ///    `\qc` centres, `\outlinelevelN` or a stylesheet style named
 ///    "heading N"/"Title" makes a heading, a quote-named style or
@@ -271,7 +272,7 @@ class _RtfParser {
         _state.fresh = false;
         if (_skip > 0) {
           _skip--;
-        } else if (c >= 0x80) {
+        } else if (c >= 0x80 || _awaitsTrailByte) {
           _pendingBytes.add(c);
         } else {
           _flushBytes();
@@ -367,11 +368,14 @@ class _RtfParser {
         _word('par', null);
         return i + 2;
       case 0x7B || 0x7D || 0x5C:
-        _flushBytes();
         _state.fresh = false;
         if (_skip > 0) {
           _skip--;
+        } else if (_awaitsTrailByte) {
+          // `\'83\\`: an escaped trail byte of a double-byte character.
+          _pendingBytes.add(next);
         } else {
+          _flushBytes();
           _text(String.fromCharCode(next));
         }
         return i + 2;
@@ -608,6 +612,7 @@ class _RtfParser {
 
   static String? _charsetCodePage(int charset) => switch (charset) {
     0 || 1 => null, // ANSI / default: the document code page
+    128 || 129 || 134 || 136 => cjkEncodingForRtfCharset(charset)!.key,
     77 => 'macroman',
     161 => 'cp1253',
     162 => 'cp1254',
@@ -623,6 +628,18 @@ class _RtfParser {
   };
 
   bool get _writesBody => _state.dest == _Dest.body && !_state.hidden;
+
+  /// Whether the pending `\'hh` bytes end in the lead byte of a
+  /// double-byte character (current font charset or `\ansicpg` 932, 936,
+  /// 949, 950…). Writers emit an ASCII-range trail byte as a literal
+  /// character (`\'83A` for ア), or as `\\`, `\{`, `\}`.
+  bool get _awaitsTrailByte {
+    if (_pendingBytes.isEmpty) return false;
+    final font = _fonts[_state.font];
+    if (font != null && font.symbol) return false;
+    final encoding = cjkEncodingForLabel(font?.codePage ?? _codePage);
+    return encoding != null && cjkBytesNeeded(_pendingBytes, encoding) > 0;
+  }
 
   void _flushBytes() {
     if (_pendingBytes.isEmpty) return;

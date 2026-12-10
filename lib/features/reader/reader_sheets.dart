@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,8 +25,11 @@ import 'annotations/notebook.dart';
 import 'annotations/notes_export.dart' show chapterIndexFor;
 import 'book_search.dart';
 import 'line_guide_controls.dart';
+import 'normal_book_view.dart' show PageStatus;
+import 'page_numbers.dart' show PageCount;
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
+import 'reader_icons.dart';
 import 'reader_light.dart' show kWarmAmber;
 import 'reader_sheet_kit.dart';
 import 'typography_controls.dart';
@@ -101,6 +105,8 @@ class ReaderMenuActions {
     this.onToggleLineGuide,
     this.lineGuideOn = false,
     this.showLayout,
+    this.onToggleFullscreen,
+    this.fullscreen = false,
   });
 
   final VoidCallback onContents;
@@ -114,6 +120,10 @@ class ReaderMenuActions {
   final bool? showLayout;
 
   bool get _layout => showLayout ?? onToggleLineGuide != null;
+
+  /// Full screen in or out (it is in the action bar too, room allowing).
+  final VoidCallback? onToggleFullscreen;
+  final bool fullscreen;
 }
 
 /// The reader menu: the reading layout up top, then four big, clearly
@@ -168,6 +178,22 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
                       subtitle: l10n.rs2MenuAppearanceDesc,
                       onTap: () => run(a.onAppearance),
                     ),
+                    if (a.onToggleFullscreen != null) ...[
+                      const ReaderCardDivider(indent: 66),
+                      _MenuRow(
+                        icon: a.fullscreen
+                            ? sheet.readerGlyphs.exitFullscreen
+                            : sheet.readerGlyphs.enterFullscreen,
+                        title: a.fullscreen
+                            ? l10n.rc2ExitFullscreen
+                            : l10n.rc2EnterFullscreen,
+                        subtitle: a.fullscreen
+                            ? l10n.rx4MenuFullscreenExitDesc
+                            : l10n.rx4MenuFullscreenDesc,
+                        active: a.fullscreen,
+                        onTap: () => run(a.onToggleFullscreen!),
+                      ),
+                    ],
                     if (a.onToggleLineGuide != null) ...[
                       const ReaderCardDivider(indent: 66),
                       _MenuRow(
@@ -237,9 +263,7 @@ class _MenuRow extends StatelessWidget {
     final dark = ka.brightness == Brightness.dark;
     final tint = active
         ? ka.accent.withValues(alpha: dark ? 0.22 : 0.12)
-        : (dark
-              ? Colors.white.withValues(alpha: 0.08)
-              : ka.surfaceRaised);
+        : (dark ? Colors.white.withValues(alpha: 0.08) : ka.surfaceRaised);
     return KaPressable(
       onTap: onTap,
       pressedScale: 0.985,
@@ -267,11 +291,7 @@ class _MenuRow extends StatelessWidget {
                           ),
                         ],
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: active ? ka.accent : ka.ink,
-                ),
+                child: Icon(icon, size: 20, color: active ? ka.accent : ka.ink),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -433,6 +453,21 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
 
   static const double _chapterExtent = 58;
   static const double _subExtent = 44;
+
+  /// True while the listed page numbers are estimates: the scrolling
+  /// surface always estimates, the paged one until the whole book is set.
+  /// They then read "~37", like the bottom bar's total.
+  bool get _estimated {
+    final l = widget.pagesChanged;
+    if (l is ValueListenable<PageStatus?>) {
+      final total = l.value?.total;
+      return total != null && !total.exact;
+    }
+    return false;
+  }
+
+  /// A 0-based [page] as listed: "37", or "~37" while estimated.
+  String _pageLabel(int page) => PageCount(page + 1, exact: !_estimated).label;
 
   /// Chapters with their sub-headings, flattened in reading order.
   late final List<_TocEntry> _entries = [
@@ -665,7 +700,7 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                   Padding(
                     padding: const EdgeInsets.only(left: 12),
                     child: Text(
-                      '${page + 1}',
+                      _pageLabel(page),
                       style: ka
                           .ui(
                             size: e.isChapter ? 14 : 13,
@@ -717,7 +752,8 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
         final page = widget.pageForToken?.call(b.tokenIndex);
         final meta = [
           ?chapter,
-          if (page != null) l10n.rs2PageShort(page + 1),
+          if (page != null)
+            '${_estimated ? '~' : ''}${l10n.rs2PageShort(page + 1)}',
           formatShortDate(context, b.createdAt),
         ].join('  ·  ');
         return KaPressable(
@@ -1211,85 +1247,92 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   sliver: SliverList.list(
                     children: [
-                if (readMode) ...[
-                  const _LayoutSwitch(height: 40),
-                  AnimatedSize(
-                    duration: grow,
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: paged
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _TurnStylePicker(
-                                  value: s.pageTurnStyle,
-                                  settings: s,
-                                  onChanged: (v) => set(
-                                    (x) => x.copyWith(
-                                      pageTurnStyle: v,
-                                      lastPagedTurnStyle: v,
-                                    ),
+                      if (readMode) ...[
+                        const _LayoutSwitch(height: 40),
+                        AnimatedSize(
+                          duration: grow,
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: paged
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _TurnStylePicker(
+                                        value: s.pageTurnStyle,
+                                        settings: s,
+                                        onChanged: (v) => set(
+                                          (x) => x.copyWith(
+                                            pageTurnStyle: v,
+                                            lastPagedTurnStyle: v,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _SpreadRow(
+                                        value: s.pageSpread,
+                                        onChanged: (v) => set(
+                                          (x) => x.copyWith(pageSpread: v),
+                                        ),
+                                      ),
+                                    ],
                                   ),
+                                )
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: _ScrollPreviewRow(settings: s),
                                 ),
-                                const SizedBox(height: 10),
-                                _SpreadRow(
-                                  value: s.pageSpread,
-                                  onChanged: (v) =>
-                                      set((x) => x.copyWith(pageSpread: v)),
-                                ),
-                              ],
-                            ),
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: _ScrollPreviewRow(settings: s),
-                          ),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                // Light: brightness and warmth, over every reading mode.
-                ReaderLightControls(settings: s, onChanged: set, compact: true),
-                const SizedBox(height: 18),
-                ReaderSectionLabel(l10n.ty3Page),
-                PageThemePicker(
-                  settings: s,
-                  onChanged: (v) => set((x) => x.copyWith(pageTheme: v)),
-                ),
-                const SizedBox(height: 18),
-                ReaderSectionLabel(l10n.rs2Text),
-                _TextSizeStepper(
-                  size: s.bookFontSize,
-                  onStep: (d) => set(
-                    (x) => x.copyWith(
-                      bookFontSize: (x.bookFontSize + d).clamp(
-                        kMinBookFontSize,
-                        kMaxBookFontSize,
+                        ),
+                        const SizedBox(height: 18),
+                      ],
+                      // Light: brightness and warmth, over every reading mode.
+                      ReaderLightControls(
+                        settings: s,
+                        onChanged: set,
+                        compact: true,
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ReadingFontPicker(
-                  value: s.readingFont,
-                  onChanged: (f) => set((x) => x.copyWith(readingFont: f)),
-                ),
-                const SizedBox(height: 18),
-                ReaderSectionLabel(l10n.ty3Presets),
-                TypographyPresetRow(settings: s, onApply: set),
-                const SizedBox(height: 14),
-                _CustomizeCardPart(
-                  top: true,
-                  open: _customize,
-                  child: _Disclosure(
-                    icon: context.icons.tune,
-                    title: l10n.rs2Customize,
-                    subtitle: l10n.ty3CustomizeDesc,
-                    open: _customize,
-                    onTap: () => setState(() => _customize = !_customize),
-                  ),
-                ),
+                      const SizedBox(height: 18),
+                      ReaderSectionLabel(l10n.ty3Page),
+                      PageThemePicker(
+                        settings: s,
+                        onChanged: (v) => set((x) => x.copyWith(pageTheme: v)),
+                      ),
+                      const SizedBox(height: 18),
+                      ReaderSectionLabel(l10n.rs2Text),
+                      _TextSizeStepper(
+                        size: s.bookFontSize,
+                        onStep: (d) => set(
+                          (x) => x.copyWith(
+                            bookFontSize: (x.bookFontSize + d).clamp(
+                              kMinBookFontSize,
+                              kMaxBookFontSize,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ReadingFontPicker(
+                        value: s.readingFont,
+                        onChanged: (f) =>
+                            set((x) => x.copyWith(readingFont: f)),
+                      ),
+                      const SizedBox(height: 18),
+                      ReaderSectionLabel(l10n.ty3Presets),
+                      TypographyPresetRow(settings: s, onApply: set),
+                      const SizedBox(height: 14),
+                      _CustomizeCardPart(
+                        top: true,
+                        open: _customize,
+                        child: _Disclosure(
+                          icon: context.icons.tune,
+                          title: l10n.rs2Customize,
+                          subtitle: l10n.ty3CustomizeDesc,
+                          open: _customize,
+                          onTap: () => setState(() => _customize = !_customize),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1305,60 +1348,60 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                   sliver: SliverList.list(
                     children: [
-                if (_customize)
-                  _CustomizeCardPart(
-                    top: false,
-                    open: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...typographySheetRows(context, s, update),
-                        const ReaderCardDivider(),
-                        TypographyResetButton(
-                          settings: s,
-                          onReset: () => set(resetTypography),
+                      if (_customize)
+                        _CustomizeCardPart(
+                          top: false,
+                          open: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ...typographySheetRows(context, s, update),
+                              const ReaderCardDivider(),
+                              TypographyResetButton(
+                                settings: s,
+                                onReset: () => set(resetTypography),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (readMode) ...[
+                        const SizedBox(height: 10),
+                        ReaderCard(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ReaderSwitchRow(
+                                icon: context.icons.lineGuide,
+                                label: l10n.readerLineGuide,
+                                description: l10n.lg3Desc,
+                                value: s.lineGuideEnabled,
+                                onChanged: (v) =>
+                                    set((x) => x.copyWith(lineGuideEnabled: v)),
+                              ),
+                              AnimatedSize(
+                                duration: grow,
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment.topCenter,
+                                child: !s.lineGuideEnabled
+                                    ? const SizedBox(width: double.infinity)
+                                    : Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          const ReaderCardDivider(),
+                                          LineGuideControls(
+                                            settings: s,
+                                            onChanged: (f, {burst = false}) =>
+                                                set(f),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
-                    ),
-                  ),
-                if (readMode) ...[
-                  const SizedBox(height: 10),
-                  ReaderCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ReaderSwitchRow(
-                          icon: context.icons.lineGuide,
-                          label: l10n.readerLineGuide,
-                          description: l10n.lg3Desc,
-                          value: s.lineGuideEnabled,
-                          onChanged: (v) =>
-                              set((x) => x.copyWith(lineGuideEnabled: v)),
-                        ),
-                        AnimatedSize(
-                          duration: grow,
-                          curve: Curves.easeOutCubic,
-                          alignment: Alignment.topCenter,
-                          child: !s.lineGuideEnabled
-                              ? const SizedBox(width: double.infinity)
-                              : Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    const ReaderCardDivider(),
-                                    LineGuideControls(
-                                      settings: s,
-                                      onChanged: (f, {burst = false}) =>
-                                          set(f),
-                                    ),
-                                  ],
-                                )
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
                     ],
                   ),
                 ),
@@ -1480,7 +1523,10 @@ class _Disclosure extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(title, style: ka.ui(size: 15, weight: FontWeight.w500)),
+                      Text(
+                        title,
+                        style: ka.ui(size: 15, weight: FontWeight.w500),
+                      ),
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
@@ -1510,8 +1556,10 @@ class _Disclosure extends StatelessWidget {
   }
 }
 
-/// Curl / Slide / Fade as three tiles, each a tiny page turning the way it
-/// turns in the book, in the reader's own paper and font.
+/// Curl / Slide / Fade as three tiles, each a small page turning the way it
+/// turns in the book, in the reader's own paper and font — big enough to
+/// carry real words, not a grey texture. Only the chosen turn moves; the
+/// others hold the turn caught halfway.
 class _TurnStylePicker extends StatelessWidget {
   const _TurnStylePicker({
     required this.value,
@@ -1542,11 +1590,12 @@ class _TurnStylePicker extends StatelessWidget {
             selected: value == style,
             label: label,
             fill: readerCardColor(ka),
-            previewHeight: 46,
+            previewHeight: 112,
             preview: PageTurnPreview(
               style: style,
               settings: settings,
-              pagePadding: 4,
+              pagePadding: 6,
+              playing: value == style,
             ),
             onTap: () {
               if (value != style) onChanged(style);
@@ -1579,14 +1628,14 @@ class _ScrollPreviewRow extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(KaTheme.radiusCard - 4),
             child: SizedBox(
-              width: 76,
-              height: 64,
+              width: 104,
+              height: 112,
               child: ColoredBox(
                 color: previewStageColor(ka),
                 child: PageTurnPreview(
                   style: PageTurnStyle.scroll,
                   settings: settings,
-                  pagePadding: 4,
+                  pagePadding: 6,
                 ),
               ),
             ),
@@ -1752,8 +1801,13 @@ class _TextSizeStepper extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final value = size.round();
-    Widget step(String glyph, double glyphSize, double d, String label,
-        bool enabled) => Expanded(
+    Widget step(
+      String glyph,
+      double glyphSize,
+      double d,
+      String label,
+      bool enabled,
+    ) => Expanded(
       child: KaPressable(
         onTap: enabled
             ? () {

@@ -1404,5 +1404,877 @@
   "pv3RsvpSample": "Reading one word at a time keeps your eyes still, so the story can move.",
   "pv3PacingSample": "At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.",
   "pv3FocusWords": "recognition the lighthouse a remarkable read extraordinarily calm",
-  "pv3BionicSample": "The quiet room fell away and only the story remained."
+  "pv3BionicSample": "The quiet room fell away and only the story remained.",
+  "fx4LicensesTitle": "Licenses",
+  "fx4LicensesIntro": "Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.",
+  "fx4LicensesVersion": "Version {version}",
+  "@fx4LicensesVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "fx4LicensesPackageCount": "{count, plural, =1{1 package} other{{count} packages}}",
+  "@fx4LicensesPackageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesFontCount": "{count, plural, =1{1 font} other{{count} fonts}}",
+  "@fx4LicensesFontCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesEntryCount": "{count, plural, =1{1 license} other{{count} licenses}}",
+  "@fx4LicensesEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesSearchHint": "Search packages and license text",
+  "fx4LicensesSearchClear": "Clear search",
+  "fx4LicensesSectionFonts": "Fonts",
+  "fx4LicensesSectionPackages": "Packages",
+  "fx4LicensesTextMatch": "Matches in license text",
+  "fx4LicensesLoading": "Gathering licenses…",
+  "fx4LicensesEmptyTitle": "No matches",
+  "fx4LicensesEmptyBody": "Nothing matches “{query}”. Try a package name or a phrase from a license.",
+  "@fx4LicensesEmptyBody": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "fx4LicensesNone": "No licenses are registered.",
+  "fx4LicenseKindOther": "Custom",
+  "fx4LicensesEntryOf": "License {index} of {count}",
+  "@fx4LicensesEntryOf": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fx4LicensesFontSpecimen": "The quick brown fox jumps over the lazy dog.",
+  "fx4Hyphenation": "Hyphenation",
+  "fx4HyphenationDesc": "Breaks long words at line ends so spacing stays even. On automatically with justified text.",
+  "rx4ModeButton": "Reading mode: {mode}",
+  "@rx4ModeButton": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "rx4ModeGuidedDesc": "The page lights up word by word at your pace",
+  "rx4ModeKaChaowDesc": "One word or one sentence at a time, at speed",
+  "rx4MenuFullscreenDesc": "Just the page, nothing else on screen",
+  "rx4MenuFullscreenExitDesc": "Bring back the status bar and controls",
+  "rx4ShowControls": "Show controls",
+  "gl4EyebrowGoal": "Daily goal",
+  "gl4EyebrowStreak": "Streak milestone",
+  "gl4EyebrowBook": "Book finished",
+  "gl4TitleGoal": "Goal reached",
+  "gl4TitleStreak": "{days} days strong",
+  "@gl4TitleStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4TitleBook": "You finished it",
+  "gl4MinutesToday": "{count, plural, =1{minute read today} other{minutes read today}}",
+  "@gl4MinutesToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4DaysInARow": "{count, plural, =1{day in a row} other{days in a row}}",
+  "@gl4DaysInARow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4MinutesWithBook": "{count, plural, =1{minute with this book} other{minutes with this book}}",
+  "@gl4MinutesWithBook": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4BodyGoal": "You read past your {goal}-minute goal today. Keep the rhythm going.",
+  "@gl4BodyGoal": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4BodyStreak7": "A full week of reading, every single day. That's a habit taking root.",
+  "gl4BodyStreak30": "Thirty days without a gap. Reading is part of your days now.",
+  "gl4BodyStreak100": "One hundred days in a row. Truly remarkable.",
+  "gl4BodyStreakOther": "{days} days in a row. Keep it going.",
+  "@gl4BodyStreakOther": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4BodyBook": "“{title}” is done. Every page, read.",
+  "@gl4BodyBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4WeekSemantics": "This week: goal met on {count} of 7 days",
+  "@gl4WeekSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4Share": "Share",
+  "gl4AdjustGoal": "Adjust goal",
+  "gl4Done": "Done",
+  "gl4Close": "Close",
+  "gl4PickerTitle": "Daily reading goal",
+  "gl4PickerUnit": "min/day",
+  "gl4PickerHint": "Small and steady beats big and rare. Most readers start with 15 to 30 minutes.",
+  "gl4SaveGoal": "Save goal",
+  "gl4GoalSaved": "Goal saved: {minutes} min a day",
+  "@gl4GoalSaved": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ToastGoal": "Daily goal reached",
+  "gl4ToastStreak": "{days}-day streak",
+  "@gl4ToastStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ToastBook": "Book finished",
+  "gl4ToastMinutes": "{minutes} min today · Tap to celebrate",
+  "@gl4ToastMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ToastTap": "Tap to celebrate",
+  "gl4NotifGoalBody": "{minutes} minutes of reading today. Nicely done.",
+  "@gl4NotifGoalBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4NotifStreakBody": "You've read every day for {days} days. Tap to celebrate.",
+  "@gl4NotifStreakBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4NotifBookBody": "You finished “{title}”.",
+  "@gl4NotifBookBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4NotifChannel": "Reading goals",
+  "gl4NotifChannelDesc": "When you reach your daily goal, a streak milestone or the end of a book",
+  "gl4CardMinToday": "min today",
+  "gl4CardDayStreak": "day streak",
+  "gl4CardGoal": "min goal",
+  "gl4CardWithBook": "min with this book",
+  "gl4ShareText": "{title} · Ka-Chaow Reader",
+  "@gl4ShareText": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4HistoryTitle": "Milestones",
+  "gl4HistoryEmpty": "Reach your daily goal and it will be kept here, along with streaks and finished books.",
+  "gl4HistoryGoal": "Daily goal · {minutes} min",
+  "@gl4HistoryGoal": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4HistoryStreak": "{days}-day streak",
+  "@gl4HistoryStreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4HistoryBook": "Finished {title}",
+  "@gl4HistoryBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "gl4GoalDays": "{count, plural, =1{1 day at goal} other{{count} days at goal}}",
+  "@gl4GoalDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gl4ThisWeek": "This week",
+  "gl4ShowAll": "Show all",
+  "gl4ShowLess": "Show less",
+  "gl4TitleStreak7": "One full week",
+  "gl4TitleStreak30": "A month of reading",
+  "gl4TitleStreak100": "One hundred days",
+  "ob4Back": "Back",
+  "ob4Skip": "Skip",
+  "ob4Next": "Next",
+  "ob4NextNice": "Nicely done. Next",
+  "ob4Done": "Done",
+  "ob4Close": "Close",
+  "ob4Continue": "Continue",
+  "ob4NotNow": "Not now",
+  "ob4Off": "Off",
+  "ob4Play": "Play",
+  "ob4Pause": "Pause",
+  "ob4Progress": "Step {step} of {total}",
+  "@ob4Progress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4Wpm": "{wpm} wpm",
+  "@ob4Wpm": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4Minutes": "{minutes} min",
+  "@ob4Minutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4WelcomeTitle": "Read the way your mind wants to",
+  "ob4WelcomeBody": "Four ways to read any book: turn real pages, listen, follow a guide, or let Ka-Chaow flash it one word at a time.",
+  "ob4WelcomeCta": "Show me",
+  "ob4TourEyebrow": "The tour",
+  "ob4TourTitle": "Four ways to read, in one minute",
+  "ob4TourStart": "Start the tour",
+  "ob4FlashRead": "Read",
+  "ob4FlashListen": "Listen",
+  "ob4FlashGuided": "Follow",
+  "ob4FlashKaChaow": "Ka-Chaow",
+  "ob4FlashFly": "Fly",
+  "ob4ModeEyebrow": "Way {n} of {total}",
+  "@ob4ModeEyebrow": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4KaChaowTitle": "Ka-Chaow: one word at a time",
+  "ob4KaChaowBody": "Words come to where your eyes already are, each one centred on its red letter. No eye travel, so you read faster without trying. Tap to pause.",
+  "ob4ReadTitle": "Read: turn real pages",
+  "ob4ReadStageLabel": "Practice page. Swipe or tap the sides to turn, hold to highlight, tap the middle for controls.",
+  "ob4TaskSwipe": "Swipe the page to the left to turn it. The paper follows your finger.",
+  "ob4TaskTapRight": "Tap the right side of the page to go forward.",
+  "ob4TaskTapLeft": "Tap the left side to go back a page.",
+  "ob4TaskHold": "Touch and hold a line to highlight it.",
+  "ob4TaskTapMiddle": "Tap the middle of the page to show the controls.",
+  "ob4TaskNice": "Nice!",
+  "ob4TaskAllDone": "You know every gesture. The same ones work in every book.",
+  "ob4ChipSwipe": "Swipe",
+  "ob4ChipTapRight": "Tap right",
+  "ob4ChipTapLeft": "Tap left",
+  "ob4ChipHold": "Hold",
+  "ob4ChipMiddle": "Tap middle",
+  "ob4ZoneNext": "Next",
+  "ob4ZoneBack": "Back",
+  "ob4ZoneMenu": "Controls",
+  "ob4ListenTitle": "Listen: any book, read aloud",
+  "ob4ListenBody": "A natural voice reads to you while each word lights up, so you can follow along or close your eyes.",
+  "ob4ListenPlay": "Hear it",
+  "ob4ListenStop": "Stop",
+  "ob4VoicesSystem": "System voices · free",
+  "ob4VoicesNeural": "Neural voices · free",
+  "ob4VoicesPro": "Advanced & ElevenLabs · Pro",
+  "ob4GuidedTitle": "Guided: a pace-setter on the page",
+  "ob4GuidedBody": "A soft highlight moves through the page at your speed. It keeps your place and gently pulls you forward.",
+  "ob4GuidedWord": "Word by word",
+  "ob4GuidedSentence": "Sentence by sentence",
+  "ob4PersonalEyebrow": "Make it yours",
+  "ob4RhythmTitle": "Your reading rhythm",
+  "ob4RhythmBody": "A small daily goal builds a lasting habit. You can change both any time.",
+  "ob4GoalLabel": "Daily goal",
+  "ob4FavouriteLabel": "Open books in",
+  "ob4ModeReadLine": "Pages you turn yourself",
+  "ob4ModeListenLine": "Read aloud with the words lit",
+  "ob4ModeGuidedLine": "A highlight sets the pace",
+  "ob4ModeKaChaowLine": "One word at a time, fast",
+  "ob4LookTitle": "Your look",
+  "ob4LookBody": "Pick an identity for the app and a paper for your books.",
+  "ob4ThemeLabel": "App theme",
+  "ob4ThemeObsidianLine": "Dark and warm, for night reading",
+  "ob4ThemeAtelierLine": "Light paper, like a printed book",
+  "ob4ThemeVelocityLine": "Dark and crisp, built for speed",
+  "ob4PageLabel": "Page",
+  "ob4LookFootnote": "Fonts, spacing and more live in Settings → Pages.",
+  "ob4SpeedTitle": "How fast do you read?",
+  "ob4SpeedBody": "Read a short passage at your normal pace and tap Done at the end. We'll set Ka-Chaow's starting speed from it.",
+  "ob4SpeedReading": "Read at your normal pace, then tap Done.",
+  "ob4SpeedHidden": "The passage appears when you start.",
+  "ob4SpeedTooFast": "That was very quick. Did you read it all? Try once more at your usual pace.",
+  "ob4SpeedStart": "Start reading",
+  "ob4SpeedDone": "Done",
+  "ob4SpeedSkip": "Skip this",
+  "ob4SpeedAgain": "Try again",
+  "ob4SpeedUse": "Start Ka-Chaow at {wpm} wpm",
+  "@ob4SpeedUse": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4SpeedResult": "You read about {wpm} words a minute",
+  "@ob4SpeedResult": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4SpeedResultBody": "With no eye travel, Ka-Chaow usually feels easy a little faster, so we'll start you at {wpm} wpm. Change it any time.",
+  "@ob4SpeedResultBody": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4CalibrationText": "The lighthouse keeper climbed the spiral stairs every evening at the same hour. He counted the steps out of habit, not because he needed to, and paused at the small window halfway up to look at the sea. Some nights it was calm and silver; some nights it threw itself against the rocks as if it had somewhere urgent to be. At the top he wound the clockwork, trimmed the wick and lit the great lamp. Then he sat with a book until morning, reading a few pages at a time and looking up, now and then, to make sure the light was still turning.",
+  "ob4ReminderTitle": "A gentle daily nudge?",
+  "ob4ReminderBody": "One reminder a day to reach your {minutes}-minute goal. Nothing else, ever.",
+  "@ob4ReminderBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4ReminderCta": "Remind me",
+  "ob4ReminderDenied": "Notifications are off for Ka-Chaow. You can allow them in your device settings.",
+  "ob4ReminderNoteTitle": "Time to read",
+  "ob4ReminderNoteBody": "{minutes} minutes today keeps your streak alive.",
+  "@ob4ReminderNoteBody": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4ReminderRow": "Daily reminder",
+  "ob4ReminderSheetLine": "Once a day, toward your goal",
+  "ob4ReminderSheetFoot": "Pick a time. Ka-Chaow never sends anything else.",
+  "ob4AlmostEyebrow": "Almost there",
+  "ob4BookTitle": "Your first book",
+  "ob4BookBody": "Bring your own, or start with a short sampler of five classic fables.",
+  "ob4BookSample": "Try the sample book",
+  "ob4BookSampleLine": "Five Fables from Aesop · a few minutes",
+  "ob4BookImport": "Import a book",
+  "ob4BookImportLine": "EPUB, PDF, Word, Markdown, text and more",
+  "ob4BookAdding": "Adding to your library…",
+  "ob4BookAdded": "“{title}” is in your library",
+  "@ob4BookAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4BookLater": "I'll add one later",
+  "ob4SampleTitle": "Five Fables from Aesop",
+  "ob4SampleFailed": "The sample couldn't be added. Try importing a book instead.",
+  "ob4OfferTitle": "New: a one-minute tour",
+  "ob4OfferBody": "See the four ways to read and every page gesture, hands-on.",
+  "ob4OfferCta": "Take the tour",
+  "ob4ReplayTour": "Replay the tour",
+  "ob4ReplayTourLine": "The four ways to read and the gestures",
+  "ob4RedoPersonal": "Redo personalisation",
+  "ob4RedoPersonalLine": "Goal, favourite mode, look, speed",
+  "ob4PaywallHeadline": "Read further. Listen better.",
+  "ob4PaywallSub": "Ka-Chaow Pro adds lifelike voices, exports and the full library of looks. Everything you read with today stays free.",
+  "ob4WhatYouGet": "What you get",
+  "ob4FreeStaysFree": "All four reading modes, imports and highlights stay free.",
+  "ob4BenefitAdvancedVoices": "Advanced voices",
+  "ob4BenefitAdvancedVoicesBody": "Larger on-device neural voices with richer, more human reading. Offline and private.",
+  "ob4BenefitElevenLabs": "ElevenLabs voices",
+  "ob4BenefitElevenLabsBody": "Bring your ElevenLabs key for studio-quality narration of any book.",
+  "ob4BenefitExport": "Export highlights",
+  "ob4BenefitExportBody": "Send highlights and notebooks to Markdown, notes apps and more.",
+  "ob4BenefitStats": "Your whole reading story",
+  "ob4BenefitStatsBody": "Full history, per-book charts and speed trends.",
+  "ob4BenefitType": "The full type library",
+  "ob4BenefitTypeBody": "Every reading font and page theme, tuned for long reading.",
+  "ob4BenefitCollections": "Unlimited collections",
+  "ob4BenefitCollectionsBody": "Organise your library beyond {count} shelves.",
+  "@ob4BenefitCollectionsBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4BenefitLive": "Live Activity",
+  "ob4BenefitLiveBody": "Your book and sleep timer on the Lock Screen and Dynamic Island.",
+  "ob4HeadlineAdvancedVoices": "Unlock Advanced voices",
+  "ob4HeadlineElevenLabs": "ElevenLabs voices for every book",
+  "ob4HeadlineExport": "Take your highlights anywhere",
+  "ob4HeadlineStats": "See your whole reading story",
+  "ob4HeadlineType": "The full type library",
+  "ob4HeadlineCollections": "Shelves without limits",
+  "ob4HeadlineLive": "Your book on the Lock Screen",
+  "ob4PlanMonthly": "Monthly",
+  "ob4PlanYearly": "Yearly",
+  "ob4PlanLifetime": "Lifetime",
+  "ob4PerMonth": "per month",
+  "ob4PerYear": "per year",
+  "ob4Once": "one time",
+  "ob4PerMonthEquivalent": "{price} a month, billed yearly",
+  "@ob4PerMonthEquivalent": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4MonthlyLine": "Cancel any time",
+  "ob4LifetimeLine": "Pay once, keep Pro forever",
+  "ob4Save": "Save {percent}%",
+  "@ob4Save": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4TrialBadge": "{days}-day free trial",
+  "@ob4TrialBadge": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4IntroBadge": "Intro offer",
+  "ob4CtaTrial": "Start {days}-day free trial",
+  "@ob4CtaTrial": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ob4CtaSubscribe": "Subscribe",
+  "ob4CtaLifetime": "Unlock Pro forever",
+  "ob4ContinueFree": "Continue with the free app",
+  "ob4TermsTrial": "{days} days free, then {price} {period}. Renews automatically until cancelled. Cancel any time in {store} at least 24 hours before the trial ends and you won't be charged.",
+  "@ob4TermsTrial": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4TermsIntro": "{introPrice} for the first {days} days, then {price} {period}. Renews automatically until cancelled; cancel any time in {store}.",
+  "@ob4TermsIntro": {
+    "placeholders": {
+      "introPrice": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4TermsRenew": "{price} {period}. Renews automatically until cancelled; cancel any time in {store} at least 24 hours before renewal.",
+  "@ob4TermsRenew": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      },
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4TermsLifetime": "One payment of {price}. No subscription, nothing renews.",
+  "@ob4TermsLifetime": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4StoreApple": "your App Store settings",
+  "ob4StoreGoogle": "Google Play",
+  "ob4StoreGeneric": "your store settings",
+  "ob4Restore": "Restore purchases",
+  "ob4Restoring": "Restoring…",
+  "ob4RestoreLine": "Bought Pro before? Bring it back.",
+  "ob4RestoreDone": "Pro restored. Welcome back!",
+  "ob4RestoreNothing": "No previous Pro purchase was found for this account.",
+  "ob4RestoreFailed": "Restoring didn't work. Please try again.",
+  "ob4Terms": "Terms of Use",
+  "ob4Privacy": "Privacy Policy",
+  "ob4LinkFailed": "Couldn't open the link.",
+  "ob4Retry": "Try again",
+  "ob4Working": "Working…",
+  "ob4LoadingPlans": "Loading plans",
+  "ob4StoreUnavailableTitle": "The store isn't available here",
+  "ob4StoreUnavailableBody": "Purchases can't be made on this device right now. Everything in the free app keeps working.",
+  "ob4StoreUnavailableShort": "The store isn't available on this device.",
+  "ob4StoreErrorTitle": "Couldn't reach the store",
+  "ob4StoreErrorBody": "Check your connection and try again.",
+  "ob4StoreEmptyBody": "No plans are available right now. Please try again in a moment.",
+  "ob4PurchasePending": "Your purchase is waiting for approval. Pro unlocks as soon as it's approved.",
+  "ob4PurchaseOwned": "You already own Pro. Restoring it…",
+  "ob4PurchaseNotAllowed": "Purchases are turned off on this device.",
+  "ob4PurchaseNetwork": "No connection to the store. Check your internet and try again.",
+  "ob4PurchaseFailed": "The purchase didn't go through. You haven't been charged.",
+  "ob4WelcomePro": "Welcome to Pro",
+  "ob4AlreadyPro": "You're Pro",
+  "ob4WelcomeProBody": "Everything is unlocked on this account. Thank you for supporting Ka-Chaow.",
+  "ob4ProCardTitle": "Ka-Chaow Pro",
+  "ob4ProCardBody": "Advanced voices, exports, full stats and more.",
+  "ob4ProCardCta": "Try Pro",
+  "ob4ProActive": "Ka-Chaow Pro is active",
+  "ob4ProInactive": "You're on the free app",
+  "ob4ProDebugLine": "Forced on (developer)",
+  "ob4Renews": "{plan} · renews {date}",
+  "@ob4Renews": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4Expires": "{plan} · ends {date}",
+  "@ob4Expires": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4TrialEnds": "{plan} trial · ends {date}",
+  "@ob4TrialEnds": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4SeePlans": "See plans",
+  "ob4Manage": "Manage subscription",
+  "ob4ManageLine": "Change plan or cancel in the store",
+  "ob4DevTitle": "Developer",
+  "ob4DevStore": "Store status: {status}",
+  "@ob4DevStore": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "ob4DevProDebug": "Pro (debug)",
+  "ob4DevFollowStore": "Store",
+  "ob4DevForcePro": "Pro",
+  "ob4DevForceFree": "Free",
+  "ob4DevShowPaywall": "Show the paywall",
+  "ob4DevResetOnboarding": "Reset onboarding",
+  "ob4DevResetDone": "Onboarding will show on the next launch.",
+  "au4ChapterOf": "Chapter {current} of {total}",
+  "@au4ChapterOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "au4Wpm": "{wpm} wpm",
+  "@au4Wpm": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepIn": "Sleep in {minutes} min",
+  "@au4SleepIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepAtChapterEnd": "Sleeps at chapter end",
+  "au4SleepOff": "No sleep timer",
+  "au4Play": "Play",
+  "au4Pause": "Pause",
+  "au4SkipBack": "Back 15 seconds",
+  "au4SkipForward": "Forward 15 seconds",
+  "au4SleepMinus": "Sleep timer minus 5 minutes",
+  "au4SleepPlus": "Sleep timer plus 5 minutes",
+  "au4Speed": "Change speed",
+  "au4Close": "Close",
+  "au4ChannelName": "Listening",
+  "au4SleepTimer": "Sleep timer",
+  "au4SleepFineTune": "Fine-tune",
+  "au4SleepLeft": "{time} left",
+  "@au4SleepLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "au4SleepAddMinutes": "+{minutes} min",
+  "@au4SleepAddMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepRemoveMinutes": "−{minutes} min",
+  "@au4SleepRemoveMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepLockScreenHint": "You can also adjust it from the lock screen.",
+  "vo4TierSystem": "Device voices",
+  "vo4TierSystemDesc": "Built into your device, always available.",
+  "vo4TierNeural": "Neural voices",
+  "vo4TierNeuralDesc": "Natural on-device voices. Download once, then they work offline.",
+  "vo4TierAdvanced": "Advanced voices",
+  "vo4TierAdvancedDesc": "Larger on-device models with richer, more expressive reading. Offline and private.",
+  "vo4TierCloud": "ElevenLabs",
+  "vo4TierCloudDesc": "Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.",
+  "vo4BadgePro": "PRO",
+  "vo4BadgeFree": "FREE",
+  "vo4QualityPersonal": "PERSONAL",
+  "vo4ShowAllVoices": "Show all {count} voices",
+  "@vo4ShowAllVoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4ShowFewerVoices": "Show fewer",
+  "vo4BetterVoicesTitle": "Get better device voices",
+  "vo4BetterVoicesIos": "Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.",
+  "vo4BetterVoicesAndroid": "More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).",
+  "vo4OpenSettings": "Open Settings",
+  "vo4PersonalVoiceTitle": "Your Personal Voice",
+  "vo4PersonalVoiceDesc": "Let Ka-Chaow read in the voice you created on this device.",
+  "vo4PersonalVoiceAllow": "Allow",
+  "vo4PersonalVoiceDenied": "Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.",
+  "vo4PersonalVoiceNone": "Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.",
+  "vo4ModelLanguages": "{languages} · {size} MB",
+  "@vo4ModelLanguages": {
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4LangEnTr": "English, Turkish + 29 more",
+  "vo4LangEn": "English",
+  "vo4DownloadModel": "Download",
+  "vo4ResumeDownload": "Resume",
+  "vo4PauseDownload": "Pause download",
+  "vo4Paused": "Paused at {percent}%",
+  "@vo4Paused": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4Downloading": "{done} of {total} MB",
+  "@vo4Downloading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4Unpacking": "Unpacking…",
+  "vo4DeleteModelTitle": "Delete this model?",
+  "vo4DeleteModelMessage": "Its voices will stop working until you download it again.",
+  "vo4DownloadFirst": "Download the model to use this voice",
+  "vo4AccentUs": "American",
+  "vo4AccentGb": "British",
+  "vo4Female": "Female",
+  "vo4Male": "Male",
+  "vo4CloudAddKey": "Connect ElevenLabs",
+  "vo4CloudAddKeyDesc": "Paste an API key from elevenlabs.io › Developers › API keys.",
+  "vo4CloudKeyTitle": "ElevenLabs API key",
+  "vo4CloudKeyHint": "sk_…",
+  "vo4CloudKeyHelp": "Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.",
+  "vo4CloudKeyPaste": "Paste",
+  "vo4CloudKeySave": "Connect",
+  "vo4CloudKeyChecking": "Checking key…",
+  "vo4CloudKeyRow": "API key",
+  "vo4CloudRemoveKey": "Disconnect",
+  "vo4CloudRemoveKeyTitle": "Disconnect ElevenLabs?",
+  "vo4CloudRemoveKeyMessage": "The key is deleted from this device. Narration switches to the automatic voice.",
+  "vo4CloudUsage": "{left} of {limit} characters left this period",
+  "@vo4CloudUsage": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4CloudModel": "Model",
+  "vo4CloudModelQuality": "Best quality",
+  "vo4CloudModelFast": "Faster, half the cost",
+  "vo4CloudVoicesLoading": "Loading your voices…",
+  "vo4CloudNoVoices": "No voices in your ElevenLabs library yet.",
+  "vo4CloudRetry": "Try again",
+  "vo4CloudClearCache": "Clear saved audio",
+  "vo4CloudCacheSize": "{size} MB saved for replay",
+  "@vo4CloudCacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4ErrNoKey": "Connect your ElevenLabs account first.",
+  "vo4ErrInvalidKey": "ElevenLabs didn’t accept this key. Check it, or create a new one.",
+  "vo4ErrPermission": "This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.",
+  "vo4ErrQuota": "Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.",
+  "vo4ErrRateLimited": "ElevenLabs is busy. Narration uses the device voice and tries again shortly.",
+  "vo4ErrVoiceMissing": "This voice is no longer in your ElevenLabs library.",
+  "vo4ErrOffline": "You’re offline. Narration uses the device voice until you reconnect.",
+  "vo4ErrServer": "ElevenLabs had a problem. Narration uses the device voice for now.",
+  "vo4FallbackNote": "Narrating with the device voice",
+  "vo4SampleUnavailable": "No sample for this voice",
+  "vo4LangTr": "Turkish",
+  "vo4VoiceSize": "{language} · {size} MB",
+  "@vo4VoiceSize": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  }
 }

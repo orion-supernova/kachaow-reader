@@ -220,7 +220,8 @@ void main() {
     final c = _controllerOf(tester);
     expect(c.index, 0);
     // Tap well below the band (which starts on line one) to step down.
-    await tester.tapAt(const Offset(195, 700));
+    // (Above the floating bottom chrome, which is showing.)
+    await tester.tapAt(const Offset(195, 600));
     await _settle(tester);
     final secondLine = c.index;
     expect(secondLine, greaterThan(0), reason: 'cursor follows the guide');
@@ -390,7 +391,8 @@ void main() {
     );
     final c = _controllerOf(tester);
     final top = veil(tester).bandTop;
-    await tester.tapAt(const Offset(195, 700));
+    // (Above the floating bottom chrome, which is showing.)
+    await tester.tapAt(const Offset(195, 600));
     await _settle(tester);
     expect(c.index, 0);
     expect(veil(tester).bandTop, top);

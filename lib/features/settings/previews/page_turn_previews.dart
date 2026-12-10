@@ -19,7 +19,11 @@ class PageTurnPreview extends StatelessWidget {
     required this.style,
     required this.settings,
     this.pagePadding = 10,
+    this.playing = true,
   });
+
+  /// False rests the preview on a still frame (see [PreviewLoop.playing]).
+  final bool playing;
 
   final PageTurnStyle style;
   final AppSettings settings;
@@ -27,11 +31,12 @@ class PageTurnPreview extends StatelessWidget {
   /// Room between the stage's edge and the page.
   final double pagePadding;
 
-  /// When motion is off: a turn caught halfway, which says it best.
+  /// When motion is off: a turn caught halfway, which says it best — a
+  /// fade only just begun, so the two pages' words don't jumble.
   static double stillFor(PageTurnStyle style) => switch (style) {
     PageTurnStyle.curl => 1.3,
     PageTurnStyle.slide => 1.25,
-    PageTurnStyle.fade => 1.35,
+    PageTurnStyle.fade => 0.85,
     PageTurnStyle.scroll => 1.0,
   };
 
@@ -43,6 +48,7 @@ class PageTurnPreview extends StatelessWidget {
     return ExcludeSemantics(
       child: PreviewLoop(
         stillAt: stillFor(style),
+        playing: playing,
         builder: (context, time) => PageTurnStage(
           style: style,
           look: PreviewLook(settings),

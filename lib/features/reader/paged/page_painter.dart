@@ -282,8 +282,14 @@ List<Rect> pageRangeRects(
   final out = <Rect>[];
   for (final slot in page.slots) {
     if (slot.height <= 0) continue;
+    // A slot's token span is half-open at its last line, but a word broken
+    // across the page (hyphenated, or a long word the layout had to split)
+    // shows its first part here too — so reach one token past the slot and
+    // let the line filter below keep only what this slot actually shows.
+    final slice = layout.paragraphs[slot.paragraph];
     final a = start > slot.startToken ? start : slot.startToken;
-    final b = end < slot.endToken ? end : slot.endToken;
+    final reach = math.min(slot.endToken + 1, slice.endToken);
+    final b = end < reach ? end : reach;
     if (a >= b) continue;
     final laid = layout.paragraph(slot.paragraph);
     final from = laid.charRangeOf(a).start;
@@ -314,26 +320,50 @@ void _paintMatches(
   Offset at,
   Color color,
 ) {
-  final text = foldForSearch(laid.painter.plainText);
   final paint = Paint()..color = color;
+  for (final r in searchMatchRects(laid, query)) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        r.shift(at).inflate(1.5),
+        const Radius.circular(3),
+      ),
+      paint,
+    );
+  }
+}
+
+/// Rects (in the paragraph's own coordinates) of every match of [query]
+/// (already folded with [foldForSearch]) in [laid].
+///
+/// Matching runs on the paragraph's *source* text — the tokens joined by
+/// one separator each, exactly what the search sheet searched — not on the
+/// laid-out text, which carries display-only characters: a wrapped verse
+/// line's `\n` + indent placeholder (two characters where the source has
+/// one space), a first-line indent, soft hyphens. Each match is then mapped
+/// back to display offsets, split around indent placeholders, so a phrase
+/// that runs over a verse wrap or a hard line break, or through a
+/// hyphenated word, lights every one of its glyphs and nothing else.
+List<Rect> searchMatchRects(LaidOutParagraph laid, String query) {
+  if (query.isEmpty) return const [];
+  final display = laid.painter.plainText;
+  final map = laid.offsets;
+  final text = foldForSearch(map.sourceText(display));
+  final out = <Rect>[];
   var from = 0;
   while (true) {
     final i = text.indexOf(query, from);
     if (i < 0) break;
-    final boxes = laid.painter.getBoxesForSelection(
-      TextSelection(baseOffset: i, extentOffset: i + query.length),
-    );
-    for (final b in boxes) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          b.toRect().shift(at).inflate(1.5),
-          const Radius.circular(3),
-        ),
-        paint,
-      );
+    for (final (a, b) in map.displayRanges(display, i, i + query.length)) {
+      for (final box in laid.painter.getBoxesForSelection(
+        TextSelection(baseOffset: a, extentOffset: b),
+      )) {
+        final r = box.toRect();
+        if (r.width > 0) out.add(r);
+      }
     }
     from = i + query.length;
   }
+  return out;
 }
 
 /// One page placed on the surface: which page, its furniture, and which

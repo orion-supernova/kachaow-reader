@@ -1,7 +1,7 @@
-import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' show PlatformDispatcher;
 
+import '../../cancellable_isolate.dart';
 import '../../cleanup/text_hygiene.dart';
 import '../../enrichment/frequency_set.dart';
 import '../../ingestion_service.dart';
@@ -66,8 +66,15 @@ Future<IngestionResult> ingestPdf({
 }) async {
   onProgress?.call(const PdfImportProgress(PdfImportPhase.reading));
   final outcome = useIsolates
-      ? await _scanInIsolate(bytes)
+      ? await _scanInIsolate(bytes, isCancelled)
       : _scanOutcome(bytes);
+  void checkCancelled() {
+    if (isCancelled?.call() ?? false) {
+      throw const ExtractionException(ImportIssueCode.importCancelled);
+    }
+  }
+
+  checkCancelled();
 
   PdfFallbackDocument? alt;
   Future<PdfFallbackDocument?> altDoc() async =>
@@ -97,6 +104,7 @@ Future<IngestionResult> ingestPdf({
     if (garbled.isNotEmpty) {
       final doc = await altDoc();
       for (final index in garbled) {
+        checkCancelled();
         final primary = scan.pages[index];
         final input = doc == null ? null : await doc.readText(index);
         final candidate = input == null
@@ -148,9 +156,7 @@ Future<IngestionResult> ingestPdf({
         }
         final languages = ocrLanguages ?? _defaultLanguages();
         for (var n = 0; n < pages.length && doc != null; n++) {
-          if (isCancelled?.call() ?? false) {
-            throw const ExtractionException(ImportIssueCode.importCancelled);
-          }
+          checkCancelled();
           onProgress?.call(
             PdfImportProgress(
               PdfImportPhase.recognizing,
@@ -194,6 +200,7 @@ Future<IngestionResult> ingestPdf({
     final repaired = replacements.isEmpty
         ? scan
         : scan.replacing(replacements);
+    checkCancelled();
     onProgress?.call(const PdfImportProgress(PdfImportPhase.repairing));
     final job = _ProcessJob(
       repaired,
@@ -203,7 +210,9 @@ Future<IngestionResult> ingestPdf({
       unreadable.toList(),
       warnings,
     );
-    return useIsolates ? await _processInIsolate(job) : job.run();
+    return useIsolates
+        ? await _processInIsolate(job, isCancelled)
+        : job.run();
   } finally {
     await alt?.close();
   }
@@ -240,7 +249,7 @@ Future<PdfScan?> _scanWith(PdfFallbackDocument doc) async {
 
 // ---------------------------------------------------------------------
 // Isolate hops. Each helper takes only sendable values so the closure it
-// hands to Isolate.run captures nothing else (a closure's context can
+// hands to runCancellable captures nothing else (a closure's context can
 // otherwise drag along callbacks that can't cross isolates).
 // ---------------------------------------------------------------------
 
@@ -281,8 +290,10 @@ _ScanOutcome _scanOutcome(Uint8List bytes) {
   }
 }
 
-Future<_ScanOutcome> _scanInIsolate(Uint8List bytes) =>
-    Isolate.run(() => _scanOutcome(bytes));
+Future<_ScanOutcome> _scanInIsolate(
+  Uint8List bytes,
+  bool Function()? isCancelled,
+) => runCancellable(() => _scanOutcome(bytes), isCancelled: isCancelled);
 
 class _ProcessJob {
   const _ProcessJob(
@@ -315,5 +326,7 @@ class _ProcessJob {
   );
 }
 
-Future<IngestionResult> _processInIsolate(_ProcessJob job) =>
-    Isolate.run(job.run);
+Future<IngestionResult> _processInIsolate(
+  _ProcessJob job,
+  bool Function()? isCancelled,
+) => runCancellable(job.run, isCancelled: isCancelled);
