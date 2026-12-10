@@ -27,7 +27,8 @@ void main() {
             expect(
               ratio,
               greaterThanOrEqualTo(4.5),
-              reason: '${ink.key} on ${bg.key} is ${ratio.toStringAsFixed(2)}:1',
+              reason:
+                  '${ink.key} on ${bg.key} is ${ratio.toStringAsFixed(2)}:1',
             );
           });
         }
