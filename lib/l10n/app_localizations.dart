@@ -2968,6 +2968,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Worth knowing'**
   String get impWorthKnowing;
+
+  /// No description provided for @sh2SettingsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String sh2SettingsVersion(String version);
+
+  /// No description provided for @sh2FactPace.
+  ///
+  /// In en, this message translates to:
+  /// **'{wpm} wpm'**
+  String sh2FactPace(int wpm);
+
+  /// No description provided for @sh2FactGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min a day'**
+  String sh2FactGoal(int minutes);
+
+  /// No description provided for @sh2StatsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get sh2StatsToday;
+
+  /// No description provided for @sh2StatsMinUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get sh2StatsMinUnit;
+
+  /// No description provided for @sh2StatsToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min to go'**
+  String sh2StatsToGo(int minutes);
+
+  /// No description provided for @sh2StatsOfGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'of your {minutes}-minute daily goal'**
+  String sh2StatsOfGoal(int minutes);
+
+  /// No description provided for @sh2StatsGoalMet.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal met'**
+  String get sh2StatsGoalMet;
+
+  /// No description provided for @sh2StatsGoalMetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} of {goal} minutes. Anything more is a bonus.'**
+  String sh2StatsGoalMetBody(int minutes, int goal);
+
+  /// No description provided for @sh2StatsCurrentStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current streak'**
+  String get sh2StatsCurrentStreak;
+
+  /// No description provided for @sh2StatsBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best streak'**
+  String get sh2StatsBestStreak;
+
+  /// No description provided for @sh2StatsDaysUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{day} other{days}}'**
+  String sh2StatsDaysUnit(int days);
+
+  /// No description provided for @sh2StatsStreakStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a minute today to start one'**
+  String get sh2StatsStreakStart;
+
+  /// No description provided for @sh2StatsLast14.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 14 days'**
+  String get sh2StatsLast14;
+
+  /// No description provided for @sh2StatsGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'goal'**
+  String get sh2StatsGoalLabel;
+
+  /// No description provided for @sh2StatsAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get sh2StatsAllTime;
+
+  /// No description provided for @sh2StatsTotalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Total time'**
+  String get sh2StatsTotalTime;
+
+  /// No description provided for @sh2StatsWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words read'**
+  String get sh2StatsWords;
+
+  /// No description provided for @sh2StatsPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Average pace'**
+  String get sh2StatsPace;
+
+  /// No description provided for @sh2StatsWpmUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'wpm'**
+  String get sh2StatsWpmUnit;
+
+  /// No description provided for @sh2StatsFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Books finished'**
+  String get sh2StatsFinished;
+
+  /// No description provided for @sh2StatsLastWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {weeks} weeks'**
+  String sh2StatsLastWeeks(int weeks);
+
+  /// No description provided for @sh2StatsLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get sh2StatsLess;
+
+  /// No description provided for @sh2StatsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get sh2StatsMore;
+
+  /// No description provided for @sh2StatsPerBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Time per book'**
+  String get sh2StatsPerBook;
+
+  /// No description provided for @sh2StatsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading story starts here'**
+  String get sh2StatsEmptyTitle;
+
+  /// No description provided for @sh2StatsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a book and read for a few minutes. Your ring, streak and pace fill in as you go.'**
+  String get sh2StatsEmptyBody;
+
+  /// No description provided for @sh2StatsEmptyChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last two weeks will take shape here'**
+  String get sh2StatsEmptyChart;
+
+  /// No description provided for @sh2StatsWhatYoullSee.
+  ///
+  /// In en, this message translates to:
+  /// **'What you\'ll see'**
+  String get sh2StatsWhatYoullSee;
+
+  /// No description provided for @sh2StatsTrackTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Every minute you spend reading, across all your books'**
+  String get sh2StatsTrackTime;
+
+  /// No description provided for @sh2StatsTrackWords.
+  ///
+  /// In en, this message translates to:
+  /// **'How many words have passed before your eyes'**
+  String get sh2StatsTrackWords;
+
+  /// No description provided for @sh2StatsTrackPace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your average speed in words per minute'**
+  String get sh2StatsTrackPace;
+
+  /// No description provided for @sh2StatsTrackFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Books you have read to the very last page'**
+  String get sh2StatsTrackFinished;
+
+  /// No description provided for @sh2StatsDailyGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily goal'**
+  String get sh2StatsDailyGoal;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

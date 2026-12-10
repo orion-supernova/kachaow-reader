@@ -1622,4 +1622,127 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get impWorthKnowing => 'Bilmekte fayda var';
+
+  @override
+  String sh2SettingsVersion(String version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String sh2FactPace(int wpm) {
+    return '$wpm kelime/dk';
+  }
+
+  @override
+  String sh2FactGoal(int minutes) {
+    return 'Günde $minutes dk';
+  }
+
+  @override
+  String get sh2StatsToday => 'Bugün';
+
+  @override
+  String get sh2StatsMinUnit => 'dk';
+
+  @override
+  String sh2StatsToGo(int minutes) {
+    return '$minutes dk kaldı';
+  }
+
+  @override
+  String sh2StatsOfGoal(int minutes) {
+    return '$minutes dakikalık günlük hedefinden';
+  }
+
+  @override
+  String get sh2StatsGoalMet => 'Hedef tamam';
+
+  @override
+  String sh2StatsGoalMetBody(int minutes, int goal) {
+    return '$goal dakikanın $minutes dakikası. Gerisi bonus.';
+  }
+
+  @override
+  String get sh2StatsCurrentStreak => 'Güncel seri';
+
+  @override
+  String get sh2StatsBestStreak => 'En iyi seri';
+
+  @override
+  String sh2StatsDaysUnit(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sh2StatsStreakStart => 'Başlatmak için bugün bir dakika oku';
+
+  @override
+  String get sh2StatsLast14 => 'Son 14 gün';
+
+  @override
+  String get sh2StatsGoalLabel => 'hedef';
+
+  @override
+  String get sh2StatsAllTime => 'Tüm zamanlar';
+
+  @override
+  String get sh2StatsTotalTime => 'Toplam süre';
+
+  @override
+  String get sh2StatsWords => 'Okunan kelime';
+
+  @override
+  String get sh2StatsPace => 'Ortalama hız';
+
+  @override
+  String get sh2StatsWpmUnit => 'kelime/dk';
+
+  @override
+  String get sh2StatsFinished => 'Biten kitap';
+
+  @override
+  String sh2StatsLastWeeks(int weeks) {
+    return 'Son $weeks hafta';
+  }
+
+  @override
+  String get sh2StatsLess => 'Az';
+
+  @override
+  String get sh2StatsMore => 'Çok';
+
+  @override
+  String get sh2StatsPerBook => 'Kitap başına süre';
+
+  @override
+  String get sh2StatsEmptyTitle => 'Okuma hikâyen burada başlıyor';
+
+  @override
+  String get sh2StatsEmptyBody => 'Bir kitap aç ve birkaç dakika oku. Halkan, serin ve hızın okudukça dolacak.';
+
+  @override
+  String get sh2StatsEmptyChart => 'Son iki haftan burada şekillenecek';
+
+  @override
+  String get sh2StatsWhatYoullSee => 'Burada görecekleriniz';
+
+  @override
+  String get sh2StatsTrackTime => 'Tüm kitaplarında okumaya ayırdığın her dakika';
+
+  @override
+  String get sh2StatsTrackWords => 'Gözlerinin önünden geçen kelime sayısı';
+
+  @override
+  String get sh2StatsTrackPace => 'Dakikadaki kelime cinsinden ortalama hızın';
+
+  @override
+  String get sh2StatsTrackFinished => 'Son sayfasına kadar okuduğun kitaplar';
+
+  @override
+  String get sh2StatsDailyGoal => 'Günlük hedef';
 }

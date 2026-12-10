@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../theme/ka_theme.dart';
+import '../ui/ka_ui.dart';
+import 'ka_dialog.dart';
 
-/// A single-field text input dialog in the app's bordered-card language.
+/// A single-field text input dialog on the app's alert card (see
+/// [showKaCardDialog]).
 /// Owns (and disposes) its own controller. Returns the trimmed text, or
 /// null when cancelled or empty.
 Future<String?> showKaInputDialog(
@@ -14,8 +17,8 @@ Future<String?> showKaInputDialog(
   String hint = '',
   String? confirmLabel,
 }) async {
-  final result = await showDialog<String>(
-    context: context,
+  final result = await showKaCardDialog<String>(
+    context,
     builder: (_) => _KaInputDialog(
       title: title,
       initial: initial,
@@ -61,75 +64,64 @@ class _KaInputDialogState extends State<_KaInputDialog> {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Dialog(
-      backgroundColor: ka.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: ka.hairline),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(widget.title, style: ka.display(size: 19)),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _controller,
-                autofocus: true,
-                textCapitalization: TextCapitalization.sentences,
-                // Long book titles wrap instead of crawling in a one-line
-                // slot. Values are still single-line names: the keyboard's
-                // Return stays "done" and literal newlines are filtered out.
-                minLines: 1,
-                maxLines: 3,
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  FilteringTextInputFormatter.deny(RegExp(r'\n')),
-                ],
-                style: ka.ui(size: 15),
-                decoration: InputDecoration(
-                  hintText: widget.hint,
-                  hintStyle: ka.ui(size: 15).copyWith(color: ka.inkFaint),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: ka.accent),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: ka.hairline),
-                  ),
-                ),
-                onSubmitted: (_) => _submit(),
+    return KaDialogCard(
+      title: widget.title,
+      body: Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          // Long book titles wrap instead of crawling in a one-line slot.
+          // Values are still single-line names: the keyboard's Return stays
+          // "done" and literal newlines are filtered out.
+          minLines: 1,
+          maxLines: 3,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\n'))],
+          style: ka.ui(size: 16),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            hintStyle: ka.ui(size: 16, color: ka.inkFaint),
+            filled: true,
+            fillColor: ka.fill,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(
+                color: ka.accent.withValues(alpha: 0.7),
+                width: 1.4,
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-                    child: Text(l10n.cancel),
-                  ),
-                  const SizedBox(width: 6),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ka.accent,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: _submit,
-                    child: Text(widget.confirmLabel ?? l10n.save),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
+          onSubmitted: (_) => _submit(),
         ),
       ),
+      actions: [
+        KaButton(
+          label: l10n.cancel,
+          style: KaButtonStyle.tonal,
+          expand: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        KaButton(
+          label: widget.confirmLabel ?? l10n.save,
+          expand: true,
+          onPressed: _submit,
+        ),
+      ],
     );
   }
 }
