@@ -1,7 +1,17 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'cjk_codecs.dart';
 import 'code_pages.dart';
+
+export 'cjk_codecs.dart'
+    show
+        CjkEncoding,
+        cjkBytesNeeded,
+        cjkEncodingForLabel,
+        cjkEncodingForRtfCharset,
+        decodeCjk,
+        detectCjkEncoding;
 
 /// Byte → text decoding shared by every text-bearing extractor (TXT, MD,
 /// FB2, RTF, MOBI, the XML of DOCX/ODT).
@@ -10,7 +20,9 @@ import 'code_pages.dart';
 /// a BOM, UTF-16 from Windows Notepad, Windows code pages from Word-era
 /// tools (1252 Western, 1250 Central European, 1251 Cyrillic, 1254
 /// Turkish), KOI8-R and CP866 from old Russian archives, Mac OS Roman from
-/// classic Mac exports. Declared encodings (an XML prolog, RTF's
+/// classic Mac exports, and the multi-byte East Asian code pages
+/// (Shift_JIS, EUC-JP, GBK/GB18030, Big5, EUC-KR — `cjk_codecs.dart`).
+/// Declared encodings (an XML prolog, RTF's
 /// `\ansicpg`, a MOBI header) are honoured first; undeclared bytes go
 /// through [decodeTextBytes]'s detector.
 
@@ -23,7 +35,10 @@ import 'code_pages.dart';
 ///  3. UTF-8 — strictly valid, or valid apart from a few stray bytes in an
 ///     otherwise multi-byte-rich file (a single cp1252 "é" pasted into a
 ///     UTF-8 file must not turn every other accent into mojibake);
-///  4. the single-byte code page whose decoding reads most like natural
+///  4. a multi-byte CJK code page, when the bytes pair up cleanly and the
+///     decoding reads like Japanese, Chinese or Korean (see
+///     [detectCjkEncoding]);
+///  5. the single-byte code page whose decoding reads most like natural
 ///     text (see [detectLegacyCodePage]).
 String decodeTextBytes(Uint8List bytes) {
   var data = bytes;
@@ -46,14 +61,18 @@ String decodeTextBytes(Uint8List bytes) {
   if (valid >= 8 && valid >= invalid * 10) {
     return utf8.decode(data, allowMalformed: true);
   }
+  final cjk = detectCjkEncoding(data);
+  if (cjk != null) return decodeCjk(data, cjk);
   return decodeSingleByte(data, detectLegacyCodePage(data));
 }
 
 /// Decodes [bytes] in the named [charset] (any spelling seen in XML
-/// prologs, HTML meta tags or MIME headers). Returns null for a charset we
-/// cannot decode (multi-byte CJK code pages), so the caller can fall back
-/// to detection.
+/// prologs, HTML meta tags or MIME headers), single-byte or CJK. Returns
+/// null for a charset we cannot decode, so the caller can fall back to
+/// detection.
 String? decodeWithCharset(Uint8List bytes, String charset) {
+  final cjk = cjkEncodingForLabel(charset);
+  if (cjk != null) return decodeCjk(bytes, cjk);
   final name = normalizeCharsetName(charset);
   if (name == null) return null;
   switch (name) {
@@ -92,7 +111,7 @@ String? decodeWithCharset(Uint8List bytes, String charset) {
 
 /// Canonical key for a charset label: `utf8`, `utf16`/`utf16le`/`utf16be`,
 /// `latin1`, `ascii`, or a key of [kCodePageHighHalves]. Null when the
-/// charset is unknown or multi-byte.
+/// charset is unknown or multi-byte (for those see [cjkEncodingForLabel]).
 String? normalizeCharsetName(String label) {
   var s = label.trim().toLowerCase().replaceAll(RegExp(r'[\s_\-.:]'), '');
   if (s.isEmpty) return null;
@@ -157,8 +176,13 @@ String? normalizeCharsetName(String label) {
 }
 
 /// The code page for a Windows code-page number, as RTF (`\ansicpg1251`)
-/// and MOBI headers (`1252`, `65001`) state it.
-String? charsetForCodePageNumber(int codePage) => switch (codePage) {
+/// and MOBI headers (`1252`, `65001`) state it. CJK code pages (932, 936,
+/// 949, 950…) come back as a [CjkEncoding.key], which [decodeWithCharset]
+/// understands.
+String? charsetForCodePageNumber(int codePage) =>
+    cjkEncodingForCodePage(codePage)?.key ?? _singleByteCodePage(codePage);
+
+String? _singleByteCodePage(int codePage) => switch (codePage) {
   65001 => 'utf8',
   1200 => 'utf16le',
   1201 => 'utf16be',
@@ -223,13 +247,73 @@ String decodeXmlBytes(Uint8List bytes) {
   if (declared != null) {
     final name = normalizeCharsetName(declared);
     // A declared UTF-8 is still verified: mislabeled cp1251 files exist.
-    if (name != null && name != 'utf8') {
+    if ((name != null && name != 'utf8') ||
+        cjkEncodingForLabel(declared) != null) {
       final decoded = decodeWithCharset(bytes, declared);
       if (decoded != null) return decoded;
     }
   }
   return decodeTextBytes(bytes);
 }
+
+/// Decodes a standalone HTML page's bytes: BOM, then a `<meta charset>` /
+/// `<meta http-equiv="Content-Type" content="…; charset=…">` or XML
+/// prolog declaration within the first 1024 bytes, then detection.
+///
+/// Declarations are trusted when they name a CJK code page or a
+/// non-Western single-byte one. "UTF-8" is verified (pages re-saved by an
+/// editor keep their old meta tag), and the Latin-1/Windows-1252 family —
+/// the default many tools write regardless of the content — goes through
+/// detection, which still picks Windows-1252 for Western text but
+/// recognises Turkish or Central European bytes mislabeled as Latin-1.
+/// Valid multi-byte UTF-8 always wins over a legacy declaration.
+String decodeHtmlBytes(Uint8List bytes) {
+  if (bytes.length >= 2 &&
+      ((bytes[0] == 0xFF && bytes[1] == 0xFE) ||
+          (bytes[0] == 0xFE && bytes[1] == 0xFF) ||
+          (bytes.length >= 3 &&
+              bytes[0] == 0xEF &&
+              bytes[1] == 0xBB &&
+              bytes[2] == 0xBF))) {
+    return decodeTextBytes(bytes);
+  }
+  final head = String.fromCharCodes(
+    bytes.length > 1024 ? Uint8List.sublistView(bytes, 0, 1024) : bytes,
+  );
+  final declared =
+      _metaCharset.firstMatch(head)?.group(1) ??
+      _xmlEncoding.firstMatch(head)?.group(1);
+  if (declared != null) {
+    final cjk = cjkEncodingForLabel(declared);
+    final name = normalizeCharsetName(declared);
+    final trusted =
+        cjk != null ||
+        (name != null &&
+            name != 'utf8' &&
+            name != 'cp1252' &&
+            name != 'ascii' &&
+            name != 'latin1' &&
+            !name.startsWith('utf16'));
+    if (trusted) {
+      final (:valid, :invalid) = _utf8Stats(bytes);
+      if (valid > 0 && invalid == 0) {
+        return utf8.decode(bytes, allowMalformed: true);
+      }
+      final decoded = decodeWithCharset(bytes, declared);
+      if (decoded != null) return decoded;
+    }
+  }
+  return decodeTextBytes(bytes);
+}
+
+final RegExp _metaCharset = RegExp(
+  r'''<meta\b[^>]*?charset\s*=\s*["']?\s*([A-Za-z0-9_.:\-]+)''',
+  caseSensitive: false,
+);
+
+final RegExp _xmlEncoding = RegExp(
+  r'''<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']''',
+);
 
 /// Counts well-formed UTF-8 multi-byte sequences and invalid bytes.
 ({int valid, int invalid}) _utf8Stats(Uint8List data) {
