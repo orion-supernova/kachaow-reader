@@ -1695,32 +1695,32 @@ class _TurnGlyphPainter extends CustomPainter {
         );
       case PageTurnStyle.fade:
       case PageTurnStyle.scroll:
-        final r = Rect.fromLTWH(size.width / 2 - 13, 1, 26, size.height - 2);
-        final shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            paper,
-            paper.withValues(alpha: 0.2),
-          ],
-        ).createShader(r);
-        canvas.drawRRect(page(r), Paint()..shader = shader);
-        lines(r, to: 0.85);
-        canvas.drawRRect(
-          page(r),
+        // One page dissolving from left to right into scattered specks.
+        final r = Rect.fromLTWH(size.width / 2 - 15, 1, 26, size.height - 2);
+        canvas.saveLayer(r.inflate(2), Paint());
+        canvas.drawRRect(page(r), fill);
+        lines(r);
+        canvas.drawRRect(page(r), edge);
+        canvas.drawRect(
+          r.inflate(2),
           Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.3
+            ..blendMode = BlendMode.dstIn
             ..shader = LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [line, line.withValues(alpha: 0.15)],
+              colors: [Colors.white, Colors.white.withValues(alpha: 0.0)],
+              stops: const [0.25, 1],
             ).createShader(r),
         );
-        final dot = Paint()
-          ..color = (selected ? ka.accent : line).withValues(alpha: 0.7);
-        canvas.drawCircle(Offset(r.right + 4, r.top + 5), 1.4, dot);
-        canvas.drawCircle(Offset(r.right + 7, r.top + 10), 1.0, dot);
+        canvas.restore();
+        final speck = Paint()
+          ..color = (selected ? ka.accent : line).withValues(alpha: 0.8);
+        for (final (dx, dy, rad) in const [
+          (2.0, 6.0, 1.5),
+          (6.0, 12.0, 1.2),
+          (3.0, 18.0, 1.6),
+          (8.0, 23.0, 1.0),
+        ]) {
+          canvas.drawCircle(Offset(r.right - 4 + dx, r.top + dy), rad, speck);
+        }
     }
   }
 

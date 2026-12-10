@@ -85,7 +85,7 @@ class SelectionMenuLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
-        maxWidth: math.min(constraints.maxWidth - margin * 2, 560),
+        maxWidth: math.min(constraints.maxWidth - margin * 2, 640),
         maxHeight: constraints.maxHeight,
       );
 
