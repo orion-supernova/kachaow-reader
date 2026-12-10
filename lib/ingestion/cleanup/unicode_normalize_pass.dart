@@ -32,7 +32,13 @@ class UnicodeNormalizePass implements CleanupPass {
   };
 
   static final RegExp _replaceable = RegExp('[${_replacements.keys.join()}]');
-  static final RegExp _whitespaceRuns = RegExp(r' {2,}');
+
+  /// Runs of spaces/tabs (converted MOBI text doubles them around <br>
+  /// breaks: "PRIDE.  and  PREJUDICE"), and trailing spaces before a kept
+  /// line break — '\n' itself survives (a verse/address line), and so does
+  /// the indentation after it (code blocks, indented verse).
+  static final RegExp _whitespaceRuns = RegExp(r'[ \t]{2,}|\t');
+  static final RegExp _spacesAroundBreak = RegExp(r'[ \t]+\n');
 
   /// ZWNJ/ZWJ that are *not* between two letters, marks or emoji parts.
   /// Between them they are meaningful — Persian prefixes (ZWNJ keeps
@@ -90,7 +96,9 @@ class UnicodeNormalizePass implements CleanupPass {
       // Before whitespace collapse: the double space between letter-spaced
       // words is the only word-boundary signal there is.
       s = TextHygiene.collapseLetterSpacing(s);
-      return s.replaceAll(_whitespaceRuns, ' ');
+      return s
+          .replaceAll(_whitespaceRuns, ' ')
+          .replaceAll(_spacesAroundBreak, '\n');
     });
   }
 }

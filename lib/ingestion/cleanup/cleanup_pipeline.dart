@@ -31,11 +31,15 @@ class CleanupPipeline {
 
   /// Passes for a format. [line]-based sources (txt, pdf) get the full
   /// physical-line repair chain; paragraph sources (md, epub, docx, …)
-  /// get character normalization, scene breaks, drop caps, quotes and the
+  /// get character normalization, scene breaks, drop caps (and, for MOBI,
+  /// heading inference) and the
   /// final sweep.
   factory CleanupPipeline.forFormat(String format, FrequencySet frequencySet) {
     final lineBased = format == 'txt' || format == 'pdf';
     final isPdf = format == 'pdf';
+    // KindleGen MOBI 6 has no heading markup: chapters are only styled.
+    const unmarkedHeadings = {'mobi', 'azw', 'azw3', 'prc'};
+    final inferHeadings = lineBased || unmarkedHeadings.contains(format);
     return CleanupPipeline([
       const UnicodeNormalizePass(),
       // Coordinate passes: strip page furniture before merging lines.
@@ -45,10 +49,12 @@ class CleanupPipeline {
       if (isPdf) const FootnoteMarkerPass(),
       const SceneBreakPass(),
       DropCapPass(frequencySet),
-      if (lineBased) const HeadingInferencePass(),
+      if (inferHeadings) const HeadingInferencePass(),
       if (lineBased) DehyphenationPass(frequencySet),
       if (lineBased) const LineMergePass(),
-      const SmartQuotesPass(),
+      // Plain-text sources only: typeset formats already carry the
+      // quotes their author chose (and code in Markdown must not change).
+      if (lineBased) const SmartQuotesPass(),
       const EmptyBlockPass(),
     ]);
   }

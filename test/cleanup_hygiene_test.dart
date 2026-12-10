@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/ingestion/cleanup/cleanup_pass.dart';
+import 'package:kachaow_reader/ingestion/cleanup/cleanup_pipeline.dart';
+import 'package:kachaow_reader/ingestion/cleanup/heading_inference_pass.dart';
+import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/cleanup/empty_block_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/header_footer_pass.dart';
 import 'package:kachaow_reader/ingestion/cleanup/line_merge_pass.dart';
@@ -159,6 +162,55 @@ void main() {
       expect(out[1].text,
           'The rain came down upon the town\nand filled the river to its brim,\nand no one slept');
       expect(out[0].text, isNot(contains('\n')));
+    });
+  });
+
+  group('whitespace', () {
+    test('collapses doubled spaces and tabs, keeps intended line breaks', () {
+      expect(norm('PRIDE.  and  PREJUDICE'), 'PRIDE. and PREJUDICE');
+      expect(norm('one\t\ttwo\tthree'), 'one two three');
+      expect(
+        norm('The rain came down  \n  upon the town \nand no one slept'),
+        'The rain came down\n upon the town\nand no one slept',
+      );
+    });
+  });
+
+  group('HeadingInferencePass on paragraph sources (MOBI)', () {
+    test('styled chapter lines become headings; prose stays', () {
+      final bold = [const StyleSpan(0, 11, bold: true)];
+      final out = const HeadingInferencePass().run([
+        RawBlock('CHAPTER I.', centered: true),
+        RawBlock('It is a truth universally acknowledged, that a single man.'),
+        RawBlock('The Return', centered: true, spans: bold),
+        RawBlock('He came back in the spring.'),
+        RawBlock('THE END?', centered: true),
+        RawBlock('Already a heading', kind: BlockKind.heading, level: 3),
+        RawBlock('12'),
+      ], CleanupStats());
+      expect(
+        [
+          for (final b in out)
+            b.kind == BlockKind.heading ? 'H${b.level} ${b.text}' : b.text,
+        ],
+        [
+          'H1 CHAPTER I.',
+          'It is a truth universally acknowledged, that a single man.',
+          'H1 The Return',
+          'He came back in the spring.',
+          'THE END?',
+          'H3 Already a heading',
+          '12',
+        ],
+      );
+    });
+
+    test('runs for MOBI formats only, never merging lines', () {
+      final mobi = CleanupPipeline.forFormat('azw3', FrequencySet.empty());
+      expect(mobi.passes.whereType<HeadingInferencePass>(), hasLength(1));
+      expect(mobi.passes.whereType<LineMergePass>(), isEmpty);
+      final epub = CleanupPipeline.forFormat('epub', FrequencySet.empty());
+      expect(epub.passes.whereType<HeadingInferencePass>(), isEmpty);
     });
   });
 

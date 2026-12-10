@@ -143,12 +143,27 @@ class HeadingInferencePass implements CleanupPass {
 
   @override
   List<RawBlock> run(List<RawBlock> blocks, CleanupStats stats) {
-    if (!blocks.any((b) => b.kind == BlockKind.line)) return blocks;
-    final geometry = LayoutGeometry.of(blocks);
-    final candidates = geometry != null
+    final lineMode = blocks.any((b) => b.kind == BlockKind.line);
+    final geometry = lineMode ? LayoutGeometry.of(blocks) : null;
+    final candidates = !lineMode
+        ? _paragraphCandidates(blocks)
+        : geometry != null
         ? _layoutCandidates(blocks, geometry)
         : _textCandidates(blocks);
     if (candidates.isEmpty) return blocks;
+
+    // A bare numeral ("I.", "7") with no size evidence is a heading only
+    // when the book numbers its chapters that way — i.e. it recurs.
+    final bareNumbers = [
+      for (final e in candidates.entries)
+        if (e.value.pattern == HeadingPattern.number && e.value.size == null)
+          e.key,
+    ];
+    if (bareNumbers.length < 2) {
+      for (final k in bareNumbers) {
+        candidates.remove(k);
+      }
+    }
 
     _dropTableOfContents(blocks, candidates);
     _attachTitlesToLabels(blocks, candidates, geometry);
@@ -327,6 +342,43 @@ class HeadingInferencePass implements CleanupPass {
     return g.extraGap(i, i + 1) >= 0.5;
   }
 
+  /// Paragraph sources without real heading markup (KindleGen MOBI 6,
+  /// converted AZW3): each paragraph is already isolated, so the evidence
+  /// is wording, or a short centred line set in bold or capitals — the
+  /// way those books style "Chapter 3" / "THE RETURN". Blocks that already
+  /// carry a heading level are left alone.
+  Map<int, _Candidate> _paragraphCandidates(List<RawBlock> blocks) {
+    final out = <int, _Candidate>{};
+    for (var i = 0; i < blocks.length; i++) {
+      final b = blocks[i];
+      if (b.kind != BlockKind.paragraph || b.level != null || b.quote) {
+        continue;
+      }
+      if (b.text.contains('\n')) continue; // verse, addresses
+      final t = b.text.trim();
+      if (!_passesTextGuard(t)) continue;
+      final words = t.split(_spaces).length;
+      final pattern = patternOf(t);
+      final styled = b.centered || _allBold(b);
+      if (pattern != null) {
+        // A bare number needs styling to be told from a stray numeral.
+        if (pattern == HeadingPattern.number && !styled) continue;
+        if (pattern == HeadingPattern.decimal && !styled) continue;
+        out[i] = _Candidate(pattern: pattern, centered: b.centered)
+          ..labelOnly = _isLabelOnly(t);
+        continue;
+      }
+      final allCaps = !_lower.hasMatch(t);
+      if (b.centered &&
+          (_allBold(b) || allCaps) &&
+          words <= 8 &&
+          !_sentenceEnd.hasMatch(t)) {
+        out[i] = _Candidate(bold: true, centered: true);
+      }
+    }
+    return out;
+  }
+
   /// TXT: wording plus blank lines around it (or the file's start/end).
   Map<int, _Candidate> _textCandidates(List<RawBlock> blocks) {
     final out = <int, _Candidate>{};
@@ -440,7 +492,7 @@ class HeadingInferencePass implements CleanupPass {
       }
       if (j >= blocks.length || j - i > 3) continue;
       final b = blocks[j];
-      if (b.kind != BlockKind.line) continue;
+      if (b.kind == BlockKind.heading || b.level != null) continue;
       final existing = candidates[j];
       if (existing != null) {
         // Already a heading line of its own: fold it in unless it is
@@ -466,6 +518,9 @@ class HeadingInferencePass implements CleanupPass {
         final below = _isolatedBelow(blocks, g, j);
         titleLike =
             below && (ratio >= 1.1 || _allBold(b) || g.isCentered(j) || allCaps);
+      } else if (b.kind != BlockKind.line) {
+        // Paragraph sources: every block stands alone already.
+        titleLike = allCaps || b.centered || _allBold(b);
       } else {
         final blankAfter =
             j + 1 >= blocks.length || blocks[j + 1].text.trim().isEmpty;
@@ -523,7 +578,11 @@ class HeadingInferencePass implements CleanupPass {
           patternLevelFromSize.containsKey(c.pattern)) {
         c.level = patternLevelFromSize[c.pattern];
       } else if (c.bold) {
-        c.level = math.min(6, repeated.length + 1);
+        // Below any sized or worded headings ("PART ONE" over a bold
+        // centred chapter title).
+        final below = repeated.isNotEmpty ||
+            heads.any((h) => h.pattern == HeadingPattern.part);
+        c.level = math.min(6, repeated.length + (below ? 2 : 1));
       } else {
         c.level = switch (c.pattern!) {
           HeadingPattern.part => 1,
