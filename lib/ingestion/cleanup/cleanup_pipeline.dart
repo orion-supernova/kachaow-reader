@@ -2,22 +2,37 @@ import '../enrichment/frequency_set.dart';
 import '../extractors/raw_block.dart';
 import 'cleanup_pass.dart';
 import 'dehyphenation_pass.dart';
+import 'drop_cap_pass.dart';
 import 'empty_block_pass.dart';
 import 'footnote_marker_pass.dart';
 import 'header_footer_pass.dart';
+import 'heading_inference_pass.dart';
 import 'line_merge_pass.dart';
+import 'scene_break_pass.dart';
+import 'smart_quotes_pass.dart';
 import 'toc_junk_pass.dart';
 import 'unicode_normalize_pass.dart';
 
-/// Ordered cleanup pipeline, configured per source format. Coordinate
-/// passes (header/footer, TOC, footnotes) are added by the PDF extractor
-/// path in a later stage of the build; the shared spine is here.
+/// Ordered cleanup pipeline, configured per source format.
+///
+/// The order matters:
+///
+///  1. characters first (ligatures, garbage, NFC, letter spacing) so every
+///     later pattern sees clean text;
+///  2. page furniture (PDF) before anything that measures layout, so a
+///     running head never looks like a heading or a verse line;
+///  3. scene-break ornaments and drop caps before heading inference — a
+///     40-pt "T" is not a heading, and "* * *" is not a paragraph;
+///  4. headings before dehyphenation/merging, so a heading line is never
+///     glued to the paragraph under it;
+///  5. merging, then quote styling on whole paragraphs, then the sweep.
 class CleanupPipeline {
   CleanupPipeline(this.passes);
 
   /// Passes for a format. [line]-based sources (txt, pdf) get the full
-  /// physical-line repair chain; paragraph sources (md, epub, docx) only
-  /// need character normalization and the final sweep.
+  /// physical-line repair chain; paragraph sources (md, epub, docx, …)
+  /// get character normalization, scene breaks, drop caps, quotes and the
+  /// final sweep.
   factory CleanupPipeline.forFormat(String format, FrequencySet frequencySet) {
     final lineBased = format == 'txt' || format == 'pdf';
     final isPdf = format == 'pdf';
@@ -28,8 +43,12 @@ class CleanupPipeline {
       if (isPdf) const HeaderFooterPass(),
       if (isPdf) const TocJunkPass(),
       if (isPdf) const FootnoteMarkerPass(),
+      const SceneBreakPass(),
+      DropCapPass(frequencySet),
+      if (lineBased) const HeadingInferencePass(),
       if (lineBased) DehyphenationPass(frequencySet),
       if (lineBased) const LineMergePass(),
+      const SmartQuotesPass(),
       const EmptyBlockPass(),
     ]);
   }
