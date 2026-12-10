@@ -315,6 +315,30 @@ class TtsService {
     return _availableVoices;
   }
   
+  /// Renders [text] silently at the platform's native normal rate (iOS
+  /// `AVSpeechUtterance.rate` 0.5, Android `setSpeechRate(1.0)`) and returns
+  /// the seconds of speech (silence trimmed), or null when the platform
+  /// can't measure. Feeds the per-voice pace calibration
+  /// (lib/features/audio/speech_rate.dart).
+  Future<double?> measureSpeechSeconds({
+    required String text,
+    required String language,
+    String? voiceId,
+  }) async {
+    if (kIsWeb || !(Platform.isIOS || Platform.isAndroid)) return null;
+    try {
+      final result = await _channel.invokeMethod<Object?>('measureSpeech', {
+        'text': text,
+        'language': language,
+        'voiceId': voiceId,
+      });
+      return result is num ? result.toDouble() : null;
+    } catch (e) {
+      debugPrint('TTS measureSpeech failed: $e');
+      return null;
+    }
+  }
+
   /// iOS only: Now Playing methods are silent no-ops elsewhere (the Android
   /// plugin answers notImplemented; media-session support can come later).
   bool get _supportsNowPlaying => !kIsWeb && Platform.isIOS;
@@ -341,11 +365,13 @@ class TtsService {
     }
   }
 
-  /// Refresh the lock-screen position/state readout.
+  /// Refresh the lock-screen position/state readout. [chapter] (when
+  /// given) becomes the card's title with the book as album.
   Future<void> updateNowPlaying({
     double? positionSec,
     double? durationSec,
     bool? isPlaying,
+    String? chapter,
   }) async {
     if (!_supportsNowPlaying) return;
     try {
@@ -353,6 +379,7 @@ class TtsService {
         'positionSec': positionSec,
         'durationSec': durationSec,
         'isPlaying': isPlaying,
+        'chapter': ?chapter,
       });
     } catch (e) {
       debugPrint('TTS updateNowPlaying failed: $e');

@@ -6346,6 +6346,552 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Onboarding will show on the next launch.'**
   String get ob4DevResetDone;
+
+  /// No description provided for @au4ChapterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {current} of {total}'**
+  String au4ChapterOf(int current, int total);
+
+  /// No description provided for @au4Wpm.
+  ///
+  /// In en, this message translates to:
+  /// **'{wpm} wpm'**
+  String au4Wpm(int wpm);
+
+  /// No description provided for @au4SleepIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep in {minutes} min'**
+  String au4SleepIn(int minutes);
+
+  /// No description provided for @au4SleepAtChapterEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeps at chapter end'**
+  String get au4SleepAtChapterEnd;
+
+  /// No description provided for @au4SleepOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No sleep timer'**
+  String get au4SleepOff;
+
+  /// No description provided for @au4Play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get au4Play;
+
+  /// No description provided for @au4Pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get au4Pause;
+
+  /// No description provided for @au4SkipBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 15 seconds'**
+  String get au4SkipBack;
+
+  /// No description provided for @au4SkipForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 15 seconds'**
+  String get au4SkipForward;
+
+  /// No description provided for @au4SleepMinus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer minus 5 minutes'**
+  String get au4SleepMinus;
+
+  /// No description provided for @au4SleepPlus.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer plus 5 minutes'**
+  String get au4SleepPlus;
+
+  /// No description provided for @au4Speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Change speed'**
+  String get au4Speed;
+
+  /// No description provided for @au4Close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get au4Close;
+
+  /// No description provided for @au4ChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get au4ChannelName;
+
+  /// No description provided for @au4SleepTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep timer'**
+  String get au4SleepTimer;
+
+  /// No description provided for @au4SleepFineTune.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine-tune'**
+  String get au4SleepFineTune;
+
+  /// No description provided for @au4SleepLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String au4SleepLeft(String time);
+
+  /// No description provided for @au4SleepAddMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'+{minutes} min'**
+  String au4SleepAddMinutes(int minutes);
+
+  /// No description provided for @au4SleepRemoveMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'−{minutes} min'**
+  String au4SleepRemoveMinutes(int minutes);
+
+  /// No description provided for @au4SleepLockScreenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also adjust it from the lock screen.'**
+  String get au4SleepLockScreenHint;
+
+  /// No description provided for @vo4TierSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Device voices'**
+  String get vo4TierSystem;
+
+  /// No description provided for @vo4TierSystemDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Built into your device, always available.'**
+  String get vo4TierSystemDesc;
+
+  /// No description provided for @vo4TierNeural.
+  ///
+  /// In en, this message translates to:
+  /// **'Neural voices'**
+  String get vo4TierNeural;
+
+  /// No description provided for @vo4TierNeuralDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Natural on-device voices. Download once, then they work offline.'**
+  String get vo4TierNeuralDesc;
+
+  /// No description provided for @vo4TierAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced voices'**
+  String get vo4TierAdvanced;
+
+  /// No description provided for @vo4TierAdvancedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger on-device models with richer, more expressive reading. Offline and private.'**
+  String get vo4TierAdvancedDesc;
+
+  /// No description provided for @vo4TierCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs'**
+  String get vo4TierCloud;
+
+  /// No description provided for @vo4TierCloudDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.'**
+  String get vo4TierCloudDesc;
+
+  /// No description provided for @vo4BadgePro.
+  ///
+  /// In en, this message translates to:
+  /// **'PRO'**
+  String get vo4BadgePro;
+
+  /// No description provided for @vo4BadgeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'FREE'**
+  String get vo4BadgeFree;
+
+  /// No description provided for @vo4QualityPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'PERSONAL'**
+  String get vo4QualityPersonal;
+
+  /// No description provided for @vo4ShowAllVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} voices'**
+  String vo4ShowAllVoices(int count);
+
+  /// No description provided for @vo4ShowFewerVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get vo4ShowFewerVoices;
+
+  /// No description provided for @vo4BetterVoicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get better device voices'**
+  String get vo4BetterVoicesTitle;
+
+  /// No description provided for @vo4BetterVoicesIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.'**
+  String get vo4BetterVoicesIos;
+
+  /// No description provided for @vo4BetterVoicesAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).'**
+  String get vo4BetterVoicesAndroid;
+
+  /// No description provided for @vo4OpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get vo4OpenSettings;
+
+  /// No description provided for @vo4PersonalVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Personal Voice'**
+  String get vo4PersonalVoiceTitle;
+
+  /// No description provided for @vo4PersonalVoiceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Ka-Chaow read in the voice you created on this device.'**
+  String get vo4PersonalVoiceDesc;
+
+  /// No description provided for @vo4PersonalVoiceAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get vo4PersonalVoiceAllow;
+
+  /// No description provided for @vo4PersonalVoiceDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.'**
+  String get vo4PersonalVoiceDenied;
+
+  /// No description provided for @vo4PersonalVoiceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.'**
+  String get vo4PersonalVoiceNone;
+
+  /// No description provided for @vo4ModelLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'{languages} · {size} MB'**
+  String vo4ModelLanguages(String languages, int size);
+
+  /// No description provided for @vo4LangEnTr.
+  ///
+  /// In en, this message translates to:
+  /// **'English, Turkish + 29 more'**
+  String get vo4LangEnTr;
+
+  /// No description provided for @vo4LangEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get vo4LangEn;
+
+  /// No description provided for @vo4DownloadModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get vo4DownloadModel;
+
+  /// No description provided for @vo4ResumeDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get vo4ResumeDownload;
+
+  /// No description provided for @vo4PauseDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause download'**
+  String get vo4PauseDownload;
+
+  /// No description provided for @vo4Paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused at {percent}%'**
+  String vo4Paused(String percent);
+
+  /// No description provided for @vo4Downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} MB'**
+  String vo4Downloading(int done, int total);
+
+  /// No description provided for @vo4Unpacking.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpacking…'**
+  String get vo4Unpacking;
+
+  /// No description provided for @vo4DeleteModelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this model?'**
+  String get vo4DeleteModelTitle;
+
+  /// No description provided for @vo4DeleteModelMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its voices will stop working until you download it again.'**
+  String get vo4DeleteModelMessage;
+
+  /// No description provided for @vo4DownloadFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the model to use this voice'**
+  String get vo4DownloadFirst;
+
+  /// No description provided for @vo4AccentUs.
+  ///
+  /// In en, this message translates to:
+  /// **'American'**
+  String get vo4AccentUs;
+
+  /// No description provided for @vo4AccentGb.
+  ///
+  /// In en, this message translates to:
+  /// **'British'**
+  String get vo4AccentGb;
+
+  /// No description provided for @vo4Female.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get vo4Female;
+
+  /// No description provided for @vo4Male.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get vo4Male;
+
+  /// No description provided for @vo4CloudAddKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect ElevenLabs'**
+  String get vo4CloudAddKey;
+
+  /// No description provided for @vo4CloudAddKeyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste an API key from elevenlabs.io › Developers › API keys.'**
+  String get vo4CloudAddKeyDesc;
+
+  /// No description provided for @vo4CloudKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs API key'**
+  String get vo4CloudKeyTitle;
+
+  /// No description provided for @vo4CloudKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'sk_…'**
+  String get vo4CloudKeyHint;
+
+  /// No description provided for @vo4CloudKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.'**
+  String get vo4CloudKeyHelp;
+
+  /// No description provided for @vo4CloudKeyPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get vo4CloudKeyPaste;
+
+  /// No description provided for @vo4CloudKeySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get vo4CloudKeySave;
+
+  /// No description provided for @vo4CloudKeyChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking key…'**
+  String get vo4CloudKeyChecking;
+
+  /// No description provided for @vo4CloudKeyRow.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get vo4CloudKeyRow;
+
+  /// No description provided for @vo4CloudRemoveKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get vo4CloudRemoveKey;
+
+  /// No description provided for @vo4CloudRemoveKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect ElevenLabs?'**
+  String get vo4CloudRemoveKeyTitle;
+
+  /// No description provided for @vo4CloudRemoveKeyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The key is deleted from this device. Narration switches to the automatic voice.'**
+  String get vo4CloudRemoveKeyMessage;
+
+  /// No description provided for @vo4CloudUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {limit} characters left this period'**
+  String vo4CloudUsage(String left, String limit);
+
+  /// No description provided for @vo4CloudModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get vo4CloudModel;
+
+  /// No description provided for @vo4CloudModelQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Best quality'**
+  String get vo4CloudModelQuality;
+
+  /// No description provided for @vo4CloudModelFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster, half the cost'**
+  String get vo4CloudModelFast;
+
+  /// No description provided for @vo4CloudVoicesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your voices…'**
+  String get vo4CloudVoicesLoading;
+
+  /// No description provided for @vo4CloudNoVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No voices in your ElevenLabs library yet.'**
+  String get vo4CloudNoVoices;
+
+  /// No description provided for @vo4CloudRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get vo4CloudRetry;
+
+  /// No description provided for @vo4CloudClearCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear saved audio'**
+  String get vo4CloudClearCache;
+
+  /// No description provided for @vo4CloudCacheSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB saved for replay'**
+  String vo4CloudCacheSize(String size);
+
+  /// No description provided for @vo4ErrNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your ElevenLabs account first.'**
+  String get vo4ErrNoKey;
+
+  /// No description provided for @vo4ErrInvalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs didn’t accept this key. Check it, or create a new one.'**
+  String get vo4ErrInvalidKey;
+
+  /// No description provided for @vo4ErrPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.'**
+  String get vo4ErrPermission;
+
+  /// No description provided for @vo4ErrQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.'**
+  String get vo4ErrQuota;
+
+  /// No description provided for @vo4ErrRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs is busy. Narration uses the device voice and tries again shortly.'**
+  String get vo4ErrRateLimited;
+
+  /// No description provided for @vo4ErrVoiceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice is no longer in your ElevenLabs library.'**
+  String get vo4ErrVoiceMissing;
+
+  /// No description provided for @vo4ErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re offline. Narration uses the device voice until you reconnect.'**
+  String get vo4ErrOffline;
+
+  /// No description provided for @vo4ErrServer.
+  ///
+  /// In en, this message translates to:
+  /// **'ElevenLabs had a problem. Narration uses the device voice for now.'**
+  String get vo4ErrServer;
+
+  /// No description provided for @vo4FallbackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrating with the device voice'**
+  String get vo4FallbackNote;
+
+  /// No description provided for @vo4SampleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No sample for this voice'**
+  String get vo4SampleUnavailable;
+
+  /// No description provided for @vo4LangTr.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get vo4LangTr;
+
+  /// No description provided for @vo4VoiceSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} · {size} MB'**
+  String vo4VoiceSize(String language, int size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

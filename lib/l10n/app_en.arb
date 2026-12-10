@@ -2079,5 +2079,202 @@
   "ob4DevForceFree": "Free",
   "ob4DevShowPaywall": "Show the paywall",
   "ob4DevResetOnboarding": "Reset onboarding",
-  "ob4DevResetDone": "Onboarding will show on the next launch."
+  "ob4DevResetDone": "Onboarding will show on the next launch.",
+  "au4ChapterOf": "Chapter {current} of {total}",
+  "@au4ChapterOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "au4Wpm": "{wpm} wpm",
+  "@au4Wpm": {
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepIn": "Sleep in {minutes} min",
+  "@au4SleepIn": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepAtChapterEnd": "Sleeps at chapter end",
+  "au4SleepOff": "No sleep timer",
+  "au4Play": "Play",
+  "au4Pause": "Pause",
+  "au4SkipBack": "Back 15 seconds",
+  "au4SkipForward": "Forward 15 seconds",
+  "au4SleepMinus": "Sleep timer minus 5 minutes",
+  "au4SleepPlus": "Sleep timer plus 5 minutes",
+  "au4Speed": "Change speed",
+  "au4Close": "Close",
+  "au4ChannelName": "Listening",
+  "au4SleepTimer": "Sleep timer",
+  "au4SleepFineTune": "Fine-tune",
+  "au4SleepLeft": "{time} left",
+  "@au4SleepLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "au4SleepAddMinutes": "+{minutes} min",
+  "@au4SleepAddMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepRemoveMinutes": "−{minutes} min",
+  "@au4SleepRemoveMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "au4SleepLockScreenHint": "You can also adjust it from the lock screen.",
+  "vo4TierSystem": "Device voices",
+  "vo4TierSystemDesc": "Built into your device, always available.",
+  "vo4TierNeural": "Neural voices",
+  "vo4TierNeuralDesc": "Natural on-device voices. Download once, then they work offline.",
+  "vo4TierAdvanced": "Advanced voices",
+  "vo4TierAdvancedDesc": "Larger on-device models with richer, more expressive reading. Offline and private.",
+  "vo4TierCloud": "ElevenLabs",
+  "vo4TierCloudDesc": "Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.",
+  "vo4BadgePro": "PRO",
+  "vo4BadgeFree": "FREE",
+  "vo4QualityPersonal": "PERSONAL",
+  "vo4ShowAllVoices": "Show all {count} voices",
+  "@vo4ShowAllVoices": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4ShowFewerVoices": "Show fewer",
+  "vo4BetterVoicesTitle": "Get better device voices",
+  "vo4BetterVoicesIos": "Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.",
+  "vo4BetterVoicesAndroid": "More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).",
+  "vo4OpenSettings": "Open Settings",
+  "vo4PersonalVoiceTitle": "Your Personal Voice",
+  "vo4PersonalVoiceDesc": "Let Ka-Chaow read in the voice you created on this device.",
+  "vo4PersonalVoiceAllow": "Allow",
+  "vo4PersonalVoiceDenied": "Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.",
+  "vo4PersonalVoiceNone": "Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.",
+  "vo4ModelLanguages": "{languages} · {size} MB",
+  "@vo4ModelLanguages": {
+    "placeholders": {
+      "languages": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4LangEnTr": "English, Turkish + 29 more",
+  "vo4LangEn": "English",
+  "vo4DownloadModel": "Download",
+  "vo4ResumeDownload": "Resume",
+  "vo4PauseDownload": "Pause download",
+  "vo4Paused": "Paused at {percent}%",
+  "@vo4Paused": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4Downloading": "{done} of {total} MB",
+  "@vo4Downloading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4Unpacking": "Unpacking…",
+  "vo4DeleteModelTitle": "Delete this model?",
+  "vo4DeleteModelMessage": "Its voices will stop working until you download it again.",
+  "vo4DownloadFirst": "Download the model to use this voice",
+  "vo4AccentUs": "American",
+  "vo4AccentGb": "British",
+  "vo4Female": "Female",
+  "vo4Male": "Male",
+  "vo4CloudAddKey": "Connect ElevenLabs",
+  "vo4CloudAddKeyDesc": "Paste an API key from elevenlabs.io › Developers › API keys.",
+  "vo4CloudKeyTitle": "ElevenLabs API key",
+  "vo4CloudKeyHint": "sk_…",
+  "vo4CloudKeyHelp": "Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.",
+  "vo4CloudKeyPaste": "Paste",
+  "vo4CloudKeySave": "Connect",
+  "vo4CloudKeyChecking": "Checking key…",
+  "vo4CloudKeyRow": "API key",
+  "vo4CloudRemoveKey": "Disconnect",
+  "vo4CloudRemoveKeyTitle": "Disconnect ElevenLabs?",
+  "vo4CloudRemoveKeyMessage": "The key is deleted from this device. Narration switches to the automatic voice.",
+  "vo4CloudUsage": "{left} of {limit} characters left this period",
+  "@vo4CloudUsage": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4CloudModel": "Model",
+  "vo4CloudModelQuality": "Best quality",
+  "vo4CloudModelFast": "Faster, half the cost",
+  "vo4CloudVoicesLoading": "Loading your voices…",
+  "vo4CloudNoVoices": "No voices in your ElevenLabs library yet.",
+  "vo4CloudRetry": "Try again",
+  "vo4CloudClearCache": "Clear saved audio",
+  "vo4CloudCacheSize": "{size} MB saved for replay",
+  "@vo4CloudCacheSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4ErrNoKey": "Connect your ElevenLabs account first.",
+  "vo4ErrInvalidKey": "ElevenLabs didn’t accept this key. Check it, or create a new one.",
+  "vo4ErrPermission": "This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.",
+  "vo4ErrQuota": "Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.",
+  "vo4ErrRateLimited": "ElevenLabs is busy. Narration uses the device voice and tries again shortly.",
+  "vo4ErrVoiceMissing": "This voice is no longer in your ElevenLabs library.",
+  "vo4ErrOffline": "You’re offline. Narration uses the device voice until you reconnect.",
+  "vo4ErrServer": "ElevenLabs had a problem. Narration uses the device voice for now.",
+  "vo4FallbackNote": "Narrating with the device voice",
+  "vo4SampleUnavailable": "No sample for this voice",
+  "vo4LangTr": "Turkish",
+  "vo4VoiceSize": "{language} · {size} MB",
+  "@vo4VoiceSize": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  }
 }

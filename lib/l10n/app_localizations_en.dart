@@ -3541,4 +3541,303 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ob4DevResetDone => 'Onboarding will show on the next launch.';
+
+  @override
+  String au4ChapterOf(int current, int total) {
+    return 'Chapter $current of $total';
+  }
+
+  @override
+  String au4Wpm(int wpm) {
+    return '$wpm wpm';
+  }
+
+  @override
+  String au4SleepIn(int minutes) {
+    return 'Sleep in $minutes min';
+  }
+
+  @override
+  String get au4SleepAtChapterEnd => 'Sleeps at chapter end';
+
+  @override
+  String get au4SleepOff => 'No sleep timer';
+
+  @override
+  String get au4Play => 'Play';
+
+  @override
+  String get au4Pause => 'Pause';
+
+  @override
+  String get au4SkipBack => 'Back 15 seconds';
+
+  @override
+  String get au4SkipForward => 'Forward 15 seconds';
+
+  @override
+  String get au4SleepMinus => 'Sleep timer minus 5 minutes';
+
+  @override
+  String get au4SleepPlus => 'Sleep timer plus 5 minutes';
+
+  @override
+  String get au4Speed => 'Change speed';
+
+  @override
+  String get au4Close => 'Close';
+
+  @override
+  String get au4ChannelName => 'Listening';
+
+  @override
+  String get au4SleepTimer => 'Sleep timer';
+
+  @override
+  String get au4SleepFineTune => 'Fine-tune';
+
+  @override
+  String au4SleepLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String au4SleepAddMinutes(int minutes) {
+    return '+$minutes min';
+  }
+
+  @override
+  String au4SleepRemoveMinutes(int minutes) {
+    return '−$minutes min';
+  }
+
+  @override
+  String get au4SleepLockScreenHint => 'You can also adjust it from the lock screen.';
+
+  @override
+  String get vo4TierSystem => 'Device voices';
+
+  @override
+  String get vo4TierSystemDesc => 'Built into your device, always available.';
+
+  @override
+  String get vo4TierNeural => 'Neural voices';
+
+  @override
+  String get vo4TierNeuralDesc => 'Natural on-device voices. Download once, then they work offline.';
+
+  @override
+  String get vo4TierAdvanced => 'Advanced voices';
+
+  @override
+  String get vo4TierAdvancedDesc => 'Larger on-device models with richer, more expressive reading. Offline and private.';
+
+  @override
+  String get vo4TierCloud => 'ElevenLabs';
+
+  @override
+  String get vo4TierCloudDesc => 'Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.';
+
+  @override
+  String get vo4BadgePro => 'PRO';
+
+  @override
+  String get vo4BadgeFree => 'FREE';
+
+  @override
+  String get vo4QualityPersonal => 'PERSONAL';
+
+  @override
+  String vo4ShowAllVoices(int count) {
+    return 'Show all $count voices';
+  }
+
+  @override
+  String get vo4ShowFewerVoices => 'Show fewer';
+
+  @override
+  String get vo4BetterVoicesTitle => 'Get better device voices';
+
+  @override
+  String get vo4BetterVoicesIos => 'Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.';
+
+  @override
+  String get vo4BetterVoicesAndroid => 'More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).';
+
+  @override
+  String get vo4OpenSettings => 'Open Settings';
+
+  @override
+  String get vo4PersonalVoiceTitle => 'Your Personal Voice';
+
+  @override
+  String get vo4PersonalVoiceDesc => 'Let Ka-Chaow read in the voice you created on this device.';
+
+  @override
+  String get vo4PersonalVoiceAllow => 'Allow';
+
+  @override
+  String get vo4PersonalVoiceDenied => 'Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.';
+
+  @override
+  String get vo4PersonalVoiceNone => 'Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.';
+
+  @override
+  String vo4ModelLanguages(String languages, int size) {
+    return '$languages · $size MB';
+  }
+
+  @override
+  String get vo4LangEnTr => 'English, Turkish + 29 more';
+
+  @override
+  String get vo4LangEn => 'English';
+
+  @override
+  String get vo4DownloadModel => 'Download';
+
+  @override
+  String get vo4ResumeDownload => 'Resume';
+
+  @override
+  String get vo4PauseDownload => 'Pause download';
+
+  @override
+  String vo4Paused(String percent) {
+    return 'Paused at $percent%';
+  }
+
+  @override
+  String vo4Downloading(int done, int total) {
+    return '$done of $total MB';
+  }
+
+  @override
+  String get vo4Unpacking => 'Unpacking…';
+
+  @override
+  String get vo4DeleteModelTitle => 'Delete this model?';
+
+  @override
+  String get vo4DeleteModelMessage => 'Its voices will stop working until you download it again.';
+
+  @override
+  String get vo4DownloadFirst => 'Download the model to use this voice';
+
+  @override
+  String get vo4AccentUs => 'American';
+
+  @override
+  String get vo4AccentGb => 'British';
+
+  @override
+  String get vo4Female => 'Female';
+
+  @override
+  String get vo4Male => 'Male';
+
+  @override
+  String get vo4CloudAddKey => 'Connect ElevenLabs';
+
+  @override
+  String get vo4CloudAddKeyDesc => 'Paste an API key from elevenlabs.io › Developers › API keys.';
+
+  @override
+  String get vo4CloudKeyTitle => 'ElevenLabs API key';
+
+  @override
+  String get vo4CloudKeyHint => 'sk_…';
+
+  @override
+  String get vo4CloudKeyHelp => 'Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.';
+
+  @override
+  String get vo4CloudKeyPaste => 'Paste';
+
+  @override
+  String get vo4CloudKeySave => 'Connect';
+
+  @override
+  String get vo4CloudKeyChecking => 'Checking key…';
+
+  @override
+  String get vo4CloudKeyRow => 'API key';
+
+  @override
+  String get vo4CloudRemoveKey => 'Disconnect';
+
+  @override
+  String get vo4CloudRemoveKeyTitle => 'Disconnect ElevenLabs?';
+
+  @override
+  String get vo4CloudRemoveKeyMessage => 'The key is deleted from this device. Narration switches to the automatic voice.';
+
+  @override
+  String vo4CloudUsage(String left, String limit) {
+    return '$left of $limit characters left this period';
+  }
+
+  @override
+  String get vo4CloudModel => 'Model';
+
+  @override
+  String get vo4CloudModelQuality => 'Best quality';
+
+  @override
+  String get vo4CloudModelFast => 'Faster, half the cost';
+
+  @override
+  String get vo4CloudVoicesLoading => 'Loading your voices…';
+
+  @override
+  String get vo4CloudNoVoices => 'No voices in your ElevenLabs library yet.';
+
+  @override
+  String get vo4CloudRetry => 'Try again';
+
+  @override
+  String get vo4CloudClearCache => 'Clear saved audio';
+
+  @override
+  String vo4CloudCacheSize(String size) {
+    return '$size MB saved for replay';
+  }
+
+  @override
+  String get vo4ErrNoKey => 'Connect your ElevenLabs account first.';
+
+  @override
+  String get vo4ErrInvalidKey => 'ElevenLabs didn’t accept this key. Check it, or create a new one.';
+
+  @override
+  String get vo4ErrPermission => 'This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.';
+
+  @override
+  String get vo4ErrQuota => 'Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.';
+
+  @override
+  String get vo4ErrRateLimited => 'ElevenLabs is busy. Narration uses the device voice and tries again shortly.';
+
+  @override
+  String get vo4ErrVoiceMissing => 'This voice is no longer in your ElevenLabs library.';
+
+  @override
+  String get vo4ErrOffline => 'You’re offline. Narration uses the device voice until you reconnect.';
+
+  @override
+  String get vo4ErrServer => 'ElevenLabs had a problem. Narration uses the device voice for now.';
+
+  @override
+  String get vo4FallbackNote => 'Narrating with the device voice';
+
+  @override
+  String get vo4SampleUnavailable => 'No sample for this voice';
+
+  @override
+  String get vo4LangTr => 'Turkish';
+
+  @override
+  String vo4VoiceSize(String language, int size) {
+    return '$language · $size MB';
+  }
 }
