@@ -11,7 +11,7 @@ enum VoiceTier {
   /// Large downloadable on-device models (Kokoro) — Pro.
   advanced,
 
-  /// Cloud voices through the user's ElevenLabs key — Pro.
+  /// ElevenLabs cloud voices ("Studio Voices") through our proxy — Pro.
   elevenLabs,
 }
 

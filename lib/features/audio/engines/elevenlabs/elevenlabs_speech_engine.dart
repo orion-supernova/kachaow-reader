@@ -7,20 +7,22 @@ import '../../../reader/speech_engine.dart';
 import '../../../reader/tts_service.dart';
 import '../timed_playback.dart';
 import 'elevenlabs_alignment.dart';
+import 'elevenlabs_auth.dart';
 import 'elevenlabs_cache.dart';
 import 'elevenlabs_client.dart';
 import 'elevenlabs_models.dart';
 
-/// The last ElevenLabs problem narration ran into, for the voice settings
-/// screen ("quota used up — narrating with the device voice").
+/// The last cloud-voice problem narration ran into, for the voice settings
+/// screen ("allowance used up — narrating with the device voice").
 class ElevenLabsHealth extends ValueNotifier<ElevenLabsException?> {
   ElevenLabsHealth() : super(null);
   void report(ElevenLabsException? e) => value = e;
 }
 
-/// Cloud narration through ElevenLabs (Pro, bring-your-own-key).
+/// Cloud narration with ElevenLabs voices (Pro), through our TTS proxy.
 ///
-/// Each utterance streams from `stream/with-timestamps` as 24 kHz PCM into a
+/// Each utterance streams from the proxy's `/tts` (ElevenLabs
+/// `stream/with-timestamps` underneath) as 24 kHz PCM into a
 /// SoLoud buffer stream, so audio starts on the first chunk; the character
 /// alignment that rides along is mapped to word boundaries and emitted as
 /// the audio clock reaches each word. Finished sentences are cached on disk
@@ -30,9 +32,11 @@ class ElevenLabsHealth extends ValueNotifier<ElevenLabsException?> {
 ///
 /// Failures never leave the reader silent: the utterance is handed to
 /// [fallback] (the system voice) with the same requestId, and [health]
-/// records why. Errors the user must fix (bad key, quota, missing voice)
-/// open a circuit so later sentences go straight to the fallback instead of
-/// failing one by one; transient ones (offline, busy) retry after a pause.
+/// records why. Errors that won't fix themselves (not Pro, voice gone,
+/// service unavailable) open a circuit so later sentences go straight to
+/// the fallback instead of failing one by one; an exhausted monthly
+/// allowance waits for its reset date; transient ones (offline, busy)
+/// retry after a pause.
 class ElevenLabsSpeechEngine
     implements SpeechEngine, LiveRateControl, SpeechPrefetch {
   ElevenLabsSpeechEngine({
@@ -61,6 +65,7 @@ class ElevenLabsSpeechEngine
   final DateTime Function() _clock;
 
   static const _transientBackoff = Duration(seconds: 30);
+  static const _maxBackoff = Duration(minutes: 10);
 
   final _onFinish = StreamController<int?>.broadcast();
   final _onWordBoundary = StreamController<TtsWordBoundary>.broadcast();
@@ -82,12 +87,13 @@ class ElevenLabsSpeechEngine
   double _rate = 0.5;
   String? _previousText;
 
-  /// Set after an error the user must fix; cleared by [resetCircuit] (key
-  /// or voice changed) — until then everything goes to [fallback].
+  /// Set after an error that won't fix itself; cleared by [resetCircuit]
+  /// (Pro status, voice or model changed) — until then everything goes to
+  /// [fallback].
   ElevenLabsException? _blockedBy;
   DateTime? _retryAfter;
 
-  /// Clears the circuit breaker (call when the key, voice or model change).
+  /// Clears the circuit breaker (call when Pro status, voice or model change).
   void resetCircuit() {
     _blockedBy = null;
     _retryAfter = null;
@@ -118,7 +124,7 @@ class ElevenLabsSpeechEngine
     _rate = rate;
 
     final voiceId = selectedVoiceId();
-    if (voiceId == null || _circuitOpen) {
+    if (voiceId == null || _circuitOpen || !_fitsOneRequest(text)) {
       return _speakFallback(text, rate, requestId);
     }
     final model = modelId();
@@ -160,12 +166,33 @@ class ElevenLabsSpeechEngine
     }
   }
 
+  /// A sentence longer than the proxy accepts in one request (a run-on
+  /// "sentence" with no punctuation) is narrated on-device instead.
+  static bool _fitsOneRequest(String text) =>
+      text.length <= TtsProxyConfig.maxCharsPerRequest;
+
   void _noteFailure(ElevenLabsException e) {
     health.report(e);
-    if (e.isTransient) {
-      _retryAfter = _clock().add(_transientBackoff);
-    } else {
-      _blockedBy = e;
+    final now = _clock();
+    switch (e.kind) {
+      case ElevenLabsErrorKind.quotaExceeded:
+        // Wait for the monthly reset (the proxy says when).
+        final reset = e.resetsAt;
+        _retryAfter = reset != null && reset.isAfter(now)
+            ? reset
+            : now.add(const Duration(hours: 1));
+      case ElevenLabsErrorKind.rateLimited ||
+          ElevenLabsErrorKind.server ||
+          ElevenLabsErrorKind.offline ||
+          ElevenLabsErrorKind.unknown:
+        var wait = e.retryAfter ?? _transientBackoff;
+        if (wait < _transientBackoff) wait = _transientBackoff;
+        if (wait > _maxBackoff) wait = _maxBackoff;
+        _retryAfter = now.add(wait);
+      case ElevenLabsErrorKind.notPro ||
+          ElevenLabsErrorKind.voiceNotFound ||
+          ElevenLabsErrorKind.unavailable:
+        _blockedBy = e;
     }
   }
 
@@ -402,7 +429,12 @@ class ElevenLabsSpeechEngine
   @override
   Future<void> prefetch(String text, double rate) async {
     final voiceId = selectedVoiceId();
-    if (voiceId == null || _circuitOpen || text.trim().isEmpty) return;
+    if (voiceId == null ||
+        _circuitOpen ||
+        text.trim().isEmpty ||
+        !_fitsOneRequest(text)) {
+      return;
+    }
     final key = ElevenLabsAudioCache.keyFor(
       voiceId: voiceId,
       modelId: modelId(),
@@ -437,8 +469,16 @@ class ElevenLabsSpeechEngine
           ),
         );
       }
+    } on ElevenLabsException catch (e) {
+      // Prefetch is best effort, but a verdict that will doom the next
+      // speak() too (not Pro, allowance used up) is worth knowing now: the
+      // next sentence then goes straight to the device voice, gap-free.
+      if (e.kind == ElevenLabsErrorKind.notPro ||
+          e.kind == ElevenLabsErrorKind.quotaExceeded) {
+        _noteFailure(e);
+      }
     } catch (_) {
-      // Prefetch is best effort; speak() will report real problems.
+      // Best effort; speak() will report real problems.
     } finally {
       _prefetching.remove(key);
     }
@@ -480,7 +520,7 @@ class ElevenLabsSpeechEngine
   }
 
   /// Synthesizes [text] with [voiceId] and returns it as WAV bytes, for a
-  /// voice that has no free preview clip. Costs ~text.length credits.
+  /// voice that has no free preview clip. Counts against the allowance.
   Future<Uint8List?> previewSynthesizedBytes({
     required String voiceId,
     required String text,

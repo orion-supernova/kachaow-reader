@@ -56,6 +56,9 @@ class AudioNarrator {
   final RsvpController controller;
   final SpeechEngine engine;
 
+  /// Sentences a [SpeechPrefetch] engine is asked to prepare ahead.
+  static const prefetchDepth = 2;
+
   /// Whether the reader is currently in audio mode (settings are the
   /// reader's concern, not the narrator's).
   final bool Function() isActive;
@@ -140,18 +143,31 @@ class AudioNarrator {
   }
 
   /// Lets engines that synthesize audio ([SpeechPrefetch]) prepare the
-  /// sentence that [_onFinish] will speak next, so it starts without a gap.
-  /// The text is built exactly as [start] will build it after the advance.
+  /// sentences that [_onFinish] will speak next, so they start without a
+  /// gap. Looks [prefetchDepth] sentences ahead, one after another (a
+  /// short sentence can finish before a cloud synthesis of the next one
+  /// would). Texts are built exactly as [start] will build them.
   void _prefetchNext(SpokenSentence spoken, double rate) {
     final eng = engine;
     if (eng is! SpeechPrefetch || spoken.tokenIndices.isEmpty) return;
-    final next = spoken.tokenIndices.last + 1;
-    if (next >= controller.length) return;
-    final text = SpokenSentence.build(controller.tokens, next).text;
-    if (text.trim().isEmpty) return;
-    unawaited(
-      (eng as SpeechPrefetch).prefetch(text, rate).catchError((Object _) {}),
-    );
+    final requestId = _activeRequestId;
+    final texts = <String>[];
+    var next = spoken.tokenIndices.last + 1;
+    while (texts.length < prefetchDepth && next < controller.length) {
+      final sentence = SpokenSentence.build(controller.tokens, next);
+      if (sentence.tokenIndices.isEmpty || sentence.text.trim().isEmpty) break;
+      texts.add(sentence.text);
+      next = sentence.tokenIndices.last + 1;
+    }
+    unawaited(() async {
+      for (final text in texts) {
+        // Stop looking ahead once the listener paused or jumped.
+        if (_activeRequestId != requestId) return;
+        try {
+          await (eng as SpeechPrefetch).prefetch(text, rate);
+        } catch (_) {}
+      }
+    }());
   }
 
   /// Stops speech and invalidates the live request (pause, mode exit).
