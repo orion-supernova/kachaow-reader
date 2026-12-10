@@ -7,7 +7,7 @@ import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
-import '../../core/widgets/ka_back_button.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
@@ -15,15 +15,16 @@ import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../reader/reader_screen.dart';
 import '../stats/stats_screen.dart' show formatMinutes, formatCount;
-import 'book_card.dart' show estimatePages;
+import 'book_card.dart' show estimatePages, LibraryProgressBar;
 import 'collection_chips.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
 import 'format_label.dart';
 
-/// A book's home: the cover hero-flies here from the library grid, above
-/// progress, per-book reading stats, collections and metadata — and the
-/// "Continue reading" CTA that leads into the reader.
+/// A book's page: the cover hero-flies here from the library grid and sits
+/// large over a soft wash of its own colours; then title and author, one
+/// primary "Continue / Start reading" action, a tonal "Add to collection",
+/// your reading in this book, and the details in grouped cards.
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.bookId});
 
@@ -32,6 +33,7 @@ class BookDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     // Watch the live row so rename/progress refresh on return from the
     // reader; if the book vanishes (deleted elsewhere), leave gracefully.
     final books = ref.watch(booksProvider).value;
@@ -45,60 +47,139 @@ class BookDetailScreen extends ConsumerWidget {
       return Scaffold(backgroundColor: ka.canvas, body: const SizedBox());
     }
 
+    final dark = ka.brightness == Brightness.dark;
+    final media = MediaQuery.of(context);
+    final top = media.padding.top;
+    final screenW = media.size.width;
+    final coverW = (screenW * 0.5).clamp(150.0, 230.0);
+    final washH = top + 64 + coverW * 1.5 + 120;
+    final buttonBg = ka.surfaceRaised.withValues(alpha: dark ? 0.55 : 0.7);
+
     return Scaffold(
       backgroundColor: ka.canvas,
-      appBar: AppBar(
-        leading: const KaBackButton(),
-        actions: [
-          IconButton(
-            tooltip: AppLocalizations.of(context)!.rename,
-            icon: Icon(context.icons.rename, color: ka.inkMuted, size: 21),
-            onPressed: () => _rename(context, ref, book),
-          ),
-          IconButton(
-            tooltip: AppLocalizations.of(context)!.deleteFromLibrary,
-            icon: Icon(context.icons.delete, color: ka.inkMuted, size: 21),
-            onPressed: () => _delete(context, ref, book),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 4, 24, 36),
+      body: Stack(
         children: [
-          Center(child: _FloatingCover(book: book)),
-          const SizedBox(height: 24),
-          Text(
-            book.title,
-            textAlign: TextAlign.center,
-            style: ka.display(size: 25),
-          ),
-          if (book.author.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Text(
-              book.author,
-              textAlign: TextAlign.center,
-              style: ka.ui(size: 14).copyWith(color: ka.inkMuted),
+          // The colour wash: the cover itself, blurred and veiled, melting
+          // into the canvas.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: washH,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(
+                  opacity: dark ? 0.6 : 0.55,
+                  child: BookCoverWash(book: book, sigma: 60),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        ka.canvas.withValues(alpha: dark ? 0.25 : 0.15),
+                        ka.canvas.withValues(alpha: dark ? 0.45 : 0.35),
+                        ka.canvas,
+                      ],
+                      stops: const [0, 0.6, 1],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 7),
-          Text(
-            _eyebrow(context, book),
-            textAlign: TextAlign.center,
-            style: ka
-                .mono(size: 10.5, color: ka.inkFaint)
-                .copyWith(letterSpacing: 1.6),
           ),
-          const SizedBox(height: 22),
-          _ProgressViz(book: book),
-          const SizedBox(height: 18),
-          _ContinueButton(book: book),
-          const SizedBox(height: 26),
-          _BookStatsStrip(bookId: book.id),
-          const SizedBox(height: 22),
-          _CollectionsRow(bookId: book.id),
-          const SizedBox(height: 22),
-          _MetadataCard(book: book),
+          ListView(
+            padding: EdgeInsets.fromLTRB(20, top + 60, 20, 40 + media.padding.bottom),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: SizedBox(
+                          width: coverW,
+                          height: coverW * 1.5,
+                          child: BookCoverHero(
+                            book: book,
+                            radius: 10,
+                            elevation: 1.5,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      Text(
+                        book.title,
+                        textAlign: TextAlign.center,
+                        style: ka.display(size: 27).copyWith(height: 1.15),
+                      ),
+                      if (book.author.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          book.author,
+                          textAlign: TextAlign.center,
+                          style: ka.ui(size: 16, color: ka.inkMuted),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Text(
+                        _eyebrow(context, book),
+                        textAlign: TextAlign.center,
+                        style: ka.ui(
+                          size: 13,
+                          weight: FontWeight.w500,
+                          color: ka.inkFaint,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      _ProgressViz(book: book),
+                      const SizedBox(height: 20),
+                      _ContinueButton(book: book),
+                      const SizedBox(height: 10),
+                      _CollectionsRow(bookId: book.id),
+                      _BookStatsStrip(bookId: book.id),
+                      _MetadataGroup(book: book),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Header: round actions floating over the wash.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: top,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+              child: Row(
+                children: [
+                  KaIconButton(
+                    icon: context.icons.back,
+                    tooltip: l10n.back,
+                    background: buttonBg,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const Spacer(),
+                  KaIconButton(
+                    icon: context.icons.rename,
+                    tooltip: l10n.rename,
+                    background: buttonBg,
+                    onPressed: () => _rename(context, ref, book),
+                  ),
+                  KaIconButton(
+                    icon: context.icons.delete,
+                    tooltip: l10n.deleteFromLibrary,
+                    background: buttonBg,
+                    onPressed: () => _delete(context, ref, book),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -112,11 +193,10 @@ class BookDetailScreen extends ConsumerWidget {
       l10n.pagesEyebrow(pages),
       if (book.chapterCount case final c?) l10n.chaptersEyebrow(c),
     ];
-    return parts.join(' · ');
+    return parts.join('  ·  ');
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref, Book book) async {
-    Haptics.tap();
     final l10n = AppLocalizations.of(context)!;
     final name = await showKaInputDialog(
       context,
@@ -131,7 +211,6 @@ class BookDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Book book) async {
-    Haptics.tap();
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showKaDialog(
       context,
@@ -146,41 +225,6 @@ class BookDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The hero landing spot: a large centered cover lifted off the canvas by
-/// a deep, subtly accent-tinted shadow.
-class _FloatingCover extends StatelessWidget {
-  const _FloatingCover({required this.book});
-
-  final Book book;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final width = MediaQuery.sizeOf(context).width;
-    final coverWidth = (width * 0.52).clamp(150.0, 250.0);
-    return Container(
-      width: coverWidth,
-      height: coverWidth * 1.5,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.38),
-            blurRadius: 38,
-            offset: const Offset(0, 18),
-          ),
-          BoxShadow(
-            color: ka.accent.withValues(alpha: 0.10),
-            blurRadius: 60,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: BookCoverHero(book: book, radius: 12),
-    );
-  }
-}
-
 class _ProgressViz extends ConsumerWidget {
   const _ProgressViz({required this.book});
 
@@ -189,6 +233,7 @@ class _ProgressViz extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final progress = book.tokenCount < 2
         ? 0.0
         : book.currentToken / (book.tokenCount - 1);
@@ -210,36 +255,24 @@ class _ProgressViz extends ConsumerWidget {
 
     return Column(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: SizedBox(
-            height: 6,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ColoredBox(color: ka.hairline.withValues(alpha: 0.7)),
-                FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: progress.clamp(0.0, 1.0),
-                  child: ColoredBox(color: ka.accent),
-                ),
-              ],
-            ),
-          ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: LibraryProgressBar(value: progress, height: 5),
         ),
         const SizedBox(height: 9),
         Text(
           finished
-              ? AppLocalizations.of(context)!.finishedNicelyDone
+              ? l10n.finishedNicelyDone
               : progress > 0.001
-              ? AppLocalizations.of(context)!.percentAboutLeft(
+              ? l10n.percentAboutLeft(
                   (progress * 100).round(),
                   formatMinutes(context, minutesLeft),
                 )
-              : AppLocalizations.of(
-                  context,
-                )!.notStartedAbout(formatMinutes(context, minutesLeft)),
-          style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
+              : l10n.notStartedAbout(formatMinutes(context, minutesLeft)),
+          textAlign: TextAlign.center,
+          style: ka
+              .ui(size: 13, color: ka.inkMuted)
+              .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
       ],
     );
@@ -253,30 +286,19 @@ class _ContinueButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final started = book.currentToken > 0;
-    return FilledButton.icon(
-      style: FilledButton.styleFrom(
-        backgroundColor: ka.accent,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
+    return KaButton(
+      label: started ? l10n.continueReading : l10n.startReading,
+      icon: context.icons.play,
+      large: true,
+      expand: true,
       onPressed: () {
         Haptics.press();
         Navigator.of(
           context,
         ).push(KaPageRoute(builder: (_) => ReaderScreen(book: book)));
       },
-      icon: Icon(context.icons.play, size: 20),
-      label: Text(
-        started
-            ? AppLocalizations.of(context)!.continueReading
-            : AppLocalizations.of(context)!.startReading,
-        style: ka
-            .ui(size: 15, weight: FontWeight.w600)
-            .copyWith(color: Colors.white),
-      ),
     );
   }
 }
@@ -290,59 +312,51 @@ class _BookStatsStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final totals = ref.watch(bookStatsProvider(bookId)).value;
     if (totals == null || totals.sessions == 0) return const SizedBox.shrink();
 
     Widget cell(String value, String label) => Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: ka
-                .display(size: 19)
-                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            // Long (Turkish) captions wrap to two lines — center the wrap so
-            // it doesn't read as a ragged accident under the centered value.
-            textAlign: TextAlign.center,
-            style: ka
-                .ui(size: 9, weight: FontWeight.w600)
-                .copyWith(color: ka.inkFaint, letterSpacing: 1.8),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: ka
+                  .ui(size: 20, weight: FontWeight.w700)
+                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              // Long (Turkish) captions wrap to two lines — center the wrap.
+              textAlign: TextAlign.center,
+              style: ka.ui(size: 12, color: ka.inkMuted),
+            ),
+          ],
+        ),
       ),
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ka.hairline),
-      ),
-      child: Row(
-        children: [
-          cell(
-            formatMinutes(context, totals.seconds ~/ 60),
-            AppLocalizations.of(context)!.timeInBook,
-          ),
-          cell(
-            formatCount(context, totals.words),
-            AppLocalizations.of(context)!.statsWordsRead,
-          ),
-          cell(
-            formatCount(context, totals.sessions),
-            AppLocalizations.of(context)!.sessionsLabel,
-          ),
-        ],
-      ),
+    return KaGroup(
+      header: l10n.lib2YourReading,
+      margin: const EdgeInsets.only(top: 28),
+      children: [
+        Row(
+          children: [
+            cell(formatMinutes(context, totals.seconds ~/ 60), l10n.timeInBook),
+            cell(formatCount(context, totals.words), l10n.statsWordsRead),
+            cell(formatCount(context, totals.sessions), l10n.sessionsLabel),
+          ],
+        ),
+      ],
     );
   }
 }
 
+/// The tonal "Add to collection" action, with the book's collections as
+/// small pills above it.
 class _CollectionsRow extends ConsumerWidget {
   const _CollectionsRow({required this.bookId});
 
@@ -351,86 +365,72 @@ class _CollectionsRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final all = ref.watch(collectionsProvider).value ?? const [];
     final memberOf =
         ref.watch(bookCollectionsProvider(bookId)).value ?? const <String>{};
     final mine = all.where((c) => memberOf.contains(c.id)).toList();
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final c in mine)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: ka.hairline),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: collectionColor(c.colorSeed, ka),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Text(c.name, style: ka.ui(size: 12)),
-              ],
-            ),
-          ),
-        // The pill draws ~28pt tall like its neighbours; the tappable area
-        // around it is a full 44pt.
-        InkWell(
-          onTap: () {
+        KaButton(
+          label: l10n.addToCollection,
+          icon: context.icons.add,
+          style: KaButtonStyle.tonal,
+          large: true,
+          expand: true,
+          onPressed: () {
             Haptics.tap();
             showCollectionPicker(context, bookId: bookId);
           },
-          borderRadius: BorderRadius.circular(30),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: ka.hairline),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(context.icons.add, size: 13, color: ka.inkMuted),
-                    const SizedBox(width: 5),
-                    Text(
-                      mine.isEmpty
-                          ? AppLocalizations.of(context)!.addToCollection
-                          : AppLocalizations.of(context)!.edit,
-                      style: ka.ui(size: 12).copyWith(color: ka.inkMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
+        if (mine.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final c in mine)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ka.fill,
+                    borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: collectionColor(c.colorSeed, ka),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        c.name,
+                        style: ka.ui(size: 13, weight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
-class _MetadataCard extends StatelessWidget {
-  const _MetadataCard({required this.book});
+class _MetadataGroup extends StatelessWidget {
+  const _MetadataGroup({required this.book});
 
   final Book book;
 
@@ -459,68 +459,70 @@ class _MetadataCard extends StatelessWidget {
         (l10n.metaPublisher, p),
     ];
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ka.hairline),
-      ),
-      child: Column(
-        children: [
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0) Divider(height: 1, color: ka.hairline),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              // A long publisher (or a Turkish label at large text) used to
-              // push the value off the card: the value now yields, wrapping
-              // to two lines and then ellipsizing, right-aligned.
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    row.$1,
-                    style: ka.ui(size: 13).copyWith(color: ka.inkMuted),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      row.$2,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: ka.ui(size: 13, weight: FontWeight.w600),
-                    ),
-                  ),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (book.description case final desc? when desc.isNotEmpty)
+          KaGroup(
+            header: l10n.lib2About,
+            margin: const EdgeInsets.only(top: 28),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Text(
+                  desc,
+                  style: ka.ui(size: 14.5).copyWith(height: 1.5),
+                ),
+              ),
+            ],
+          ),
+        KaGroup(
+          header: l10n.lib2Details,
+          margin: const EdgeInsets.only(top: 28),
+          children: [
+            for (final (label, value) in rows)
+              _DetailRow(label: label, value: value),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A label/value row in the details group. A long value (a publisher, or a
+/// Turkish label at large text) yields: it wraps to two lines and then
+/// ellipsizes, right-aligned, instead of pushing off the card.
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: ka.ui(size: 15, weight: FontWeight.w500)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: ka
+                    .ui(size: 15, color: ka.inkMuted)
+                    .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
               ),
             ),
           ],
-          if (book.description case final desc? when desc.isNotEmpty) ...[
-            Divider(height: 1, color: ka.hairline),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.aboutHeader,
-                    style: ka
-                        .ui(size: 10.5, weight: FontWeight.w700)
-                        .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    desc,
-                    style: ka
-                        .ui(size: 12.5)
-                        .copyWith(color: ka.inkMuted, height: 1.5),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

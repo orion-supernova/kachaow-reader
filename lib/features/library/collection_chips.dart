@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import 'library_menu.dart';
 
 /// Deterministic identity tint for a collection dot, derived from its
 /// colorSeed the same way generated covers derive their gradients.
@@ -23,12 +25,15 @@ Color collectionColor(int seed, KaTheme ka) {
 }
 
 /// Horizontal filter row under the library header:
-/// [ All · <collections…> · + New ]. The selected collection's chip grows a
-/// "⋯" button that opens rename/delete (long-press on any collection chip is
-/// the shortcut). Hidden entirely until the first collection exists — no
-/// empty chrome.
+/// [ All · <collections…> · + New ] as soft pills. The selected pill fills
+/// with ink; the selected collection grows a "⋯" that opens rename/delete
+/// (long-press on any collection pill is the shortcut). Hidden entirely
+/// until the first collection exists — no empty chrome.
 class CollectionChips extends ConsumerWidget {
-  const CollectionChips({super.key});
+  const CollectionChips({super.key, this.padding = 20});
+
+  /// Leading/trailing inset, matching the page gutter.
+  final double padding;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,10 +47,10 @@ class CollectionChips extends ConsumerWidget {
       height: _Chip.hitHeight,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: EdgeInsets.symmetric(horizontal: padding),
         children: [
           _Chip(
-            label: AppLocalizations.of(context)!.all,
+            label: l10n.all,
             selected: selected == null,
             onTap: () => _select(ref, null),
           ),
@@ -62,9 +67,10 @@ class CollectionChips extends ConsumerWidget {
           ],
           const SizedBox(width: 8),
           _Chip(
-            label: AppLocalizations.of(context)!.newLabel,
+            label: l10n.newLabel,
             leadingIcon: context.icons.add,
             selected: false,
+            quiet: true,
             onTap: () => createCollectionFlow(context, ref),
           ),
         ],
@@ -78,8 +84,8 @@ class CollectionChips extends ConsumerWidget {
   }
 }
 
-/// One filter pill. It draws ~30pt tall but its hit area spans the row's
-/// full [hitHeight]; a managed chip (the selected collection) splits that
+/// One filter pill. It draws 34pt tall but its hit area spans the row's
+/// full [hitHeight]; a managed pill (the selected collection) splits that
 /// area into "select" and a trailing "⋯ manage" zone, each full height.
 class _Chip extends StatelessWidget {
   const _Chip({
@@ -90,13 +96,14 @@ class _Chip extends StatelessWidget {
     this.manageLabel,
     this.dotColor,
     this.leadingIcon,
+    this.quiet = false,
   });
 
   /// Height of the tappable row — the minimum comfortable touch target.
   static const double hitHeight = 44;
 
   /// Vertical inset from the hit area to the drawn pill.
-  static const double _pillInset = 7;
+  static const double _pillInset = 5;
 
   final String label;
   final bool selected;
@@ -108,113 +115,98 @@ class _Chip extends StatelessWidget {
   final Color? dotColor;
   final IconData? leadingIcon;
 
+  /// The "+ New" pill: no fill, muted.
+  final bool quiet;
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final manage = onManage;
     final showManage = manage != null && selected;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-    );
+    final fg = selected ? ka.canvas : (quiet ? ka.inkMuted : ka.ink);
     return Stack(
       children: [
-        // The drawn pill, inset inside the taller hit area.
         Positioned.fill(
           top: _pillInset,
           bottom: _pillInset,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
             decoration: BoxDecoration(
-              color: selected ? ka.accent : Colors.transparent,
+              color: selected
+                  ? ka.ink
+                  : quiet
+                  ? Colors.transparent
+                  : ka.fill,
               borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-              border: Border.all(color: selected ? ka.accent : ka.hairline),
             ),
           ),
         ),
-        Material(
-          type: MaterialType.transparency,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                onTap: onTap,
-                onLongPress: manage == null ? null : () => manage(context),
-                customBorder: shape,
-                child: Container(
-                  height: hitHeight,
-                  padding: EdgeInsets.only(
-                    left: 14,
-                    right: showManage ? 4 : 14,
-                  ),
-                  alignment: Alignment.center,
-                  child: _content(ka, context),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            KaPressable(
+              onTap: onTap,
+              onLongPress: manage == null ? null : () => manage(context),
+              selected: selected,
+              pressedScale: 0.95,
+              hoverColor: Colors.transparent,
+              child: Container(
+                height: hitHeight,
+                padding: EdgeInsets.only(
+                  left: quiet ? 10 : 15,
+                  right: showManage ? 2 : (quiet ? 12 : 15),
                 ),
+                alignment: Alignment.center,
+                child: _content(ka, fg),
               ),
-              if (showManage)
-                Builder(
-                  builder: (anchor) => Semantics(
-                    button: true,
-                    label: manageLabel,
-                    excludeSemantics: true,
-                    child: Tooltip(
-                      message: manageLabel ?? '',
-                      child: InkWell(
-                        onTap: () => manage(anchor),
-                        customBorder: shape,
-                        child: SizedBox(
-                          width: 34,
-                          height: hitHeight,
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Icon(
-                              context.icons.more,
-                              size: 16,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
+            ),
+            if (showManage)
+              Builder(
+                builder: (anchor) => KaPressable(
+                  onTap: () => manage(anchor),
+                  tooltip: manageLabel,
+                  semanticLabel: manageLabel,
+                  pressedScale: 0.85,
+                  hoverColor: Colors.transparent,
+                  child: SizedBox(
+                    width: 34,
+                    height: hitHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Icon(context.icons.more, size: 16, color: fg),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _content(KaTheme ka, BuildContext context) {
+  Widget _content(KaTheme ka, Color fg) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (leadingIcon != null) ...[
-          Icon(
-            leadingIcon,
-            size: 14,
-            color: selected ? Colors.white : ka.inkMuted,
-          ),
+          Icon(leadingIcon, size: 14, color: fg),
           const SizedBox(width: 5),
         ] else if (dotColor != null) ...[
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(
-              color: selected ? Colors.white : dotColor,
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
           const SizedBox(width: 7),
         ],
         Text(
           label,
-          style: ka
-              .ui(
-                size: 12.5,
-                weight: selected ? FontWeight.w600 : FontWeight.w500,
-              )
-              .copyWith(color: selected ? Colors.white : ka.ink),
+          style: ka.ui(
+            size: 14,
+            weight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: fg,
+          ),
         ),
       ],
     );
@@ -249,51 +241,22 @@ Future<void> showCollectionMenu(
   Collection collection,
 ) async {
   Haptics.press();
-  final ka = KaTheme.of(context);
   final l10n = AppLocalizations.of(context)!;
-  final box = context.findRenderObject() as RenderBox?;
-  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-  if (box == null || overlay == null) return;
-  final origin = box.localToGlobal(
-    box.size.bottomLeft(Offset.zero),
-    ancestor: overlay,
-  );
 
-  final action = await showMenu<String>(
-    context: context,
-    color: ka.surface,
-    elevation: 12,
-    shadowColor: Colors.black.withValues(alpha: 0.3),
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-      side: BorderSide(color: ka.hairline),
-    ),
-    constraints: const BoxConstraints(minWidth: 190),
-    position: RelativeRect.fromLTRB(
-      origin.dx,
-      origin.dy + 4,
-      overlay.size.width - origin.dx,
-      0,
-    ),
+  final action = await showLibraryMenu<String>(
+    context,
+    width: 220,
     items: [
-      PopupMenuItem(
+      LibraryMenuItem(
         value: 'rename',
-        height: 44,
-        child: Text(
-          l10n.rename,
-          style: ka.ui(size: 14, weight: FontWeight.w500),
-        ),
+        label: l10n.rename,
+        icon: context.icons.rename,
       ),
-      PopupMenuItem(
+      LibraryMenuItem(
         value: 'delete',
-        height: 44,
-        child: Text(
-          l10n.deleteCollection,
-          style: ka
-              .ui(size: 14, weight: FontWeight.w500)
-              .copyWith(color: ka.accent),
-        ),
+        label: l10n.deleteCollection,
+        icon: context.icons.delete,
+        destructive: true,
       ),
     ],
   );

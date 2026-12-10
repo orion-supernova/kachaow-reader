@@ -115,13 +115,13 @@ void main() {
 
     // Before the engine reports anything: the generic, indeterminate state.
     expect(find.text('Reading & repairing…'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(ImportProgressBar), findsNothing);
     expect(find.text('Cancel'), findsOneWidget);
 
     fake.onProgress!(const PdfImportProgress(PdfImportPhase.reading));
     await tester.pump();
     expect(find.text('Reading pages…'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(ImportProgressBar), findsNothing);
 
     fake.onProgress!(
       const PdfImportProgress(PdfImportPhase.recognizing, done: 2, total: 5),
@@ -129,15 +129,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Recognizing text (page 3 of 5)…'), findsOneWidget);
-    final bar = tester.widget<LinearProgressIndicator>(
-      find.byType(LinearProgressIndicator),
+    final bar = tester.widget<ImportProgressBar>(
+      find.byType(ImportProgressBar),
     );
     expect(bar.value, closeTo(0.4, 1e-9));
 
     fake.onProgress!(const PdfImportProgress(PdfImportPhase.repairing));
     await tester.pump();
     expect(find.text('Repairing…'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(ImportProgressBar), findsNothing);
 
     // Cancel: the flag the OCR loop polls flips, the dialog closes at
     // once, and the reader is told.
@@ -168,7 +168,7 @@ void main() {
     final results = await _pumpIngest(tester, fake);
 
     expect(find.text('Reading & repairing…'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(ImportProgressBar), findsNothing);
 
     fake.gate.complete();
     await tester.pump();

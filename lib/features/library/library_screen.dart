@@ -1,5 +1,6 @@
-import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,10 +10,10 @@ import '../../core/nav/home_tab.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
-import '../../ingestion/enrichment/orp_calculator.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../settings/settings_screen.dart';
@@ -21,7 +22,10 @@ import 'book_card.dart';
 import 'book_detail_screen.dart';
 import 'collection_chips.dart';
 import 'continue_reading_card.dart';
+import 'cover_art.dart';
+import 'cover_generator.dart';
 import 'import_flow.dart';
+import 'library_menu.dart';
 
 /// Ways to order the library grid.
 enum LibrarySort { lastAdded, lastRead, titleAZ, byType, byProgress }
@@ -108,15 +112,51 @@ List<Book> _sortBooks(List<Book> books, LibrarySort sort) {
   return list;
 }
 
-/// The library tab: header, collection filter, an optional "Continue
-/// reading" hero, and the book grid. Mobile: full-bleed. Desktop
-/// (>= [kDesktopBreakpoint]): the content area beside [LibrarySidebar] —
-/// which the home shell owns, so it stays put across tabs.
-class LibraryScreen extends ConsumerWidget {
+/// Starts the import flow (picker → progress → preview → commit).
+Future<void> _startImport(BuildContext context, WidgetRef ref) async {
+  Haptics.tap();
+  await runImportFlow(context, ref);
+}
+
+/// The library tab: a large-title header with round actions, the
+/// collection pills, an optional "Continue reading" hero, and the book
+/// grid. On scroll a compact glass bar with the small title fades in.
+/// Desktop (>= [kDesktopBreakpoint]) is the content area beside
+/// [LibrarySidebar] — which the home shell owns, so it stays put across
+/// tabs.
+class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  final _scroll = ScrollController();
+
+  /// 0 → 1 as the large title scrolls under the compact bar.
+  final _compact = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final t = ((_scroll.offset - 36) / 24).clamp(0.0, 1.0);
+      if (t != _compact.value) _compact.value = t;
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _compact.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final books = ref.watch(booksProvider);
     final sort = ref.watch(librarySortProvider);
     final collections = ref.watch(collectionsProvider).value;
@@ -137,10 +177,19 @@ class LibraryScreen extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= kDesktopBreakpoint;
     final inShell = HomeShellScope.of(context);
+    final gutter = isDesktop ? 36.0 : 20.0;
+    final topInset = MediaQuery.paddingOf(context).top;
 
-    final body = books.when(
+    final body = books.when<List<Widget>>(
       data: (list) {
-        if (list.isEmpty) return const _EmptyLibrary();
+        if (list.isEmpty) {
+          return [
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyLibrary(),
+            ),
+          ];
+        }
         var visible = list;
         if (selectedCollection != null) {
           final ids = collectionIds ?? const <String>{};
@@ -150,27 +199,106 @@ class LibraryScreen extends ConsumerWidget {
         final resume = selectedCollection == null
             ? continueReadingBook(list)
             : null;
-        if (visible.isEmpty) return const _EmptyCollection();
-        return _BookGrid(
-          books: _sortBooks(visible, sort),
-          isDesktop: isDesktop,
-          resume: resume,
-        );
+        final shelfName = selectedCollection == null
+            ? l10n.allBooks
+            : collections
+                      ?.where((c) => c.id == selectedCollection)
+                      .firstOrNull
+                      ?.name ??
+                  l10n.allBooks;
+        return [
+          if (resume != null)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(gutter, 6, gutter, 6),
+              sliver: SliverToBoxAdapter(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: ContinueReadingCard(book: resume),
+                  ),
+                ),
+              ),
+            ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(gutter, 22, gutter, 14),
+            sliver: SliverToBoxAdapter(
+              child: _ShelfHeader(name: shelfName, count: visible.length),
+            ),
+          ),
+          if (visible.isEmpty)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyCollection(),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              sliver: _BookGrid(
+                books: _sortBooks(visible, sort),
+                isDesktop: isDesktop,
+              ),
+            ),
+        ];
       },
-      error: (e, _) => Center(
-        child: Text(AppLocalizations.of(context)!.libraryFailedToLoad('$e')),
-      ),
-      loading: () => const Center(child: KaLoader()),
+      error: (e, _) => [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: Text(l10n.libraryFailedToLoad('$e'))),
+        ),
+      ],
+      loading: () => const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(child: KaLoader()),
+        ),
+      ],
+    );
+
+    final scrollView = CustomScrollView(
+      controller: _scroll,
+      slivers: [
+        SliverToBoxAdapter(
+          child: _LargeTitleHeader(
+            topInset: topInset,
+            gutter: gutter,
+            desktop: isDesktop,
+            showSettings: !inShell,
+          ),
+        ),
+        if (!isDesktop)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 6),
+              child: CollectionChips(),
+            ),
+          ),
+        ...body,
+        SliverToBoxAdapter(
+          child: SizedBox(height: 40 + MediaQuery.paddingOf(context).bottom),
+        ),
+      ],
+    );
+
+    final content = Stack(
+      children: [
+        Positioned.fill(child: scrollView),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: _CompactBar(
+            progress: _compact,
+            topInset: topInset,
+            title: l10n.lib2LibraryTitle,
+          ),
+        ),
+      ],
     );
 
     if (isDesktop) {
-      final content = Column(
-        children: [
-          const _LibraryHeader(dense: true),
-          Expanded(child: body),
-        ],
-      );
       return Scaffold(
+        backgroundColor: ka.canvas,
         body: inShell
             ? content
             : Row(
@@ -181,62 +309,64 @@ class LibraryScreen extends ConsumerWidget {
               ),
       );
     }
-
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _LibraryHeader(dense: false, showSettings: !inShell),
-            const CollectionChips(),
-            const SizedBox(height: 4),
-            Expanded(child: body),
-          ],
-        ),
-      ),
-      floatingActionButton: const _ImportButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-    );
+    return Scaffold(backgroundColor: ka.canvas, body: content);
   }
 }
 
-class _LibraryHeader extends StatelessWidget {
-  const _LibraryHeader({required this.dense, this.showSettings = false});
+/// The big editorial title, flush with the page gutter, and the round
+/// actions on the right: streak, sort, add (and settings outside the shell).
+class _LargeTitleHeader extends ConsumerWidget {
+  const _LargeTitleHeader({
+    required this.topInset,
+    required this.gutter,
+    required this.desktop,
+    required this.showSettings,
+  });
 
-  final bool dense;
+  final double topInset;
+  final double gutter;
+  final bool desktop;
 
   /// Outside the home shell there's no Settings tab, so the header carries
   /// a shortcut instead.
   final bool showSettings;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, dense ? 20 : 28, 24, 16),
+      padding: EdgeInsets.fromLTRB(
+        gutter,
+        topInset + (desktop ? 30 : 14),
+        gutter - 6,
+        desktop ? 10 : 8,
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.library,
-                  style: ka
-                      .ui(size: 11, weight: FontWeight.w600)
-                      .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
-                ),
-                const SizedBox(height: 4),
-                Text(l10n.appTitle, style: ka.display(size: dense ? 24 : 30)),
-              ],
+            child: Semantics(
+              header: true,
+              child: Text(
+                l10n.lib2LibraryTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ka
+                    .display(size: desktop ? 32 : 34, weight: FontWeight.w600)
+                    .copyWith(letterSpacing: -0.5),
+              ),
             ),
           ),
-          if (!dense) const StreakBadge(),
-          const SizedBox(width: 2),
+          if (!desktop) const StreakBadge(),
           const _SortButton(),
-          if (!dense && showSettings) ...[
-            IconButton(
+          KaIconButton(
+            icon: context.icons.add,
+            tooltip: l10n.lib2AddBook,
+            onPressed: () => _startImport(context, ref),
+          ),
+          if (showSettings)
+            KaIconButton(
+              icon: context.icons.tune,
               tooltip: l10n.settings,
               onPressed: () {
                 Haptics.tap();
@@ -244,118 +374,133 @@ class _LibraryHeader extends StatelessWidget {
                   context,
                 ).push(KaPageRoute(builder: (_) => const SettingsScreen()));
               },
-              icon: Icon(context.icons.tune, color: ka.inkMuted),
             ),
-          ],
         ],
       ),
     );
   }
 }
 
-/// Opens a refined menu to reorder the library. A plain [IconButton] (clean
-/// circular splash) anchors a styled menu with a check on the active sort.
+/// The compact glass bar with the small title that fades in once the large
+/// title has scrolled away.
+class _CompactBar extends StatelessWidget {
+  const _CompactBar({
+    required this.progress,
+    required this.topInset,
+    required this.title,
+  });
+
+  final ValueListenable<double> progress;
+  final double topInset;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return ValueListenableBuilder<double>(
+      valueListenable: progress,
+      builder: (context, t, _) {
+        if (t <= 0) return const SizedBox.shrink();
+        return IgnorePointer(
+          ignoring: t < 1,
+          child: Opacity(
+            opacity: t,
+            child: KaGlass(
+              border: false,
+              tint: ka.canvas,
+              opacity: 0.82,
+              child: Container(
+                height: topInset + 48,
+                padding: EdgeInsets.only(top: topInset),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: ka.hairline, width: 0.6),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  title,
+                  style: ka.ui(size: 16, weight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// "All books · 6" above the grid.
+class _ShelfHeader extends StatelessWidget {
+  const _ShelfHeader({required this.name, required this.count});
+
+  final String name;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Flexible(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ka.ui(size: 20, weight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          l10n.lib2BookCount(count),
+          style: ka.ui(size: 14, color: ka.inkMuted),
+        ),
+      ],
+    );
+  }
+}
+
+/// Opens a popover to reorder the library, with a check on the active sort.
 class _SortButton extends ConsumerWidget {
   const _SortButton();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return IconButton(
+    return KaIconButton(
+      icon: context.icons.sort,
       tooltip: l10n.sortLibrary,
-      icon: Icon(context.icons.sort, color: ka.inkMuted),
-      onPressed: () {
-        Haptics.tap();
-        _open(context, ref, ka);
+      onPressed: () async {
+        final current = ref.read(librarySortProvider);
+        final selected = await showLibraryMenu<LibrarySort>(
+          context,
+          width: 220,
+          items: [
+            for (final s in LibrarySort.values)
+              LibraryMenuItem(
+                value: s,
+                label: s.label(context),
+                selected: s == current,
+              ),
+          ],
+        );
+        if (selected != null) {
+          ref.read(librarySortProvider.notifier).set(selected);
+        }
       },
-    );
-  }
-
-  Future<void> _open(BuildContext context, WidgetRef ref, KaTheme ka) async {
-    final current = ref.read(librarySortProvider);
-    final button = context.findRenderObject() as RenderBox?;
-    final overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (button == null || overlay == null) return;
-    final origin = button.localToGlobal(
-      button.size.bottomRight(Offset.zero),
-      ancestor: overlay,
-    );
-    final position = RelativeRect.fromLTRB(
-      origin.dx - 220,
-      origin.dy + 4,
-      overlay.size.width - origin.dx,
-      0,
-    );
-    final selected = await showMenu<LibrarySort>(
-      context: context,
-      position: position,
-      color: ka.surface,
-      elevation: 12,
-      shadowColor: Colors.black.withValues(alpha: 0.3),
-      // Clip item highlights to the rounded shape.
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: ka.hairline),
-      ),
-      constraints: const BoxConstraints(minWidth: 216),
-      items: [
-        for (final s in LibrarySort.values)
-          PopupMenuItem<LibrarySort>(
-            value: s,
-            height: 44,
-            child: _SortRow(
-              label: s.label(context),
-              selected: s == current,
-              ka: ka,
-            ),
-          ),
-      ],
-    );
-    if (selected != null) {
-      ref.read(librarySortProvider.notifier).set(selected);
-    }
-  }
-}
-
-class _SortRow extends StatelessWidget {
-  const _SortRow({
-    required this.label,
-    required this.selected,
-    required this.ka,
-  });
-
-  final String label;
-  final bool selected;
-  final KaTheme ka;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? ka.accent : ka.ink;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: ka
-                .ui(
-                  size: 14,
-                  weight: selected ? FontWeight.w600 : FontWeight.w500,
-                )
-                .copyWith(color: color),
-          ),
-        ),
-        if (selected) Icon(context.icons.check, size: 17, color: ka.accent),
-      ],
     );
   }
 }
 
 /// Desktop sidebar: brand, the top-level destinations (Library, Stats,
-/// Settings), import, the streak badge and the collection list. Owned by the
-/// home shell so it stays in place whichever tab is showing.
+/// Settings), the collection list, the streak and a quiet import control.
+/// A translucent column of compact rows; the selected row sits on a soft
+/// rounded fill. Owned by the home shell so it stays in place whichever tab
+/// is showing.
 class LibrarySidebar extends ConsumerWidget {
   const LibrarySidebar({super.key});
 
@@ -389,68 +534,90 @@ class LibrarySidebar extends ConsumerWidget {
       onTap: () => go(target),
     );
 
-    return Container(
-      width: 232,
-      decoration: BoxDecoration(
-        color: ka.surface,
-        border: Border(right: BorderSide(color: ka.hairline)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: ka.accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text('Ka-Chaow', style: ka.display(size: 19)),
-              ],
+    return SizedBox(
+      width: 248,
+      child: KaGlass(
+        tint: ka.surface,
+        opacity: ka.brightness == Brightness.dark ? 0.72 : 0.66,
+        border: false,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              right: BorderSide(color: ka.hairline, width: 0.6),
             ),
           ),
-          const _ImportButton(expanded: true),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Column(
-              children: [
-                nav(
-                  HomeTab.library,
-                  context.icons.navLibrary,
-                  context.icons.navLibraryActive,
-                  l10n.uiNavLibrary,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  22,
+                  MediaQuery.paddingOf(context).top + 30,
+                  16,
+                  22,
                 ),
-                if (inShell)
-                  nav(
-                    HomeTab.stats,
-                    context.icons.navStats,
-                    context.icons.navStatsActive,
-                    l10n.uiNavStats,
-                  ),
-                nav(
-                  HomeTab.settings,
-                  context.icons.navSettings,
-                  context.icons.navSettingsActive,
-                  l10n.uiNavSettings,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: BoxDecoration(
+                        color: ka.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text('Ka-Chaow', style: ka.display(size: 19)),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  children: [
+                    nav(
+                      HomeTab.library,
+                      context.icons.navLibrary,
+                      context.icons.navLibraryActive,
+                      l10n.uiNavLibrary,
+                    ),
+                    if (inShell)
+                      nav(
+                        HomeTab.stats,
+                        context.icons.navStats,
+                        context.icons.navStatsActive,
+                        l10n.uiNavStats,
+                      ),
+                    nav(
+                      HomeTab.settings,
+                      context.icons.navSettings,
+                      context.icons.navSettingsActive,
+                      l10n.uiNavSettings,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: _SidebarCollections(active: tab == HomeTab.library),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: const StreakBadge(expanded: true),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
+                child: KaButton(
+                  label: l10n.importBook,
+                  icon: context.icons.add,
+                  style: KaButtonStyle.tonal,
+                  expand: true,
+                  onPressed: () => _startImport(context, ref),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: StreakBadge(expanded: true),
-          ),
-          const SizedBox(height: 6),
-          Expanded(child: _SidebarCollections(active: tab == HomeTab.library)),
-        ],
+        ),
       ),
     );
   }
@@ -480,19 +647,20 @@ class _SidebarCollections extends ConsumerWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
           child: Text(
             l10n.collections,
             style: ka
-                .ui(size: 10, weight: FontWeight.w700)
-                .copyWith(color: ka.inkFaint, letterSpacing: 2.2),
+                .ui(size: 11, weight: FontWeight.w600, color: ka.inkFaint)
+                .copyWith(letterSpacing: 0.8),
           ),
         ),
         _SidebarRow(
           label: l10n.allBooks,
+          leadingIcon: context.icons.book,
           selected: active && selected == null,
           onTap: () => select(null),
         ),
@@ -508,6 +676,7 @@ class _SidebarCollections extends ConsumerWidget {
         _SidebarRow(
           label: l10n.newCollection,
           leadingIcon: context.icons.add,
+          muted: true,
           selected: false,
           onTap: () => createCollectionFlow(context, ref),
         ),
@@ -516,9 +685,9 @@ class _SidebarCollections extends ConsumerWidget {
   }
 }
 
-/// A sidebar entry. Collection rows also carry a "⋯" manage button —
-/// shown on hover, focus or selection so the list stays calm — plus
-/// right-click and long-press as shortcuts to the same menu.
+/// A compact sidebar entry. Collection rows also carry a "⋯" manage
+/// button — shown on hover, focus or selection so the list stays calm —
+/// plus right-click and long-press as shortcuts to the same menu.
 class _SidebarRow extends StatefulWidget {
   const _SidebarRow({
     required this.label,
@@ -528,6 +697,7 @@ class _SidebarRow extends StatefulWidget {
     this.manageLabel,
     this.dot,
     this.leadingIcon,
+    this.muted = false,
   });
 
   final String label;
@@ -539,6 +709,7 @@ class _SidebarRow extends StatefulWidget {
   final String? manageLabel;
   final Color? dot;
   final IconData? leadingIcon;
+  final bool muted;
 
   @override
   State<_SidebarRow> createState() => _SidebarRowState();
@@ -550,63 +721,76 @@ class _SidebarRowState extends State<_SidebarRow> {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final label = widget.label;
+    final dark = ka.brightness == Brightness.dark;
     final selected = widget.selected;
     final dot = widget.dot;
     final leadingIcon = widget.leadingIcon;
     final onManage = widget.onManage;
     final showManage = onManage != null && (_hovered || selected);
+    final fill = selected
+        ? ka.ink.withValues(alpha: dark ? 0.11 : 0.075)
+        : _hovered
+        ? ka.ink.withValues(alpha: dark ? 0.05 : 0.035)
+        : Colors.transparent;
+    final labelColor = widget.muted ? ka.inkMuted : ka.ink;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+      child: GestureDetector(
+        onSecondaryTap: onManage == null ? null : () => onManage(context),
+        child: KaPressable(
           onTap: widget.onTap,
           onLongPress: onManage == null ? null : () => onManage(context),
-          onSecondaryTap: onManage == null ? null : () => onManage(context),
-          onFocusChange: (f) => setState(() => _hovered = f),
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 38),
-            padding: EdgeInsets.fromLTRB(10, 0, onManage != null ? 2 : 10, 0),
+          selected: selected,
+          pressedScale: 1,
+          pressedOpacity: 0.6,
+          hoverColor: Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            margin: const EdgeInsets.symmetric(vertical: 1),
+            constraints: const BoxConstraints(minHeight: 34),
+            padding: EdgeInsets.fromLTRB(10, 0, onManage != null ? 0 : 10, 0),
             decoration: BoxDecoration(
-              color: selected
-                  ? ka.accent.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              color: fill,
+              borderRadius: BorderRadius.circular(9),
             ),
             child: Row(
               children: [
-                if (leadingIcon != null)
-                  Icon(
-                    leadingIcon,
-                    size: 15,
-                    color: selected ? ka.accent : ka.inkMuted,
-                  )
-                else if (dot != null)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: dot,
-                      shape: BoxShape.circle,
-                    ),
-                  )
-                else
-                  Icon(context.icons.book, size: 15, color: ka.inkMuted),
+                SizedBox(
+                  width: 18,
+                  child: Center(
+                    child: leadingIcon != null
+                        ? Icon(
+                            leadingIcon,
+                            size: 17,
+                            color: selected
+                                ? ka.accent
+                                : widget.muted
+                                ? ka.inkFaint
+                                : ka.inkMuted,
+                          )
+                        : Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: dot ?? ka.inkMuted,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                  ),
+                ),
                 const SizedBox(width: 11),
                 Expanded(
                   child: Text(
-                    label,
+                    widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ka
-                        .ui(
-                          size: 13,
-                          weight: selected ? FontWeight.w600 : FontWeight.w400,
-                        )
-                        .copyWith(color: selected ? ka.accent : ka.ink),
+                    style: ka.ui(
+                      size: 14,
+                      weight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: labelColor,
+                    ),
                   ),
                 ),
                 if (onManage != null)
@@ -615,12 +799,21 @@ class _SidebarRowState extends State<_SidebarRow> {
                   Opacity(
                     opacity: showManage ? 1 : 0,
                     child: Builder(
-                      builder: (anchor) => IconButton(
+                      builder: (anchor) => KaPressable(
+                        onTap: () => onManage(anchor),
                         tooltip: widget.manageLabel,
-                        visualDensity: VisualDensity.compact,
-                        iconSize: 17,
-                        icon: Icon(context.icons.more, color: ka.inkMuted),
-                        onPressed: () => onManage(anchor),
+                        semanticLabel: widget.manageLabel,
+                        pressedScale: 0.85,
+                        hoverColor: Colors.transparent,
+                        child: SizedBox(
+                          width: 34,
+                          height: 34,
+                          child: Icon(
+                            context.icons.more,
+                            size: 16,
+                            color: ka.inkMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -633,80 +826,104 @@ class _SidebarRowState extends State<_SidebarRow> {
   }
 }
 
-/// Import CTA. The pre-picker/ingestion loading feedback lives in
-/// [runImportFlow] as a modal dialog, so the button stays static.
-class _ImportButton extends ConsumerWidget {
-  const _ImportButton({this.expanded = false});
+/// Empty-library state: a small fanned stack of jackets, a warm title, one
+/// clear "Add your first book" action and the formats the app opens.
+class _EmptyLibrary extends ConsumerWidget {
+  const _EmptyLibrary();
 
-  final bool expanded;
-
-  Future<void> _startImport(BuildContext context, WidgetRef ref) async {
-    Haptics.tap();
-    await runImportFlow(context, ref);
-  }
+  static const _formats = [
+    'EPUB',
+    'PDF',
+    'MOBI',
+    'AZW3',
+    'DOCX',
+    'ODT',
+    'FB2',
+    'RTF',
+    'HTML',
+    'MD',
+    'TXT',
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    if (expanded) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: ka.accent,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          onPressed: () => _startImport(context, ref),
-          icon: Icon(context.icons.add, size: 20),
-          label: Text(
-            l10n.importBook,
-            style: ka
-                .ui(size: 14, weight: FontWeight.w600)
-                .copyWith(color: Colors.white),
-          ),
-        ),
-      );
-    }
-    // A neat centered pill rather than a stock circular FAB — reads as
-    // "designed" and platform-neutral.
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: ka.accent.withValues(alpha: 0.32),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: Material(
-          color: ka.accent,
-          child: InkWell(
-            onTap: () => _startImport(context, ref),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 24, 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(context.icons.add, size: 20, color: Colors.white),
-                  const SizedBox(width: 9),
-                  Text(
-                    l10n.addToLibrary,
-                    style: ka
-                        .ui(size: 14.5, weight: FontWeight.w600)
-                        .copyWith(color: Colors.white),
-                  ),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _CoverFan(
+                titles: [
+                  l10n.lib2EmptyCover1,
+                  l10n.lib2EmptyCover2,
+                  l10n.lib2EmptyCover3,
                 ],
               ),
-            ),
+              const SizedBox(height: 30),
+              Text(
+                l10n.lib2EmptyTitle,
+                textAlign: TextAlign.center,
+                style: ka.display(size: 27),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                l10n.lib2EmptyBody,
+                textAlign: TextAlign.center,
+                style: ka
+                    .ui(size: 15, color: ka.inkMuted)
+                    .copyWith(height: 1.5),
+              ),
+              const SizedBox(height: 26),
+              KaButton(
+                label: l10n.lib2AddFirstBook,
+                icon: context.icons.add,
+                large: true,
+                onPressed: () => _startImport(context, ref),
+              ),
+              const SizedBox(height: 30),
+              Text(
+                l10n.lib2WorksWith,
+                style: ka.ui(
+                  size: 12.5,
+                  weight: FontWeight.w600,
+                  color: ka.inkFaint,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final f in _formats)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ka.fill,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Text(
+                        f,
+                        style: ka
+                            .ui(
+                              size: 11.5,
+                              weight: FontWeight.w600,
+                              color: ka.inkMuted,
+                            )
+                            .copyWith(letterSpacing: 0.4),
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -714,80 +931,45 @@ class _ImportButton extends ConsumerWidget {
   }
 }
 
-/// Empty-library state: a live ORP demo word slowly cycling, pivot letter
-/// in accent — the app quietly demonstrating itself.
-class _EmptyLibrary extends StatefulWidget {
-  const _EmptyLibrary();
+/// Three generated jackets fanned like books on a table.
+class _CoverFan extends StatelessWidget {
+  const _CoverFan({required this.titles});
 
-  @override
-  State<_EmptyLibrary> createState() => _EmptyLibraryState();
-}
-
-class _EmptyLibraryState extends State<_EmptyLibrary> {
-  Timer? _timer;
-  int _index = 0;
-
-  /// The demo words, in the app language (comma-separated in the ARB).
-  List<String> _words(BuildContext context) => AppLocalizations.of(context)!
-      .uiDemoWords
-      .split(',')
-      .map((w) => w.trim())
-      .where((w) => w.isNotEmpty)
-      .toList();
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 1600), (_) {
-      if (mounted) setState(() => _index++);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
+  final List<String> titles;
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final words = _words(context);
-    final word = words.isEmpty ? 'kachaow' : words[_index % words.length];
-    final orp = orpIndexFor(word);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    Widget jacket(String title, double w) => SizedBox(
+      width: w,
+      height: w * 1.5,
+      child: BookCoverFrame(
+        child: GeneratedCover(title: title, author: 'Ka-Chaow'),
+      ),
+    );
+    return SizedBox(
+      height: 190,
+      width: 320,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        clipBehavior: Clip.none,
         children: [
-          SizedBox(
-            height: 46,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              child: RichText(
-                key: ValueKey(word),
-                text: TextSpan(
-                  style: ka.display(size: 34, weight: FontWeight.w500),
-                  children: [
-                    TextSpan(text: word.substring(0, orp)),
-                    TextSpan(
-                      text: word[orp],
-                      style: TextStyle(color: ka.accent),
-                    ),
-                    TextSpan(text: word.substring(orp + 1)),
-                  ],
-                ),
-              ),
+          Positioned(
+            left: 0,
+            bottom: 6,
+            child: Transform.rotate(
+              angle: -0.16,
+              child: jacket(titles[0], 96),
             ),
           ),
-          const SizedBox(height: 14),
-          Text(
-            l10n.emptyLibrarySubtitle,
-            textAlign: TextAlign.center,
-            style: ka.ui(size: 14).copyWith(color: ka.inkMuted, height: 1.6),
+          Positioned(
+            right: 0,
+            bottom: 6,
+            child: Transform.rotate(
+              angle: 0.16,
+              child: jacket(titles[2], 96),
+            ),
           ),
+          Positioned(bottom: 0, child: jacket(titles[1], 116)),
         ],
       ),
     );
@@ -804,25 +986,44 @@ class _EmptyCollection extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(
-          l10n.emptyCollectionSubtitle,
-          textAlign: TextAlign.center,
-          style: ka.ui(size: 14).copyWith(color: ka.inkMuted, height: 1.6),
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: ka.fill, shape: BoxShape.circle),
+              child: Icon(context.icons.book, size: 24, color: ka.inkMuted),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.lib2EmptyCollectionTitle,
+              textAlign: TextAlign.center,
+              style: ka.ui(size: 17, weight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.emptyCollectionSubtitle,
+              textAlign: TextAlign.center,
+              style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.5),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
+/// The book grid as a sliver. Column count comes from the width so covers
+/// stay between a comfortable minimum and a clamped maximum (they never
+/// balloon on a wide window); every tile's height is the 2:3 cover plus the
+/// fixed caption, so rows line up exactly.
 class _BookGrid extends ConsumerStatefulWidget {
-  const _BookGrid({required this.books, required this.isDesktop, this.resume});
+  const _BookGrid({required this.books, required this.isDesktop});
 
   final List<Book> books;
   final bool isDesktop;
-
-  /// Shown as the "Continue reading" hero above the grid, when set.
-  final Book? resume;
 
   @override
   ConsumerState<_BookGrid> createState() => _BookGridState();
@@ -859,7 +1060,9 @@ class _BookGridState extends ConsumerState<_BookGrid>
   /// Per-tile fade + rise, offset by grid position, all inside the one
   /// entrance controller so there's a single vsync ticking.
   Widget _staggered(int index, Widget child) {
-    if (_entrance.isCompleted) return child;
+    if (_entrance.isCompleted || MediaQuery.disableAnimationsOf(context)) {
+      return child;
+    }
     final start = (index * 0.055).clamp(0.0, 0.6);
     final anim = CurvedAnimation(
       parent: _entrance,
@@ -884,58 +1087,50 @@ class _BookGridState extends ConsumerState<_BookGrid>
 
   @override
   Widget build(BuildContext context) {
-    final resume = widget.resume;
-    return CustomScrollView(
-      slivers: [
-        if (resume != null)
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 18),
-            sliver: SliverToBoxAdapter(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: ContinueReadingCard(book: resume),
-                ),
-              ),
-            ),
+    final desktop = widget.isDesktop;
+    final gap = desktop ? 30.0 : 20.0;
+    final minCover = desktop ? 148.0 : 138.0;
+    final maxCover = desktop ? 184.0 : 210.0;
+    final caption = BookCard.coverGap + BookCard.captionHeight(context);
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final avail = constraints.crossAxisExtent;
+        var columns = math.max(2, ((avail + gap) / (minCover + gap)).floor());
+        double coverW() => (avail - gap * (columns - 1)) / columns;
+        while (coverW() > maxCover) {
+          columns++;
+        }
+        final w = coverW();
+        return SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: desktop ? 34 : 28,
+            mainAxisExtent: w * 1.5 + caption,
           ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 96),
-          sliver: SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: widget.isDesktop ? 176 : 148,
-              mainAxisSpacing: 22,
-              crossAxisSpacing: 18,
-              // Thin, tall tiles so the cover reads like a real book
-              // spine-forward (~2:3.2). The cover fills via BoxFit.cover —
-              // no letterbox white.
-              childAspectRatio: 0.47,
-            ),
-            itemCount: widget.books.length,
-            itemBuilder: (context, index) {
-              final book = widget.books[index];
-              return _staggered(
-                index,
-                BookCard(
-                  book: book,
-                  // The root navigator, so detail (and the reader after it)
-                  // cover the tab bar.
-                  onOpen: () => Navigator.of(context, rootNavigator: true).push(
-                    KaPageRoute(
-                      builder: (_) => BookDetailScreen(bookId: book.id),
-                    ),
+          itemCount: widget.books.length,
+          itemBuilder: (context, index) {
+            final book = widget.books[index];
+            return _staggered(
+              index,
+              BookCard(
+                book: book,
+                // The root navigator, so detail (and the reader after it)
+                // cover the tab bar.
+                onOpen: () => Navigator.of(context, rootNavigator: true).push(
+                  KaPageRoute(
+                    builder: (_) => BookDetailScreen(bookId: book.id),
                   ),
-                  onDelete: () => _confirmDelete(context, ref, book),
-                  onRename: (title) => ref
-                      .read(libraryRepositoryProvider)
-                      .renameBook(book.id, title),
                 ),
-              );
-            },
-          ),
-        ),
-      ],
+                onDelete: () => _confirmDelete(context, ref, book),
+                onRename: (title) => ref
+                    .read(libraryRepositoryProvider)
+                    .renameBook(book.id, title),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

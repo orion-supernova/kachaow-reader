@@ -6,6 +6,7 @@ import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
@@ -33,12 +34,11 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
     }
   }
 
-  // 1. Pick a file. A brief modal covers the lag before the OS picker sheet
+  // 1. Pick a file. A brief card covers the lag before the OS picker sheet
   // appears; it auto-dismisses once the picker resolves (pick or cancel).
   final pickFuture = service.pickFile();
-  await showDialog<void>(
-    context: context,
-    barrierDismissible: false,
+  await showImportDialog<void>(
+    context,
     builder: (dialogContext) {
       // whenComplete's own future re-throws a picker error; that error is
       // reported where pickFuture is awaited below, so ignore this copy
@@ -46,7 +46,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
       pickFuture.whenComplete(() {
         if (dialogContext.mounted) Navigator.of(dialogContext).pop();
       }).ignore();
-      return _ImportProgressDialog(label: l10n.openingFileBrowser);
+      return ImportProgressCard(label: l10n.openingFileBrowser);
     },
   );
   PickedFile? picked;
@@ -64,10 +64,8 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
 
   // The sheet returns the (possibly renamed) title on confirm, or null on
   // discard.
-  final chosenTitle = await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  final chosenTitle = await showKaSheet<String>(
+    context,
     builder: (_) => ImportReceiptSheet(pending: pending),
   );
   if (chosenTitle == null || !context.mounted) return null;
@@ -94,9 +92,8 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   // 3. Committing writes the token cache and renders the cover (slow for
   // PDFs) — show a loader so the tap has feedback.
   final commitFuture = service.commit(pending, titleOverride: chosenTitle);
-  final id = await showDialog<String>(
-    context: context,
-    barrierDismissible: false,
+  final id = await showImportDialog<String>(
+    context,
     builder: (dialogContext) {
       commitFuture.then(
         (value) {
@@ -107,7 +104,7 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
           fail(e);
         },
       );
-      return _ImportProgressDialog(label: l10n.addingToLibrary);
+      return ImportProgressCard(label: l10n.addingToLibrary);
     },
   );
   if (id == null) return null;
@@ -122,16 +119,44 @@ Future<String?> runImportFlow(BuildContext context, WidgetRef ref) async {
   return id;
 }
 
-/// Parses [picked] behind the "reading & repairing" dialog and returns the
+/// Presents an import progress card over a soft dim: it fades and settles
+/// in, and can't be dismissed by tapping outside (the flow closes it).
+Future<T?> showImportDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) {
+  final ka = KaTheme.of(context);
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black.withValues(
+      alpha: ka.brightness == Brightness.dark ? 0.5 : 0.22,
+    ),
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (context, _, _) => builder(context),
+    transitionBuilder: (context, animation, _, child) {
+      final t = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: t,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.94, end: 1.0).animate(t),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Parses [picked] behind the "reading & repairing" card and returns the
 /// import to preview, or null when it failed or the user cancelled (either
 /// way a toast has already said why).
 ///
-/// For PDFs the dialog follows the engine's real phases — reading pages,
+/// For PDFs the card follows the engine's real phases — reading pages,
 /// recognizing text page x of y (determinate bar), repairing. Other
 /// formats run in a single isolate hop and keep the indeterminate loader.
 ///
 /// Cancel flips the flag the OCR loop polls between pages, closes the
-/// dialog straight away and shows "Import cancelled.". Nothing reaches
+/// card straight away and shows "Import cancelled.". Nothing reaches
 /// disk before commit, so there is nothing else to undo: a still-running
 /// extraction finishes (or stops at the next page) in the background and
 /// its result or error is dropped.
@@ -145,15 +170,14 @@ Future<PendingImport?> runIngestStep(
   final future = ref
       .read(importServiceProvider)
       .ingest(picked, onProgress: job.report, isCancelled: () => job.cancelled);
-  // The dialog handles the outcome; this keeps a late error after the
-  // dialog is gone from surfacing as unhandled.
+  // The card handles the outcome; this keeps a late error after the card
+  // is gone from surfacing as unhandled.
   future.ignore();
-  final outcome = await showDialog<_IngestOutcome>(
-    context: context,
-    barrierDismissible: false,
+  final outcome = await showImportDialog<_IngestOutcome>(
+    context,
     builder: (_) => _IngestDialog(job: job, future: future),
   );
-  // However the dialog closed, stop any OCR that is still running.
+  // However the card closed, stop any OCR that is still running.
   job.cancelled = true;
   job.dispose();
   if (!context.mounted) return null;
@@ -179,7 +203,7 @@ Future<PendingImport?> runIngestStep(
   return outcome.pending;
 }
 
-/// Shared state between the ingest call and its dialog: the latest PDF
+/// Shared state between the ingest call and its card: the latest PDF
 /// phase (null until the engine reports one) and the cancel flag.
 class _IngestJob {
   final progress = ValueNotifier<PdfImportProgress?>(null);
@@ -187,7 +211,7 @@ class _IngestJob {
   bool _disposed = false;
 
   void report(PdfImportProgress p) {
-    // The engine can still report after the dialog closed (cancel, or a
+    // The engine can still report after the card closed (cancel, or a
     // late callback from the last OCR page).
     if (!_disposed) progress.value = p;
   }
@@ -198,7 +222,7 @@ class _IngestJob {
   }
 }
 
-/// How the ingest dialog closed: with a parsed import, an error, or a
+/// How the ingest card closed: with a parsed import, an error, or a
 /// user cancel.
 class _IngestOutcome {
   const _IngestOutcome.done(PendingImport this.pending)
@@ -217,7 +241,7 @@ class _IngestOutcome {
   final bool cancelled;
 }
 
-/// The "reading & repairing" dialog. Listens to the ingest future once
+/// The "reading & repairing" card. Listens to the ingest future once
 /// (in [State.initState], so rebuilds can't pop twice) and closes itself
 /// with the outcome.
 class _IngestDialog extends StatefulWidget {
@@ -274,7 +298,7 @@ class _IngestDialogState extends State<_IngestDialog> {
           ),
           PdfImportPhase.repairing => (l10n.impRepairing, null),
         };
-        return _ImportProgressDialog(
+        return ImportProgressCard(
           label: label,
           fraction: fraction,
           cancelLabel: l10n.cancel,
@@ -286,10 +310,11 @@ class _IngestDialogState extends State<_IngestDialog> {
 }
 
 /// The import flow's progress card: the brand loader and a label, plus —
-/// when [fraction] is known — a thin determinate bar, and an optional
+/// when [fraction] is known — a slim determinate bar, and an optional
 /// cancel action.
-class _ImportProgressDialog extends StatelessWidget {
-  const _ImportProgressDialog({
+class ImportProgressCard extends StatelessWidget {
+  const ImportProgressCard({
+    super.key,
     required this.label,
     this.fraction,
     this.cancelLabel,
@@ -304,63 +329,90 @@ class _ImportProgressDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final dark = ka.brightness == Brightness.dark;
     final f = fraction;
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const KaLoader(size: 7),
-        const SizedBox(width: 18),
-        Flexible(child: Text(label, style: ka.ui(size: 14.5))),
-      ],
-    );
-    if (f == null && onCancel == null) {
-      return Dialog(
-        backgroundColor: ka.surface,
-        child: Padding(padding: const EdgeInsets.all(28), child: row),
-      );
-    }
-    return Dialog(
-      backgroundColor: ka.surface,
+    return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 28, 20, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(padding: const EdgeInsets.only(right: 8), child: row),
-            if (f != null) ...[
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: f.clamp(0.0, 1.0)),
-                    duration: const Duration(milliseconds: 240),
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 3,
-                      color: ka.accent,
-                      backgroundColor: ka.hairline,
-                    ),
+        padding: const EdgeInsets.all(28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+              decoration: BoxDecoration(
+                color: ka.surfaceRaised,
+                borderRadius: BorderRadius.circular(22),
+                border: dark
+                    ? Border.all(
+                        color: Colors.white.withValues(alpha: 0.07),
+                        width: 0.6,
+                      )
+                    : null,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: dark ? 0.45 : 0.14),
+                    blurRadius: 40,
+                    offset: const Offset(0, 16),
                   ),
-                ),
+                ],
               ),
-            ],
-            if (onCancel != null) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: onCancel,
-                  style: TextButton.styleFrom(foregroundColor: ka.inkMuted),
-                  child: Text(cancelLabel ?? ''),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const KaLoader(size: 7),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: ka.ui(size: 15, weight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (f != null) ...[
+                    const SizedBox(height: 18),
+                    ImportProgressBar(value: f),
+                  ],
+                  if (onCancel != null) ...[
+                    const SizedBox(height: 18),
+                    KaButton(
+                      label: cancelLabel ?? '',
+                      style: KaButtonStyle.tonal,
+                      expand: true,
+                      onPressed: onCancel,
+                    ),
+                  ],
+                ],
               ),
-            ] else
-              const SizedBox(height: 16),
-          ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// The OCR progress bar: a slim rounded track whose accent fill glides to
+/// [value].
+class ImportProgressBar extends StatelessWidget {
+  const ImportProgressBar({super.key, required this.value});
+
+  /// Fraction done, 0–1.
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      value: '${(value.clamp(0.0, 1.0) * 100).round()}%',
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: value.clamp(0.0, 1.0)),
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => LibraryProgressBar(value: v, height: 5),
       ),
     );
   }
@@ -407,54 +459,63 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
     final sample = _sampleParagraphs(result.tokens, 2);
     final repairs = _repairSummary(l10n, quality);
     final rows = _qualityRows(l10n, quality);
+    final caption = ka
+        .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
+        .copyWith(letterSpacing: 0.6);
 
     return SafeArea(
+      top: false,
       child: Padding(
         padding: EdgeInsets.only(
-          left: 24,
-          right: 24,
-          bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+          left: 22,
+          right: 22,
+          top: 6,
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 18,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.importPreview,
-              style: ka
-                  .ui(size: 11, weight: FontWeight.w600)
-                  .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
-            ),
+            Text(l10n.importPreview.toUpperCase(), style: caption),
             const SizedBox(height: 8),
             // Editable title — tap the row (or the pencil) to rename before
             // adding to the library.
-            InkWell(
+            KaPressable(
               onTap: _editTitle,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Text(_title, style: ka.display(size: 22))),
-                    const SizedBox(width: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Icon(
-                        context.icons.edit,
-                        size: 18,
-                        color: ka.inkMuted,
-                      ),
+              pressedScale: 0.98,
+              semanticLabel: l10n.renameBook,
+              borderRadius: BorderRadius.circular(10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _title,
+                      style: ka.display(size: 24).copyWith(height: 1.15),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: ka.fill,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      context.icons.edit,
+                      size: 15,
+                      color: ka.inkMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (result.author.isNotEmpty) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(
                 result.author,
-                style: ka.ui(size: 13.5).copyWith(color: ka.inkMuted),
+                style: ka.ui(size: 15, color: ka.inkMuted),
               ),
             ],
             const SizedBox(height: 18),
@@ -471,8 +532,8 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
                       const SizedBox(height: 14),
                     ],
                     Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         _Stat(
                           label: l10n.pages,
@@ -506,24 +567,19 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
                       _QualityRows(rows: rows),
                     ],
                     if (repairs.isNotEmpty) ...[
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Text(
                         repairs,
                         style: ka
-                            .ui(size: 12.5)
-                            .copyWith(color: ka.inkMuted, height: 1.5),
+                            .ui(size: 13, color: ka.inkMuted)
+                            .copyWith(height: 1.5),
                       ),
                     ],
                     if (quality.warnings.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      Text(
-                        l10n.impWorthKnowing.toUpperCase(),
-                        style: ka
-                            .ui(size: 9.5, weight: FontWeight.w600)
-                            .copyWith(color: ka.inkFaint, letterSpacing: 1.6),
-                      ),
+                      const SizedBox(height: 20),
+                      Text(l10n.impWorthKnowing.toUpperCase(), style: caption),
                       for (final warning in quality.warnings) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 9),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -531,17 +587,17 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
                               padding: const EdgeInsets.only(top: 1),
                               child: Icon(
                                 context.icons.info,
-                                size: 15,
+                                size: 16,
                                 color: ka.inkFaint,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 9),
                             Expanded(
                               child: Text(
                                 localizeImportIssue(l10n, warning),
                                 style: ka
-                                    .ui(size: 12.5)
-                                    .copyWith(color: ka.inkMuted, height: 1.4),
+                                    .ui(size: 13.5, color: ka.inkMuted)
+                                    .copyWith(height: 1.4),
                               ),
                             ),
                           ],
@@ -549,22 +605,27 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
                       ],
                     ],
                     if (sample.isNotEmpty) ...[
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 20),
                       Container(
                         width: double.infinity,
                         constraints: const BoxConstraints(maxHeight: 180),
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                         decoration: BoxDecoration(
                           color: ka.readerCanvas,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: ka.hairline),
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 1,
+                            ),
+                          ],
                         ),
                         child: SingleChildScrollView(
                           child: Text(
                             sample.join('\n\n'),
                             style: ka
-                                .ui(size: 13)
-                                .copyWith(color: ka.inkMuted, height: 1.6),
+                                .display(size: 14.5, weight: FontWeight.w400)
+                                .copyWith(color: ka.readerInk, height: 1.6),
                           ),
                         ),
                       ),
@@ -577,30 +638,25 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: KaButton(
+                    label: l10n.discard,
+                    style: KaButtonStyle.tonal,
+                    large: true,
+                    expand: true,
                     onPressed: () => Navigator.of(context).pop(),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ka.inkMuted,
-                      side: BorderSide(color: ka.hairline),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text(l10n.discard),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   flex: 2,
-                  child: FilledButton(
+                  child: KaButton(
+                    label: l10n.addToLibrary,
+                    large: true,
+                    expand: true,
                     onPressed: () {
                       Haptics.tap();
                       Navigator.of(context).pop(_title);
                     },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: ka.accent,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text(l10n.addToLibrary),
                   ),
                 ),
               ],
@@ -674,13 +730,13 @@ class _DegradedBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final dark = ka.brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
       decoration: BoxDecoration(
-        color: ka.accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ka.accent.withValues(alpha: 0.35)),
+        color: ka.accent.withValues(alpha: dark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,14 +749,14 @@ class _DegradedBanner extends StatelessWidget {
               children: [
                 Text(
                   l10n.impDegradedTitle,
-                  style: ka.ui(size: 13.5, weight: FontWeight.w600),
+                  style: ka.ui(size: 14, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   l10n.impDegradedBody(pages),
                   style: ka
-                      .ui(size: 12.5)
-                      .copyWith(color: ka.inkMuted, height: 1.4),
+                      .ui(size: 13, color: ka.inkMuted)
+                      .copyWith(height: 1.4),
                 ),
               ],
             ),
@@ -711,8 +767,8 @@ class _DegradedBanner extends StatelessWidget {
   }
 }
 
-/// Label/number rows for the engine's quality counters, in a hairline
-/// card matching the stat chips.
+/// Label/number rows for the engine's quality counters, in a soft filled
+/// card matching the stat tiles.
 class _QualityRows extends StatelessWidget {
   const _QualityRows({required this.rows});
 
@@ -723,28 +779,32 @@ class _QualityRows extends StatelessWidget {
     final ka = KaTheme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ka.hairline),
+        color: ka.fill,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: ka.hairline),
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 14),
+                child: Container(height: 0.6, color: ka.hairline),
+              ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      rows[i].$1,
-                      style: ka.ui(size: 12.5).copyWith(color: ka.inkMuted),
-                    ),
+                    child: Text(rows[i].$1, style: ka.ui(size: 14)),
                   ),
                   const SizedBox(width: 12),
                   Text(
                     '${rows[i].$2}',
-                    style: ka.mono(size: 12.5).copyWith(color: ka.ink),
+                    style: ka
+                        .ui(size: 14, weight: FontWeight.w600, color: ka.inkMuted)
+                        .copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                   ),
                 ],
               ),
@@ -766,22 +826,27 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: const BoxConstraints(minWidth: 76),
+      padding: const EdgeInsets.fromLTRB(13, 10, 13, 10),
       decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: ka.hairline),
+        color: ka.fill,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: ka.display(size: 17, weight: FontWeight.w600)),
+          Text(
+            value,
+            style: ka
+                .ui(size: 18, weight: FontWeight.w700)
+                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
           const SizedBox(height: 1),
           Text(
             label.toUpperCase(),
             style: ka
-                .ui(size: 9.5, weight: FontWeight.w600)
-                .copyWith(color: ka.inkFaint, letterSpacing: 1.6),
+                .ui(size: 10.5, weight: FontWeight.w600, color: ka.inkFaint)
+                .copyWith(letterSpacing: 0.6),
           ),
         ],
       ),
