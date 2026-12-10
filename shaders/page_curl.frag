@@ -49,9 +49,13 @@ float cover(vec2 q) {
 
 vec3 backside(vec2 q, float light) {
   vec3 c = front(q).rgb;
-  // Show-through: a faint mirrored ghost of the printed side.
+  // Show-through: a faint mirrored ghost of the printed side. Light ink on
+  // dark paper survives a wash far better than dark on light, so the dark
+  // themes wash harder and lift the sheet a touch so it reads as paper
+  // catching the light instead of vanishing into the page beneath.
   vec3 paper = uPaper.rgb;
-  vec3 b = mix(c, paper, mix(0.86, 0.9, uDark));
+  vec3 b = mix(c, paper, mix(0.86, 0.95, uDark));
+  b = mix(b, vec3(1.0), 0.06 * uDark);
   return b * light;
 }
 
@@ -85,7 +89,7 @@ void main() {
     vec2 qUnder = foot + uDir * (r * theta);
     float cu = cover(qUnder);
     if (cu > 0.0) {
-      float light = mix(1.0, 0.72, pow(sin(theta), 1.6));
+      float light = mix(1.0, mix(0.72, 0.85, uDark), pow(sin(theta), 1.6));
       col = mix(col, front(qUnder).rgb * light, cu);
     }
 
@@ -95,7 +99,12 @@ void main() {
     if (ct > 0.0) {
       // Brightest at the crest (facing up), dimmer toward the rim.
       float light = mix(0.8, 1.02, cos(theta));
-      col = mix(col, backside(qTop, light), ct);
+      vec3 sheet = backside(qTop, light);
+      // The curl's outer edge catches light — what separates the sheet from
+      // a dark page beneath it.
+      float rim = smoothstep(0.82, 1.0, sin(theta));
+      sheet += vec3(rim * mix(0.03, 0.1, uDark));
+      col = mix(col, sheet, ct);
     }
   } else if (d < 0.0) {
     // Layer 2 on the flat side: sheet that has rolled fully over, lying
