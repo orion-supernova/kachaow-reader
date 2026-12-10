@@ -363,8 +363,8 @@ class NeuralVoiceStore extends ChangeNotifier {
 /// element observing it, which holds a `_Future` — into the isolate message.
 /// That throws "object is unsendable" before extraction ever starts, which is
 /// exactly how every voice download used to fail the instant its bytes
-/// landed. Out here the closure captures only two strings.
-@visibleForTesting
+/// landed. Out here the closure captures only two strings. Also used by the
+/// Advanced model store (same .tar.bz2 bundles).
 Future<void> extractVoiceArchive(String archivePath, String destDirPath) =>
     Isolate.run(() => _extractTarBz2(archivePath, destDirPath));
 

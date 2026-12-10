@@ -21,5 +21,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "LookupPlugin") {
       LookupPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VoiceCatalogPlugin") {
+      VoiceCatalogPlugin.register(with: registrar)
+    }
   }
 }
