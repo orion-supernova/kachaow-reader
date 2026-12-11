@@ -121,7 +121,13 @@ void main() {
   ) async {
     final ref = await _pumpSettings(tester, size: const Size(320, 900));
 
-    // Display sits in the App section, below the fold on a small phone.
+    // Display sits in the App section, below the fold (and past the
+    // list's build extent) on a small phone.
+    await tester.scrollUntilVisible(
+      find.text('Display'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await Scrollable.ensureVisible(
       tester.element(find.text('Display')),
       alignment: 0.5,

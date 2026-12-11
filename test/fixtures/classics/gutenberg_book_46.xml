@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:relevance="http://a9.com/-/opensearch/extensions/relevance/1.0/">
+<id>http://www.gutenberg.org/ebooks/46.opds</id>
+<updated>2026-12-11T19:06:25Z</updated>
+<title>A Christmas Carol in Prose; Being a Ghost Story of Christmas by Charles Dickens</title>
+<subtitle>Free eBooks since 1971.</subtitle>
+<author>
+<name>Project Gutenberg</name>
+<uri>https://www.gutenberg.org</uri>
+<email>webmaster@gutenberg.org</email>
+</author>
+<icon>https://www.gutenberg.org/gutenberg/favicon.ico</icon>
+<link rel="search" type="application/opensearchdescription+xml" title="Project Gutenberg Catalog Search" href="https://www.gutenberg.org/catalog/osd-books.xml"/>
+<link rel="self" title="This Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks/46.opds"/>
+<link rel="alternate" type="text/html" title="HTML Page" href="/ebooks/46"/>
+<link rel="start" title="Start Page" type="application/atom+xml;profile=opds-catalog" href="/ebooks.opds/"/>
+<opensearch:itemsPerPage>25</opensearch:itemsPerPage>
+<opensearch:startIndex>1</opensearch:startIndex>
+<entry>
+<updated>2026-12-11T19:06:25Z</updated>
+<title>A Christmas Carol in Prose; Being a Ghost Story of Christmas</title>
+<content type="xhtml">
+<div xmlns="http://www.w3.org/1999/xhtml">
+<p>This edition had all images removed.</p>
+<p>
+Title:
+A Christmas Carol in Prose; Being a Ghost Story of Christmas
+</p>
+<p>
+Note:
+Project Gutenberg has several editions of this eBook:<br /><a href="/ebooks/46.bibrec.mobile">#46</a>     (Original First Edition Cover; 1843 Original Illustrations in Color by John Leech)<br /><a href="/ebooks/19337.bibrec.mobile">#19337</a>  (Published in 1905; Illustrations in Black and White by G. A. Williams)<br /><a href="/ebooks/24022.bibrec.mobile">#24022</a>  (Published in 1915; Illustrations in Black and White and Color by By Arthur Rackham)<br /><a href="/ebooks/30368.bibrec.mobile">#30368</a>  (First edition with original hand written pages; Black and White illustrations)
+</p>
+<p>
+Note:
+Wikipedia page about this book: https:<a href="//en.wikipedia.org/wiki/Adaptations_of_A_Christmas_Carol">//en.wikipedia.org/wiki/Adaptations_of_A_Christmas_Carol</a>
+</p>
+<p>
+Credits:
+Jose Menendez and David Widger
+</p>
+<p>
+Summary:
+"A Christmas Carol in Prose; Being a Ghost Story of Christmas" by Charles Dickens is a novella published in 1843. It tells the story of Ebenezer Scrooge, a greedy miser who despises Christmas. Through supernatural visits from four ghosts—Jacob Marley and the spirits of Christmas Past, Present, and Future—Scrooge undergoes a profound transformation. This beloved tale has become one of Dickens's most famous works, adapted countless times across virtually every medium and performance genre since its publication. (This is an automatically generated summary.)
+</p>
+<p>
+Reading Level:
+Reading ease score: 80.0 (6th grade). Easy to read.
+</p>
+<p>Author: Dickens, Charles, 1812-1870</p><p>Illustrator: Leech, John, 1817-1864</p>
+<p>EBook No.: 46</p>
+<p>Published: Aug 11, 2004</p>
+<p>Downloads: 14836</p>
+<p>Language: English</p>
+<p>Subject: Christmas stories</p><p>Subject: London (England) -- Fiction</p><p>Subject: Poor families -- Fiction</p><p>Subject: Ghost stories</p><p>Subject: Misers -- Fiction</p><p>Subject: Sick children -- Fiction</p><p>Subject: Scrooge, Ebenezer (Fictitious character) -- Fiction</p>
+<p>LoCC: Language and Literatures: English literature</p>
+<p>Category: Text</p>
+<p>Rights: Public domain in the USA.</p>
+</div>
+</content>
+<id>urn:gutenberg:46:2</id>
+<published>2004-08-11T00:00:00+00:00</published>
+<rights>Public domain in the USA.</rights>
+<contributor>
+<name>Leech, John</name>
+</contributor>
+<author>
+<name>Dickens, Charles</name>
+</author>
+<category scheme="http://purl.org/dc/terms/LCSH" term="Christmas stories"/><category scheme="http://purl.org/dc/terms/LCSH" term="London (England) -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Poor families -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Ghost stories"/><category scheme="http://purl.org/dc/terms/LCSH" term="Misers -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Sick children -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Scrooge, Ebenezer (Fictitious character) -- Fiction"/>
+<category scheme="http://purl.org/dc/terms/LCC" term="PR" label="Language and Literatures: English literature"/>
+<category scheme="http://purl.org/dc/terms/DCMIType" term="Text"/>
+<dcterms:language>en</dcterms:language>
+<relevance:score>1</relevance:score>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers, no images)" length="148017" href="https://www.gutenberg.org/ebooks/46.epub.noimages"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindle (no images)" length="227056" href="https://www.gutenberg.org/ebooks/46.kindle.noimages"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image" href="https://www.gutenberg.org/cache/epub/46/pg46.cover.medium.jpg"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image/thumbnail" href="https://www.gutenberg.org/cache/epub/46/pg46.cover.small.jpg"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/37.opds" title="By Dickens, Charles…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/9473.opds" title="By Leech, John…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/343.opds" title="On Christmas stories…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/1282.opds" title="On London (England) -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/2542.opds" title="On Poor families -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/2716.opds" title="On Ghost stories…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3335.opds" title="On Misers -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3336.opds" title="On Sick children -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3337.opds" title="On Scrooge, Ebenezer (Fictitious character) -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/20.opds" title="In Children's Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/23.opds" title="In Christmas…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/645.opds" title="In Category: Novels…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/649.opds" title="In Category: Classics of Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/653.opds" title="In Category: British Literature…"/>
+</entry>
+<entry>
+<updated>2026-12-11T19:06:25Z</updated>
+<title>A Christmas Carol in Prose; Being a Ghost Story of Christmas</title>
+<content type="xhtml">
+<div xmlns="http://www.w3.org/1999/xhtml">
+<p>This edition has images.</p>
+<p>
+Title:
+A Christmas Carol in Prose; Being a Ghost Story of Christmas
+</p>
+<p>
+Note:
+Project Gutenberg has several editions of this eBook:<br /><a href="/ebooks/46.bibrec.mobile">#46</a>     (Original First Edition Cover; 1843 Original Illustrations in Color by John Leech)<br /><a href="/ebooks/19337.bibrec.mobile">#19337</a>  (Published in 1905; Illustrations in Black and White by G. A. Williams)<br /><a href="/ebooks/24022.bibrec.mobile">#24022</a>  (Published in 1915; Illustrations in Black and White and Color by By Arthur Rackham)<br /><a href="/ebooks/30368.bibrec.mobile">#30368</a>  (First edition with original hand written pages; Black and White illustrations)
+</p>
+<p>
+Note:
+Wikipedia page about this book: https:<a href="//en.wikipedia.org/wiki/Adaptations_of_A_Christmas_Carol">//en.wikipedia.org/wiki/Adaptations_of_A_Christmas_Carol</a>
+</p>
+<p>
+Credits:
+Jose Menendez and David Widger
+</p>
+<p>
+Summary:
+"A Christmas Carol in Prose; Being a Ghost Story of Christmas" by Charles Dickens is a novella published in 1843. It tells the story of Ebenezer Scrooge, a greedy miser who despises Christmas. Through supernatural visits from four ghosts—Jacob Marley and the spirits of Christmas Past, Present, and Future—Scrooge undergoes a profound transformation. This beloved tale has become one of Dickens's most famous works, adapted countless times across virtually every medium and performance genre since its publication. (This is an automatically generated summary.)
+</p>
+<p>
+Reading Level:
+Reading ease score: 80.0 (6th grade). Easy to read.
+</p>
+<p>Author: Dickens, Charles, 1812-1870</p><p>Illustrator: Leech, John, 1817-1864</p>
+<p>EBook No.: 46</p>
+<p>Published: Aug 11, 2004</p>
+<p>Downloads: 14836</p>
+<p>Language: English</p>
+<p>Subject: Christmas stories</p><p>Subject: London (England) -- Fiction</p><p>Subject: Poor families -- Fiction</p><p>Subject: Ghost stories</p><p>Subject: Misers -- Fiction</p><p>Subject: Sick children -- Fiction</p><p>Subject: Scrooge, Ebenezer (Fictitious character) -- Fiction</p>
+<p>LoCC: Language and Literatures: English literature</p>
+<p>Category: Text</p>
+<p>Rights: Public domain in the USA.</p>
+</div>
+</content>
+<id>urn:gutenberg:46:3</id>
+<published>2004-08-11T00:00:00+00:00</published>
+<rights>Public domain in the USA.</rights>
+<contributor>
+<name>Leech, John</name>
+</contributor>
+<author>
+<name>Dickens, Charles</name>
+</author>
+<category scheme="http://purl.org/dc/terms/LCSH" term="Christmas stories"/><category scheme="http://purl.org/dc/terms/LCSH" term="London (England) -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Poor families -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Ghost stories"/><category scheme="http://purl.org/dc/terms/LCSH" term="Misers -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Sick children -- Fiction"/><category scheme="http://purl.org/dc/terms/LCSH" term="Scrooge, Ebenezer (Fictitious character) -- Fiction"/>
+<category scheme="http://purl.org/dc/terms/LCC" term="PR" label="Language and Literatures: English literature"/>
+<category scheme="http://purl.org/dc/terms/DCMIType" term="Text"/>
+<dcterms:language>en</dcterms:language>
+<relevance:score>1</relevance:score>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB3 (E-readers incl. Send-to-Kindle)" length="641217" href="https://www.gutenberg.org/ebooks/46.epub3.images"/>
+<link type="application/epub+zip" rel="http://opds-spec.org/acquisition" title="EPUB (older e-readers)" length="641713" href="https://www.gutenberg.org/ebooks/46.epub.images"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Kindles (kf8)" length="715038" href="https://www.gutenberg.org/ebooks/46.kf8.images"/>
+<link type="application/x-mobipocket-ebook" rel="http://opds-spec.org/acquisition" title="Older Kindles" length="704608" href="https://www.gutenberg.org/ebooks/46.kindle.images"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image" href="https://www.gutenberg.org/cache/epub/46/pg46.cover.medium.jpg"/>
+<link type="image/jpeg" rel="http://opds-spec.org/image/thumbnail" href="https://www.gutenberg.org/cache/epub/46/pg46.cover.small.jpg"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/37.opds" title="By Dickens, Charles…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/author/9473.opds" title="By Leech, John…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/343.opds" title="On Christmas stories…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/1282.opds" title="On London (England) -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/2542.opds" title="On Poor families -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/2716.opds" title="On Ghost stories…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3335.opds" title="On Misers -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3336.opds" title="On Sick children -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/subject/3337.opds" title="On Scrooge, Ebenezer (Fictitious character) -- Fiction…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/20.opds" title="In Children's Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/23.opds" title="In Christmas…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/645.opds" title="In Category: Novels…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/649.opds" title="In Category: Classics of Literature…"/>
+<link type="application/atom+xml;profile=opds-catalog" rel="related" href="/ebooks/bookshelf/653.opds" title="In Category: British Literature…"/>
+</entry>
+</feed>

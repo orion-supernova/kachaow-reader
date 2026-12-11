@@ -4577,6 +4577,12 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get pv3SearchClear;
 
+  /// No description provided for @pv3SearchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get pv3SearchClose;
+
   /// No description provided for @pv3SearchResults.
   ///
   /// In en, this message translates to:
@@ -5894,7 +5900,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4PaywallSub.
   ///
   /// In en, this message translates to:
-  /// **'Pro brings Studio Voices, exports, your whole reading story and every font. Reading and all downloadable voices stay free.'**
+  /// **'Pro adds a monthly taste of Studio Voices, exports, your whole reading story and every font. Reading and every downloadable voice stay free.'**
   String get ob4PaywallSub;
 
   /// No description provided for @ob4WhatYouGet.
@@ -5906,7 +5912,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4FreeStaysFree.
   ///
   /// In en, this message translates to:
-  /// **'All four reading modes, imports, highlights and downloadable voices stay free.'**
+  /// **'Reading stays free: all four modes, Ka-Chaow speed reading included, plus imports, highlights and every downloadable voice.'**
   String get ob4FreeStaysFree;
 
   /// No description provided for @ob4BenefitElevenLabs.
@@ -5930,7 +5936,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitExportBody.
   ///
   /// In en, this message translates to:
-  /// **'Send highlights and notebooks to Markdown, notes apps and more.'**
+  /// **'Save highlights and notes as Markdown, or send them to your favourite notes app.'**
   String get ob4BenefitExportBody;
 
   /// No description provided for @ob4BenefitStats.
@@ -5948,7 +5954,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitType.
   ///
   /// In en, this message translates to:
-  /// **'All 10 fonts, every page'**
+  /// **'All 10 fonts and page colours'**
   String get ob4BenefitType;
 
   /// No description provided for @ob4BenefitTypeBody.
@@ -5978,13 +5984,13 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitLiveBody.
   ///
   /// In en, this message translates to:
-  /// **'Your book and sleep timer on the Lock Screen and Dynamic Island.'**
+  /// **'See the book you\'re listening to and your sleep timer on the Lock Screen and in the Dynamic Island.'**
   String get ob4BenefitLiveBody;
 
   /// No description provided for @ob4HeadlineElevenLabs.
   ///
   /// In en, this message translates to:
-  /// **'Studio-quality voices for every book'**
+  /// **'Hear every book in a voice that sounds human'**
   String get ob4HeadlineElevenLabs;
 
   /// No description provided for @ob4HeadlineExport.
@@ -6014,7 +6020,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4HeadlineLive.
   ///
   /// In en, this message translates to:
-  /// **'Your book on the Lock Screen'**
+  /// **'Your book, right on the Lock Screen'**
   String get ob4HeadlineLive;
 
   /// No description provided for @ob4PlanMonthly.
@@ -6062,13 +6068,13 @@ abstract class AppLocalizations {
   /// No description provided for @ob4MonthlyLine.
   ///
   /// In en, this message translates to:
-  /// **'Cancel any time'**
+  /// **'Cancel any time.'**
   String get ob4MonthlyLine;
 
   /// No description provided for @ob4LifetimeLine.
   ///
   /// In en, this message translates to:
-  /// **'Pay once. On-device Pro features stay yours for good'**
+  /// **'Pay once and keep every on-device Pro feature for good.'**
   String get ob4LifetimeLine;
 
   /// No description provided for @ob4Save.
@@ -6116,25 +6122,25 @@ abstract class AppLocalizations {
   /// No description provided for @ob4TermsTrial.
   ///
   /// In en, this message translates to:
-  /// **'{days} days free, then {price} {period}. Renews automatically until cancelled. Cancel any time in {store} at least 24 hours before the trial ends and you won\'t be charged.'**
+  /// **'{days} days free, then {price} {period}. Your subscription renews automatically until you cancel. Cancel in {store} at least 24 hours before the trial ends and you won\'t be charged.'**
   String ob4TermsTrial(int days, String price, String period, String store);
 
   /// No description provided for @ob4TermsIntro.
   ///
   /// In en, this message translates to:
-  /// **'{introPrice} for the first {days} days, then {price} {period}. Renews automatically until cancelled; cancel any time in {store}.'**
+  /// **'{introPrice} for the first {days} days, then {price} {period}. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in {store} at least 24 hours before it renews.'**
   String ob4TermsIntro(String introPrice, int days, String price, String period, String store);
 
   /// No description provided for @ob4TermsRenew.
   ///
   /// In en, this message translates to:
-  /// **'{price} {period}. Renews automatically until cancelled; cancel any time in {store} at least 24 hours before renewal.'**
+  /// **'{price} {period}. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in {store} at least 24 hours before it renews.'**
   String ob4TermsRenew(String price, String period, String store);
 
   /// No description provided for @ob4TermsLifetime.
   ///
   /// In en, this message translates to:
-  /// **'One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good, plus a monthly Studio Voices preview for as long as we offer it. The larger Studio Voices allowance comes with Ultra.'**
+  /// **'A single payment of {price}. There\'s no subscription and nothing renews. Every on-device Pro feature stays yours for good. While we offer it, you also get a monthly Studio Voices preview. For hours of Studio Voices every month, choose Ultra.'**
   String ob4TermsLifetime(String price);
 
   /// No description provided for @ob4StoreApple.
@@ -6170,7 +6176,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4RestoreLine.
   ///
   /// In en, this message translates to:
-  /// **'Bought Pro before? Bring it back.'**
+  /// **'Bought Pro before? Restore it here.'**
   String get ob4RestoreLine;
 
   /// No description provided for @ob4RestoreDone.
@@ -6308,7 +6314,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4WelcomeProBody.
   ///
   /// In en, this message translates to:
-  /// **'Everything is unlocked on this account. Thank you for supporting Ka-Chaow.'**
+  /// **'Every Pro feature is now yours. Thank you for supporting Ka-Chaow.'**
   String get ob4WelcomeProBody;
 
   /// No description provided for @ob4ProCardTitle.
@@ -6320,7 +6326,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4ProCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Studio Voices, exports, full stats and more.'**
+  /// **'Try Studio Voices, export your highlights and see your whole reading story.'**
   String get ob4ProCardBody;
 
   /// No description provided for @ob4ProCardCta.
@@ -6380,7 +6386,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4ManageLine.
   ///
   /// In en, this message translates to:
-  /// **'Change plan or cancel in the store'**
+  /// **'Change your plan or cancel in the store.'**
   String get ob4ManageLine;
 
   /// No description provided for @ob4DevTitle.
@@ -8465,6 +8471,18 @@ abstract class AppLocalizations {
   /// **'Hide QR code'**
   String get socialHideQr;
 
+  /// No description provided for @socialInviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get socialInviteFriends;
+
+  /// No description provided for @socialInviteScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A friend can scan this with their phone\'s camera to add you.'**
+  String get socialInviteScanHint;
+
   /// No description provided for @socialInviteShareText.
   ///
   /// In en, this message translates to:
@@ -9626,32 +9644,20 @@ abstract class AppLocalizations {
   /// No description provided for @uxTierProTagline.
   ///
   /// In en, this message translates to:
-  /// **'Everything runs on your device'**
+  /// **'Everything you need to read and listen more'**
   String get uxTierProTagline;
 
   /// No description provided for @uxTierUltraTagline.
   ///
   /// In en, this message translates to:
-  /// **'Everything in Pro, plus the cloud'**
+  /// **'Everything in Pro, plus hours of Studio Voices'**
   String get uxTierUltraTagline;
 
   /// No description provided for @uxPaywallSubTiers.
   ///
   /// In en, this message translates to:
-  /// **'Pro keeps everything on your device. Ultra adds hours of Studio Voices and deeper answers from the cloud.'**
+  /// **'Pro adds Studio Voices to try each month, unlimited questions, every font and your whole reading story. Ultra adds hours of Studio Voices and deeper answers from the cloud.'**
   String get uxPaywallSubTiers;
-
-  /// No description provided for @uxFeatAdvancedVoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced voices'**
-  String get uxFeatAdvancedVoices;
-
-  /// No description provided for @uxFeatSpeedReading.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed reading'**
-  String get uxFeatSpeedReading;
 
   /// No description provided for @uxFeatRecaps.
   ///
@@ -9662,25 +9668,13 @@ abstract class AppLocalizations {
   /// No description provided for @uxFeatAskDevice.
   ///
   /// In en, this message translates to:
-  /// **'Ask about your book, on device'**
+  /// **'Ask your book as much as you like'**
   String get uxFeatAskDevice;
-
-  /// No description provided for @uxFeatSync.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync across your devices'**
-  String get uxFeatSync;
-
-  /// No description provided for @uxFeatUnlimitedListening.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited listening'**
-  String get uxFeatUnlimitedListening;
 
   /// No description provided for @uxFeatStudioPreview.
   ///
   /// In en, this message translates to:
-  /// **'30 minutes of Studio Voices a month to try'**
+  /// **'Try Studio Voices for 30 minutes a month'**
   String get uxFeatStudioPreview;
 
   /// No description provided for @uxFeatEverythingInPro.
@@ -9695,16 +9689,10 @@ abstract class AppLocalizations {
   /// **'5 hours of Studio Voices a month'**
   String get uxFeatStudioHours;
 
-  /// No description provided for @uxFeatPremiumVoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Premium voices'**
-  String get uxFeatPremiumVoices;
-
   /// No description provided for @uxFeatAskCloud.
   ///
   /// In en, this message translates to:
-  /// **'Ask in the cloud, for deeper answers'**
+  /// **'Deeper answers from the cloud'**
   String get uxFeatAskCloud;
 
   /// No description provided for @uxCompareTitle.
@@ -9734,32 +9722,20 @@ abstract class AppLocalizations {
   /// No description provided for @uxCmpAsk.
   ///
   /// In en, this message translates to:
-  /// **'Ask'**
+  /// **'Ask your book'**
   String get uxCmpAsk;
 
   /// No description provided for @uxCmpOnDevice.
   ///
   /// In en, this message translates to:
-  /// **'On device'**
+  /// **'On device, unlimited'**
   String get uxCmpOnDevice;
 
   /// No description provided for @uxCmpCloud.
   ///
   /// In en, this message translates to:
-  /// **'Cloud'**
+  /// **'Device + cloud'**
   String get uxCmpCloud;
-
-  /// No description provided for @uxCmpListening.
-  ///
-  /// In en, this message translates to:
-  /// **'Listening'**
-  String get uxCmpListening;
-
-  /// No description provided for @uxCmpUnlimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited'**
-  String get uxCmpUnlimited;
 
   /// No description provided for @uxCmpIncluded.
   ///
@@ -9850,6 +9826,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Results'**
   String get uxSearchResults;
+
+  /// No description provided for @clsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free classics'**
+  String get clsTitle;
+
+  /// No description provided for @clsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Public-domain books you can download and keep for free.'**
+  String get clsIntro;
+
+  /// No description provided for @clsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search titles and authors'**
+  String get clsSearchHint;
+
+  /// No description provided for @clsLangEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get clsLangEnglish;
+
+  /// No description provided for @clsLangTurkish.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get clsLangTurkish;
+
+  /// No description provided for @clsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Book language'**
+  String get clsLanguage;
+
+  /// No description provided for @clsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to read, no download needed'**
+  String get clsReady;
+
+  /// No description provided for @clsPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular on Project Gutenberg'**
+  String get clsPopular;
+
+  /// No description provided for @clsCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections from Vikikaynak'**
+  String get clsCollections;
+
+  /// No description provided for @clsCollectionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} · the whole collection in one book'**
+  String clsCollectionLine(String author);
+
+  /// No description provided for @clsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No free books match “{query}”. Try an author\'s name or a shorter word.'**
+  String clsNoResults(String query);
+
+  /// No description provided for @clsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline right now. The books that come with the app are still here, and the catalog will be back once you reconnect.'**
+  String get clsOffline;
+
+  /// No description provided for @clsError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach the catalog. Please try again in a moment.'**
+  String get clsError;
+
+  /// No description provided for @clsDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading “{title}”…'**
+  String clsDownloading(String title);
+
+  /// No description provided for @clsNotFree.
+  ///
+  /// In en, this message translates to:
+  /// **'This book isn\'t marked as public domain, so we can\'t offer it here.'**
+  String get clsNotFree;
+
+  /// No description provided for @clsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This book is too large to download in the app.'**
+  String get clsTooLarge;
+
+  /// No description provided for @clsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get clsAdd;
+
+  /// No description provided for @clsAddBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {title} to your library'**
+  String clsAddBook(String title);
+
+  /// No description provided for @clsInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In library'**
+  String get clsInLibrary;
+
+  /// No description provided for @clsGutenbergNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Project Gutenberg books are public domain in the USA. If you live elsewhere, please check your local copyright law before sharing them.'**
+  String get clsGutenbergNote;
+
+  /// No description provided for @clsWikisourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.'**
+  String get clsWikisourceNote;
+
+  /// No description provided for @clsEmptyTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a free sample book'**
+  String get clsEmptyTry;
+
+  /// No description provided for @clsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a free book'**
+  String get clsSheetTitle;
+
+  /// No description provided for @clsSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These classic stories come with the app. Nothing is added to your library until you pick one.'**
+  String get clsSheetBody;
+
+  /// No description provided for @clsBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse free classics'**
+  String get clsBrowse;
+
+  /// No description provided for @clsBrowseLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Thousands of public-domain books to download'**
+  String get clsBrowseLine;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

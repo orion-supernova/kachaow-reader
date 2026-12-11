@@ -74,6 +74,9 @@ flutter:
     # Onboarding's "Try a sample book": five Aesop fables (public domain),
     # retold in English and Turkish.
     - assets/onboarding/
+    # Starter books (public domain, see assets/books/SOURCES.md): one
+    # English, one Turkish, offered from the empty library.
+    - assets/books/
     # Preview clips of the Pro "Advanced" voices (Supertonic 3 in English
     # and Turkish, Kokoro in English), rendered from the models themselves.
     - assets/voice_samples/advanced/

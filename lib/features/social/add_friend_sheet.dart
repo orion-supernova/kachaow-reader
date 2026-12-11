@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
@@ -9,8 +7,7 @@ import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import 'social_api.dart';
-import 'social_config.dart';
-import 'social_glyphs.dart';
+import 'invite_share.dart';
 import 'social_models.dart';
 import 'social_providers.dart';
 import 'social_widgets.dart';
@@ -31,7 +28,6 @@ class _AddFriendSheet extends ConsumerStatefulWidget {
 class _AddFriendSheetState extends ConsumerState<_AddFriendSheet> {
   final _handle = TextEditingController();
   bool _searching = false;
-  bool _showQr = false;
   FoundPerson? _found;
   String? _message;
 
@@ -90,16 +86,6 @@ class _AddFriendSheetState extends ConsumerState<_AddFriendSheet> {
     } catch (e) {
       if (mounted) KaToast.show(context, message: socialErrorText(l10n, e));
     }
-  }
-
-  Future<void> _shareLink(String code, Rect? origin) async {
-    final l10n = AppLocalizations.of(context)!;
-    await SharePlus.instance.share(
-      ShareParams(
-        text: l10n.socialInviteShareText(SocialConfig.inviteUrl(code)),
-        sharePositionOrigin: origin,
-      ),
-    );
   }
 
   @override
@@ -225,64 +211,10 @@ class _AddFriendSheetState extends ConsumerState<_AddFriendSheet> {
             ),
           ),
           if (code != null)
-            KaGroup(
-              header: l10n.socialInviteHeader,
+            InviteLinkGroup(
+              code: code,
               footer: l10n.socialInviteFooter,
               margin: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              dividerIndent: 60,
-              children: [
-                Builder(
-                  builder: (rowContext) => KaListRow(
-                    leading: KaIconBadge(
-                      icon: rowContext.linkIcon,
-                      color: const Color(0xFF4A79CF),
-                    ),
-                    title: l10n.socialShareInvite,
-                    onTap: () {
-                      final box = rowContext.findRenderObject() as RenderBox?;
-                      final origin = box == null
-                          ? null
-                          : box.localToGlobal(Offset.zero) & box.size;
-                      _shareLink(code, origin);
-                    },
-                  ),
-                ),
-                KaListRow(
-                  leading: KaIconBadge(
-                    icon: context.qrIcon,
-                    color: const Color(0xFF8E5BA8),
-                  ),
-                  title: _showQr ? l10n.socialHideQr : l10n.socialShowQr,
-                  onTap: () => setState(() => _showQr = !_showQr),
-                ),
-              ],
-            ),
-          if (code != null && _showQr)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: QrImageView(
-                    data: SocialConfig.inviteUrl(code),
-                    size: 200,
-                    padding: EdgeInsets.zero,
-                    semanticsLabel: l10n.socialShowQr,
-                    eyeStyle: const QrEyeStyle(
-                      eyeShape: QrEyeShape.square,
-                      color: Color(0xFF1A1714),
-                    ),
-                    dataModuleStyle: const QrDataModuleStyle(
-                      dataModuleShape: QrDataModuleShape.square,
-                      color: Color(0xFF1A1714),
-                    ),
-                  ),
-                ),
-              ),
             ),
         ],
       ),

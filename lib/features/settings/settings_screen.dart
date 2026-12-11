@@ -130,35 +130,53 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _query = TextEditingController();
-  final _focus = FocusNode();
+  final _search = SettingsSearchController();
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuild only when the query changes (focus changes repaint the field
+    // on their own).
+    _search.text.addListener(_onQuery);
+  }
+
+  String _lastQuery = '';
+  void _onQuery() {
+    final q = _search.query;
+    if (q == _lastQuery) return;
+    _lastQuery = q;
+    setState(() {});
+  }
 
   @override
   void dispose() {
-    _query.dispose();
-    _focus.dispose();
+    _search.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final q = _query.text.trim();
-    return KaPage(
-      title: l10n.settings,
-      children: [
-        const SizedBox(height: 10),
-        SettingsSearchField(
-          controller: _query,
-          focusNode: _focus,
-          onChanged: (_) => setState(() {}),
-        ),
-        if (q.isEmpty) ...[
-          const ProSettingsCard(),
-          const _SettingsIndex(),
-        ] else
-          ..._results(context, l10n, q),
-      ],
+    final q = _search.query;
+    // A drag on the page (results or index) drops the keyboard, as in the
+    // system Settings apps.
+    return NotificationListener<ScrollStartNotification>(
+      onNotification: (n) {
+        if (n.dragDetails != null) _search.dismissKeyboard();
+        return false;
+      },
+      child: KaPage(
+        title: l10n.settings,
+        children: [
+          const SizedBox(height: 10),
+          SettingsSearchField(controller: _search),
+          if (q.isEmpty) ...[
+            const ProSettingsCard(),
+            const _SettingsIndex(),
+          ] else
+            ..._results(context, l10n, q),
+        ],
+      ),
     );
   }
 
@@ -199,7 +217,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: e.label,
               subtitle: e.category.title(context),
               onTap: () {
-                _focus.unfocus();
+                _search.dismissKeyboard();
                 Navigator.of(context).push(
                   KaPageRoute(
                     builder: (_) => SettingsCategoryScreen(
