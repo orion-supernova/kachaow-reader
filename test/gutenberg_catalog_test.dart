@@ -189,7 +189,7 @@ void main() {
     ClassicsCatalog catalog(http.Client client, {DateTime Function()? now}) =>
         ClassicsCatalog(
           client: client,
-          now: now ?? () => DateTime(2026, 12, 11),
+          now: now ?? DateTime.now,
           cacheDir: () async => dir,
         );
 
