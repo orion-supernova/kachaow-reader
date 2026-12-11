@@ -37,6 +37,7 @@ NAV = [
         ("ui-review", "UI review", "Screenshots of every redesigned screen, light and dark"),
         ("accessibility.md", "Accessibility", "Screen readers, text size, contrast"),
         ("voices-research.md", "Voices research", "On-device and cloud voice options"),
+        ("book-clubs.md", "Book clubs", "Proposal: invite-only clubs with spoiler-safe discussion"),
     ]),
 ]
 
