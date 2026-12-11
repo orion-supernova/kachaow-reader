@@ -3433,7 +3433,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4RestoreNothing => 'Bu hesap için önceki bir Pro satın alımı bulunamadı.';
 
   @override
-  String get ob4RestoreFailed => 'Geri yüklenemedi. Bir kez daha dene.';
+  String get ob4RestoreFailed => 'Geri yüklenemedi. Lütfen tekrar dene.';
 
   @override
   String get ob4Terms => 'Kullanım Koşulları';
@@ -3469,7 +3469,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4StoreErrorBody => 'Bağlantını kontrol edip tekrar dene.';
 
   @override
-  String get ob4StoreEmptyBody => 'Şu an gösterilecek plan yok. Biraz sonra tekrar dene.';
+  String get ob4StoreEmptyBody => 'Şu an gösterilecek plan yok. Lütfen biraz sonra tekrar dene.';
 
   @override
   String get ob4PurchasePending => 'Satın alımın onay bekliyor. Onaylanır onaylanmaz Pro\'yu kullanmaya başlayabilirsin.';
