@@ -89,6 +89,11 @@ function depsFor(ctx: ActionCtx): ProxyDeps {
       fetch: fetchFn,
       apiKey: () => env('REVENUECAT_SECRET_KEY'),
       entitlementId: env('RC_ENTITLEMENT_ID') || 'pro',
+      v2: () => ({
+        apiKey: env('REVENUECAT_V2_SECRET_KEY'),
+        projectId: env('REVENUECAT_PROJECT_ID'),
+        entitlementInternalId: env('REVENUECAT_PRO_ENTITLEMENT_INTERNAL_ID'),
+      }),
       cache: entitlementCache(ctx),
     }),
     quota: quotaStore(ctx),

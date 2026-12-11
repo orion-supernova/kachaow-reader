@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   entitlementFromSubscriber,
@@ -197,5 +197,74 @@ describe('EntitlementChecker', () => {
     };
     const c = new EntitlementChecker({ fetch: m.fn, apiKey: () => 'k', now: () => NOW, cache: broken });
     assert.equal((await c.check('u')).active, true);
+  });
+});
+
+describe('REST v2 (read-only lookups)', () => {
+  const v2 = () => ({ apiKey: 'sk_v2', projectId: 'proj123', entitlementInternalId: 'entl_pro' });
+
+  it('reads the active list by internal entitlement id', async () => {
+    const urls: string[] = [];
+    const checker = new EntitlementChecker({
+      fetch: async (url) => {
+        urls.push(String(url));
+        return new Response(
+          JSON.stringify({ items: [{ entitlement_id: 'entl_pro', expires_at: Date.parse('2030-01-01T00:00:00Z') }] }),
+          { status: 200 },
+        );
+      },
+      apiKey: () => 'sk_v1',
+      v2,
+    });
+    const r = await checker.check('user 1');
+    expect(r).toEqual({ active: true, expiresAt: '2030-01-01T00:00:00.000Z' });
+    expect(urls[0]).toBe('https://api.revenuecat.com/v2/projects/proj123/customers/user%201/active_entitlements');
+  });
+
+  it('other entitlements, empty list or 404 mean not Pro', async () => {
+    for (const [status, body] of [
+      [200, { items: [{ entitlement_id: 'entl_other', expires_at: null }] }],
+      [200, { items: [] }],
+      [404, { type: 'resource_missing' }],
+    ] as const) {
+      const checker = new EntitlementChecker({
+        fetch: async () => new Response(JSON.stringify(body), { status }),
+        apiKey: () => 'sk_v1',
+        v2,
+      });
+      expect(await checker.check('u')).toEqual({ active: false, expiresAt: null });
+    }
+  });
+
+  it('lifetime (no expiry) is active with null expiry', async () => {
+    const checker = new EntitlementChecker({
+      fetch: async () => new Response(JSON.stringify({ items: [{ entitlement_id: 'entl_pro', expires_at: null }] }), { status: 200 }),
+      apiKey: () => '',
+      v2,
+    });
+    expect(await checker.check('u')).toEqual({ active: true, expiresAt: null });
+  });
+
+  it('falls back to v1 when v2 is not fully configured', async () => {
+    const urls: string[] = [];
+    const checker = new EntitlementChecker({
+      fetch: async (url) => {
+        urls.push(String(url));
+        return new Response(JSON.stringify({ subscriber: { entitlements: {} } }), { status: 200 });
+      },
+      apiKey: () => 'sk_v1',
+      v2: () => ({ apiKey: 'sk_v2', projectId: '', entitlementInternalId: 'entl_pro' }),
+    });
+    await checker.check('u');
+    expect(urls[0]).toContain('/v1/subscribers/');
+  });
+
+  it('5xx is "unavailable", not "not Pro"', async () => {
+    const checker = new EntitlementChecker({
+      fetch: async () => new Response('', { status: 503 }),
+      apiKey: () => '',
+      v2,
+    });
+    await expect(checker.check('u')).rejects.toBeInstanceOf(EntitlementUnavailableError);
   });
 });
