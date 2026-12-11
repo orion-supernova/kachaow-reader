@@ -1102,7 +1102,7 @@ class _SettingsCategoryScreenState
             value: 1 - s.readerDim,
             min: 1 - kMaxReaderDim,
             max: 1,
-            divisions: 12,
+            divisions: (kMaxReaderDim * 20).round(),
             valueLabel: _pct(1 - s.readerDim),
             onChanged: (v) => _set(
               (x) => x.copyWith(readerDim: ((1 - v) * 20).round() / 20),

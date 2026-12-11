@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import 'book_typography.dart';
+import 'line_guide_menu.dart';
 import '../audio/sleep_timer_sheet.dart';
 import 'reader_icons.dart';
 import 'reader_sheet_kit.dart';
@@ -67,11 +68,24 @@ const _tabular = [FontFeature.tabularFigures()];
 /// paper itself (a scrim of the reader's canvas covers the head beneath).
 /// It takes no touch: the page keeps the screen, and on macOS the strip
 /// above it stays the window's drag area.
+///
+/// While the Line Guide is on ([onLineGuide] set), the line reads "Line
+/// Guide: On" instead, as in Apple Books, and that label (only) takes a
+/// tap: it opens the guide's menu.
 class ReaderTitleLine extends StatelessWidget {
-  const ReaderTitleLine({super.key, required this.title, this.chapter});
+  const ReaderTitleLine({
+    super.key,
+    required this.title,
+    this.chapter,
+    this.onLineGuide,
+  });
 
   final String title;
   final String? chapter;
+
+  /// Opens the Line Guide menu, under the given anchor (the label's
+  /// global rect). Null while the guide is off.
+  final void Function(Rect? anchor)? onLineGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +99,11 @@ class ReaderTitleLine extends StatelessWidget {
       weight: FontWeight.w600,
       color: ka.inkMuted,
     );
-    return IgnorePointer(
+    final guide = onLineGuide != null;
+    final fade = Duration(
+      milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200,
+    );
+    final bar = IgnorePointer(
       child: Semantics(
         header: true,
         label: showCap ? '$title, $cap' : title,
@@ -118,38 +136,43 @@ class ReaderTitleLine extends StatelessWidget {
                 child: LayoutBuilder(
                   // The chapter keeps up to 45% of the line; the title has
                   // the rest, and only what doesn't fit is elided.
-                  builder: (context, c) => Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
-                        ),
-                      ),
-                      if (showCap) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                  builder: (context, c) => AnimatedOpacity(
+                    opacity: guide ? 0 : 1,
+                    duration: fade,
+                    curve: Curves.easeOut,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
                           child: Text(
-                            '·',
-                            style: style.copyWith(color: ka.inkFaint),
-                          ),
-                        ),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: c.maxWidth * 0.45,
-                          ),
-                          child: Text(
-                            cap,
+                            title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: ka.ui(size: 12.5, color: ka.inkMuted),
+                            style: style,
                           ),
                         ),
+                        if (showCap) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            child: Text(
+                              '·',
+                              style: style.copyWith(color: ka.inkFaint),
+                            ),
+                          ),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: c.maxWidth * 0.45,
+                            ),
+                            child: Text(
+                              cap,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: ka.ui(size: 12.5, color: ka.inkMuted),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -157,6 +180,42 @@ class ReaderTitleLine extends StatelessWidget {
           ),
         ),
       ),
+    );
+    // The label sits over the (untouchable) bar in its own layer, so only
+    // the label itself takes a tap.
+    return Stack(
+      children: [
+        bar,
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              pad.left + 28,
+              pad.top,
+              pad.right + 28,
+              14,
+            ),
+            child: Align(
+              alignment: Alignment.center,
+              child: IgnorePointer(
+                ignoring: !guide,
+                child: AnimatedOpacity(
+                  opacity: guide ? 1 : 0,
+                  duration: fade,
+                  curve: Curves.easeOut,
+                  child: AnimatedScale(
+                    scale: guide ? 1 : 0.94,
+                    duration: fade,
+                    curve: Curves.easeOutCubic,
+                    child: guide
+                        ? LineGuideStatusLabel(onTap: onLineGuide!)
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -37,11 +37,20 @@ double effectiveWarmth(AppSettings s, DateTime now) =>
 /// The amber the warm light tints toward (a low-colour-temperature white).
 const Color kWarmAmber = Color(0xFFFFA64D);
 
+/// How far toward [kWarmAmber] the warm light goes at full strength. At
+/// 0.62 (before) full warmth cut blue to 57% and green to 78%, which
+/// muddied colours and softened text; at 0.42 full warmth keeps blue at
+/// 71% and green at 85% — clearly warm, never brown.
+const double kWarmMaxMix = 0.42;
+
 /// The multiply colour for a warm light of [warmth] (0–1): white (no
-/// change) at 0, a firm amber at 1. Multiplying keeps dark ink dark, so
+/// change) at 0, a gentle amber at 1. Multiplying keeps dark ink dark, so
 /// text stays as legible as before — paper and light ink just warm up.
-Color warmMultiplyColor(double warmth) =>
-    Color.lerp(const Color(0xFFFFFFFF), kWarmAmber, 0.62 * warmth.clamp(0, 1))!;
+Color warmMultiplyColor(double warmth) => Color.lerp(
+  const Color(0xFFFFFFFF),
+  kWarmAmber,
+  kWarmMaxMix * warmth.clamp(0, 1),
+)!;
 
 /// Lays the dimmer and warm light over everything beneath it, without ever
 /// intercepting a touch. With "warm after sunset" on, it re-reads the
@@ -100,10 +109,25 @@ class _ReaderLightOverlayState extends State<ReaderLightOverlay> {
     final s = widget.settings;
     final warmth = effectiveWarmth(s, _now());
     final dim = s.readerDim.clamp(0.0, kMaxReaderDim);
+    // A change of light eases over a beat instead of snapping, like a
+    // lamp on a dimmer (and snaps when the system asks for less motion).
+    final duration = MediaQuery.maybeDisableAnimationsOf(context) ?? false
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
     return IgnorePointer(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: ReaderLightPainter(warmth: warmth, dim: dim),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: dim),
+        duration: duration,
+        curve: Curves.easeOutCubic,
+        builder: (context, dim, _) => TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: warmth),
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          builder: (context, warmth, _) => CustomPaint(
+            size: Size.infinite,
+            painter: ReaderLightPainter(warmth: warmth, dim: dim),
+          ),
+        ),
       ),
     );
   }

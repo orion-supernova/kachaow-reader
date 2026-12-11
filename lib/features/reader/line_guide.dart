@@ -39,6 +39,7 @@ class LineGuideLook {
     required this.style,
     required this.tint,
     required this.strength,
+    this.dimming = 0.55,
     required this.soft,
     required this.padding,
     required this.paper,
@@ -55,6 +56,7 @@ class LineGuideLook {
       dark: ka.brightness == Brightness.dark,
     ),
     strength: s.lineGuideDim,
+    dimming: lineGuideDimmingAlpha(s.lineGuideDimming),
     soft: s.lineGuideSoftEdges,
     padding: s.lineGuidePadding,
     paper: ka.readerCanvas,
@@ -69,8 +71,12 @@ class LineGuideLook {
   /// The resolved tint (tint and underline styles).
   final Color tint;
 
-  /// 0.2–0.85: how strongly the rest is dimmed, or the tint / rule shows.
+  /// 0.2–0.85: how strongly the tint, the rule or the frost shows.
   final double strength;
+
+  /// 0–1: the veil's opacity over the page outside the band (the
+  /// "Background Dimming" level).
+  final double dimming;
   final bool soft;
 
   /// Room the band leaves above and below its lines.
@@ -87,12 +93,29 @@ class LineGuideLook {
   /// as a rendering glitch, a ramp reads as light.
   double get feather => soft ? 14 : 0;
 
+  /// This look with the veil at [dimming] (the veil animates between
+  /// levels).
+  LineGuideLook withDimming(double dimming) => LineGuideLook(
+    style: style,
+    tint: tint,
+    strength: strength,
+    dimming: dimming,
+    soft: soft,
+    padding: padding,
+    paper: paper,
+    ink: ink,
+    accent: accent,
+    dark: dark,
+    lines: lines,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is LineGuideLook &&
       other.style == style &&
       other.tint == tint &&
       other.strength == strength &&
+      other.dimming == dimming &&
       other.soft == soft &&
       other.padding == padding &&
       other.paper == paper &&
@@ -106,6 +129,7 @@ class LineGuideLook {
     style,
     tint,
     strength,
+    dimming,
     soft,
     padding,
     paper,
@@ -157,6 +181,18 @@ class LineGuideVeil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final motion = animate && !MediaQuery.disableAnimationsOf(context);
+    // A new dimming level eases in rather than snapping, so the page
+    // visibly settles to the chosen darkness.
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: look.dimming),
+      duration: motion ? const Duration(milliseconds: 260) : Duration.zero,
+      curve: Curves.easeOutCubic,
+      builder: (context, dimming, _) =>
+          _band(context, look.withDimming(dimming), motion),
+    );
+  }
+
+  Widget _band(BuildContext context, LineGuideLook look, bool motion) {
     return TweenAnimationBuilder<Rect>(
       tween: _RectTween(end: Rect.fromLTWH(left, bandTop, 0, bandHeight)),
       duration: motion ? const Duration(milliseconds: 180) : Duration.zero,
@@ -270,16 +306,19 @@ class LineGuidePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     switch (look.style) {
       case LineGuideStyle.dim:
-        _veil(canvas, size, look.strength);
+        _veil(canvas, size, look.dimming);
         _marker(canvas);
       case LineGuideStyle.window:
-        _veil(canvas, size, look.strength * 0.6);
+        // The frost already hides the rest; the veil only softens it.
+        _veil(canvas, size, look.dimming * 0.6);
         _frame(canvas, size);
         if (playing) _marker(canvas);
       case LineGuideStyle.tint:
+        _veil(canvas, size, look.dimming);
         _tint(canvas, size);
         if (playing) _marker(canvas);
       case LineGuideStyle.underline:
+        _veil(canvas, size, look.dimming);
         _underline(canvas, size);
         if (playing) _marker(canvas);
     }
@@ -289,6 +328,7 @@ class LineGuidePainter extends CustomPainter {
   /// fades toward the page instead of greying out.
   void _veil(Canvas canvas, Size size, double alpha) {
     final a = alpha.clamp(0.0, 1.0);
+    if (a <= 0.001) return;
     final paint = Paint()..color = look.paper.withValues(alpha: a);
     // Beside a band confined to one page, the band's rows stay veiled too.
     final l = bandLeft, r = bandRight;

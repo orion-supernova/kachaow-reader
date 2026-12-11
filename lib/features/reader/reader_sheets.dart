@@ -104,6 +104,7 @@ class ReaderMenuActions {
     required this.onAppearance,
     this.onToggleLineGuide,
     this.lineGuideOn = false,
+    this.onLineGuideOptions,
     this.showLayout,
     this.onToggleFullscreen,
     this.fullscreen = false,
@@ -114,6 +115,10 @@ class ReaderMenuActions {
   final VoidCallback onAppearance;
   final VoidCallback? onToggleLineGuide;
   final bool lineGuideOn;
+
+  /// Opens the Line Guide's own menu (dimming, turn off). While the guide
+  /// is on, the row opens it and the switch turns the guide off.
+  final VoidCallback? onLineGuideOptions;
 
   /// Offer the Pages / Scroll switch at the top. Defaults to Read mode,
   /// which is when the Line Guide toggle is offered too.
@@ -201,12 +206,14 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
                         title: l10n.readerLineGuide,
                         subtitle: l10n.rs2MenuLineGuideDesc,
                         active: a.lineGuideOn,
-                        onTap: () => run(a.onToggleLineGuide!),
-                        trailing: IgnorePointer(
-                          child: KaSwitch(
-                            value: a.lineGuideOn,
-                            onChanged: (_) {},
-                          ),
+                        onTap: () => run(
+                          a.lineGuideOn && a.onLineGuideOptions != null
+                              ? a.onLineGuideOptions!
+                              : a.onToggleLineGuide!,
+                        ),
+                        trailing: KaSwitch(
+                          value: a.lineGuideOn,
+                          onChanged: (_) => run(a.onToggleLineGuide!),
                         ),
                       ),
                     ],
@@ -1729,7 +1736,7 @@ class ReaderLightControls extends StatelessWidget {
             value: brightness.clamp(1 - kMaxReaderDim, 1.0),
             min: 1 - kMaxReaderDim,
             max: 1,
-            divisions: 20,
+            divisions: (kMaxReaderDim * 20).round(),
             semanticLabel: l10n.rdBrightness,
             semanticValue: pct,
             leading: Icon(

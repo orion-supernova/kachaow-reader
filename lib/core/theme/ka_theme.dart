@@ -507,12 +507,14 @@ ThemeData buildThemeData(KaTheme ka) {
   );
 }
 
-/// Irlen tint overlay colors (composited above the whole app).
+/// Irlen tint overlay colors (composited above the whole app). Kept light
+/// (about 10% instead of the former 14–15%) so the tint shifts the page's
+/// colour without greying the ink.
 Color? irlenOverlayColor(IrlenTint tint) => switch (tint) {
   IrlenTint.off => null,
-  IrlenTint.peach => const Color(0x24FF9E70),
-  IrlenTint.mint => const Color(0x2470E0A0),
-  IrlenTint.parchment => const Color(0x26E8C878),
+  IrlenTint.peach => const Color(0x1AFF9E70),
+  IrlenTint.mint => const Color(0x1A70E0A0),
+  IrlenTint.parchment => const Color(0x1CE8C878),
 };
 
 /// Scrolling that feels native everywhere: rubber-band bounce instead of

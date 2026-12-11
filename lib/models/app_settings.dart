@@ -124,8 +124,10 @@ bool showsSpread(PageSpread spread, Size size) => switch (spread) {
   PageSpread.auto => size.width > size.height && size.width >= kSpreadMinWidth,
 };
 
-/// How far the reader's in-app dimming can go (60% darker).
-const double kMaxReaderDim = 0.6;
+/// How far the reader's in-app dimming can go (45% darker). It used to
+/// reach 60%, which flattened ink against paper; stored values above the
+/// new ceiling are clamped on load.
+const double kMaxReaderDim = 0.45;
 
 /// Version of the persisted settings blob. Bump when a stored value's
 /// meaning or default changes in a way that existing installs must follow;
@@ -202,6 +204,7 @@ class AppSettings {
     this.lineGuideLines = 1,
     this.lineGuideAutoPace = false,
     this.lineGuideDim = 0.55,
+    this.lineGuideDimming = LineGuideDimming.medium,
     this.lineGuideStyle = LineGuideStyle.dim,
     this.lineGuideTint = LineGuideTint.yellow,
     this.lineGuideSoftEdges = true,
@@ -299,8 +302,14 @@ class AppSettings {
   /// How many lines the Line Guide band spans (1–5).
   final int lineGuideLines;
 
-  /// How dark the dimmed area outside the Line Guide band is (0.2–0.85).
+  /// How strongly a tinted band, an underline or the window's frost shows
+  /// (0.2–0.85). Before [lineGuideDimming] existed this was also how dark
+  /// the dim style's veil was.
   final double lineGuideDim;
+
+  /// How far the page outside the band fades back: High / Medium / Low /
+  /// None, as in Apple Books.
+  final LineGuideDimming lineGuideDimming;
 
   /// Line Guide advances on its own at the target WPM.
   final bool lineGuideAutoPace;
@@ -442,6 +451,7 @@ class AppSettings {
     int? lineGuideLines,
     bool? lineGuideAutoPace,
     double? lineGuideDim,
+    LineGuideDimming? lineGuideDimming,
     LineGuideStyle? lineGuideStyle,
     LineGuideTint? lineGuideTint,
     bool? lineGuideSoftEdges,
@@ -511,6 +521,7 @@ class AppSettings {
       lineGuideLines: lineGuideLines ?? this.lineGuideLines,
       lineGuideAutoPace: lineGuideAutoPace ?? this.lineGuideAutoPace,
       lineGuideDim: lineGuideDim ?? this.lineGuideDim,
+      lineGuideDimming: lineGuideDimming ?? this.lineGuideDimming,
       lineGuideStyle: lineGuideStyle ?? this.lineGuideStyle,
       lineGuideTint: lineGuideTint ?? this.lineGuideTint,
       lineGuideSoftEdges: lineGuideSoftEdges ?? this.lineGuideSoftEdges,
@@ -583,6 +594,7 @@ class AppSettings {
     'lineGuideLines': lineGuideLines,
     'lineGuideAutoPace': lineGuideAutoPace,
     'lineGuideDim': lineGuideDim,
+    'lineGuideDimming': lineGuideDimming.name,
     'lineGuideStyle': lineGuideStyle.name,
     'lineGuideTint': lineGuideTint.name,
     'lineGuideSoftEdges': lineGuideSoftEdges,
@@ -753,6 +765,29 @@ class AppSettings {
         json['lineGuideDim'],
         defaults.lineGuideDim,
       ).clamp(0.2, 0.85),
+      // New key; without it, keep the look the install had: the dim and
+      // window styles' veil came from the strength slider, the tint and
+      // underline styles never dimmed.
+      lineGuideDimming: () {
+        final stored = LineGuideDimming.values
+            .asNameMap()[json['lineGuideDimming']];
+        if (stored != null) return stored;
+        if (!json.containsKey('lineGuideDim') &&
+            !json.containsKey('lineGuideStyle')) {
+          return defaults.lineGuideDimming;
+        }
+        final style = enumFrom(
+          LineGuideStyle.values,
+          json['lineGuideStyle'],
+          defaults.lineGuideStyle,
+        );
+        if (style == LineGuideStyle.tint || style == LineGuideStyle.underline) {
+          return LineGuideDimming.none;
+        }
+        return lineGuideDimmingNearest(
+          d(json['lineGuideDim'], defaults.lineGuideDim).clamp(0.2, 0.85),
+        );
+      }(),
       // New keys only; absent means the guide as it always was.
       lineGuideStyle: enumFrom(
         LineGuideStyle.values,

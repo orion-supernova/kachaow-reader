@@ -2516,13 +2516,13 @@ abstract class AppLocalizations {
   /// No description provided for @rdAutoWarm.
   ///
   /// In en, this message translates to:
-  /// **'Warm after sunset'**
+  /// **'Switch to warm colors after sunset'**
   String get rdAutoWarm;
 
   /// No description provided for @rdAutoWarmDesc.
   ///
   /// In en, this message translates to:
-  /// **'Warm light comes on by itself from 19:00 to 07:00, fading in over ten minutes.'**
+  /// **'Warm light turns on by itself at 19:00 and off at 07:00, easing in and out over ten minutes.'**
   String get rdAutoWarmDesc;
 
   /// No description provided for @rdSpacing.
@@ -7066,6 +7066,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 book added to library} other{{count} books added to library}}'**
   String dupBatchAddedToast(int count);
+
+  /// No description provided for @lgmStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide:'**
+  String get lgmStatusLabel;
+
+  /// No description provided for @lgmStatusOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get lgmStatusOn;
+
+  /// No description provided for @lgmStatusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the Line Guide options'**
+  String get lgmStatusHint;
+
+  /// No description provided for @lgmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Line Guide'**
+  String get lgmTitle;
+
+  /// No description provided for @lgmCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get lgmCollapse;
+
+  /// No description provided for @lgmDimming.
+  ///
+  /// In en, this message translates to:
+  /// **'Background Dimming'**
+  String get lgmDimming;
+
+  /// No description provided for @lgmDimHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get lgmDimHigh;
+
+  /// No description provided for @lgmDimMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get lgmDimMedium;
+
+  /// No description provided for @lgmDimLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get lgmDimLow;
+
+  /// No description provided for @lgmDimNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get lgmDimNone;
+
+  /// No description provided for @lgmTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Off Line Guide'**
+  String get lgmTurnOff;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -117,4 +117,26 @@ void main() {
     expect(settings.value.lineGuideNewPage, LineGuideNewPage.samePlace);
     expect(find.text(l10n.lg3Hints), findsOneWidget);
   });
+
+  testWidgets('background dimming levels set the veil; strength is for '
+      'the other styles', (tester) async {
+    final settings = await _pump(
+      tester,
+      const AppSettings().copyWith(lineGuideEnabled: true),
+    );
+    expect(find.text(l10n.lgmDimming), findsOneWidget);
+    // The dim style is all dimming: no separate strength slider.
+    expect(find.text(l10n.lg3Strength), findsNothing);
+    await tester.tap(find.text(l10n.lgmDimLow));
+    await tester.pumpAndSettle();
+    expect(settings.value.lineGuideDimming, LineGuideDimming.low);
+    expect(
+      tester.widget<LineGuideVeil>(find.byType(LineGuideVeil)).look.dimming,
+      lineGuideDimmingAlpha(LineGuideDimming.low),
+    );
+    await tester.tap(find.text(l10n.lg3StyleTint));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.lg3Strength), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

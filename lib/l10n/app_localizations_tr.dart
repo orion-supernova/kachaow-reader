@@ -1297,19 +1297,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rdBrightness => 'Parlaklık';
 
   @override
-  String get rdBrightnessDesc => 'Yalnızca uygulamadaki sayfayı karartır.';
+  String get rdBrightnessDesc => 'Ekran parlaklığına dokunmaz, yalnızca uygulamadaki sayfayı karartır.';
 
   @override
   String get rdWarmLight => 'Sıcak ışık';
 
   @override
-  String get rdWarmLightDesc => 'Gece gözü daha az yoran kehribar bir ton. Yazı net kalır.';
+  String get rdWarmLightDesc => 'Geceleri gözü daha az yoran, kehribar rengi bir ton. Yazılar net kalır.';
 
   @override
-  String get rdAutoWarm => 'Gün batımından sonra sıcak';
+  String get rdAutoWarm => 'Gün batımından sonra sıcak renklere geç';
 
   @override
-  String get rdAutoWarmDesc => 'Sıcak ışık 19.00 ile 07.00 arasında kendiliğinden açılır ve on dakikada yavaşça gelir.';
+  String get rdAutoWarmDesc => 'Sıcak ışık akşam 19.00\'da kendiliğinden açılır, sabah 07.00\'de kapanır. Geçiş on dakikaya yayılır, göz yormaz.';
 
   @override
   String get rdSpacing => 'Aralıklar';
@@ -3958,4 +3958,37 @@ class AppLocalizationsTr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get lgmStatusLabel => 'Satır Rehberi:';
+
+  @override
+  String get lgmStatusOn => 'Açık';
+
+  @override
+  String get lgmStatusHint => 'Satır Rehberi seçeneklerini gösterir';
+
+  @override
+  String get lgmTitle => 'Satır Rehberi';
+
+  @override
+  String get lgmCollapse => 'Kapat';
+
+  @override
+  String get lgmDimming => 'Arka plan karartma';
+
+  @override
+  String get lgmDimHigh => 'Yüksek';
+
+  @override
+  String get lgmDimMedium => 'Orta';
+
+  @override
+  String get lgmDimLow => 'Düşük';
+
+  @override
+  String get lgmDimNone => 'Yok';
+
+  @override
+  String get lgmTurnOff => 'Satır Rehberini kapat';
 }

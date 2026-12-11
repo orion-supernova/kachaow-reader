@@ -65,6 +65,7 @@ class PagedBookView extends ConsumerStatefulWidget {
     this.onSurfaceTap,
     this.onActivity,
     this.onPageTurned,
+    this.onCycleReadout,
     this.highlightQuery,
     this.annotationHost,
   });
@@ -79,6 +80,10 @@ class PagedBookView extends ConsumerStatefulWidget {
 
   /// A page turn landed (not a guide step, not a jump).
   final VoidCallback? onPageTurned;
+
+  /// A tap on the page's footer readout: cycle what it shows (the same
+  /// app-wide [AppSettings.pageReadout] the reader's bottom bar shows).
+  final VoidCallback? onCycleReadout;
 
   /// A search term to wash on the page (after a search jump).
   final String? highlightQuery;
@@ -1056,6 +1061,12 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       return;
     }
     if (_openHighlightAt(d.localPosition)) return;
+    final cycle = widget.onCycleReadout;
+    if (cycle != null && _hitsFooter(d.localPosition, KaTheme.of(context))) {
+      Haptics.tap();
+      cycle();
+      return;
+    }
     final s = ref.read(settingsProvider);
     final x = d.localPosition.dx;
     final w = _surfaceSize.width;
@@ -1550,9 +1561,67 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         ? l10n.readerLastPageInChapter
         : l10n.readerPagesLeftInChapter(left);
     final folio = global == null ? null : '${global + 1}';
+    final header = opensChapter ? null : (chapterTitle ?? widget.book.title);
+    final bookmarked = bookmarks.any((b) => page.containsToken(b.tokenIndex));
+    // The footer follows the reader's readout choice (pages, time left or
+    // percent) — the same setting the bottom bar cycles.
+    final readout = ref.read(settingsProvider).pageReadout;
+    final pace = widget.normalController?.pace;
+    final length = widget.controller.length;
+    if (readout == PageReadout.percent ||
+        (readout == PageReadout.time && pace != null)) {
+      final String outerLeft, outerRight;
+      String? spine;
+      if (readout == PageReadout.percent) {
+        final f = length < 2
+            ? 0.0
+            : (page.startToken / (length - 1)).clamp(0.0, 1.0);
+        // Single page: percent left, countdown right. Spread: each page's
+        // percent on its outer corner, the countdown by the spine.
+        outerLeft = '${(f * 100).round()}%';
+        outerRight = side == PageGutter.left
+            ? outerLeft
+            : (countdown ?? folio ?? '');
+        spine = countdown;
+      } else {
+        final p = pace!;
+        final bookLeft = l10n.lg3LeftInBook(
+          formatReadingTime(l10n, p.minutesFor(length - page.startToken)),
+        );
+        final chapterEnd = widget.chapters.isEmpty
+            ? null
+            : widget.chapters[page.chapter].endToken;
+        outerLeft = chapterEnd == null
+            ? bookLeft
+            : l10n.lg3LeftInChapter(
+                formatReadingTime(
+                  l10n,
+                  p.minutesFor(math.max(0, chapterEnd - page.startToken)),
+                ),
+              );
+        // Chapter time left, book time right (on a spread: the left
+        // page's and the right page's outer corners).
+        outerRight = chapterEnd == null ? (folio ?? '') : bookLeft;
+        spine = null;
+      }
+      return PageFurniture(
+        header: header,
+        footerLeft: switch (side) {
+          PageGutter.right => outerLeft,
+          PageGutter.left => spine,
+          _ => outerLeft,
+        },
+        footerRight: switch (side) {
+          PageGutter.right => null,
+          PageGutter.left => outerRight,
+          _ => outerRight,
+        },
+        bookmarked: bookmarked,
+      );
+    }
     return PageFurniture(
       // A chapter's opening page carries its own heading.
-      header: opensChapter ? null : (chapterTitle ?? widget.book.title),
+      header: header,
       footerLeft: switch (side) {
         PageGutter.right => folio, // left page: folio on the outer corner
         PageGutter.left => countdown, // right page: countdown by the spine
@@ -1568,8 +1637,39 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         PageGutter.left => folio,
         _ => countdown,
       },
-      bookmarked: bookmarks.any((b) => page.containsToken(b.tokenIndex)),
+      bookmarked: bookmarked,
     );
+  }
+
+  /// Whether [p] (surface coordinates) lands on the footer readout of the
+  /// page(s) showing: the printed text plus a comfortable margin, at least
+  /// 44 points tall. Everything else on the page keeps its page-turn tap.
+  bool _hitsFooter(Offset p, KaTheme ka) {
+    final frame = _frame;
+    if (frame == null || _layout == null || _turn != null) return false;
+    if ((p.dy - frame.footerBaseline).abs() > 22) return false;
+    final placed = _placed(_ref);
+    final style = _visuals(ka).furnitureStyle;
+    for (var i = 0; i < placed.length; i++) {
+      final dx = i * frame.size.width;
+      final f = placed[i].furniture;
+      for (final (text, left) in [
+        (f.footerLeft, true),
+        (f.footerRight, false),
+      ]) {
+        if (text == null || text.isEmpty) continue;
+        final tp = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout(maxWidth: frame.content.width * 0.48);
+        final w = tp.width;
+        tp.dispose();
+        final x0 = dx + (left ? frame.content.left : frame.content.right - w);
+        if (p.dx >= x0 - 14 && p.dx <= x0 + w + 14) return true;
+      }
+    }
+    return false;
   }
 
   /// The pages of the unit anchored at [anchor], ready to paint: one, or
@@ -1630,7 +1730,21 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   Widget _surface(KaTheme ka) {
     final turn = _turn;
-    if (turn == null) return _unitView(_ref, ka);
+    if (turn == null) {
+      // A new footer readout crossfades in: the text above is the same
+      // pixels in both, so only the footer visibly changes.
+      return AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        layoutBuilder: (current, previous) =>
+            Stack(fit: StackFit.expand, children: [...previous, ?current]),
+        child: KeyedSubtree(
+          key: ValueKey(ref.read(settingsProvider).pageReadout),
+          child: _unitView(_ref, ka),
+        ),
+      );
+    }
     final w = _surfaceSize.width;
     final p = turn.progress;
     switch (turn.style) {

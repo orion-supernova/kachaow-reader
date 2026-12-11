@@ -36,6 +36,7 @@ import 'annotations/reader_selection.dart';
 import 'book_typography.dart';
 import 'audio_narrator.dart';
 import 'cruise_mode.dart';
+import 'line_guide_menu.dart';
 import 'speech_engine.dart' show narrationEngineProvider;
 import 'normal_book_view.dart';
 import 'paged/book_layout.dart';
@@ -612,6 +613,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             onSurfaceTap: _toggleReadChrome,
             onActivity: _recorder.touch,
             onPageTurned: _onPageTurned,
+            onCycleReadout: _cycleReadout,
           )
         : isNormal
         ? SafeArea(
@@ -830,6 +832,35 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   },
                 ),
               ),
+            // Scroll layout, chrome away: the same readout the bottom bar
+            // shows (and cycles), quietly in the page's footer band — as
+            // the paged layout prints it on each page.
+            if (isNormal && !isPaged)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: safeBottom,
+                height: kBookFooterBand + 4,
+                child: IgnorePointer(
+                  ignoring: chromeVisible,
+                  child: AnimatedOpacity(
+                    opacity: chromeVisible ? 0 : 1,
+                    duration: Duration(
+                      milliseconds: MediaQuery.disableAnimationsOf(context)
+                          ? 0
+                          : 200,
+                    ),
+                    child: _ScrollFooterReadout(
+                      controller: _controller,
+                      status: _normalController.status,
+                      pace: _normalController.pace,
+                      chapters: _chapters,
+                      readout: settings.pageReadout,
+                      onCycle: _cycleReadout,
+                    ),
+                  ),
+                ),
+              ),
             // Top: one quiet title line where the page prints its head —
             // nothing else, so the page keeps the screen.
             Positioned(
@@ -848,6 +879,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                       chapter: isNormal && status?.chapterTitle != null
                           ? status!.chapterTitle
                           : chapterTitleAt(_chapters, index),
+                      onLineGuide: isNormal && settings.lineGuideEnabled
+                          ? _showLineGuideMenu
+                          : null,
                     ),
                   ),
                 ),
@@ -904,13 +938,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                               pace: _normalController.pace,
                               pageForToken: _normalController.tokenPage,
                               readout: settings.pageReadout,
-                              onCycleReadout: () => ref
-                                  .read(settingsProvider.notifier)
-                                  .update(
-                                    (x) => x.copyWith(
-                                      pageReadout: nextReadout(x.pageReadout),
-                                    ),
-                                  ),
+                              onCycleReadout: _cycleReadout,
                               chapters: _chapters,
                               scrolling: !isPaged,
                               onLayout: _setScrollLayout,
@@ -1344,10 +1372,24 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   )
             : null,
         lineGuideOn: s.lineGuideEnabled,
+        onLineGuideOptions: isNormal ? () => _showLineGuideMenu(null) : null,
         onToggleFullscreen: _toggleFullscreen,
         fullscreen: _fullscreen,
       ),
     );
+  }
+
+  /// Cycles the page readout (pages → time left → percent): one app-wide
+  /// setting, shared by the bottom bar and the page's own footer.
+  void _cycleReadout() => ref
+      .read(settingsProvider.notifier)
+      .update((x) => x.copyWith(pageReadout: nextReadout(x.pageReadout)));
+
+  /// The Line Guide's quick menu (dimming level, turn off), under
+  /// [anchor] or, from the reader menu, under the top line.
+  void _showLineGuideMenu(Rect? anchor) {
+    if (_controller.isPlaying) _controller.pause();
+    showLineGuideMenu(context, anchor: anchor);
   }
 
   /// What the Read-mode surfaces' selection menu needs from the reader.
@@ -2286,6 +2328,89 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The scroll layout's footer readout while the chrome is away: one quiet
+/// line (the readout's first), centred, a tap cycling it like the bottom
+/// bar's. The tap target is the text plus padding, at least 44 points
+/// tall; the rest of the band still reaches the page.
+class _ScrollFooterReadout extends StatelessWidget {
+  const _ScrollFooterReadout({
+    required this.controller,
+    required this.status,
+    required this.pace,
+    required this.chapters,
+    required this.readout,
+    required this.onCycle,
+  });
+
+  final RsvpController controller;
+  final ValueListenable<PageStatus?> status;
+  final ReadingPace pace;
+  final List<BookChapter> chapters;
+  final PageReadout readout;
+  final VoidCallback onCycle;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return _StatusBuilder(
+      valueListenable: status,
+      builder: (context, status, _) => ListenableBuilder(
+        listenable: Listenable.merge([controller.currentIndex, pace]),
+        builder: (context, _) {
+          final lines = readoutLines(
+            l10n: l10n,
+            readout: readout,
+            status: status,
+            index: controller.index,
+            length: controller.length,
+            chapters: chapters,
+            pace: pace,
+          );
+          return Center(
+            child: KaPressable(
+              onTap: onCycle,
+              tooltip: l10n.lg3ReadoutTap,
+              pressedScale: 0.96,
+              borderRadius: BorderRadius.circular(10),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Center(
+                    widthFactor: 1,
+                    child: AnimatedSize(
+                      duration: Duration(milliseconds: reduce ? 0 : 200),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedSwitcher(
+                        duration: Duration(milliseconds: reduce ? 0 : 200),
+                        child: Text(
+                          lines.primary,
+                          key: ValueKey(lines.primary),
+                          maxLines: 1,
+                          style: ka
+                              .ui(size: 11, color: ka.inkFaint)
+                              .copyWith(
+                                letterSpacing: 0.3,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
