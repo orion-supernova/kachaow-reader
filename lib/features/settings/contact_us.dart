@@ -24,7 +24,7 @@ String supportPlatformName({TargetPlatform? platform, bool isWeb = kIsWeb}) {
   };
 }
 
-/// The support mail's subject: "Ka-Chaow Reader 1.0.0 – iOS".
+/// The support mail's subject: "Ka-Chaow Reader 1.0.28 – iOS".
 String supportSubject({String version = kAppVersion, String? platform}) =>
     '$kAppName $version – ${platform ?? supportPlatformName()}';
 

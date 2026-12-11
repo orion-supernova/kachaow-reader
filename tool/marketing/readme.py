@@ -43,7 +43,7 @@ def png_rows(sub):
     return rows
 
 
-out = ['# Ka-Chaow Reader 1.0.0 · Store assets', '',
+out = ['# Ka-Chaow Reader 1.0.28 · Store assets', '',
        'Generated from the real app widgets by the harnesses in `tool/marketing/` '
        '(branch `wt/marketing`). Regenerate with:', '',
        '```',
