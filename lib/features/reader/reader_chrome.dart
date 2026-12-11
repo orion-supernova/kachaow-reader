@@ -64,11 +64,13 @@ const _tabular = [FontFeature.tabularFigures()];
 // Title line (top)
 // ---------------------------------------------------------------------------
 
-/// The only chrome at the top of the page: one quiet line — the book, and
-/// the chapter after it — set where a page prints its running head, on the
-/// paper itself (a scrim of the reader's canvas covers the head beneath).
-/// It takes no touch: the page keeps the screen, and on macOS the strip
-/// above it stays the window's drag area.
+/// The reader's top bar, set where a page prints its running head, on the
+/// paper itself (a scrim of the reader's canvas covers the head beneath):
+/// a round glass button at the leading edge (close, or minimize while
+/// listening in the dock), the book and its chapter in one quiet line, and
+/// round glass buttons at the trailing edge (the reserved Ask slot, then
+/// the menu). The line itself takes no touch: the page keeps the screen,
+/// and on macOS the strip around it stays the window's drag area.
 ///
 /// While the Line Guide is on ([onLineGuide] set), the line reads "Line
 /// Guide: On" instead, as in Apple Books, and that label (only) takes a
@@ -79,6 +81,8 @@ class ReaderTitleLine extends StatelessWidget {
     required this.title,
     this.chapter,
     this.onLineGuide,
+    this.leading,
+    this.trailing = const [],
   });
 
   final String title;
@@ -87,6 +91,12 @@ class ReaderTitleLine extends StatelessWidget {
   /// Opens the Line Guide menu, under the given anchor (the label's
   /// global rect). Null while the guide is off.
   final void Function(Rect? anchor)? onLineGuide;
+
+  /// The round button at the leading edge (see [ReaderTopButton]).
+  final Widget? leading;
+
+  /// Round buttons at the trailing edge, in order.
+  final List<Widget> trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -104,143 +114,243 @@ class ReaderTitleLine extends StatelessWidget {
     final fade = Duration(
       milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200,
     );
-    final bar = IgnorePointer(
+    final hasButtons = leading != null || trailing.isNotEmpty;
+    // Buttons sit close to the edges; a bare title keeps the page margin.
+    final edge = hasButtons ? 10.0 : 28.0;
+    final scrim = IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [paper, paper, paper.withValues(alpha: 0)],
+            // Solid over the page's own running head, then a short fade
+            // into the page.
+            stops: [
+              0,
+              (pad.top + kBookHeaderBand) / (pad.top + kBookHeaderBand + 14),
+              1,
+            ],
+          ),
+        ),
+        child: SizedBox(height: pad.top + kBookHeaderBand + 14),
+      ),
+    );
+    final line = IgnorePointer(
       child: Semantics(
         container: true,
         header: true,
         label: showCap ? '$title, $cap' : title,
         child: ExcludeSemantics(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [paper, paper, paper.withValues(alpha: 0)],
-                // Solid over the page's own running head, then a short
-                // fade into the page.
-                stops: [
-                  0,
-                  (pad.top + kBookHeaderBand) /
-                      (pad.top + kBookHeaderBand + 14),
-                  1,
-                ],
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                pad.left + 28,
-                pad.top,
-                pad.right + 28,
-                14,
-              ),
-              child: SizedBox(
-                height: kBookHeaderBand,
-                child: LayoutBuilder(
-                  // The chapter keeps up to 45% of the line; the title has
-                  // the rest, and only what doesn't fit is elided.
-                  builder: (context, c) => AnimatedOpacity(
-                    opacity: guide ? 0 : 1,
-                    duration: fade,
-                    curve: Curves.easeOut,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style,
-                          ),
-                        ),
-                        if (showCap) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 7),
-                            child: Text(
-                              '·',
-                              style: style.copyWith(color: ka.inkFaint),
-                            ),
-                          ),
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: c.maxWidth * 0.45,
-                            ),
-                            child: Text(
-                              cap,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: ka.ui(size: 12.5, color: ka.inkMuted),
-                            ),
-                          ),
-                        ],
-                      ],
+          child: LayoutBuilder(
+            // The chapter keeps up to 45% of the line; the title has the
+            // rest, and only what doesn't fit is elided.
+            builder: (context, c) => AnimatedOpacity(
+              opacity: guide || c.maxWidth < 72 ? 0 : 1,
+              duration: fade,
+              curve: Curves.easeOut,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: style,
                     ),
                   ),
-                ),
+                  if (showCap) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      child: Text(
+                        '·',
+                        style: style.copyWith(color: ka.inkFaint),
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: c.maxWidth * 0.45),
+                      child: Text(
+                        cap,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ka.ui(size: 12.5, color: ka.inkMuted),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
         ),
       ),
     );
-    // The label sits over the (untouchable) bar in its own layer, so only
-    // the label itself takes a tap.
+    // Equal room both sides keeps the line centred on the page.
+    Widget side(Widget? child, {bool end = false}) =>
+        child ?? const SizedBox.shrink();
+    final trailingRow = trailing.isEmpty
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, w) in trailing.indexed) ...[
+                if (i > 0) const SizedBox(width: 2),
+                w,
+              ],
+            ],
+          );
     return Stack(
       children: [
-        bar,
-        Positioned.fill(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              pad.left + 28,
-              pad.top,
-              pad.right + 28,
-              14,
-            ),
-            child: Align(
-              alignment: Alignment.center,
-              child: IgnorePointer(
-                ignoring: !guide,
-                child: AnimatedOpacity(
-                  opacity: guide ? 1 : 0,
-                  duration: fade,
-                  curve: Curves.easeOut,
-                  child: AnimatedScale(
-                    scale: guide ? 1 : 0.94,
-                    duration: fade,
-                    curve: Curves.easeOutCubic,
-                    child: guide
-                        ? LineGuideStatusLabel(onTap: onLineGuide!)
-                        : const SizedBox.shrink(),
+        scrim,
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            pad.left + edge,
+            pad.top,
+            pad.right + edge,
+            14,
+          ),
+          child: SizedBox(
+            height: kBookHeaderBand,
+            child: hasButtons
+                ? _TopBarLayout(
+                    leading: side(leading),
+                    title: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        line,
+                        _guideLabel(guide, fade),
+                      ],
+                    ),
+                    trailing: side(trailingRow, end: true),
+                  )
+                : Stack(
+                    alignment: Alignment.center,
+                    children: [line, _guideLabel(guide, fade)],
                   ),
-                ),
-              ),
-            ),
           ),
         ),
       ],
     );
   }
+
+  Widget _guideLabel(bool guide, Duration fade) => IgnorePointer(
+    ignoring: !guide,
+    child: AnimatedOpacity(
+      opacity: guide ? 1 : 0,
+      duration: fade,
+      curve: Curves.easeOut,
+      child: AnimatedScale(
+        scale: guide ? 1 : 0.94,
+        duration: fade,
+        curve: Curves.easeOutCubic,
+        child: guide
+            ? LineGuideStatusLabel(onTap: onLineGuide!)
+            : const SizedBox.shrink(),
+      ),
+    ),
+  );
+}
+
+/// Lays out the top bar: [leading] and [trailing] at their natural widths
+/// at the edges, and [title] centred on the bar in the room left between
+/// them (equal on both sides, so it sits on the page's centre line).
+class _TopBarLayout extends StatelessWidget {
+  const _TopBarLayout({
+    required this.leading,
+    required this.title,
+    required this.trailing,
+  });
+
+  final Widget leading;
+  final Widget title;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomMultiChildLayout(
+      delegate: _TopBarDelegate(),
+      children: [
+        LayoutId(id: _TopSlot.leading, child: leading),
+        LayoutId(id: _TopSlot.trailing, child: trailing),
+        LayoutId(id: _TopSlot.title, child: title),
+      ],
+    );
+  }
+}
+
+enum _TopSlot { leading, title, trailing }
+
+class _TopBarDelegate extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final loose = BoxConstraints.loose(size);
+    final l = layoutChild(_TopSlot.leading, loose);
+    final t = layoutChild(_TopSlot.trailing, loose);
+    positionChild(_TopSlot.leading, Offset(0, (size.height - l.height) / 2));
+    positionChild(
+      _TopSlot.trailing,
+      Offset(size.width - t.width, (size.height - t.height) / 2),
+    );
+    final side = math.max(l.width, t.width) + 6;
+    final w = math.max(0.0, size.width - side * 2);
+    layoutChild(_TopSlot.title, BoxConstraints.tightFor(width: w, height: size.height));
+    positionChild(_TopSlot.title, Offset(side, 0));
+  }
+
+  @override
+  bool shouldRelayout(_TopBarDelegate oldDelegate) => false;
+}
+
+/// One round glass button of the reader's top bar.
+class ReaderTopButton extends StatelessWidget {
+  const ReaderTopButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.label,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  /// A short word beside the icon (for the few actions worth naming).
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) => ReaderPanelAnchor(
+    child: KaGlassIconButton(
+      icon: icon,
+      tooltip: tooltip,
+      label: label,
+      onPressed: onPressed,
+      size: 38,
+      iconSize: 18,
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Action bar (bottom)
 // ---------------------------------------------------------------------------
 
-/// The reader's controls, down where the thumb rests: close on its own at
-/// the leading edge (away from a stray tap), and one floating glass
-/// capsule at the trailing edge — the reading mode, then Contents, Aa, the
-/// bookmark (or, while pacing, the scrub lock), full screen and the menu.
-/// Too narrow for all of it, full screen steps into the menu (where it
-/// always is too).
+/// The reader's controls, down where the thumb rests: one floating glass
+/// capsule — the reading mode, then Contents, Aa, the bookmark (or, while
+/// pacing, the scrub lock) and full screen. Close and the menu live in the
+/// top bar ([ReaderTitleLine]); where a caller still passes them here
+/// (narrow layouts, older call sites) close sits on its own at the leading
+/// edge and the menu ends the capsule. Too narrow for all of it, full
+/// screen steps into the menu (where it always is too).
 class ReaderActionBar extends StatelessWidget {
   const ReaderActionBar({
     super.key,
     required this.surface,
-    required this.onClose,
     required this.onPickMode,
     required this.onContents,
     required this.onAppearance,
-    required this.onMenu,
+    this.onClose,
+    this.onMenu,
     this.modeButtonKey,
     this.onToggleBookmark,
     this.bookmarked = false,
@@ -251,13 +361,13 @@ class ReaderActionBar extends StatelessWidget {
   });
 
   final ReaderSurface surface;
-  final VoidCallback onClose;
+  final VoidCallback? onClose;
 
   /// Opens the mode picker, given the mode button's rect on screen.
   final void Function(Rect anchor) onPickMode;
   final VoidCallback onContents;
   final VoidCallback onAppearance;
-  final VoidCallback onMenu;
+  final VoidCallback? onMenu;
   final Key? modeButtonKey;
 
   /// Read mode: the bookmark ribbon. Null on the pacing surfaces, which
@@ -296,7 +406,7 @@ class ReaderActionBar extends StatelessWidget {
       builder: (context, c) {
         // Close + capsule with every button needs ~360pt; below that full
         // screen moves to the menu. Wide windows name the mode too.
-        final roomy = c.maxWidth >= 366;
+        final roomy = c.maxWidth >= (onClose == null ? 300 : 366);
         final wide = c.maxWidth >= 480;
         final capsule = KaGlass(
           borderRadius: BorderRadius.circular(KaTheme.radiusPill),
@@ -351,11 +461,18 @@ class ReaderActionBar extends StatelessWidget {
                     // out (the exit glyph says so), not an "active" mode.
                     onToggleFullscreen,
                   ),
-                btn(icons.more, l10n.readerMenu, onMenu),
+                if (onMenu != null) btn(icons.more, l10n.readerMenu, onMenu),
               ],
             ),
           ),
         );
+        if (onClose == null) {
+          // Text scaled past what fits (or a narrow window) shrinks the
+          // capsule rather than clipping a button.
+          return Center(
+            child: FittedBox(fit: BoxFit.scaleDown, child: capsule),
+          );
+        }
         return Row(
           children: [
             KaGlass(

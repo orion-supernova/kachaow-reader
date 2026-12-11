@@ -2120,5 +2120,12 @@
   "socialErrAlreadyLinked": "Bu hesap zaten başka bir profile bağlı.",
   "socialErrNotConfigured": "Bu giriş yöntemi henüz kullanılamıyor.",
   "socialErrSignIn": "Giriş yapılamadı. Lütfen tekrar dene.",
-  "socialErrGeneric": "Bir şeyler ters gitti. Lütfen tekrar dene."
+  "socialErrGeneric": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+  "uxNowPlaying": "Şu an dinlenen: {title}",
+  "uxOpenPlayer": "Oynatıcıyı aç",
+  "uxStopListening": "Dinlemeyi bitir",
+  "uxMinimizePlayer": "Dinlerken kitaplığa dön",
+  "uxBackToBook": "Kitaba dön",
+  "uxPaused": "Duraklatıldı",
+  "uxPercentListened": "%{percent} dinlendi"
 }

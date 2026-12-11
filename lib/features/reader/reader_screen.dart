@@ -70,6 +70,7 @@ import 'sentence_window.dart';
 import 'session_recorder.dart';
 import 'sleep_timer.dart';
 import 'tts_service.dart';
+import '../player/reader_dock.dart';
 
 /// Loads a book's cached tokens, then hands off to [_ReaderView] which
 /// owns the RSVP controller.
@@ -437,6 +438,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       _configureNowPlaying();
       activateListenSessionAfterFrame(this, _listen);
     }
+    // In the reader dock, the mini-player follows this book's session.
+    if (ReaderDock.isDocked(context)) {
+      ReaderDock.instance.attachSession(_listen, widget.book);
+    }
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -647,6 +652,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _hintTimer?.cancel();
     _undoTimer?.cancel();
     _figures.dispose();
+    ReaderDock.instance.detachSession(_listen);
     _listen.dispose();
     _sleepTimer.dispose();
     _bookController.dispose();
@@ -1045,6 +1051,18 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                       onLineGuide: isNormal && settings.lineGuideEnabled
                           ? _showLineGuideMenu
                           : null,
+                      leading: _topLeading(context, isAudio),
+                      trailing: [
+                        // RESERVED: the Ask button (lib/features/ask) goes
+                        // here, before the menu — a ReaderTopButton with a
+                        // label, e.g. ReaderTopButton(icon: …, label:
+                        // l10n.ask…, tooltip: …, onPressed: _openAsk).
+                        ReaderTopButton(
+                          icon: context.icons.more,
+                          tooltip: l10n.readerMenu,
+                          onPressed: _showMenu,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -1137,12 +1155,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                                 child: ReaderActionBar(
                                   surface: surface,
                                   modeButtonKey: _modeButtonKey,
-                                  onClose: () =>
-                                      Navigator.of(context).maybePop(),
                                   onPickMode: _openModePicker,
                                   onContents: _showContents,
                                   onAppearance: _showAppearance,
-                                  onMenu: _showMenu,
                                   onToggleBookmark: isNormal
                                       ? _toggleBookmarkHere
                                       : null,
@@ -1279,6 +1294,28 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   }
 
   void _toggleLock() => setState(() => _positionLocked = !_positionLocked);
+
+  /// The top bar's leading button: in the reader dock while listening, a
+  /// chevron that shrinks the book to the mini-player (narration goes on);
+  /// otherwise close.
+  Widget _topLeading(BuildContext context, bool isAudio) {
+    final l10n = AppLocalizations.of(context)!;
+    if (isAudio && ReaderDock.isDocked(context)) {
+      return ReaderTopButton(
+        icon: context.icons.chevronDown,
+        tooltip: l10n.uxMinimizePlayer,
+        onPressed: () {
+          Haptics.tap();
+          ReaderDock.instance.minimize();
+        },
+      );
+    }
+    return ReaderTopButton(
+      icon: context.icons.close,
+      tooltip: l10n.rc2CloseBook,
+      onPressed: () => Navigator.of(context).maybePop(),
+    );
+  }
 
   // ---- Full screen -------------------------------------------------------
 
@@ -2139,8 +2176,12 @@ class _SpokenSentenceCard extends StatelessWidget {
           start + 1,
           tokens.length,
         );
+        // Karaoke: the sentence being spoken is the card itself (a soft
+        // wash of the accent); the word in the voice's mouth carries a
+        // stronger mark that glides along; words heard settle to ink and
+        // those to come wait in a softer tone.
         final base = ka
-            .ui(size: 16.5, weight: FontWeight.w500, color: ka.inkMuted)
+            .ui(size: 18, weight: FontWeight.w500, color: ka.inkMuted)
             .copyWith(height: 1.5);
         final spans = <TextSpan>[];
         var offset = 0;
@@ -2156,22 +2197,28 @@ class _SpokenSentenceCard extends StatelessWidget {
             TextSpan(
               text: text,
               style: i == at
-                  ? base.copyWith(color: ka.accent)
+                  ? base.copyWith(color: ka.ink)
                   : i < at
                   ? base.copyWith(color: ka.ink)
                   : base,
             ),
           );
         }
+        final dark = ka.brightness == Brightness.dark;
         return KaGlass(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(KaRadius.lg),
           opacity: 0.62,
+          tint: Color.alphaBlend(
+            ka.accent.withValues(alpha: dark ? 0.08 : 0.05),
+            ka.surfaceRaised,
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
             child: SentenceWindow(
               text: TextSpan(children: spans),
               focus: focus,
               maxLines: maxLines,
+              focusHighlight: ka.accent.withValues(alpha: dark ? 0.34 : 0.2),
             ),
           ),
         );

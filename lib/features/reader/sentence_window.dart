@@ -19,6 +19,7 @@ class SentenceWindow extends StatelessWidget {
     this.textAlign = TextAlign.center,
     this.maxLines,
     this.textScaler,
+    this.focusHighlight,
   });
 
   final TextSpan text;
@@ -34,6 +35,10 @@ class SentenceWindow extends StatelessWidget {
   /// Null: the ambient [MediaQuery] text scale.
   final TextScaler? textScaler;
 
+  /// When set, a soft rounded mark in this colour sits behind the focus
+  /// (the karaoke word) and glides from word to word as it moves.
+  final Color? focusHighlight;
+
   @override
   Widget build(BuildContext context) {
     final scaler = textScaler ?? MediaQuery.textScalerOf(context);
@@ -41,13 +46,13 @@ class SentenceWindow extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        final rich = RichText(
+        final plain = RichText(
           text: text,
           textAlign: textAlign,
           textDirection: direction,
           textScaler: scaler,
         );
-        if (!width.isFinite) return rich;
+        if (!width.isFinite) return plain;
         final painter = TextPainter(
           text: text,
           textAlign: textAlign,
@@ -55,6 +60,29 @@ class SentenceWindow extends StatelessWidget {
           textScaler: scaler,
         )..layout(maxWidth: width);
         try {
+          final reduceMotion = MediaQuery.disableAnimationsOf(context);
+          final mark = focusHighlight;
+          Rect? markRect;
+          if (mark != null && focus.isValid && !focus.isCollapsed) {
+            final boxes = painter.getBoxesForSelection(
+              TextSelection(baseOffset: focus.start, extentOffset: focus.end),
+            );
+            if (boxes.isNotEmpty) {
+              markRect = boxes.first.toRect().inflate(3).translate(0, 0.5);
+            }
+          }
+          final Widget rich = mark == null || markRect == null
+              ? plain
+              : TweenAnimationBuilder<Rect?>(
+                  tween: RectTween(end: markRect),
+                  duration: Duration(milliseconds: reduceMotion ? 0 : 150),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, r, child) => CustomPaint(
+                    painter: _FocusMarkPainter(r, mark),
+                    child: child,
+                  ),
+                  child: plain,
+                );
           final lines = painter.computeLineMetrics();
           if (lines.isEmpty) return rich;
           final lineHeight = lines.first.height;
@@ -145,4 +173,26 @@ class SentenceWindow extends StatelessWidget {
     }
     return lines.length - 1;
   }
+}
+
+/// The karaoke mark behind the spoken word.
+class _FocusMarkPainter extends CustomPainter {
+  _FocusMarkPainter(this.rect, this.color);
+
+  final Rect? rect;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = rect;
+    if (r == null) return;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(r, Radius.circular(r.height * 0.28)),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FocusMarkPainter old) =>
+      old.rect != rect || old.color != color;
 }

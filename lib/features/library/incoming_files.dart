@@ -18,6 +18,7 @@ import '../web_import/web_import_flow.dart';
 import '../web_import/web_link.dart';
 import 'import_flow.dart';
 import 'import_service.dart';
+import '../player/reader_dock.dart';
 
 /// A file another app handed to Ka-Chaow ("Open in…", "Share", "Open
 /// with"), already copied into the app's temp space by the native side
@@ -283,6 +284,7 @@ class _IncomingFilesListenerState extends ConsumerState<IncomingFilesListener> {
     final nav = Navigator.of(context);
     // One reader at a time: close whatever was open over the library.
     nav.popUntil((r) => r.isFirst);
+    if (ReaderDock.instance.open(book)) return;
     unawaited(nav.push(KaPageRoute(builder: (_) => ReaderScreen(book: book))));
   }
 

@@ -5008,4 +5008,29 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get socialErrGeneric => 'Bir şeyler ters gitti. Lütfen tekrar dene.';
+
+  @override
+  String uxNowPlaying(String title) {
+    return 'Şu an dinlenen: $title';
+  }
+
+  @override
+  String get uxOpenPlayer => 'Oynatıcıyı aç';
+
+  @override
+  String get uxStopListening => 'Dinlemeyi bitir';
+
+  @override
+  String get uxMinimizePlayer => 'Dinlerken kitaplığa dön';
+
+  @override
+  String get uxBackToBook => 'Kitaba dön';
+
+  @override
+  String get uxPaused => 'Duraklatıldı';
+
+  @override
+  String uxPercentListened(int percent) {
+    return '%$percent dinlendi';
+  }
 }

@@ -5032,4 +5032,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get socialErrGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String uxNowPlaying(String title) {
+    return 'Now playing: $title';
+  }
+
+  @override
+  String get uxOpenPlayer => 'Open the player';
+
+  @override
+  String get uxStopListening => 'Stop listening';
+
+  @override
+  String get uxMinimizePlayer => 'Keep listening and browse';
+
+  @override
+  String get uxBackToBook => 'Back to the book';
+
+  @override
+  String get uxPaused => 'Paused';
+
+  @override
+  String uxPercentListened(int percent) {
+    return '$percent% listened';
+  }
 }

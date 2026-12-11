@@ -8998,6 +8998,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get socialErrGeneric;
+
+  /// No description provided for @uxNowPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Now playing: {title}'**
+  String uxNowPlaying(String title);
+
+  /// No description provided for @uxOpenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the player'**
+  String get uxOpenPlayer;
+
+  /// No description provided for @uxStopListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening'**
+  String get uxStopListening;
+
+  /// No description provided for @uxMinimizePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep listening and browse'**
+  String get uxMinimizePlayer;
+
+  /// No description provided for @uxBackToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the book'**
+  String get uxBackToBook;
+
+  /// No description provided for @uxPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get uxPaused;
+
+  /// No description provided for @uxPercentListened.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% listened'**
+  String uxPercentListened(int percent);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

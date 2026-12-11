@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/nav/ka_nav_bar.dart';
-import '../../core/nav/ka_route.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/window/live_resize.dart';
@@ -13,9 +12,9 @@ import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../pro/pro_glyphs.dart';
 import '../pro/pro_store.dart';
-import '../reader/reader_screen.dart';
 import 'onboarding_flow.dart';
 import 'onboarding_state.dart';
+import '../player/reader_dock.dart';
 
 /// The app's first screen: decides between the onboarding flow (a new
 /// user) and the library ([home]), and starts the store in the
@@ -47,11 +46,7 @@ class _AppStartGateState extends ConsumerState<AppStartGate> {
     if (id == null) return;
     final book = await ref.read(libraryRepositoryProvider).getBook(id);
     if (book == null || !mounted) return;
-    unawaited(
-      Navigator.of(
-        context,
-      ).push(KaPageRoute(builder: (_) => ReaderScreen(book: book))),
-    );
+    unawaited(openReader(context, book));
   }
 
   @override

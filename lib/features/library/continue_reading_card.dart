@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
-import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -10,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../reader/reader_screen.dart';
 import 'book_card.dart' show LibraryProgressBar;
 import 'cover_art.dart';
+import '../player/reader_dock.dart';
 
 /// The library's "Continue reading" hero: the most recently opened,
 /// unfinished book — a large cover over a soft wash of its own colours,
@@ -29,10 +29,7 @@ class ContinueReadingCard extends StatelessWidget {
 
   void _open(BuildContext context) {
     Haptics.press();
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(KaPageRoute(builder: (_) => ReaderScreen(book: book)));
+    openReader(context, book);
   }
 
   @override

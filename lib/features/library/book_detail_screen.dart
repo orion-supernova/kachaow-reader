@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/links/open_link.dart';
-import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -16,13 +15,13 @@ import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
-import '../reader/reader_screen.dart';
 import '../stats/stats_screen.dart' show formatMinutes, formatCount;
 import 'book_card.dart' show estimatePages, LibraryProgressBar;
 import 'collection_chips.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
 import 'format_label.dart';
+import '../player/reader_dock.dart';
 
 /// A book's page: the cover hero-flies here from the library grid and sits
 /// large over a soft wash of its own colours; then title and author, one
@@ -303,9 +302,7 @@ class _ContinueButton extends StatelessWidget {
       expand: true,
       onPressed: () {
         Haptics.press();
-        Navigator.of(
-          context,
-        ).push(KaPageRoute(builder: (_) => ReaderScreen(book: book)));
+        unawaited(openReader(context, book));
       },
     );
   }

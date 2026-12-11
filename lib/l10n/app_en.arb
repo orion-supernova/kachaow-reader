@@ -3251,5 +3251,14 @@
   "socialErrAlreadyLinked": "That account is already linked to another profile.",
   "socialErrNotConfigured": "This sign-in method isn't available yet.",
   "socialErrSignIn": "Sign-in didn't work. Please try again.",
-  "socialErrGeneric": "Something went wrong. Please try again."
+  "socialErrGeneric": "Something went wrong. Please try again.",
+  "uxNowPlaying": "Now playing: {title}",
+  "@uxNowPlaying": {"placeholders": {"title": {"type": "String"}}},
+  "uxOpenPlayer": "Open the player",
+  "uxStopListening": "Stop listening",
+  "uxMinimizePlayer": "Keep listening and browse",
+  "uxBackToBook": "Back to the book",
+  "uxPaused": "Paused",
+  "uxPercentListened": "{percent}% listened",
+  "@uxPercentListened": {"placeholders": {"percent": {"type": "int"}}}
 }

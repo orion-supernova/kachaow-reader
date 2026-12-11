@@ -8,6 +8,7 @@ import 'core/theme/grain_overlay.dart';
 import 'core/theme/ka_theme.dart';
 import 'features/goals/goal_notifications.dart';
 import 'features/onboarding/startup_gate.dart';
+import 'features/player/reader_dock.dart';
 import 'home_shell.dart';
 import 'l10n/app_localizations.dart';
 import 'providers.dart';
@@ -29,6 +30,7 @@ class KaChowApp extends ConsumerWidget {
 
     return MaterialApp(
       navigatorKey: rootNavigatorKey,
+      navigatorObservers: [ReaderDock.instance.rootObserver],
       title: kAppName,
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
@@ -67,7 +69,10 @@ class KaChowApp extends ConsumerWidget {
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                       decoration: TextDecoration.none,
                     ),
-                    child: child,
+                    // Books open in the reader dock, a layer above every
+                    // route, so a book being listened to can shrink to
+                    // the mini-player and keep playing.
+                    child: ReaderDockHost(child: child),
                   ),
                 GrainOverlay(opacity: ka.grainOpacity),
                 if (tint != null) IgnorePointer(child: ColoredBox(color: tint)),
