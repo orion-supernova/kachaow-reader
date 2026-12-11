@@ -25,12 +25,18 @@ class KaAmbientGlow extends StatelessWidget {
     this.intensity = 1,
     this.focus = const Alignment(-0.55, -0.7),
     this.guardFaint = true,
+    this.keepLegible = const [],
   });
 
+  /// Other text colours that sit inside the light and must keep AA too
+  /// (an accent eyebrow, an accent text button).
+  final List<Color> keepLegible;
+
   /// Keep [KaTheme.inkFaint] at AA over the light too. Turn off only where
-  /// no faint-tier text sits inside the light (the library's hero): the
-  /// faint tier has almost no headroom on paper, and guarding it there
-  /// would leave the light all but invisible.
+  /// no faint-tier text sits inside the light (the library's hero), which
+  /// lets the light show at full strength. On paper the faint tier holds
+  /// about 5.2:1, so a guarded light still shows (budget above 0.2 for
+  /// typical covers, `test/design_system_test.dart`).
   final bool guardFaint;
 
   /// The light's colour, already fit for the canvas (see
@@ -81,12 +87,16 @@ class KaAmbientGlow extends StatelessWidget {
     KaTheme ka, {
     double max = 0.7,
     bool faint = true,
+    List<Color> keep = const [],
   }) {
     bool ok(double a) {
       for (final c in [light, echoOf(light)]) {
         final lit = Color.alphaBlend(c.withValues(alpha: a), ka.canvas);
         final field = Color.alphaBlend(ka.fill, lit);
         if (faint && contrast(ka.inkFaint, lit) < 4.52) return false;
+        for (final k in keep) {
+          if (contrast(k, lit) < 4.52) return false;
+        }
         if (contrast(ka.inkMuted, field) < 4.52) return false;
         if (contrast(ka.ink, lit) < 7) return false;
       }
@@ -133,6 +143,7 @@ class KaAmbientGlow extends StatelessWidget {
                       ka,
                       max: ka.isDark ? 0.62 : 0.7,
                       faint: guardFaint,
+                      keep: keepLegible,
                     ) *
                     intensity.clamp(0.0, 1.0),
                 focus: focus,

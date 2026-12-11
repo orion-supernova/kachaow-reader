@@ -1254,6 +1254,28 @@ class _BookGridState extends ConsumerState<_BookGrid>
     final minCover = desktop ? 148.0 : 96.0 * textScale;
     final maxCover = desktop ? 184.0 : 150.0;
     final caption = BookCard.coverGap + BookCard.captionHeight(context);
+    Widget card(Book book, {bool row = false}) => BookCard(
+      book: book,
+      row: row,
+      // The root navigator, so detail (and the reader after it) cover the
+      // tab bar.
+      onOpen: () => Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push(KaPageRoute(builder: (_) => BookDetailScreen(bookId: book.id))),
+      onDelete: () => _confirmDelete(context, ref, book),
+      onRename: (title) =>
+          ref.read(libraryRepositoryProvider).renameBook(book.id, title),
+    );
+    // Large text: one column of rows, so titles wrap in full.
+    if (!desktop && librarySingleColumn(context)) {
+      return SliverList.separated(
+        itemCount: widget.books.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 18),
+        itemBuilder: (context, index) =>
+            _staggered(index, card(widget.books[index], row: true)),
+      );
+    }
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         final avail = constraints.crossAxisExtent;
@@ -1279,26 +1301,8 @@ class _BookGridState extends ConsumerState<_BookGrid>
             mainAxisExtent: w * 1.5 + caption,
           ),
           itemCount: widget.books.length,
-          itemBuilder: (context, index) {
-            final book = widget.books[index];
-            return _staggered(
-              index,
-              BookCard(
-                book: book,
-                // The root navigator, so detail (and the reader after it)
-                // cover the tab bar.
-                onOpen: () => Navigator.of(context, rootNavigator: true).push(
-                  KaPageRoute(
-                    builder: (_) => BookDetailScreen(bookId: book.id),
-                  ),
-                ),
-                onDelete: () => _confirmDelete(context, ref, book),
-                onRename: (title) => ref
-                    .read(libraryRepositoryProvider)
-                    .renameBook(book.id, title),
-              ),
-            );
-          },
+          itemBuilder: (context, index) =>
+              _staggered(index, card(widget.books[index])),
         );
       },
     );

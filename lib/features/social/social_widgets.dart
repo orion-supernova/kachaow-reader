@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'convex_client.dart';
@@ -32,14 +33,16 @@ class SocialAvatar extends StatelessWidget {
     Color(0xFF7A4B2A),
   ];
 
-  static String initialsOf(String name) {
+  static String initialsOf(String name, {String? languageCode}) {
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     if (words.isEmpty) return '?';
     final chars = words.first.characters;
+    // "ilker" → "İL" for a Turkish name; English rules otherwise.
+    final lang = looksTurkish(name) ? 'tr' : languageCode;
     if (words.length == 1) {
-      return chars.take(2).toString().toUpperCase();
+      return upperCaseFor(chars.take(2).toString(), lang);
     }
-    return (chars.first + words.last.characters.first).toUpperCase();
+    return upperCaseFor(chars.first + words.last.characters.first, lang);
   }
 
   @override
@@ -55,7 +58,10 @@ class SocialAvatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       child: Text(
-        initialsOf(name),
+        initialsOf(
+          name,
+          languageCode: Localizations.maybeLocaleOf(context)?.languageCode,
+        ),
         style: TextStyle(
           color: Colors.white,
           fontSize: size * 0.36,

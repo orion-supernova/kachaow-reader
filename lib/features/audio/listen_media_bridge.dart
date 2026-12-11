@@ -63,7 +63,6 @@ class ListenSnapshot {
     required this.sleepMode,
     required this.sleepRemaining,
     required this.sleepLabel,
-    required this.richControls,
     required this.capturedAt,
   });
 
@@ -110,10 +109,6 @@ class ListenSnapshot {
   /// Short caption for the sleep state ("Sleep in 12 min", "End of chapter").
   final String sleepLabel;
 
-  /// Pro gate ([ProFeature.liveActivity]): the sleep-timer edit buttons of
-  /// the Android media notification.
-  final bool richControls;
-
   /// When this snapshot was taken (countdowns are anchored to it).
   final DateTime capturedAt;
 
@@ -147,7 +142,6 @@ class ListenSnapshot {
         : sleepRemaining!.inMilliseconds / 1000.0,
     'sleepEndsAtMs': sleepEndsAt?.millisecondsSinceEpoch,
     'sleepLabel': sleepLabel,
-    'richControls': richControls,
   };
 }
 

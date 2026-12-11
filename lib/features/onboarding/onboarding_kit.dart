@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -61,11 +62,16 @@ class ObStepFrame extends StatelessWidget {
       builder: (context, c) {
         final size = Size(c.maxWidth, c.maxHeight);
         final compact = size.height < 600;
-        final words = _Words(
-          eyebrow: eyebrow,
-          title: title,
-          body: body,
-          compact: compact,
+        // The words rise in once the step has slid in (at once under
+        // reduce motion).
+        final words = KaEntrance(
+          index: 1,
+          child: _Words(
+            eyebrow: eyebrow,
+            title: title,
+            body: body,
+            compact: compact,
+          ),
         );
         final actions = Column(
           mainAxisSize: MainAxisSize.min,
@@ -199,7 +205,7 @@ class _Words extends StatelessWidget {
       children: [
         if (eyebrow != null) ...[
           Text(
-            eyebrow!.toUpperCase(),
+            context.upper(eyebrow!),
             style: ka
                 .ui(size: 12, weight: FontWeight.w700, color: ka.accent)
                 .copyWith(letterSpacing: 1.3),
@@ -210,9 +216,10 @@ class _Words extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: ka
-                .display(size: compact ? 26 : 31)
-                .copyWith(letterSpacing: -0.5, height: 1.1),
+            // The hero type, as for a book on its own stage.
+            style: compact
+                ? ka.displayHero.copyWith(fontSize: 26)
+                : ka.displayHero,
           ),
         ),
         if (body != null) ...[

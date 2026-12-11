@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format/dates.dart';
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
@@ -42,8 +43,8 @@ import 'typography_presets.dart';
 /// Hanken Grotesk for the interface, the book's own serif where the book
 /// speaks (quotes, snippets, previews).
 
-Widget _caps(KaTheme ka, String text) => Text(
-  text.toUpperCase(),
+Widget _caps(BuildContext context, KaTheme ka, String text) => Text(
+  context.upper(text),
   style: ka
       .ui(size: 11.5, weight: FontWeight.w700, color: ka.inkFaint)
       .copyWith(letterSpacing: 0.9),
@@ -1123,7 +1124,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                 padding: const EdgeInsets.fromLTRB(22, 6, 22, 6),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: _caps(ka, status),
+                  child: _caps(context, ka, status),
                 ),
               ),
             Expanded(child: body),

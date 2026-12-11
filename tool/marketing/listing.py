@@ -61,14 +61,16 @@ Focused reading rounds with breaks, rest reminders and optional background noise
 
 KA-CHAOW PRO
 Everything above is free. Pro adds:
-• Cloud voices: connect your own cloud voice account for studio-quality narration of any book (internet connection required). Ka-Chaow Studio Voices are coming soon.
-• Live Activity: your book and an editable sleep timer on the Lock Screen and Dynamic Island.
+• Studio Voices: try studio-quality cloud narration for about 30 minutes a month (internet connection required).
 • Export highlights and notebooks.
 • The full font and page-theme library.
 • Your whole reading story: full history and charts.
 • Unlimited collections.
 
-Pro is available monthly, yearly with a 1-week free trial, or as a one-time lifetime purchase. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period; manage them in your App Store account settings.
+KA-CHAOW ULTRA
+Everything in Pro, plus about 5 hours of Studio Voices every month and deeper answers from the cloud when you ask about your book.
+
+Pro is available monthly, yearly with a 1-week free trial, or as a one-time lifetime purchase. Ultra is available monthly or yearly. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period; manage them in your App Store account settings.
 
 No account needed. Your library is stored on your device.
 
@@ -117,14 +119,16 @@ Molalı odak turlarıyla oku, göz molası hatırlatmalarını aç. İstersen ar
 
 KA-CHAOW PRO
 Yukarıdaki her şey ücretsiz. Pro ile gelenler:
-• Bulut sesler: Kendi bulut ses hesabını bağla, her kitabı stüdyo kalitesinde dinle (internet bağlantısı gerekir). Ka-Chaow Stüdyo Sesler yakında geliyor.
-• Canlı Etkinlik: Kitabını ve uyku zamanlayıcını Kilit Ekranı'ndan ve Dynamic Island'dan takip et, zamanlayıcıyı oradan ayarla.
+• Stüdyo Sesler: Stüdyo kalitesindeki bulut sesleri her ay yaklaşık 30 dakika dene (internet bağlantısı gerekir).
 • Vurgularını ve notlarını dışa aktar.
 • Tüm yazı tipleri ve sayfa temaları.
 • Okuma geçmişinin tamamını grafiklerle gör.
 • Sınırsız koleksiyon.
 
-Pro'yu aylık, yıllık (1 hafta ücretsiz deneme ile) ya da tek seferlik ödemeyle ömür boyu alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir. Aboneliklerini App Store hesap ayarlarından yönetebilirsin.
+KA-CHAOW ULTRA
+Pro'daki her şeye ek olarak her ay yaklaşık 5 saat Stüdyo Sesler dinleyebilir, kitabın hakkında sorduğun sorulara buluttan daha kapsamlı yanıtlar alabilirsin.
+
+Pro'yu aylık, yıllık (1 hafta ücretsiz deneme ile) ya da tek seferlik ödemeyle ömür boyu alabilirsin. Ultra'yı aylık ya da yıllık abonelikle alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir. Aboneliklerini App Store hesap ayarlarından yönetebilirsin.
 
 Hesap açmana gerek yok. Kitaplığın cihazında saklanır.
 
@@ -143,8 +147,6 @@ def play(desc):
     """Google Play variant: no iOS-only items or App Store wording."""
     out = []
     for line in desc.split('\n'):
-        if 'Dynamic Island' in line:
-            continue  # Live Activity is iOS-only.
         line = line.replace('App Store account settings', 'Google Play subscriptions')
         line = line.replace('App Store hesap ayarlarından', 'Google Play aboneliklerinden')
         out.append(line)
@@ -184,8 +186,8 @@ def main(out):
           'Unicode code points, which is how App Store Connect and Play Console count.',
           'Keywords use no spaces after commas (Apple counts every character).', '',
           'Naming: on-device voices (incl. **Advanced voices**, TR **Gelişmiş sesler**) are free downloads.',
-          'Cloud voices in 1.0 = connect your own cloud voice account; **Ka-Chaow Studio Voices**',
-          '(TR **Ka-Chaow Stüdyo Sesler**) are mentioned only as coming soon.',
+          'Cloud voices are **Studio Voices** (TR **Stüdyo Sesler**), provided by us: a monthly',
+          'preview in Pro (about 30 min), about 5 hours a month in Ultra.',
           'No vendor or competitor names appear anywhere.', '']
     for locale, title in [('en', 'English (en-US)'), ('tr', 'Turkish (tr)')]:
         md += [f'## {title}', '']

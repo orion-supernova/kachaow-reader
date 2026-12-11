@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/pro/pro.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/cover_paths.dart';
 import '../../engine/rsvp_controller.dart';
@@ -69,7 +68,6 @@ ListenSession createReaderListenSession({
     speed: () => ref.read(listenSpeedProvider),
     setSpeed: (v) => setListenSpeed(ref, v),
     speedProfile: () => ref.read(listenVoiceProvider).profile,
-    richControls: () => canUseProFeature(ref, ProFeature.liveActivity),
     strings: () {
       final l10n = state.mounted
           ? Localizations.of<AppLocalizations>(state.context, AppLocalizations)

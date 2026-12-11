@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/pro/typography_tiers.dart';
@@ -152,7 +153,7 @@ class _Label extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 2, bottom: 10),
       child: Text(
-        text.toUpperCase(),
+        context.upper(text),
         style: ka
             .ui(size: 12, weight: FontWeight.w700, color: ka.inkMuted)
             .copyWith(letterSpacing: 1.1),

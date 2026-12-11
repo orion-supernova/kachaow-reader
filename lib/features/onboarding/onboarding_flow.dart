@@ -79,6 +79,23 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
 
   OnboardingStep get _step => _steps[_index];
 
+  /// The colour each step lights the room with: the accent for the app's
+  /// own moments, the benefit hues elsewhere (Listen's violet, Read's
+  /// paper gold…).
+  static Color _stepTone(OnboardingStep step, KaTheme ka) => switch (step) {
+    OnboardingStep.welcome ||
+    OnboardingStep.kaChaow ||
+    OnboardingStep.speed ||
+    OnboardingStep.paywall => ka.accent,
+    OnboardingStep.read => const Color(0xFFC49230),
+    OnboardingStep.listen => const Color(0xFF8C60C8),
+    OnboardingStep.guided => const Color(0xFF3B9878),
+    OnboardingStep.rhythm => const Color(0xFF4F7BC8),
+    OnboardingStep.look => const Color(0xFFE0703F),
+    OnboardingStep.reminder => const Color(0xFFD2577E),
+    OnboardingStep.firstBook => const Color(0xFF3B7A6B),
+  };
+
   void _go(int to) {
     if (to < 0) return;
     if (to >= _steps.length) {
@@ -278,15 +295,36 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 : SystemUiOverlayStyle.dark,
             child: Material(
               color: ka.canvas,
-              child: Column(
+              child: Stack(
                 children: [
-                  if (!isPaywall) topBar,
-                  Expanded(
-                    child: MediaQuery.removePadding(
-                      context: context,
-                      removeTop: !isPaywall,
-                      child: switcher,
+                  // Stage light: each step lights the room in its own
+                  // colour, drifting from one to the next (a snap under
+                  // reduce motion). The accent text in the light (the
+                  // eyebrow, Skip) keeps AA too.
+                  if (!isPaywall)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: mq.size.height * 0.62,
+                      child: KaAmbientGlow(
+                        color: KaAmbientGlow.lightFor(_stepTone(_step, ka), ka),
+                        intensity: 0.85,
+                        focus: const Alignment(0, -0.6),
+                        keepLegible: [ka.accent],
+                      ),
                     ),
+                  Column(
+                    children: [
+                      if (!isPaywall) topBar,
+                      Expanded(
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeTop: !isPaywall,
+                          child: switcher,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

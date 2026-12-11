@@ -103,7 +103,7 @@ class KaTheme extends ThemeExtension<KaTheme> {
     surfaceRaised: Color(0xFFFFFDF8),
     ink: Color(0xFF1F1B16),
     inkMuted: Color(0xFF5F584E),
-    inkFaint: Color(0xFF736B5E),
+    inkFaint: Color(0xFF6C6457),
     accent: Color(0xFFC93030),
     hairline: Color(0xFFDDD4C3),
     readerCanvas: Color(0xFFF9F5EC),

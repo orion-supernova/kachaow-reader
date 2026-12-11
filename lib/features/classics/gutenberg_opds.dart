@@ -1,26 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:xml/xml.dart';
 
-import 'catalog_models.dart';
-
-/// Project Gutenberg's official OPDS 1.x (Atom) feeds: URLs and parsers.
-/// Pure functions, tested against saved fixtures.
+/// Project Gutenberg's per-book OPDS 1.x (Atom) feed and file URLs: the
+/// download side of Free classics. Searching uses the offline catalog
+/// (`gutenberg_catalog.dart`), never `/ebooks/search`, which Gutenberg's
+/// robots.txt disallows. Pure functions, tested against saved fixtures.
 abstract final class GutenbergOpds {
   static const String host = 'www.gutenberg.org';
-
-  /// The most downloaded books in [language].
-  static Uri popular(CatalogLanguage language) => Uri.https(
-    host,
-    '/ebooks/search.opds/',
-    {'query': 'l.${language.code}', 'sort_order': 'downloads'},
-  );
-
-  /// A search for [query] in [language] (Gutenberg's `l.xx` filter).
-  static Uri search(String query, CatalogLanguage language) => Uri.https(
-    host,
-    '/ebooks/search.opds/',
-    {'query': '${query.trim()} l.${language.code}'},
-  );
 
   /// One book's acquisition feed (download links, rights, cover).
   static Uri book(String ebookNumber) =>
@@ -31,57 +17,6 @@ abstract final class GutenbergOpds {
     host,
     '/cache/epub/$ebookNumber/pg$ebookNumber.cover.medium.jpg',
   );
-
-  static final RegExp _bookId = RegExp(r'/ebooks/(\d+)(?:\.opds)?$');
-
-  /// The books in a search / listing feed. Navigation entries ("Authors",
-  /// "Subjects", "Bookshelves" matches) are skipped; generic data-URI
-  /// thumbnails are replaced by the book's real cover URL.
-  static List<CatalogBook> parseListing(
-    String xml, {
-    required CatalogLanguage language,
-  }) {
-    final XmlDocument doc;
-    try {
-      doc = XmlDocument.parse(xml);
-    } on XmlException {
-      return const [];
-    }
-    final out = <CatalogBook>[];
-    final seen = <String>{};
-    for (final entry in doc.findAllElements('entry')) {
-      final id = _text(entry, 'id');
-      final m = id == null ? null : _bookId.firstMatch(id);
-      if (m == null) continue;
-      final number = m.group(1)!;
-      if (!seen.add(number)) continue;
-      final title = _clean(_text(entry, 'title'));
-      if (title.isEmpty) continue;
-      var author = _clean(_text(entry, 'content'));
-      if (author.isEmpty) {
-        author = _clean(
-          entry
-              .findElements('author')
-              .firstOrNull
-              ?.findElements('name')
-              .firstOrNull
-              ?.innerText,
-        );
-        author = displayAuthor(author);
-      }
-      out.add(
-        CatalogBook(
-          source: CatalogSource.gutenberg,
-          key: number,
-          title: title,
-          author: author,
-          language: language,
-          coverUrl: cover(number),
-        ),
-      );
-    }
-    return out;
-  }
 
   /// "Dickens, Charles" → "Charles Dickens"; leaves other forms alone.
   static String displayAuthor(String name) {

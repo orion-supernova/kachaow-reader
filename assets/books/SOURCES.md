@@ -7,7 +7,7 @@ Downloaded on 2026-12-11 from the official sources listed below.
 
 ## Children's Stories, by Oscar Wilde (English)
 
-- File: `oscar-wilde_childrens-stories.epub` (about 270 KB)
+- File: `oscar-wilde_childrens-stories.epub` (about 230 KB)
 - Source: Standard Ebooks,
   https://standardebooks.org/ebooks/oscar-wilde/childrens-stories
   (EPUB "compatible" download, revision of 2026-12-08; original download
@@ -18,11 +18,15 @@ Downloaded on 2026-12-11 from the official sources listed below.
   (https://creativecommons.org/publicdomain/zero/1.0/). The book keeps its
   own "Uncopyright" and colophon pages, which credit the transcriptions
   (Project Gutenberg) and page scans (Internet Archive).
-- Cover art: *Pallas Athene* by Gustav Klimt (1898), public domain, as
-  chosen by Standard Ebooks.
-- Our changes (allowed by CC0): the cover image was scaled from 1400×2100
-  to 600×900 and recompressed, and the EPUB was repacked, to keep the app
-  small. The text is unchanged.
+- Cover: our own typographic cover (`epub/images/cover.png`, 600×900,
+  about 14 KB): title and author in EB Garamond (SIL Open Font Licence,
+  bundled in `assets/fonts/`) on a plain navy ground with a gold frame and
+  star. Made with a short Pillow script on 2026-12-11. It replaces
+  Standard Ebooks' cover painting (Klimt's *Pallas Athene*), which we
+  dropped because it includes a small nude figure.
+- Our changes (allowed by CC0): the new cover above; the painter credit
+  was removed from `content.opf` and the colophon's cover sentence was
+  reworded to match; the EPUB was repacked. The text is unchanged.
 
 ## Kaşağı ve Başka Hikâyeler, by Ömer Seyfettin (Turkish)
 
@@ -59,18 +63,28 @@ Downloaded on 2026-12-11 from the official sources listed below.
 
 ## Free classics catalog (downloaded on demand, not bundled)
 
-- English: Project Gutenberg's official OPDS feeds
-  (https://www.gutenberg.org/ebooks.opds/). Before downloading, the app
-  reads the book's rights line and refuses anything not marked "Public
-  domain in the USA"; the screen tells readers outside the USA to check
-  their local law before sharing.
-- Turkish: Vikikaynak via the MediaWiki API, limited to five curated
-  categories of public-domain authors (Ömer Seyfettin, Dede Korkut,
-  folk tales, Tevfik Fikret, Ahmet Haşim). Downloads are converted to
-  Markdown and end with a "Kaynak" attribution to Vikikaynak (with the page
-  URL for single stories).
-- Both: requests are made only when the screen opens, the reader searches
-  or taps a book (no crawling or prefetching); listings are cached for 24
+- English: Project Gutenberg. Gutenberg's robots.txt disallows
+  `/ebooks/search`, so the app never calls it. Browsing shows a built-in
+  list of well-loved books (no request). The first English search
+  downloads Gutenberg's offline catalog,
+  https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv.gz (the
+  gzipped copy of the `pg_catalog.csv` linked from
+  https://www.gutenberg.org/ebooks/offline_catalogs.html; the plain CSV is
+  the fallback), keeps it in the app's cache directory, refreshes it at
+  most once a week and searches it on the device. Before downloading a
+  book, the app reads its per-book feed (`/ebooks/<n>.opds`) and refuses
+  anything whose rights line isn't "Public domain in the USA"; the file
+  itself comes from Gutenberg's official file URL. The screen says that
+  Gutenberg's status is for the USA and asks readers elsewhere to check
+  their local law.
+- Turkish: Vikikaynak via the MediaWiki API, limited to curated
+  categories of anonymous folk literature and authors who died at least
+  70 years ago (Ömer Seyfettin, Dede Korkut, folk tales, Tevfik Fikret,
+  Ahmet Haşim, Mehmet Âkif Ersoy, Orhan Veli Kanık). Downloads are
+  converted to Markdown and end with a "Kaynak" attribution to Vikikaynak
+  (with the page URL for single stories).
+- Both: requests are made only when the reader searches or taps a book
+  (no crawling or prefetching); Vikikaynak listings are cached for 24
   hours in memory and on disk; every request carries the generic
   `KaChaowReader/1.0 (+https://walhallaa.com)` User-Agent and nothing
   personal.

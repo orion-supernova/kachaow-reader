@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
@@ -599,7 +600,7 @@ class _Header extends StatelessWidget {
                       Icon(KaGlyphs.sparkleFill, size: 13, color: ka.accent),
                       const SizedBox(width: 6),
                       Text(
-                        l10n.askButton.toUpperCase(),
+                        context.upper(l10n.askButton),
                         style: ka
                             .ui(
                               size: 11.5,

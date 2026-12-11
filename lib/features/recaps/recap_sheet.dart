@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -279,7 +280,7 @@ class _RecapSheetState extends ConsumerState<RecapSheet> {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                label.toUpperCase(),
+                                context.upper(label),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: ka

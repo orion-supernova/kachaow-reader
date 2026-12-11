@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -1210,7 +1211,7 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
       child: Text(
-        text.toUpperCase(),
+        context.upper(text),
         style: ka
             .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
             .copyWith(letterSpacing: 0.6),

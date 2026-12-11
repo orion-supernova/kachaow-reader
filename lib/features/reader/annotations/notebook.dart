@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/dates.dart';
+import '../../../core/format/letter_case.dart';
 import '../../../core/haptics.dart';
 import '../../../core/pro/pro.dart';
 import '../../../core/theme/app_icons.dart';
@@ -299,7 +300,7 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
                     _HeadingRow(:final title) => Padding(
                       padding: EdgeInsets.fromLTRB(12, i == 0 ? 10 : 18, 12, 4),
                       child: Text(
-                        title.toUpperCase(),
+                        context.upper(title),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: ka

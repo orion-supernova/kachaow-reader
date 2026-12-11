@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ka-Chaow Pro plan</title>
+<title>Ka-Chaow plans: Free, Pro and Ultra</title>
 <style>
 :root {
   --canvas: #f6f1e9; --surface: #fffdf9; --ink: #1d1a17; --muted: #6b635a; --faint: #9a9187;
@@ -70,217 +70,162 @@ footer { margin-top: 64px; color: var(--faint); font-size: 13px; }
 </head>
 <body>
 <main>
-<div class="eyebrow">Product plan · updated December 2026 · <a href="next-steps.html">Next steps &amp; roadmap →</a></div>
-<h1>What Ka-Chaow Pro should be</h1>
-<p class="lede">Reading stays free: every mode, every import, highlights, goals and the system and small neural voices. Pro sells the things that cost us money or are clearly "more": lifelike voices, exports, the full type library, deep stats and power-user organisation. This page holds the research, the free-vs-Pro line for every feature, the prices, and the store setup the app expects.</p>
+<div class="eyebrow">Product plan · updated 11 December 2026 · <a href="next-steps.html">Next steps &amp; roadmap →</a></div>
+<h1>Ka-Chaow plans: Free, Pro and Ultra</h1>
+<p class="lede">Reading stays free: every mode, every import, every on-device voice, highlights, goals and the lock-screen player. Pro adds the extras that run on the phone plus a small Studio Voices preview. Ultra adds the things that cost us per use: hours of Studio Voices and cloud answers in Ask. This page is the product line between the three, with the numbers taken from the code and the server.</p>
 
 <nav class="toc">
-  <a href="#summary">Summary</a><a href="#competitors">Competitors</a><a href="#features">Free vs Pro</a>
-  <a href="#voices">Voice tiers</a><a href="#pricing">Pricing</a><a href="#trial">Trial</a>
-  <a href="#paywall">Paywall placement</a><a href="#rules">Store rules</a><a href="#revenuecat">RevenueCat setup</a>
-  <a href="#placeholders">Placeholders</a><a href="#sources">Sources</a><a href="next-steps.html">Next steps →</a>
+  <a href="#summary">Summary</a><a href="#prices">Prices</a><a href="#features">Feature by feature</a>
+  <a href="#studio">Studio Voices</a><a href="#ask">Ask</a><a href="#free">Always free</a>
+  <a href="#lifetime">Lifetime</a><a href="#trial">Trial</a><a href="#paywall">Paywall</a>
+  <a href="#rules">Store rules</a><a href="#setup">Store setup</a><a href="#server">Server settings</a>
+  <a href="#sources">Where the facts live</a>
 </nav>
 
 <h2 id="summary">Summary</h2>
 <div class="cards">
-  <div class="card"><span class="tag free">Free forever</span><h3>Read any way you like</h3><p class="sub">All four modes (Read, Listen, Guided, Ka-Chaow), every import format and OCR, highlights and notes, bookmarks, search, goals and streaks, system voices and the small on-device neural voices.</p></div>
-  <div class="card hl"><span class="tag pro">Ka-Chaow Pro</span><h3>Read more, enjoy every listen</h3><p class="sub">Studio Voices (coming soon; bring your own key in 1.0), highlight export, the full font and page library, full stats history, unlimited collections, Live Activity.</p></div>
-  <div class="card"><span class="tag acc">Chosen prices</span><h3>$4.99 · $29.99 · $69.99</h3><p class="sub">Monthly, yearly with a 1-week free trial (about 50% off monthly), and lifetime. The paywall reads live, localised prices from the store.</p></div>
+  <div class="card"><span class="tag free">Free</span><h3>A complete reader</h3><p class="sub">Read, Listen, Guided and Ka-Chaow modes, every import format and OCR, every on-device voice (system, small neural and the large Advanced models), highlights and notes, the daily goal and streak, today and this week in stats, 3 collections, the lock-screen and notification player with sleep timer, and Ask on the device (5 questions a day).</p></div>
+  <div class="card"><span class="tag pro">Pro</span><h3>More of everything on the phone</h3><p class="sub">A Studio Voices preview (30 credits a month, about 30 minutes), unlimited on-device Ask, highlight and notebook export, the full font and page library, full stats history, unlimited collections and on-device recaps (iOS with Apple Intelligence). Monthly, yearly or lifetime.</p></div>
+  <div class="card hl"><span class="tag acc">Ultra</span><h3>Hours of Studio Voices</h3><p class="sub">Everything in Pro, plus 300 Studio Voices credits a month (about 5 hours of Standard) and cloud answers in Ask (300 questions a month) when the phone can't answer itself. Monthly or yearly subscription only.</p></div>
 </div>
-<div class="callout"><strong>The principle.</strong> Do not paywall reading itself. Ka-Chaow's hook is the four modes; people need to feel them, for free, to value the app. Charge where Pro is visibly better or where we pay per use (neural voice models, API voices).</div>
+<div class="callout"><strong>The principle.</strong> Never paywall reading itself. Charge where we pay per use (cloud voices, cloud answers) or where Pro is clearly "more" (exports, the full type library, the whole stats history). Anything that is plain platform behaviour, like lock-screen controls, stays free.</div>
 
-<h2 id="competitors">Competitor analysis</h2>
-<p>Prices are US list prices as published or reported in 2025–2026. Where a figure comes from a third party or is older, it says so.</p>
+<h2 id="prices">Prices</h2>
+<p>US prices as set in the stores. The paywall never hard-codes them: it shows the store's localized price strings from RevenueCat, and the "Save" badge is computed from the live prices.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>App</th><th>Free tier</th><th>Paid</th><th>Trial</th><th>What sits behind the paywall</th></tr></thead>
-<tbody>
-<tr><td><strong>ElevenReader</strong></td><td>10 hours of TTS a month</td><td class="n">Ultra $11/mo or $99/yr (repriced Oct 2025)</td><td>3 days, annual only</td><td>Unlimited lifelike voices; the voice is the product.</td></tr>
-<tr><td><strong>Speechify</strong></td><td>10 standard voices, 1.5x speed, 5 uploads</td><td class="n">Premium $29/mo or $139/yr (App Store $139.99; Play about $99.99, third-party report)</td><td>Yes (3 days, typical)</td><td>Premium voices, speed above 1.5x, scanning, unlimited files.</td></tr>
-<tr><td><strong>Readwise Reader</strong></td><td>None</td><td class="n">$9.99/mo full, Reader-only $7.99/mo billed yearly</td><td>30 days</td><td>Everything; TTS is bundled.</td></tr>
-<tr><td><strong>Kindle</strong></td><td>App free; Assistive Reader uses system voices</td><td class="n">Kindle Unlimited $11.99/mo</td><td>30 days (KU)</td><td>Catalogue access, not reader features.</td></tr>
-<tr><td><strong>Apple Books</strong></td><td>Free app; pay per book</td><td>Per title</td><td>None</td><td>AI-narrated audiobooks are sold per title.</td></tr>
-<tr><td><strong>Voice Dream Reader</strong></td><td>None (moved to subscription)</td><td class="n">$79.99/yr ($59.99 legacy price, 2024)</td><td>Yes</td><td>The whole app, including premium voices.</td></tr>
-<tr><td><strong>Moon+ Reader</strong></td><td>Free with ads</td><td class="n">Pro, one-time, about $5 (2019; current price unverified)</td><td>None</td><td>No ads, TTS extras, more themes. Shows how far one-time pricing can sink.</td></tr>
-<tr><td><strong>Outread (RSVP)</strong></td><td>Limited</td><td class="n">$3.99/wk, $4.99/mo, $29.99/yr, $120 lifetime</td><td>On annual</td><td>Speed reading on your own texts.</td></tr>
-<tr><td><strong>Spreeder</strong></td><td>Web free tier</td><td class="n">VIP lifetime, often sold at $39 (list $420)</td><td>None</td><td>Training courses and libraries.</td></tr>
-<tr><td><strong>Bionic Reading</strong></td><td>Free "Discover" tier</td><td class="n">Premium $30.49, Premium Plus $128.99 (US, App Store)</td><td>Yes</td><td>Unlimited conversions, more formats.</td></tr>
-<tr><td><strong>Blinkist</strong></td><td>One daily pick</td><td class="n">About $15.99/mo or $99.99/yr; AI tier about $174.99/yr</td><td>7 days</td><td>The content library.</td></tr>
-<tr><td><strong>BookBeat</strong> (EU)</td><td>None</td><td class="n">Hour-capped: €9.99 for 20 h, €14.99 for 40 h, €19.99 for 100 h (Austria)</td><td>30 days</td><td>Audiobook hours.</td></tr>
-<tr><td><strong>Reedy, ReadMe!</strong></td><td colspan="4">No reliable current pricing found.</td></tr>
-</tbody></table></div>
-<h3>What this tells us</h3>
-<ul>
-<li><strong>Voice is what people pay for.</strong> ElevenReader and Speechify both gate the lifelike voices and leave basic TTS free. That matches our plan exactly.</li>
-<li><strong>$29.99 a year is the RSVP-category anchor</strong> (Outread). It sits well below the TTS apps ($79–$139 a year), which bundle unlimited hosted voices. We include ElevenLabs too, but with a capped monthly allowance, so the base price can stay low.</li>
-<li><strong>Lifetime works as a decoy and as a goodwill option</strong> for readers who hate subscriptions (Moon+, Spreeder). Priced at about 2.3 years of the annual plan, it stays a fair deal without cannibalising yearly.</li>
-<li><strong>Short trials on the annual plan only</strong> are the norm (ElevenReader, Outread). RevenueCat data says 5–9 day trials convert far better than 3-day ones; see <a href="#trial">Trial</a>.</li>
-</ul>
+<tr><th>Plan</th><th>Price</th><th>Product id</th><th>Notes</th></tr>
+<tr><td>Pro monthly</td><td class="n">$4.99 / month</td><td><code>kachaow_pro_monthly</code></td><td>No trial.</td></tr>
+<tr><td>Pro yearly</td><td class="n">$29.99 / year</td><td><code>kachaow_pro_yearly</code></td><td>1-week free trial (the app assumes 7 days when the store doesn't say).</td></tr>
+<tr><td>Pro lifetime</td><td class="n">$69.99 once</td><td><code>kachaow_pro_lifetime</code></td><td>Non-consumable. See <a href="#lifetime">Lifetime</a>.</td></tr>
+<tr><td>Ultra monthly</td><td class="n">$9.99 / month</td><td><code>kachaow_ultra_monthly</code></td><td>Subscription only, no lifetime.</td></tr>
+<tr><td>Ultra yearly</td><td class="n">$79.99 / year</td><td><code>kachaow_ultra_yearly</code></td><td>Subscription only.</td></tr>
+</table></div>
+<p class="sub">All five sit in one App Store subscription group, "Ka-Chaow Pro". Credit packs for heavy listeners are planned, not built (see <a href="competitors.html">Competitors and pricing</a>).</p>
 
-<h2 id="features">Free vs Pro, feature by feature</h2>
-<p>The switchboard in code is <code>isProFeatureGated()</code> in <code>lib/core/pro/pro.dart</code>; every <code>ProFeature</code> there is gated, and everything not listed is free. Keep the two in sync.</p>
+<h2 id="features">Feature by feature</h2>
+<p>The switchboard in code is <code>isProFeatureGated()</code> in <code>lib/core/pro/pro.dart</code>. Every <code>ProFeature</code> listed there is gated; everything else is free. The Ultra tier comes from the RevenueCat <code>ultra</code> entitlement (<code>proTierProvider</code>); Ultra products also unlock <code>pro</code>.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Area</th><th>Feature</th><th>Tier</th><th>Why</th></tr></thead>
-<tbody>
-<tr><td>Modes</td><td>Read (paged, page curl and slide turns, scroll)</td><td><span class="tag free">Free</span></td><td>Core reading. Never gate.</td></tr>
-<tr><td>Modes</td><td>Ka-Chaow RSVP: word and sentence flash, ORP pivot, pacing, punctuation pauses</td><td><span class="tag free">Free</span></td><td>The signature mode; it sells the app.</td></tr>
-<tr><td>Modes</td><td>Guided (word / line / sentence highlight)</td><td><span class="tag free">Free</span></td><td>Core mode.</td></tr>
-<tr><td>Modes</td><td>Listen with word highlighting</td><td><span class="tag free">Free</span> with free voices</td><td>The mode is free; the best voices are Pro.</td></tr>
-<tr><td>Reading aids</td><td>Bionic-style emphasis, line guide, Irlen tint, warm light / dim</td><td><span class="tag free">Free</span></td><td>Accessibility. Gating it reads badly and helps no one.</td></tr>
-<tr><td>Typography</td><td>4 fonts (Literata, Hanken Grotesk, Atkinson Hyperlegible Next, OpenDyslexic); pages Auto, Paper, Sepia, Night, Black; size, spacing, margins</td><td><span class="tag free">Free</span></td><td>Accessibility again.</td></tr>
-<tr><td>Typography</td><td>The other 6 fonts (Source Serif, EB Garamond, Lora, Crimson Pro, IBM Plex Serif, Source Sans), the Comfort and Compact presets, pages Ivory, Calm, Gray</td><td><span class="tag pro">Pro</span> <code>premiumTypography</code></td><td>Pure delight, visible in previews; classic upsell. Badged in the pickers; a lapsed subscriber's saved choice renders as the default and comes back with Pro (<code>lib/core/pro/typography_tiers.dart</code>).</td></tr>
-<tr><td>Themes</td><td>App themes (Atelier, Obsidian, Velocity), icon style</td><td><span class="tag free">Free</span></td><td>First impression and onboarding choice.</td></tr>
-<tr><td>Annotations</td><td>Highlights, notes, notebook, bookmarks</td><td><span class="tag free">Free</span></td><td>Data the reader creates must stay theirs.</td></tr>
-<tr><td>Annotations</td><td>Export highlights and notes (Markdown, share, notes apps)</td><td><span class="tag pro">Pro</span> <code>annotationExport</code></td><td>Power-user workflow; Readwise charges for this.</td></tr>
-<tr><td>Library</td><td>Import EPUB, PDF (with OCR), DOCX, ODT, RTF, FB2, MOBI, Markdown, HTML, text</td><td><span class="tag free">Free</span></td><td>No books, no reading. Never gate.</td></tr>
-<tr><td>Library</td><td>Search, look-up, covers</td><td><span class="tag free">Free</span></td><td>Basic.</td></tr>
-<tr><td>Library</td><td>Collections: 3 free, unlimited in Pro</td><td><span class="tag pro">Pro</span> beyond 3 <code>unlimitedCollections</code></td><td>Soft limit that only heavy users meet. <code>kFreeCollectionLimit = 3</code>.</td></tr>
-<tr><td>Habits</td><td>Daily goal, streak, reminder</td><td><span class="tag free">Free</span></td><td>Retention drives conversion later.</td></tr>
-<tr><td>Habits</td><td>Pomodoro / rest breaks, sleep timer, ambient noise, page clicks</td><td><span class="tag free">Free</span></td><td>Small comforts; cheap to give.</td></tr>
-<tr><td>Stats</td><td>Today, the last 7 days, streaks, milestones and share cards</td><td><span class="tag free">Free</span></td><td>Feeds the habit loop.</td></tr>
-<tr><td>Stats</td><td>14-day chart, all-time totals and average pace, 17-week heatmap, time per book (free users see a blurred teaser)</td><td><span class="tag pro">Pro</span> <code>advancedStats</code></td><td>"Your whole reading story" is a strong, honest upsell.</td></tr>
-<tr><td>Voices</td><td>System voices (iOS / Android / macOS)</td><td><span class="tag free">Free</span></td><td>Free to us; the floor every competitor offers.</td></tr>
-<tr><td>Voices</td><td>Small on-device neural voices</td><td><span class="tag free">Free</span></td><td>Lets free users feel that Listen is good.</td></tr>
-<tr><td>Voices</td><td>Advanced on-device voices (larger models)</td><td><span class="tag">Free</span> (since 1.0)</td><td>Free downloadable models; a paywall on them felt wrong (founder, 2026-12-11).</td></tr>
-<tr><td>Voices</td><td>ElevenLabs voices, served through our proxy with a monthly character allowance</td><td><span class="tag pro">Pro</span> <code>elevenLabsVoices</code></td><td>Studio quality. We pay ElevenLabs per character, so it is Pro-only and metered.</td></tr>
-<tr><td>System</td><td>Lock-screen / media controls</td><td><span class="tag free">Free</span></td><td>Expected platform behaviour.</td></tr>
-<tr><td>System</td><td>Live Activity / Dynamic Island progress</td><td><span class="tag pro">Pro</span> <code>liveActivity</code></td><td>Visible polish; not needed to read.</td></tr>
-</tbody></table></div>
+<tr><th>Area</th><th>Feature</th><th>Free</th><th>Pro</th><th>Ultra</th></tr>
+<tr><td>Modes</td><td>Read (page curl, slide, scroll), Listen with word highlighting, Guided, Ka-Chaow RSVP</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Library</td><td>Import EPUB, PDF (with OCR), DOCX, ODT, RTF, FB2, MOBI/AZW3, Markdown, HTML, text; web articles; Free classics</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Library</td><td>Collections (<code>unlimitedCollections</code>, <code>kFreeCollectionLimit = 3</code>)</td><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+<tr><td>Voices</td><td>System voices, small neural voices, Advanced on-device voices</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Voices</td><td>Studio Voices (<code>elevenLabsVoices</code>)</td><td>No</td><td>30 credits a month</td><td>300 credits a month</td></tr>
+<tr><td>Listening</td><td>Lock-screen and notification player, sleep timer (also from the Android notification)</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Ask</td><td>Questions about the book, spoiler-safe</td><td>5 a day, on the device</td><td>Unlimited on the device (fair use)</td><td>Unlimited on the device + 300 cloud questions a month</td></tr>
+<tr><td>Recaps</td><td>"Previously in this book" and chapter recaps (<code>recaps</code>, iOS with Apple Intelligence only)</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Typography</td><td>4 fonts (Literata, Hanken Grotesk, Atkinson Hyperlegible Next, OpenDyslexic), pages Auto, Paper, Sepia, Night, Black; size, spacing, margins</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Typography</td><td>The other 6 fonts and pages Ivory, Calm, Gray (<code>premiumTypography</code>, <code>lib/core/pro/typography_tiers.dart</code>)</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Annotations</td><td>Highlights, notes, notebook, bookmarks, copying a highlight</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Annotations</td><td>Export highlights and notebooks (<code>annotationExport</code>)</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Stats</td><td>Today, this week, streaks, milestones and share cards</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Stats</td><td>Full history and charts (<code>advancedStats</code>)</td><td>Teaser</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Habits</td><td>Daily goal, streak, reminders, focus rounds, ambient noise</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+</table></div>
+<p class="sub">A lapsed subscriber keeps everything they made. A saved Pro font or page renders as the default until Pro is back; collections beyond three stay, and only creating a new one asks for Pro.</p>
 
-<h2 id="voices">Voice tiers</h2>
-<div class="cards">
-  <div class="card"><span class="tag free">Free</span><h3>System voices</h3><p class="sub">The operating system's voices, including Apple's downloadable Enhanced and Premium ones. They cost us nothing and every competitor gives them away, so charging for them would only look stingy.</p></div>
-  <div class="card"><span class="tag free">Free</span><h3>Small neural voices</h3><p class="sub">Compact on-device models: offline, private, and clearly better than robotic TTS. They are what turns a free user into a Listen fan, and that fan becomes a Pro buyer.</p></div>
-  <div class="card hl"><span class="tag">Free</span><h3>Advanced voices</h3><p class="sub">Larger on-device models with more natural prosody. Free since 1.0: they are free downloadable models.</p></div>
-  <div class="card hl"><span class="tag pro">Pro</span><h3>ElevenLabs</h3><p class="sub">Included in Pro, provided by us through our own server. No account or API key needed. A monthly character allowance keeps the cost bounded.</p></div>
-</div>
-<h3 id="elevenlabs">How we provide ElevenLabs voices</h3>
-<div class="callout"><strong>Decision (December 2026).</strong> ElevenLabs voices are provided <em>by us</em> as a Pro feature, through our own server proxy. Readers do not bring their own key. Because we pay ElevenLabs per character, every Pro user gets a <strong>monthly character allowance</strong>.</div>
-<p>ElevenLabs API pricing runs about $0.04 per 1,000 characters for Flash/Turbo and $0.08 for the multilingual and v3 models (plans: Starter $6 for 75k characters, Creator $22 for 275k, Pro $99 for 1.24M; volume plans are cheaper). Spoken English is about 1,000 characters a minute at 175 WPM, so <strong>one hour of narration costs us about $2.40 on Flash and $4.80 on v3</strong>. A whole 90,000-word novel (about 500,000 characters) is $20–$40. After the store's cut, yearly Pro earns roughly $2.10 a month per user. Unlimited use would sink the plan, so:</p>
+<h2 id="studio">Studio Voices allowances</h2>
+<p>Studio Voices are cloud voices we provide through our own server. Readers never bring a key or an account. In app copy they are always "Studio Voices" / "Stüdyo Sesler", never a vendor name.</p>
 <ul>
-<li><strong>Allowance:</strong> start at about <strong>30,000 characters a month</strong> (roughly 30 minutes of listening; worst case about $1.20 a user on Flash). It resets on the billing date and does not roll over. Treat the number as a placeholder: tune it once real usage is measured.</li>
-<li><strong>Proxy (built):</strong> the app never holds an ElevenLabs key. It sends its RevenueCat app user id to our proxy (<code>/voices</code>, <code>/tts</code>, <code>/quota</code> under <code>TTS_PROXY_URL</code>, default <code>https://kachaow-api.walhallaa.com/v1</code>; production backend: a self-hosted Convex instance with HTTP actions, <code>server/tts-proxy</code> is the Firebase reference implementation of the same contract), which checks the <code>pro</code> entitlement with RevenueCat, meters characters per user (default 50,000 a month, about 50 minutes of listening), and streams ElevenLabs audio back. In the app these are called <strong>Studio Voices</strong>.</li>
-<li><strong>Cache on the device:</strong> audio already generated is replayed from the local cache and never charged twice. Default to the Flash model; v3 costs double and could count double against the allowance.</li>
-<li><strong>Show the meter:</strong> Settings and the voice picker show what is left this month ("18 of 30 minutes left"). When it runs out, narration falls back to the best on-device voice, never silence.</li>
-<li><strong>Later:</strong> consumable top-ups ("2 more hours") or a higher "Pro + Voices" tier for heavy listeners. Decide after a month of usage data.</li>
-<li><strong>Lifetime buyers</strong> get the same monthly allowance; that is an open-ended cost, so watch it and keep the right to change allowances in the terms.</li>
-<li><strong>App copy (done):</strong> the bring-your-own-key screens and strings are gone; the voices are branded Studio Voices / Stüdyo Sesler and show the remaining monthly allowance.</li>
+  <li><strong>Credits.</strong> One credit is one minute of Standard speech (900 characters, about 150 words). Premium uses a costlier model and charges 2 credits a minute (<code>server/convex/convex/lib/tts/tiers.ts</code>).</li>
+  <li><strong>Pro:</strong> 30 credits a month, about 30 minutes of Standard or 15 minutes of Premium. Lifetime included, for as long as we offer the service.</li>
+  <li><strong>Ultra:</strong> 300 credits a month, about 5 hours of Standard or 2.5 hours of Premium.</li>
+  <li><strong>Free:</strong> none. The server answers <code>not_pro</code>; narration uses the on-device voices, which are unlimited.</li>
+  <li><strong>Reset:</strong> on the first day of each calendar month (UTC). Unused credits don't roll over.</li>
+  <li><strong>Per purchase, not per device:</strong> every device where the same purchase is restored shares one balance, up to 5 devices active in the last 30 days (<code>MAX_PRO_DEVICES</code>).</li>
+  <li><strong>Never silence:</strong> when the allowance runs out or the service is unreachable, narration falls back to the best on-device voice. Audio already generated is replayed from the device cache and never charged twice.</li>
 </ul>
+<p>Costs and margins per plan are in <a href="competitors.html">Competitors and pricing</a>; quality work is in <a href="voice-quality.html">Studio Voices quality</a>.</p>
 
-<h2 id="pricing">Pricing</h2>
-<div class="cards">
-  <div class="card"><h3>Monthly</h3><div class="price">$4.99</div><div class="sub">per month · <code>kachaow_pro_monthly</code></div><p class="sub">Low commitment. The anchor that makes yearly look good.</p></div>
-  <div class="card hl"><span class="tag acc">Most popular</span> <span class="tag free">1 week free</span><h3>Yearly</h3><div class="price">$29.99</div><div class="sub">per year · about $2.50 a month · <code>kachaow_pro_yearly</code></div><p class="sub">About 50% off twelve months of monthly ($59.88). Preselected on the paywall, with the only free trial.</p></div>
-  <div class="card"><h3>Lifetime</h3><div class="price">$69.99</div><div class="sub">one time · <code>kachaow_pro_lifetime</code> (non-consumable)</div><p class="sub">About 2.3 years of yearly. For subscription-averse readers; also keeps the yearly plan looking sensible.</p></div>
-</div>
-<p class="sub">These are the App Store prices configured in App Store Connect. The paywall never hard-codes them: it reads <code>StoreProduct.priceString</code> from RevenueCat, so local currencies and tax show correctly. The "Save" badge is computed from the live monthly and yearly prices.</p>
-<h3>Regional pricing</h3>
-<ul>
-<li>Start from Apple's automatic equalisation of the USD tier, then lower prices by hand in price-sensitive markets where readers and students are many: <strong>Türkiye</strong> (the app ships in Turkish), India, Brazil, Indonesia, Mexico, Eastern Europe. A good first move is about 40–60% of the US price in those markets.</li>
-<li>Türkiye: the lira moves fast. Check the local tiers every quarter, and consider a yearly price around ₺599–₺799 rather than the automatic conversion.</li>
-<li>Keep the euro and pound prices "round" ($29.99 → €29.99 / £27.99 is fine; tax is included there).</li>
-<li>Google Play (once the account exists): use the same three product ids. Make the yearly a base plan with a 7-day free-trial offer, and the monthly a separate subscription or base plan. Lifetime is a one-time in-app product.</li>
-<li>Later, test with RevenueCat Experiments: yearly at $29.99 against $39.99, and the lifetime price.</li>
-</ul>
-
-<h2 id="trial">Trial strategy</h2>
-<ul>
-<li><strong>A 7-day free trial, on yearly only.</strong> RevenueCat's 2026 data shows trial-to-paid conversion of 25.5% for trials of 4 days or less, 37.4% for 5–9 days, and 42.5% for 17–32 days. Seven days lands in the strong middle band and fits a "build a reading habit this week" story. Half of education apps already use 5–9 days.</li>
-<li><strong>Day 0 is everything.</strong> 78.5% of education trials start on the day of install, and in productivity apps 71.9% of conversions happen on day 0. That is why the paywall closes onboarding, right after people have felt the four modes.</li>
-<li>Also from RevenueCat: <strong>55.4% of 3-day trial cancellations happen on day 0</strong>. People cancel straight away so they are not charged. Clear terms and a promised reminder reduce that panic. Possible next step: a local notification "Your trial ends in 2 days" on day 5. Apple allows this, and it builds trust.</li>
-<li>Show the trial only when the store says the user is eligible (the app checks <code>checkTrialOrIntroductoryPriceEligibility</code> on Apple platforms). Ineligible users see "Subscribe" with plain terms, not a trial they will not get.</li>
-<li>No trial on monthly: that keeps the yearly plan clearly the best deal, and monthly stays an honest "try it with money" option.</li>
-</ul>
-
-<h2 id="paywall">Paywall placement and best practices</h2>
-<h3>Where it appears</h3>
+<h2 id="ask">Ask</h2>
+<p>Readers ask questions about the book they're reading. Ask is spoiler-safe: the model only sees text up to the reader's position. The app picks the engine (<code>lib/features/ask/ask_engine.dart</code>):</p>
 <ol>
-<li><strong>End of onboarding</strong> (built): after the demos, personalisation and the first book, as the last step. Always skippable ("Not now"). RevenueCat 2026 benchmarks: hard paywalls convert 10.7% of downloads to paid against 2.1% for freemium, but Ka-Chaow is deliberately freemium, so this soft "day-0" paywall captures most of the intent without blocking reading.</li>
-<li><strong>Contextual, at the moment of want</strong> (built): <code>ProPaywall.ensure(context, ref, ProFeature.x)</code> opens the paywall with a headline and benefit for that feature first (for example "ElevenLabs voices for every book" when someone taps an ElevenLabs voice).</li>
-<li><strong>Settings → Ka-Chaow Pro</strong> (built): status, plans, restore, manage subscription, terms and privacy.</li>
-<li>Later, consider: after a 7-day streak ("You read 7 days in a row. Keep your whole story with Pro"), and a win-back offer for people whose trial lapsed.</li>
+  <li>the phone's own model (Apple Foundation Models on iOS, Gemini Nano on Android), when the context fits;</li>
+  <li>Apple Private Cloud Compute where available, for longer context;</li>
+  <li>the on-device model with the context trimmed;</li>
+  <li>our cloud, for Ultra readers only, when the server offers it.</li>
 </ol>
-<h3>Design rules the paywall follows</h3>
+<div class="tablewrap"><table>
+<tr><th>Plan</th><th>On the device</th><th>Cloud answers</th></tr>
+<tr><td>Free</td><td>5 questions a day (<code>kFreeAsksPerDay</code>)</td><td>No</td></tr>
+<tr><td>Pro</td><td>Unlimited, fair use</td><td>No</td></tr>
+<tr><td>Ultra</td><td>Unlimited, fair use</td><td>300 questions a month (<code>ULTRA_MONTHLY_ASKS</code>)</td></tr>
+</table></div>
+<p class="sub">Smart and Deep modes are a proposal, not shipped: see <a href="ask-ai-plan.html">Ask AI plan</a>.</p>
+
+<h2 id="free">What is always free</h2>
 <ul class="check">
-<li>The yearly plan is preselected, highlighted, and shows the saving and its per-month price.</li>
-<li>Price, period and renewal terms sit right under the CTA, in readable type (not hidden in grey 9 pt).</li>
-<li>The CTA says what happens: "Start 7-day free trial", "Subscribe", "Buy lifetime".</li>
-<li>The close button is always visible (top left). The paywall never traps.</li>
-<li>Benefits are concrete and few (six to seven rows), each with an icon.</li>
-<li>Restore, Terms and Privacy are on the paywall itself.</li>
-<li>States: loading skeletons, store unavailable (Android today), error with retry, already Pro, and a celebration after purchase.</li>
-<li>Works from 320 pt phones to iPad and desktop (two columns), in light and dark, respecting reduced motion and safe areas.</li>
+  <li>All four reading modes, at any speed.</li>
+  <li>Every import format, OCR for scanned PDFs, web articles and the Free classics catalog.</li>
+  <li>Every on-device voice: system voices, the small neural voices and the large Advanced models, with unlimited listening offline.</li>
+  <li>The lock-screen and notification player, including the sleep timer.</li>
+  <li>Highlights, notes, bookmarks, search and look-up, and copying any highlight.</li>
+  <li>The daily goal, streaks, milestones, reminders and share cards; today and this week in stats.</li>
+  <li>The four core fonts (including both accessibility faces), five page themes, every app theme and all reading aids.</li>
+  <li>Up to 3 collections, and Ask on the device for 5 questions a day.</li>
+  <li>No account needed. The library stays on the device.</li>
 </ul>
 
-<h2 id="rules">App Store and Google Play rules for paywalls</h2>
-<div class="tablewrap"><table>
-<thead><tr><th>Rule</th><th>What it requires</th><th>How Ka-Chaow meets it</th></tr></thead>
-<tbody>
-<tr><td>Apple 3.1.1</td><td>Digital features must use in-app purchase, with a way to restore purchases.</td><td>RevenueCat / StoreKit. "Restore purchases" on the paywall and in Settings → Ka-Chaow Pro.</td></tr>
-<tr><td>Apple 3.1.2(a)</td><td>Auto-renewing subscriptions last at least 7 days and give ongoing value.</td><td>Monthly and yearly only; no weekly plan.</td></tr>
-<tr><td>Apple 3.1.2(c)</td><td>Clearly describe what the user gets for the price.</td><td>Benefit list plus a contextual headline.</td></tr>
-<tr><td>Apple Schedule 2 §3.8(b)</td><td>Show the title, length, price (and price per unit where relevant), plus working links to the privacy policy and terms of use (EULA), in the app and in the store listing.</td><td>Plan cards and the terms line show period and price; Terms and Privacy links are under the CTA. <strong>The URLs are placeholders today; see below.</strong></td></tr>
-<tr><td>Apple 5.1.1(i)</td><td>A privacy policy, linked in App Store Connect and inside the app.</td><td>Privacy link on the paywall and in Pro settings.</td></tr>
-<tr><td>Apple 2.3.1(a) / 3.1.2</td><td>No misleading prices or "free" claims; the billed amount must be the most prominent price.</td><td>The billed price ($29.99 / year) is the big number; "$2.49 a month" is secondary. Trial terms state the price after the trial.</td></tr>
-<tr><td>Apple 3.1.3(a)</td><td>The "reader app" exemption covers content bought elsewhere (books), not app features.</td><td>Not relevant: Pro sells app features through IAP.</td></tr>
-<tr><td>Google Play subscriptions policy</td><td>Disclose the trial length, the price after it, and how to cancel. Don't present an annual plan mainly as its monthly equivalent. Cancelling must be easy.</td><td>Same terms line; the yearly card leads with the annual price. "Manage subscription" opens <code>https://play.google.com/store/account/subscriptions?sku=…&amp;package=…</code>.</td></tr>
-<tr><td>Manage subscription</td><td>Give users a way to manage or cancel.</td><td>Apple: <code>https://apps.apple.com/account/subscriptions</code> (or RevenueCat's <code>managementURL</code>). Google: the deep link above.</td></tr>
-</tbody></table></div>
-
-<h2 id="revenuecat">RevenueCat setup checklist</h2>
-<p>This is the configuration the app expects (see <code>lib/features/pro/pro_config.dart</code> and <code>lib/core/pro/pro.dart</code>).</p>
-<div class="tablewrap"><table>
-<thead><tr><th>Item</th><th>Value</th><th>Status</th></tr></thead>
-<tbody>
-<tr><td>Bundle id / applicationId</td><td><code>com.walhallaa.kachaowReader.v02</code></td><td><span class="tag free">Set</span></td></tr>
-<tr><td>Entitlement</td><td><code>pro</code></td><td><span class="tag free">Configured</span></td></tr>
-<tr><td>Offering</td><td><code>default</code> (the current offering)</td><td><span class="tag free">Configured</span></td></tr>
-<tr><td>Package <code>$rc_monthly</code></td><td><code>kachaow_pro_monthly</code>, $4.99 a month</td><td><span class="tag free">Configured</span></td></tr>
-<tr><td>Package <code>$rc_annual</code></td><td><code>kachaow_pro_yearly</code>, $29.99 a year, 1-week free introductory offer</td><td><span class="tag free">Configured</span></td></tr>
-<tr><td>Package <code>$rc_lifetime</code></td><td><code>kachaow_pro_lifetime</code>, $69.99, non-consumable</td><td><span class="tag free">Configured</span></td></tr>
-<tr><td>Apple public SDK key</td><td><code>appl_TIDYJLSaJfZPKqpXAvHDVasvMFq</code>, the default of <code>RC_APPLE_KEY</code>; <code>--dart-define</code> can override it</td><td><span class="tag free">In app</span></td></tr>
-<tr><td>Google public SDK key</td><td><code>RC_GOOGLE_KEY</code>, empty. Android runs in "store unavailable" mode.</td><td><span class="tag warn">Waiting for a Play account</span></td></tr>
-</tbody></table></div>
-<ul class="check">
-<li>App Store Connect: put all three products in one subscription group ("Ka-Chaow Pro"), with monthly and yearly at the same level so upgrades and downgrades behave. Add localised display names and descriptions (EN, TR) and a review screenshot of the paywall.</li>
-<li>App Store Connect: set the yearly introductory offer to "Free, 1 week", for new subscribers.</li>
-<li>Agreements, Tax and Banking signed (the Paid Apps agreement), or products never load.</li>
-<li>RevenueCat: upload the App Store Connect In-App Purchase key (.p8) and the App Store Server Notifications URL; enable the StoreKit 2 configuration.</li>
-<li>RevenueCat: attach all three products to the <code>pro</code> entitlement; check that <code>default</code> is marked current.</li>
-<li>Test with a sandbox account: purchase, cancel, restore, the trial, and "already subscribed". In debug builds there is a hidden developer menu (long-press the Pro card in Settings) to force Pro on or off and to reset onboarding.</li>
-<li>Google Play (later): create the same product ids, link the service-account JSON in RevenueCat, set <code>RC_GOOGLE_KEY</code> (in <code>pro_config.dart</code> or with <code>--dart-define-from-file=config/revenuecat.json</code>; see <code>config/revenuecat.example.json</code>).</li>
-<li>macOS: uses the same App Store key. Enable "In-App Purchase" for the macOS app record if it ships on the Mac App Store.</li>
+<h2 id="lifetime">Lifetime</h2>
+<p>Pro lifetime ($69.99) is one payment with no renewal. The promise, as written in the <a href="terms-lifetime-patch.html">Lifetime terms patch</a>:</p>
+<ul>
+  <li>Every on-device Pro feature keeps working for good, for as long as the app is available on the platform.</li>
+  <li>The Studio Voices preview (30 credits a month) is included only while we offer the service, and its allowance may change.</li>
+  <li>Lifetime does not include Ultra. There is no Ultra lifetime.</li>
+  <li>If Studio Voices ever end: stop selling credit packs at least 90 days before, and announce it in the app 30 days ahead.</li>
 </ul>
 
-<h2 id="placeholders">Placeholders to fill before release</h2>
-<div class="tablewrap"><table>
-<thead><tr><th>What</th><th>Where</th><th>Current value</th></tr></thead>
-<tbody>
-<tr><td>Terms of Use URL</td><td><code>ProLinks.terms</code> in <code>lib/features/pro/pro_config.dart</code></td><td><code>https://kachaow.app/terms</code> (placeholder). Apple's standard EULA (<code>https://www.apple.com/legal/internet-services/itunes/dev/stdeula/</code>) is acceptable if you use it.</td></tr>
-<tr><td>Privacy Policy URL</td><td><code>ProLinks.privacy</code> in the same file</td><td><code>https://kachaow.app/privacy</code> (placeholder). It must be live and match App Store Connect.</td></tr>
-<tr><td>Google SDK key</td><td><code>RC_GOOGLE_KEY</code></td><td>Empty</td></tr>
-</tbody></table></div>
+<h2 id="trial">Trial</h2>
+<p>A 7-day free trial on Pro yearly only. Seven days sits in RevenueCat's strongest trial band (5 to 9 days convert at about 37% against 26% for 4 days or less) and fits a "build a reading habit this week" story. The trial is offered only when the store says the user is eligible; others see plain "Subscribe" terms. Monthly plans have no trial, which keeps yearly the clear best deal.</p>
 
-<h2 id="sources">Sources</h2>
-<ol class="src">
-<li>ElevenReader pricing: elevenreader.io/pricing; help.elevenlabs.io/hc/en-us/articles/39797207596817</li>
-<li>Speechify: speechify.com/pricing; omidsaffari.com/blog/speechify-pricing (third-party store prices)</li>
-<li>Readwise Reader: readwise.io/pricing/reader</li>
-<li>Kindle Assistive Reader and Kindle Unlimited: Amazon help (digprjsurvey.amazon.com/csad/help/node/TqLHvK6eo6O7DJVQoZ); lilachbullock.com/kindle-unlimited-price</li>
-<li>Apple Books digital narration: authors.apple.com/support/4519-digital-narration-audiobooks</li>
-<li>Voice Dream Reader: voicedream.com/reader-for-macos-help-and-support/legacy-pricing-update/; apps.apple.com/app/id496177674</li>
-<li>Moon+ Reader: moondownload.com/faq.html; blog.the-ebook-reader.com (2019)</li>
-<li>Outread: adapty.io/paywall-library/outread/; apps.apple.com/BR/app/id778846279</li>
-<li>Spreeder: stacksocial.com/sales/spreeder-vip-lifetime-subscription</li>
-<li>Bionic Reading: apps.apple.com/us/app/bionic-reading/id1644658030; adapty.io/paywall-library/bionic-reading/</li>
-<li>Blinkist: blinkist.com/learn/blinkist-review-2026-an-honest-look-at-what-you-get; nibble-app.com/blog/blinkist-cost</li>
-<li>BookBeat: checkeverything.at/en/blog/bookbeat-austria-2026; bookbeat.com/mt; support.bookbeat.com/hc/en-gb/articles/205505312</li>
-<li>App Store Review Guidelines (3.1.1, 3.1.2, 3.1.3, 5.1.1, 2.3.1): developer.apple.com/app-store/review/guidelines/</li>
-<li>Schedule 2 §3.8(b) explained: revenuecat.com/blog/engineering/schedule-2-section-3-8-b</li>
-<li>Google Play subscriptions policy: support.google.com/googleplay/android-developer/answer/9900533; deep links: developer.android.com/google/play/billing/subscriptions</li>
-<li>RevenueCat, State of Subscription Apps 2026: revenuecat.com/blog/growth/subscription-app-trends-benchmarks-2026</li>
-<li>ElevenLabs API pricing: elevenlabs.io/pricing/api</li>
-<li>Roadmap, known gaps and the "Read with friends" ideas: <a href="next-steps.html">next-steps.html</a></li>
-</ol>
+<h2 id="paywall">Paywall</h2>
+<ul>
+  <li><strong>Where it appears:</strong> at the end of onboarding (always skippable), at the moment of want (<code>ProPaywall.ensure(context, ref, ProFeature.x)</code> opens it with that feature's headline), and in Settings → Ka-Chaow Pro.</li>
+  <li><strong>What it lists:</strong> <code>proBenefitsHere()</code> in <code>lib/features/pro/pro_actions.dart</code>, the Pro / Ultra checklist and the compare table in <code>paywall_tiers.dart</code>. Recaps are listed on iOS only. The lock-screen player is free, so it is never listed.</li>
+  <li><strong>Design rules:</strong> yearly preselected with its saving; the billed price is the biggest number; price, period and renewal terms sit under the button; the close button is always visible; Restore, Terms and Privacy are on the paywall; loading, store-unavailable, error, already-subscribed and success states all exist.</li>
+</ul>
+
+<h2 id="rules">App Store and Google Play rules</h2>
+<div class="tablewrap"><table>
+<tr><th>Rule</th><th>What it requires</th><th>How Ka-Chaow meets it</th></tr>
+<tr><td>Apple 3.1.1</td><td>Digital features use in-app purchase, with restore.</td><td>RevenueCat / StoreKit; "Restore purchases" on the paywall and in Settings.</td></tr>
+<tr><td>Apple 3.1.2</td><td>Subscriptions last at least 7 days, give ongoing value and say clearly what the user gets.</td><td>Monthly and yearly only; benefit list and compare table.</td></tr>
+<tr><td>Apple Schedule 2 §3.8(b)</td><td>Title, length, price, and working Terms and Privacy links.</td><td>Plan cards and the terms line; links under the button.</td></tr>
+<tr><td>Apple 2.3.1 / 3.1.2</td><td>No misleading prices; the billed amount is the most prominent.</td><td>The yearly card leads with the annual price; trial terms state the price after the trial.</td></tr>
+<tr><td>Google Play subscriptions policy</td><td>Disclose trial length, the price after it and how to cancel.</td><td>Same terms line; "Manage subscription" deep-links to Play.</td></tr>
+</table></div>
+
+<h2 id="setup">Store setup</h2>
+<p>What the app expects (<code>lib/features/pro/pro_config.dart</code>, <code>lib/core/pro/pro.dart</code>):</p>
+<div class="tablewrap"><table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Bundle id / applicationId</td><td><code>com.walhallaa.kachaowReader.v02</code></td></tr>
+<tr><td>Entitlements</td><td><code>pro</code> (all five products) and <code>ultra</code> (the two Ultra products)</td></tr>
+<tr><td>Offering</td><td><code>default</code>: <code>$rc_monthly</code>, <code>$rc_annual</code>, <code>$rc_lifetime</code> (Pro) and <code>ultra_monthly</code>, <code>ultra_annual</code> (Ultra)</td></tr>
+<tr><td>Public SDK keys</td><td><code>RC_APPLE_KEY</code> and <code>RC_GOOGLE_KEY</code>; defaults ship in <code>pro_config.dart</code> and a <code>--dart-define</code> overrides them. With no key the app runs in "store unavailable" mode.</td></tr>
+<tr><td>Terms and Privacy</td><td><code>ProLinks.terms</code> and <code>ProLinks.privacy</code> (walhallaa.com)</td></tr>
+</table></div>
+
+<h2 id="server">Server settings</h2>
+<p>All allowances are environment variables on the Convex server (<code>server/convex/convex/lib/cloud/plans.ts</code>), changed without an app update. Unset or invalid values use the defaults; 0 is allowed.</p>
+<div class="tablewrap"><table>
+<tr><th>Variable</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>PRO_MONTHLY_CREDITS</code></td><td>30</td><td>Studio Voices credits a month for Pro (monthly, yearly, lifetime)</td></tr>
+<tr><td><code>ULTRA_MONTHLY_CREDITS</code></td><td>300</td><td>Studio Voices credits a month for Ultra</td></tr>
+<tr><td><code>ULTRA_MONTHLY_ASKS</code></td><td>300</td><td>Cloud Ask questions a month for Ultra</td></tr>
+<tr><td><code>MAX_PRO_DEVICES</code></td><td>5</td><td>Devices one purchase may use Studio Voices on within 30 days</td></tr>
+</table></div>
+
+<h2 id="sources">Where the facts live</h2>
+<ul class="src">
+<li>Gating switchboard: <code>lib/core/pro/pro.dart</code> (<code>ProFeature</code>, <code>isProFeatureGated</code>, product ids)</li>
+<li>Free fonts and pages: <code>lib/core/pro/typography_tiers.dart</code></li>
+<li>Ask tiers and the free daily limit: <code>lib/features/ask/ask_tier.dart</code>, <code>ask_quota.dart</code>, <code>ask_engine.dart</code></li>
+<li>Allowances: <code>server/convex/convex/lib/cloud/plans.ts</code>; credits and quality tiers: <code>server/convex/convex/lib/tts/tiers.ts</code></li>
+<li>Prices, costs, competitors and credit packs: <a href="competitors.html">Competitors and pricing</a></li>
+<li>Terms and privacy wording: <a href="terms-lifetime-patch.html">Lifetime terms patch</a></li>
+<li>Roadmap: <a href="next-steps.html">Where we are</a></li>
+</ul>
 <footer>Ka-Chaow Reader · internal product document · works offline, no external requests.</footer>
 </main>
 </body>

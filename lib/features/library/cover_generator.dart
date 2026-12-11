@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/theme/ka_theme.dart';
 
 /// A stable 32-bit FNV-1a hash of [text]. Unlike [String.hashCode] (which
@@ -99,6 +100,10 @@ class GeneratedCover extends StatelessWidget {
           author: author.trim(),
           palette: palette,
           layout: layout,
+          // A Turkish name gets Turkish capitals even in the English app.
+          languageCode: looksTurkish(author)
+              ? 'tr'
+              : Localizations.maybeLocaleOf(context)?.languageCode,
         ),
         child: const SizedBox.expand(),
       ),
@@ -112,12 +117,14 @@ class _CoverPainter extends CustomPainter {
     required this.author,
     required this.palette,
     required this.layout,
+    this.languageCode,
   });
 
   final String title;
   final String author;
   final CoverPalette palette;
   final CoverLayout layout;
+  final String? languageCode;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -332,7 +339,7 @@ class _CoverPainter extends CustomPainter {
     double vAlign = 0.5,
   }) {
     if (author.isEmpty || box.width <= 4 || box.height <= 3) return;
-    final text = author.toUpperCase();
+    final text = upperCaseFor(author, languageCode);
     var size = math.min(box.width * 0.075, box.height * 0.8);
     final minSize = math.max(3.5, box.width * 0.04);
     TextStyle style(double s) => TextStyle(
@@ -379,5 +386,6 @@ class _CoverPainter extends CustomPainter {
       old.title != title ||
       old.author != author ||
       old.palette != palette ||
-      old.layout != layout;
+      old.layout != layout ||
+      old.languageCode != languageCode;
 }

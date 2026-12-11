@@ -132,13 +132,6 @@ ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
         glyph: KaGlyphs.foldersFill,
         hue: const Color(0xFFD2577E),
       ),
-      ProFeature.liveActivity => ProFeatureCopy(
-        title: l10n.ob4BenefitLive,
-        body: l10n.ob4BenefitLiveBody,
-        headline: l10n.ob4HeadlineLive,
-        glyph: KaGlyphs.speakerHighFill,
-        hue: const Color(0xFF7A828D),
-      ),
       ProFeature.recaps => ProFeatureCopy(
         title: l10n.recapBenefit,
         body: l10n.recapBenefitBody,
@@ -156,21 +149,18 @@ const kProBenefitOrder = [
   ProFeature.annotationExport,
   ProFeature.advancedStats,
   ProFeature.premiumTypography,
-  ProFeature.liveActivity,
   ProFeature.unlimitedCollections,
   ProFeature.recaps,
 ];
 
 /// [kProBenefitOrder] as this platform lists it: recaps run only on iOS
-/// (Apple Intelligence), so other platforms don't advertise them. iOS has
-/// no Listen Live Activity any more (the system Now Playing card is the one
-/// lock-screen player), so it doesn't advertise that either.
+/// (Apple Intelligence), so other platforms don't advertise them. The
+/// lock-screen and notification player is free everywhere, so it isn't a
+/// benefit at all.
 List<ProFeature> proBenefitsHere() {
   final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
   return [
     for (final f in kProBenefitOrder)
-      if ((f != ProFeature.recaps || ios) &&
-          (f != ProFeature.liveActivity || !ios))
-        f,
+      if (f != ProFeature.recaps || ios) f,
   ];
 }

@@ -20,11 +20,13 @@ import 'book_card.dart' show estimatePages, LibraryProgressBar;
 import 'collection_chips.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
+import 'cover_tone.dart';
 import 'format_label.dart';
 import '../player/reader_dock.dart';
 
 /// A book's page: the cover hero-flies here from the library grid and sits
-/// large over a soft wash of its own colours; then title and author, one
+/// on its own stage, lit by its own colour ([KaAmbientGlow], the same
+/// light as the library hero); then the title in the hero type, one
 /// primary "Continue / Start reading" action, a tonal "Add to collection",
 /// your reading in this book, and the details in grouped cards.
 class BookDetailScreen extends ConsumerWidget {
@@ -53,43 +55,35 @@ class BookDetailScreen extends ConsumerWidget {
     final media = MediaQuery.of(context);
     final top = media.padding.top;
     final screenW = media.size.width;
-    final coverW = (screenW * 0.5).clamp(150.0, 230.0);
-    final washH = top + 64 + coverW * 1.5 + 120;
+    // At large text sizes the cover steps back so the title and the main
+    // action stay near the top of the screen.
+    final bigText = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+    final coverW = bigText
+        ? (screenW * 0.36).clamp(110.0, 160.0)
+        : (screenW * 0.5).clamp(150.0, 230.0);
+    final washH = top + 64 + coverW * 1.5 + 160;
     final buttonBg = ka.surfaceRaised.withValues(alpha: dark ? 0.55 : 0.7);
 
     return Scaffold(
       backgroundColor: ka.canvas,
       body: Stack(
         children: [
-          // The colour wash: the cover itself, blurred and veiled, melting
-          // into the canvas.
+          // Stage light in the cover's own colour, pooling behind the cover
+          // and fading out before the details. No faint-tier text sits in
+          // the light (the facts line is muted), so it may glow as far as
+          // muted text allows, like the library hero.
           Positioned(
             left: 0,
             right: 0,
             top: 0,
             height: washH,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Opacity(
-                  opacity: dark ? 0.6 : 0.55,
-                  child: BookCoverWash(book: book, sigma: 60),
-                ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        ka.canvas.withValues(alpha: dark ? 0.25 : 0.15),
-                        ka.canvas.withValues(alpha: dark ? 0.45 : 0.35),
-                        ka.canvas,
-                      ],
-                      stops: const [0, 0.6, 1],
-                    ),
-                  ),
-                ),
-              ],
+            child: CoverToneBuilder(
+              book: book,
+              builder: (context, tone) => KaAmbientGlow(
+                color: KaAmbientGlow.lightFor(tone, ka),
+                focus: const Alignment(0, -0.35),
+                guardFaint: false,
+              ),
             ),
           ),
           ListView(
@@ -118,33 +112,46 @@ class BookDetailScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 28),
-                      Text(
-                        book.title,
-                        textAlign: TextAlign.center,
-                        style: ka.display(size: 27).copyWith(height: 1.15),
-                      ),
-                      if (book.author.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          book.author,
-                          textAlign: TextAlign.center,
-                          style: ka.ui(size: 16, color: ka.inkMuted),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      Text(
-                        _eyebrow(context, book),
-                        textAlign: TextAlign.center,
-                        style: ka.ui(
-                          size: 13,
-                          weight: FontWeight.w500,
-                          color: ka.inkFaint,
+                      // Title, author and facts rise in after the cover
+                      // lands (at once under reduce motion).
+                      KaEntrance(
+                        index: 1,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: Text(
+                                book.title,
+                                textAlign: TextAlign.center,
+                                style: ka.displayHero,
+                              ),
+                            ),
+                            if (book.author.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                book.author,
+                                textAlign: TextAlign.center,
+                                style: ka.ui(size: 16, color: ka.inkMuted),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Text(
+                              _eyebrow(context, book),
+                              textAlign: TextAlign.center,
+                              style: ka.ui(
+                                size: 13,
+                                weight: FontWeight.w500,
+                                color: ka.inkMuted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 24),
-                      _ProgressViz(book: book),
+                      KaEntrance(index: 2, child: _ProgressViz(book: book)),
                       const SizedBox(height: 20),
-                      _ContinueButton(book: book),
+                      KaEntrance(index: 3, child: _ContinueButton(book: book)),
                       const SizedBox(height: 10),
                       _CollectionsRow(bookId: book.id),
                       _BookStatsStrip(bookId: book.id),

@@ -57,9 +57,16 @@ without lifting the background under light text), a pale 0.8–0.88 tint on
 paper. `KaAmbientGlow.budget` then caps how strongly it shows: the largest
 alpha at which `inkMuted` on the lit canvas and on a recessed field over it
 still holds AA, `ink` holds 7:1 and, unless a screen has no faint-tier text
-inside the light (the library hero), `inkFaint` holds AA too. The light can
-make a screen warmer, never harder to read; `test/design_system_test.dart`
-checks it against a spread of cover colours in every identity.
+inside the light (the library hero), `inkFaint` holds AA too, and so does
+any colour passed in `keepLegible` (onboarding keeps its accent eyebrow and
+Skip button there). The light can make a screen warmer, never harder to
+read; `test/design_system_test.dart` checks it against a spread of cover
+colours in every identity.
+
+Atelier's `inkFaint` is `#6C6457` (5.2:1 on the canvas). It was `#736B5E`
+(4.7:1), which left so little headroom over AA that a guarded light could
+reach only about 0.1 alpha and barely showed on paper; now a guarded light
+keeps a budget above 0.2 for typical covers (tested).
 
 ### Type scale (`KaTypeScale` on `KaTheme`)
 
@@ -258,6 +265,9 @@ picker states.
 | Speed stage | Flat canvas | Spotlight on the reticle, ambient progress hairline |
 | Mode switch | Plain cross-fade | Focus pull (fade through) |
 | Stats chart | "goal" label hidden under today's bar | Legible accent tab |
+| Library at 150%+ text | Shelf titles cut to one line, grid captions "Darkn…" | One column of rows: a small cover beside a title that wraps in full (`librarySingleColumn`) |
+| Book detail | Blurred cover wash, plain display title | Stage light in the cover's tone (`KaAmbientGlow`, as strong as muted text allows; the facts line is muted), `displayHero` title, details rise in (`KaEntrance`), smaller cover at large text |
+| Onboarding | Shared restyle only | Each step lights the room in its own colour (drifts, snaps under reduce motion), `displayHero` headlines, words rise in |
 
 ## Still to do
 

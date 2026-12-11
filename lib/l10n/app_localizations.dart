@@ -5975,18 +5975,6 @@ abstract class AppLocalizations {
   /// **'Organise your library beyond {count} shelves.'**
   String ob4BenefitCollectionsBody(int count);
 
-  /// No description provided for @ob4BenefitLive.
-  ///
-  /// In en, this message translates to:
-  /// **'Live Activity'**
-  String get ob4BenefitLive;
-
-  /// No description provided for @ob4BenefitLiveBody.
-  ///
-  /// In en, this message translates to:
-  /// **'See the book you\'re listening to and your sleep timer on the Lock Screen and in the Dynamic Island.'**
-  String get ob4BenefitLiveBody;
-
   /// No description provided for @ob4HeadlineElevenLabs.
   ///
   /// In en, this message translates to:
@@ -6016,12 +6004,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shelves without limits'**
   String get ob4HeadlineCollections;
-
-  /// No description provided for @ob4HeadlineLive.
-  ///
-  /// In en, this message translates to:
-  /// **'Your book, right on the Lock Screen'**
-  String get ob4HeadlineLive;
 
   /// No description provided for @ob4PlanMonthly.
   ///
@@ -9944,7 +9926,7 @@ abstract class AppLocalizations {
   /// No description provided for @clsGutenbergNote.
   ///
   /// In en, this message translates to:
-  /// **'Project Gutenberg books are public domain in the USA. If you live elsewhere, please check your local copyright law before sharing them.'**
+  /// **'Project Gutenberg marks these books as public domain in the USA. They\'re free to read wherever they\'re in the public domain, so if you live elsewhere, please check your local copyright law.'**
   String get clsGutenbergNote;
 
   /// No description provided for @clsWikisourceNote.
