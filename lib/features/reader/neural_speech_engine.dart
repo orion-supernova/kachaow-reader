@@ -8,6 +8,7 @@ import '../audio/engines/advanced_voices.dart';
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart'
     show audioOutputProvider;
 import '../audio/engines/sherpa_tts_isolate.dart';
+import '../audio/engines/speech_alignment.dart';
 import '../audio/engines/timed_playback.dart';
 import '../audio/engines/voice_tier.dart';
 import 'neural_voices.dart';
@@ -24,10 +25,10 @@ import 'tts_service.dart';
 /// sherpa's FFI objects can't cross isolates and `generate()` blocks for
 /// 0.5–2s per sentence, which would jank the UI isolate.
 ///
-/// These models report no word timings, so word boundaries are ESTIMATED:
-/// the audio duration is distributed across the words proportionally to
-/// their length and emitted as the playback clock reaches each one (so a
-/// live rate change keeps the highlight in sync). Per the [SpeechEngine]
+/// These models report no word timings, so word boundaries are read from
+/// the audio itself ([alignSpeech]): padding silence is trimmed, pauses are
+/// pinned to word boundaries, and each word is emitted as the playback
+/// clock reaches it. Per the [SpeechEngine]
 /// contract, a [stop]ped utterance emits nothing.
 class NeuralSpeechEngine
     implements SpeechEngine, LiveRateControl, SpeechPrefetch {
@@ -80,8 +81,8 @@ class NeuralSpeechEngine
   /// it relative to this.
   double _synthSpeed = 1;
 
-  /// One-sentence lookahead (see [prefetch]).
-  _Prefetched? _prefetched;
+  /// Lookahead synthesis, oldest first (see [prefetch]).
+  final List<_Prefetched> _prefetched = [];
 
   SherpaModelSpec? _resolveSpec() {
     final advanced = advancedSpec?.call();
@@ -103,7 +104,7 @@ class NeuralSpeechEngine
       }
       final client = await (_isolateFuture ??= SherpaTtsIsolate.spawn());
       if (_loadedKey != spec.loadKey) {
-        _prefetched = null;
+        _prefetched.clear();
         await client.load(spec);
         _loadedKey = spec.loadKey;
       }
@@ -141,20 +142,59 @@ class NeuralSpeechEngine
   /// Synthesizes [text] ahead of time so the next [speak] of the same text
   /// starts instantly (Advanced models take a second or two per sentence).
   /// Optional; safe to call at any time — it never plays anything.
+  ///
+  /// The cache holds the synthesis FUTURE, so a [speak] that arrives while
+  /// its sentence is still being synthesized waits for that work instead of
+  /// queueing a second synthesis behind it on the (serial) isolate — that
+  /// duplicate used to double the gap after every short sentence.
   @override
   Future<void> prefetch(String text, double rate) async {
     final spec = _spec;
     final isolateFuture = _isolateFuture;
     if (_unavailable || spec == null || isolateFuture == null) return;
     final speed = naturalSpeedForRate(rate);
-    final pending = _Prefetched(text, spec, speed);
-    _prefetched = pending;
-    try {
-      final client = await isolateFuture;
-      pending.audio = await _generate(client, spec, text, speed);
-    } catch (_) {
-      if (identical(_prefetched, pending)) _prefetched = null;
+    if (_findPrefetched(text, spec, speed) != null) return;
+    final entry = _Prefetched(
+      text,
+      spec,
+      speed,
+      isolateFuture.then((client) => _synthesize(client, spec, text, speed)),
+    );
+    _prefetched.add(entry);
+    while (_prefetched.length > _maxPrefetched) {
+      _prefetched.removeAt(0);
     }
+    try {
+      await entry.audio;
+    } catch (_) {
+      _prefetched.remove(entry);
+    }
+  }
+
+  static const _maxPrefetched = 3;
+
+  _Prefetched? _findPrefetched(String text, SherpaModelSpec spec, double speed) {
+    for (final p in _prefetched) {
+      if (p.text == text && p.spec == spec && (p.speed - speed).abs() < 1e-6) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  /// Synthesizes and aligns: trimmed audio plus word marks read from the
+  /// samples (see [alignSpeech]).
+  Future<AlignedSpeech> _synthesize(
+    SherpaTtsIsolate client,
+    SherpaModelSpec spec,
+    String text,
+    double speed,
+  ) async {
+    final audio = await _generate(client, spec, text, speed);
+    if (audio.samples.isEmpty || audio.sampleRate <= 0) {
+      throw StateError('synthesis produced no audio');
+    }
+    return alignSpeech(text, audio.samples, audio.sampleRate);
   }
 
   @override
@@ -175,37 +215,31 @@ class NeuralSpeechEngine
     _activeRequestId = requestId;
 
     try {
-      final client = await isolateFuture;
       final speed = naturalSpeedForRate(rate);
-      ({Float32List samples, int sampleRate})? audio;
-      final pre = _prefetched;
-      if (pre != null && pre.text == text && pre.spec == spec) {
-        _prefetched = null;
-        audio = pre.audio;
-        if (audio == null) {
-          // Still synthesizing: generate again rather than wait on a
-          // future we don't hold (rare; keeps this path simple).
-          audio = await _generate(client, spec, text, speed);
-          _synthSpeed = speed;
-        } else {
-          _synthSpeed = pre.speed;
+      final pre = _findPrefetched(text, spec, speed);
+      AlignedSpeech aligned;
+      if (pre != null) {
+        _prefetched.remove(pre);
+        try {
+          aligned = await pre.audio;
+        } catch (_) {
+          aligned = await _synthesize(await isolateFuture, spec, text, speed);
         }
       } else {
-        audio = await _generate(client, spec, text, speed);
-        _synthSpeed = speed;
+        aligned = await _synthesize(await isolateFuture, spec, text, speed);
       }
+      _synthSpeed = speed;
       if (gen != _generation) return false; // stopped mid-synthesis
-      if (audio.samples.isEmpty || audio.sampleRate <= 0) {
-        throw StateError('synthesis produced no audio');
-      }
 
-      final wav = encodeWavPcm16(audio.samples, audio.sampleRate);
-      final clip = await output.playBuffer(wav, speed: speed / _synthSpeed);
+      final wav = encodeWavPcm16(aligned.samples, aligned.sampleRate);
+      // Synthesized at the target pace: play it untouched. The pitch filter
+      // a live-retimable clip needs delays the sound ~0.1 s behind the
+      // clock the highlight follows and clips the sentence's last syllable.
+      final clip = await output.playBuffer(wav, speed: 1, liveSpeed: false);
       if (gen != _generation) {
         unawaited(clip.dispose());
         return false;
       }
-      final duration = audio.samples.length / audio.sampleRate;
       final playback = TimedPlayback(
         clip: clip,
         onWord: (m) {
@@ -229,7 +263,7 @@ class NeuralSpeechEngine
       );
       _playback = playback;
       playback
-        ..addMarks(estimateWordMarks(text, duration))
+        ..addMarks(aligned.marks)
         ..markComplete()
         ..start();
       return true;
@@ -247,6 +281,10 @@ class NeuralSpeechEngine
   Future<bool> setLiveRate(double rate) async {
     final playback = _playback;
     if (playback == null) return false;
+    // Untouched clips can't be retimed without a pitch shift: report it,
+    // and the narrator re-speaks the rest of the sentence at the new rate
+    // from the next word boundary.
+    if (!playback.clip.supportsLiveSpeed) return false;
     playback.clip.setSpeed(naturalSpeedForRate(rate) / _synthSpeed);
     return true;
   }
@@ -270,11 +308,14 @@ class NeuralSpeechEngine
 }
 
 class _Prefetched {
-  _Prefetched(this.text, this.spec, this.speed);
+  _Prefetched(this.text, this.spec, this.speed, this.audio) {
+    // Failures surface to whoever awaits; never as an unhandled error.
+    audio.ignore();
+  }
   final String text;
   final SherpaModelSpec spec;
   final double speed;
-  ({Float32List samples, int sampleRate})? audio;
+  final Future<AlignedSpeech> audio;
 }
 
 final neuralSpeechEngineProvider = Provider<NeuralSpeechEngine>((ref) {

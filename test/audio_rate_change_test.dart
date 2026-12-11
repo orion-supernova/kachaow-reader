@@ -286,18 +286,22 @@ void main() {
   );
 
   test(
-    'a prefetching engine is handed the next sentence while one plays',
+    'a prefetching engine is handed the next two sentences while one plays',
     () async {
       final fake = _LiveRateEngine();
       await start(wpm: 200, engine: fake);
       await pumpEventQueue();
       final next = tokens.indexWhere((t) => t.sentenceIndex == 1);
-      expect(fake.prefetched, hasLength(1));
+      final afterNext = tokens.indexWhere((t) => t.sentenceIndex == 2);
+      expect(fake.prefetched, hasLength(2));
+      expect(fake.prefetched[0].text, SpokenSentence.build(tokens, next).text);
       expect(
-        fake.prefetched.single.text,
-        SpokenSentence.build(tokens, next).text,
+        fake.prefetched[1].text,
+        SpokenSentence.build(tokens, afterNext).text,
       );
-      expect(fake.prefetched.single.rate, closeTo(speechRateForWpm(200), 1e-9));
+      for (final p in fake.prefetched) {
+        expect(p.rate, closeTo(speechRateForWpm(200), 1e-9));
+      }
       // ...and the advance speaks exactly that text.
       fake.finishLast();
       await pumpEventQueue();

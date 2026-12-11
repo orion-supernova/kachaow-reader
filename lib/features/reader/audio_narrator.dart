@@ -145,14 +145,25 @@ class AudioNarrator {
   void _prefetchNext(SpokenSentence spoken, double rate) {
     final eng = engine;
     if (eng is! SpeechPrefetch || spoken.tokenIndices.isEmpty) return;
-    final next = spoken.tokenIndices.last + 1;
-    if (next >= controller.length) return;
-    final text = SpokenSentence.build(controller.tokens, next).text;
-    if (text.trim().isEmpty) return;
-    unawaited(
-      (eng as SpeechPrefetch).prefetch(text, rate).catchError((Object _) {}),
-    );
+    // Two sentences ahead: a short sentence ("No.") plays for less time
+    // than the next one takes to synthesize, so one-ahead still left gaps.
+    var next = spoken.tokenIndices.last + 1;
+    for (var ahead = 0; ahead < _prefetchDepth; ahead++) {
+      if (next >= controller.length) return;
+      final upcoming = SpokenSentence.build(controller.tokens, next);
+      if (upcoming.tokenIndices.isEmpty) return;
+      if (upcoming.text.trim().isNotEmpty) {
+        unawaited(
+          (eng as SpeechPrefetch)
+              .prefetch(upcoming.text, rate)
+              .catchError((Object _) {}),
+        );
+      }
+      next = upcoming.tokenIndices.last + 1;
+    }
   }
+
+  static const _prefetchDepth = 2;
 
   /// Stops speech and invalidates the live request (pause, mode exit).
   void stop() {

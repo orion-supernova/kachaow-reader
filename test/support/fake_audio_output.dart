@@ -4,9 +4,11 @@ import 'package:kachaow_reader/features/audio/engines/timed_playback.dart';
 
 /// A clip whose clock the test drives.
 class FakeClip implements PlayingClip {
-  FakeClip({this.streaming = false});
+  FakeClip({this.streaming = false, this.supportsLiveSpeed = true});
 
   final bool streaming;
+  @override
+  final bool supportsLiveSpeed;
   @override
   double position = 0;
   bool ended = false;
@@ -37,6 +39,7 @@ class FakeClip implements PlayingClip {
 class FakeAudioOutput implements AudioOutput {
   final List<FakeClip> clips = [];
   final List<Uint8List> buffers = [];
+  final List<bool> liveSpeedRequests = [];
 
   FakeClip get last => clips.last;
 
@@ -44,9 +47,11 @@ class FakeAudioOutput implements AudioOutput {
   Future<PlayingClip> playBuffer(
     Uint8List encoded, {
     required double speed,
+    bool liveSpeed = true,
   }) async {
     buffers.add(encoded);
-    final c = FakeClip()..speed = speed;
+    liveSpeedRequests.add(liveSpeed);
+    final c = FakeClip(supportsLiveSpeed: liveSpeed)..speed = speed;
     clips.add(c);
     return c;
   }

@@ -63,8 +63,14 @@ abstract class PlayingClip {
   /// True once the clip has played to its end (or was torn down).
   bool get isFinished;
 
-  /// Changes the playback speed while playing, keeping the pitch.
+  /// Changes the playback speed while playing, keeping the pitch. A no-op
+  /// on a clip opened without live speed (see [supportsLiveSpeed]).
   void setSpeed(double speed);
+
+  /// Whether [setSpeed] can retime this clip. Clips opened without it skip
+  /// the pitch-correction filter, which delays the audio by ~0.1 s and cuts
+  /// the clip's tail.
+  bool get supportsLiveSpeed;
 
   /// Appends 16-bit PCM to a streaming clip (no-op for a complete clip).
   void addPcm(Uint8List bytes);
@@ -79,8 +85,14 @@ abstract class PlayingClip {
 /// Where engines send audio. The production implementation is SoLoud; tests
 /// substitute a fake with a controllable clock.
 abstract class AudioOutput {
-  /// Plays a complete WAV/MP3 buffer.
-  Future<PlayingClip> playBuffer(Uint8List encoded, {required double speed});
+  /// Plays a complete WAV/MP3 buffer. With [liveSpeed] false (and [speed]
+  /// 1) the clip plays untouched — no pitch filter, no added latency — and
+  /// can't be retimed later.
+  Future<PlayingClip> playBuffer(
+    Uint8List encoded, {
+    required double speed,
+    bool liveSpeed = true,
+  });
 
   /// Opens a streaming clip of mono s16le PCM at [sampleRate]. Audio starts
   /// as soon as enough is buffered; feed it with [PlayingClip.addPcm].
@@ -108,12 +120,18 @@ class SoLoudAudioOutput implements AudioOutput {
   Future<PlayingClip> playBuffer(
     Uint8List encoded, {
     required double speed,
+    bool liveSpeed = true,
   }) async {
     final soloud = await _engine();
     // Unique name per clip: loadMem keys sources by name, and the previous
     // clip's source may still be disposing.
     final source = await soloud.loadMem('kachow_clip_${_counter++}', encoded);
-    return _SoLoudClip.start(soloud, source, speed);
+    return _SoLoudClip.start(
+      soloud,
+      source,
+      speed,
+      pitchFilter: liveSpeed || (speed - 1).abs() > 1e-3,
+    );
   }
 
   @override
@@ -135,21 +153,32 @@ class SoLoudAudioOutput implements AudioOutput {
 }
 
 class _SoLoudClip implements PlayingClip {
-  _SoLoudClip._(this._soloud, this._source, this._handle, this._streaming);
+  _SoLoudClip._(
+    this._soloud,
+    this._source,
+    this._handle,
+    this._streaming,
+    this._filtered,
+  );
 
   static Future<_SoLoudClip> start(
     SoLoud soloud,
     AudioSource source,
     double speed, {
     bool streaming = false,
+    bool pitchFilter = true,
   }) async {
-    try {
-      source.filters.pitchShiftFilter.activate();
-    } catch (_) {
-      // Pitch compensation is a nicety; play without it if unavailable.
+    var filtered = false;
+    if (pitchFilter) {
+      try {
+        source.filters.pitchShiftFilter.activate();
+        filtered = true;
+      } catch (_) {
+        // Pitch compensation is a nicety; play without it if unavailable.
+      }
     }
     final handle = soloud.play(source, paused: true);
-    final clip = _SoLoudClip._(soloud, source, handle, streaming);
+    final clip = _SoLoudClip._(soloud, source, handle, streaming, filtered);
     clip.setSpeed(speed);
     soloud.setPause(handle, false);
     return clip;
@@ -159,7 +188,11 @@ class _SoLoudClip implements PlayingClip {
   final AudioSource _source;
   final SoundHandle _handle;
   final bool _streaming;
+  final bool _filtered;
   bool _disposed = false;
+
+  @override
+  bool get supportsLiveSpeed => _filtered;
   int? _oddByte;
 
   @override
@@ -184,7 +217,8 @@ class _SoLoudClip implements PlayingClip {
 
   @override
   void setSpeed(double speed) {
-    if (_disposed || !_soloud.isInitialized) return;
+    // Without the pitch filter a speed change would shift the pitch.
+    if (!_filtered || _disposed || !_soloud.isInitialized) return;
     final s = speed.clamp(0.5, 2.5).toDouble();
     try {
       _soloud.setRelativePlaySpeed(_handle, s);
