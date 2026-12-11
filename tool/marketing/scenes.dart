@@ -191,7 +191,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Kâğıt gibi sayfalar.',
-      'Sayfa çevirerek ya da kaydırarak oku. Düzgün heceleme, uzun okumalara uygun sakin temalar.',
+      'Sayfa çevirerek ya da kaydırarak oku. Özenli heceleme ve uzun okumalara uygun sakin temalar.',
     ),
     run: (tester, d, locale) async {
       await openReader(
@@ -297,7 +297,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Tüm kitapların tek yerde.',
-      'EPUB, PDF, DOCX, TXT, MOBI ve dahası. Hepsi rahatça okunacak hâle gelir.',
+      'EPUB, PDF, DOCX, TXT, MOBI ve dahası. Hepsi rahat okunacak şekilde düzenlenir.',
     ),
     run: (tester, d, locale) async {
       await bootApp(

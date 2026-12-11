@@ -89,23 +89,23 @@ DÖRT OKUMA BİÇİMİ
 • Ka-Chaow: Kelimeler tek tek, kırmızı bir odak harfiyle gelir. Virgülde ve noktada doğal bir duraksama olur. İstersen kelime yerine bütün cümleyi göster.
 • Rehberli: Sayfa senin hızınla kelime kelime ya da cümle cümle aydınlanır, sayfayı da kendisi çevirir.
 • Dinle: Kitap sesli okunur, okunan kelimeler ekranda yanar.
-• Oku: Kâğıt hissi veren sakin bir sayfa. Kıvrılan, kayan sayfa ya da kaydırma, seçim senin.
-Modu istediğin zaman değiştir, kaldığın yer hep seninle.
+• Oku: Kâğıt hissi veren sakin bir sayfa. Sayfayı kıvırarak ya da kaydırarak çevir, istersen tek bir uzun sayfa gibi aşağı kaydır; seçim senin.
+Modu istediğin zaman değiştir; kaldığın yer kaybolmaz.
 
 HIZI SEN BELİRLE
-Dakikadaki kelime sayısını ayarla, okurken de değiştir. Okuma yavaş yavaş hızlanır; uzun ya da az rastlanan kelimelere biraz daha fazla süre kalır.
+Dakikadaki kelime sayısını ayarla, okurken de değiştir. Okuma yavaş yavaş hızlanarak başlar; uzun ya da az rastlanan kelimelerde biraz daha beklenir, böylece anlamı kaçırmazsın.
 
 İSTEDİĞİN GİBİ DİNLE
 • Ücretsiz sistem sesleri ve cihaza indirilen nöral sesler.
 • Okuma sürerken hızı anında değiştir.
-• Uyku zamanlayıcısı: dakikayla ya da bölüm sonunda.
+• Uyku zamanlayıcısı: istediğin dakika sonunda ya da bölüm bitince.
 • Kilit ekranından oynatma kontrolü.
 
 HER KİTABINI GETİR
 EPUB, PDF, DOCX, TXT, Markdown, HTML, RTF, ODT, FB2, MOBI ve AZW3 (DRM'siz). İçe aktarılan kitaplar rahat okunsun diye toparlanır: sayfa üst ve alt bilgileri ayıklanır, bölünmüş satırlar ve kelimeler birleştirilir, başlıklar bulunur. Taranmış PDF'ler cihazda metin tanımayla okunur.
 
 SAYFANI KENDİNE GÖRE AYARLA
-OpenDyslexic ve Atkinson Hyperlegible Next dahil okuma yazı tipleri (on yazı tipinin tamamı Pro'da). Boyutu, satır ve paragraf aralığını, kenar boşluklarını, girintiyi ve kalınlığı ayarla. Türkçe ve İngilizce için özenli heceleme, kâğıt beyazından kapkaraya sayfa temaları, gün batımından sonra sıcak ışık, renkli filtreler ve istersen satır rehberi.
+OpenDyslexic ve Atkinson Hyperlegible Next dahil okuma yazı tipleri (on yazı tipinin tamamı Pro'da). Boyutu, satır ve paragraf aralığını, kenar boşluklarını, girintiyi ve kalınlığı ayarla. Türkçe ve İngilizce için özenli heceleme, kâğıt beyazından kapkaraya sayfa temaları, gün batımından sonra kendiliğinden açılan sıcak ışık, renk filtreleri ve istersen satır kılavuzu.
 
 OKUMAYI ALIŞKANLIK YAP
 Günlük hedefini koy, serini bozma, her başarını paylaşılabilir bir kartla kutla. Bugünü, bu haftayı ve serini tek bakışta gör.
@@ -120,17 +120,17 @@ KA-CHAOW PRO
 Yukarıdaki her şey ücretsiz. Pro ile gelenler:
 • Gelişmiş sesler: Cihazında çalışan daha büyük nöral sesler; daha zengin, daha insansı bir okuma. İnternetsiz ve gizli.
 • Bulut sesler: Kendi bulut ses hesabını bağla, her kitabı stüdyo kalitesinde dinle (internet bağlantısı gerekir). Ka-Chaow Stüdyo Sesler yakında geliyor.
-• Canlı Etkinlik: Kitabın ve ayarlanabilir uyku zamanlayıcısı kilit ekranında ve Dynamic Island'da.
+• Canlı Etkinlik: Kitabın ve uyku zamanlayıcın Kilit Ekranı'nda ve Dynamic Island'da.
 • Vurguları ve not defterlerini dışa aktarma.
-• Tüm yazı tipi ve sayfa teması kütüphanesi.
+• Tüm yazı tipleri ve sayfa temaları.
 • Okuma geçmişinin tamamı ve grafikler.
 • Sınırsız koleksiyon.
 
-Pro'yu aylık, 1 hafta ücretsiz denemeli yıllık ya da tek seferlik ömür boyu satın alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; aboneliklerini App Store hesap ayarlarından yönetebilirsin.
+Pro'yu aylık, yıllık (1 hafta ücretsiz deneme ile) ya da tek seferlik ödemeyle ömür boyu alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; aboneliklerini App Store hesap ayarlarından yönetebilirsin.
 
-Hesap açmana gerek yok. Kütüphanen cihazında saklanır.
+Hesap açmana gerek yok. Kitaplığın cihazında saklanır.
 
-Türkçe ve İngilizce kullanılabilir."""
+Türkçe ve İngilizce olarak kullanılabilir."""
 
 TR_WHATS_NEW = """Ka-Chaow Reader 1.0'a hoş geldin!
 • Dört okuma biçimi: Ka-Chaow, Rehberli, Dinle ve Oku.
@@ -168,12 +168,12 @@ COPY = {
     'tr': {
         'as_name': 'Ka-Chaow Reader: Hızlı Okuma',
         'as_subtitle': 'Hızlı oku, odaklan, dinle',
-        'as_promo': 'Kelimeler tek tek gelsin, rehberli vurgu hızını belirlesin ya da kitabını dinle. EPUB, PDF ve DOCX kitaplarını ekle, okumayı alışkanlık hâline getir.',
-        'as_keywords': 'hızlıokuma,kitap,ekitap,epub,pdf,sesli,seslikitap,odak,disleksi,okumatakibi,hedef,seri,rsvp',
+        'as_promo': 'Kelimeleri tek tek oku, rehberli vurguyla tempoyu koru ya da kitabını dinle. EPUB, PDF ve DOCX kitaplarını ekle, okumayı alışkanlık hâline getir.',
+        'as_keywords': 'kitap,ekitap,epub,pdf,sesli,seslikitap,okuyucu,odak,disleksi,okumatakibi,hedef,seri,rsvp,dinle',
         'as_description': TR_DESC,
         'as_whats_new': TR_WHATS_NEW,
         'gp_title': 'Ka-Chaow Reader: Hızlı Okuma',
-        'gp_short': 'Tek kelimeyle odaklan, rehberli sayfayla ilerle, kitabını sesli dinle.',
+        'gp_short': 'Kelimeleri tek tek oku, rehberli vurguyla ilerle ya da kitabını sesli dinle.',
         'gp_full': play(TR_DESC),
     },
 }
