@@ -16,27 +16,6 @@ String _fixture(String name) =>
 
 void main() {
   group('Gutenberg OPDS', () {
-    test('a search feed lists books, not navigation entries', () {
-      final books = GutenbergOpds.parseListing(
-        _fixture('gutenberg_search.xml'),
-        language: CatalogLanguage.english,
-      );
-      expect(books.map((b) => b.title), isNot(contains('Authors')));
-      expect(books.map((b) => b.title), isNot(contains('Subjects')));
-      final alice = books.firstWhere(
-        (b) => b.title == "Alice's Adventures in Wonderland",
-      );
-      expect(alice.author, 'Lewis Carroll');
-      expect(alice.source, CatalogSource.gutenberg);
-      expect(alice.key, '11');
-      // The generic data: thumbnail is replaced by the real cover.
-      expect(
-        alice.coverUrl.toString(),
-        'https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg',
-      );
-      expect(books.map((b) => b.id).toSet().length, books.length);
-    });
-
     test('a book feed gives the EPUB with images, rights and cover', () {
       final d = GutenbergOpds.parseBook(_fixture('gutenberg_book_46.xml'))!;
       expect(
@@ -56,20 +35,7 @@ void main() {
     });
 
     test('garbage is an empty listing, not a crash', () {
-      expect(
-        GutenbergOpds.parseListing(
-          '<html>nope',
-          language: CatalogLanguage.english,
-        ),
-        isEmpty,
-      );
       expect(GutenbergOpds.parseBook('<feed/>'), isNull);
-    });
-
-    test('search URLs use the language filter', () {
-      final u = GutenbergOpds.search('dickens', CatalogLanguage.english);
-      expect(u.host, 'www.gutenberg.org');
-      expect(u.queryParameters['query'], 'dickens l.en');
     });
   });
 
@@ -121,45 +87,51 @@ void main() {
   });
 
   group('ClassicsCatalog', () {
-    test('caches listings and identifies itself generically', () async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = await SharedPreferences.getInstance();
-      final requests = <http.Request>[];
-      final client = MockClient((r) async {
-        requests.add(r);
-        return http.Response.bytes(
-          utf8.encode(_fixture('gutenberg_search.xml')),
-          200,
+    test(
+      'caches Vikikaynak searches and identifies itself generically',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final requests = <http.Request>[];
+        final client = MockClient((r) async {
+          requests.add(r);
+          return http.Response.bytes(
+            utf8.encode(_fixture('wikisource_search.json')),
+            200,
+          );
+        });
+        var now = DateTime(2026, 12, 11, 12);
+        final catalog = ClassicsCatalog(
+          client: client,
+          prefs: prefs,
+          now: () => now,
         );
-      });
-      var now = DateTime(2026, 12, 11, 12);
-      final catalog = ClassicsCatalog(
-        client: client,
-        prefs: prefs,
-        now: () => now,
-      );
-      final a = await catalog.search('alice', CatalogLanguage.english);
-      final b = await catalog.search(' Alice ', CatalogLanguage.english);
-      expect(a, isNotEmpty);
-      expect(b.length, a.length);
-      expect(requests, hasLength(1), reason: 'second search is cached');
-      expect(requests.single.headers['User-Agent'], ClassicsCatalog.userAgent);
-      expect(requests.single.headers.keys, isNot(contains('Cookie')));
+        final a = await catalog.search('kaftan', CatalogLanguage.turkish);
+        final b = await catalog.search(' kaftan ', CatalogLanguage.turkish);
+        expect(a, isNotEmpty);
+        expect(b.length, a.length);
+        expect(requests, hasLength(1), reason: 'second search is cached');
+        expect(
+          requests.single.headers['User-Agent'],
+          ClassicsCatalog.userAgent,
+        );
+        expect(requests.single.headers.keys, isNot(contains('Cookie')));
 
-      // A fresh catalog (next launch) reads the disk cache...
-      final again = ClassicsCatalog(
-        client: client,
-        prefs: prefs,
-        now: () => now,
-      );
-      await again.search('alice', CatalogLanguage.english);
-      expect(requests, hasLength(1));
+        // A fresh catalog (next launch) reads the disk cache...
+        final again = ClassicsCatalog(
+          client: client,
+          prefs: prefs,
+          now: () => now,
+        );
+        await again.search('kaftan', CatalogLanguage.turkish);
+        expect(requests, hasLength(1));
 
-      // ...until it is a day old.
-      now = now.add(const Duration(hours: 25));
-      await again.search('alice', CatalogLanguage.english);
-      expect(requests, hasLength(2));
-    });
+        // ...until it is a day old.
+        now = now.add(const Duration(hours: 25));
+        await again.search('kaftan', CatalogLanguage.turkish);
+        expect(requests, hasLength(2));
+      },
+    );
 
     test('Turkish browse is the curated list, with no request', () async {
       final catalog = ClassicsCatalog(
@@ -177,7 +149,7 @@ void main() {
         ),
       );
       await expectLater(
-        catalog.browse(CatalogLanguage.english),
+        catalog.search('kaşağı', CatalogLanguage.turkish),
         throwsA(
           isA<CatalogException>().having(
             (e) => e.problem,
@@ -193,7 +165,7 @@ void main() {
         client: MockClient((_) async => http.Response('busy', 503)),
       );
       await expectLater(
-        catalog.search('x', CatalogLanguage.english),
+        catalog.search('x', CatalogLanguage.turkish),
         throwsA(isA<CatalogException>()),
       );
     });

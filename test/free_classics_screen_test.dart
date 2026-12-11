@@ -52,24 +52,30 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  final feed = File(
-    'test/fixtures/classics/gutenberg_search.xml',
-  ).readAsStringSync();
-
-  testWidgets('English lists the starter book and the Gutenberg results', (
+  testWidgets('English lists the starter book and popular classics offline', (
     tester,
   ) async {
-    await _pump(tester, MockClient((_) async => http.Response(feed, 200)));
+    await _pump(
+      tester,
+      MockClient((_) async => throw StateError('no request expected')),
+    );
     expect(find.text('Free classics'), findsWidgets);
     expect(find.text('Children’s Stories'), findsOneWidget);
     expect(find.text('POPULAR ON PROJECT GUTENBERG'), findsOneWidget);
     expect(find.text("Alice's Adventures in Wonderland"), findsWidgets);
-    expect(find.text('Authors'), findsNothing);
-    expect(find.textContaining('public domain in the USA'), findsOneWidget);
+    final note = find.textContaining('public domain in the USA');
+    await tester.scrollUntilVisible(
+      note,
+      600,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(note, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('offline shows a friendly message and a retry', (tester) async {
+  testWidgets('offline search shows a friendly message and a retry', (
+    tester,
+  ) async {
     var calls = 0;
     await _pump(
       tester,
@@ -77,10 +83,12 @@ void main() {
         calls++;
         throw const SocketException('offline');
       }),
+      language: CatalogLanguage.turkish,
     );
+    await tester.enterText(find.byType(TextField), 'kaftan');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settle(tester);
     expect(find.textContaining("You're offline"), findsOneWidget);
-    // The bundled book is still offered offline.
-    expect(find.text('Children’s Stories'), findsOneWidget);
     await tester.tap(find.text('Try again'));
     await _settle(tester);
     expect(calls, 2);

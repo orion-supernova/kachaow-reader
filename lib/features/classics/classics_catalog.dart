@@ -5,58 +5,90 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../providers.dart' show sharedPrefsProvider;
 import '../library/import_service.dart';
 import 'catalog_models.dart';
+import 'gutenberg_catalog.dart';
 import 'gutenberg_opds.dart';
 import 'wikisource.dart';
 
-/// The Free classics catalogs: Project Gutenberg (OPDS) for English and
+/// The Free classics catalogs: Project Gutenberg for English and
 /// Vikikaynak (MediaWiki API) for Turkish.
 ///
-/// Polite by design: a request is only made when the reader opens a
-/// language, submits a search or taps a book (no crawling, no prefetching,
-/// no paging behind their back); listings are cached in memory and on disk
-/// for [cacheTtl]; every request carries the same generic app
-/// [userAgent] and no personal data.
+/// English is searched on the device in Gutenberg's offline catalog
+/// ([GutenbergCatalog]), downloaded on the first English search and
+/// refreshed at most weekly; browsing shows a built-in list and makes no
+/// request. A download goes ahead only if Gutenberg's rights line for
+/// the book says public domain; files come from its official file URLs.
+///
+/// Polite by design: a request is only made when the reader submits a
+/// search or taps a book (no crawling, no prefetching, no paging behind
+/// their back); Vikikaynak listings are cached in memory and on disk for
+/// [cacheTtl]; every request carries the same generic app [userAgent]
+/// and no personal data.
 class ClassicsCatalog {
   ClassicsCatalog({
     http.Client? client,
     SharedPreferences? prefs,
     DateTime Function()? now,
+    Future<Directory> Function()? cacheDir,
   }) : _client = client ?? http.Client(),
        _prefs = prefs,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _cacheDir = cacheDir ?? getApplicationCacheDirectory {
+    // Older versions cached Gutenberg searches made through
+    // `/ebooks/search`; English is searched locally now.
+    if (prefs?.containsKey(_legacyPrefsKey) ?? false) {
+      unawaited(prefs!.remove(_legacyPrefsKey));
+    }
+  }
 
   final http.Client _client;
   final SharedPreferences? _prefs;
   final DateTime Function() _now;
+  final Future<Directory> Function() _cacheDir;
 
   static const String userAgent = 'KaChaowReader/1.0 (+https://walhallaa.com)';
   static const Duration cacheTtl = Duration(hours: 24);
   static const Duration timeout = Duration(seconds: 25);
   static const int maxDownloadBytes = 40 << 20;
-  static const String _prefsKey = 'classics.cache.v1';
+  static const String _prefsKey = 'classics.cache.v2';
+  static const String _legacyPrefsKey = 'classics.cache.v1';
+
+  /// The offline catalog's file name in the app's cache directory.
+  static const String catalogFileName = 'pg_catalog.csv.gz';
   static const int _maxCachedListings = 24;
 
   final Map<String, (DateTime, List<CatalogBook>)> _memory = {};
 
-  /// What to show before any search: Gutenberg's most popular books in
-  /// English, the curated Vikikaynak collections in Turkish (no request).
+  /// What to show before any search, with no request: well-loved
+  /// Gutenberg books in English, the curated Vikikaynak collections in
+  /// Turkish.
   Future<List<CatalogBook>> browse(CatalogLanguage language) async {
     if (language == CatalogLanguage.turkish) {
       return [for (final c in kWikisourceCollections) c.asBook];
     }
-    return _cached(
-      'browse:${language.code}',
-      () async => GutenbergOpds.parseListing(
-        await _getText(GutenbergOpds.popular(language)),
-        language: language,
-      ),
-    );
+    return popularBooks();
   }
+
+  /// [kGutenbergPopular] as catalog books.
+  static List<CatalogBook> popularBooks() => [
+    for (final (number, title, authors) in kGutenbergPopular)
+      GutenbergEntry(
+        number: number,
+        title: title,
+        author: GutenbergCatalog.displayAuthors(
+          GutenbergPerson.parseAll(authors),
+        ),
+      ).asBook(CatalogLanguage.english),
+  ];
+
+  static final Set<String> _popularNumbers = {
+    for (final (number, _, _) in kGutenbergPopular) number,
+  };
 
   /// Books matching [query] in [language].
   Future<List<CatalogBook>> search(
@@ -65,15 +97,92 @@ class ClassicsCatalog {
   ) async {
     final q = query.trim();
     if (q.isEmpty) return browse(language);
-    return _cached('search:${language.code}:${q.toLowerCase()}', () async {
-      if (language == CatalogLanguage.turkish) {
-        return Wikisource.parseSearch(await _getText(Wikisource.search(q)));
+    if (language == CatalogLanguage.english) {
+      final index = await _englishIndex();
+      return [
+        for (final e in GutenbergCatalog.search(
+          index,
+          q,
+          popular: _popularNumbers,
+        ))
+          e.asBook(language),
+      ];
+    }
+    return _cached(
+      'search:${language.code}:${q.toLowerCase()}',
+      () async => Wikisource.parseSearch(await _getText(Wikisource.search(q))),
+    );
+  }
+
+  Future<List<GutenbergEntry>>? _index;
+  DateTime? _indexAt;
+
+  /// The searchable English catalog, loaded once per [refreshEvery]. A
+  /// failed load is forgotten so "Try again" really tries again.
+  Future<List<GutenbergEntry>> _englishIndex() {
+    final now = _now();
+    final at = _indexAt;
+    final current = _index;
+    if (current != null &&
+        at != null &&
+        now.difference(at) < GutenbergCatalog.refreshEvery) {
+      return current;
+    }
+    final next = _loadIndex(now);
+    _index = next;
+    _indexAt = now;
+    next.then<void>(
+      (_) {},
+      onError: (Object _) {
+        if (identical(_index, next)) _index = null;
+      },
+    );
+    return next;
+  }
+
+  Future<List<GutenbergEntry>> _loadIndex(DateTime now) async {
+    final dir = await _cacheDir();
+    final file = File('${dir.path}/classics/$catalogFileName');
+    final exists = await file.exists();
+    final fresh =
+        exists &&
+        now.difference(await file.lastModified()) <
+            GutenbergCatalog.refreshEvery;
+    if (!fresh) {
+      try {
+        final bytes = await _downloadCatalog();
+        await file.parent.create(recursive: true);
+        final part = File('${file.path}.part');
+        await part.writeAsBytes(bytes, flush: true);
+        await part.rename(file.path);
+      } on CatalogException {
+        // A week-old catalog beats none (offline, Gutenberg busy).
+        if (!exists) rethrow;
       }
-      return GutenbergOpds.parseListing(
-        await _getText(GutenbergOpds.search(q, language)),
-        language: language,
-      );
-    });
+    }
+    final entries = await GutenbergCatalog.parseFileInBackground(
+      file.path,
+      language: CatalogLanguage.english.code,
+    );
+    if (entries.isEmpty) {
+      throw const CatalogException(CatalogProblem.server, 'empty catalog');
+    }
+    return entries;
+  }
+
+  /// The gzipped CSV, or the plain one if that is ever missing.
+  Future<Uint8List> _downloadCatalog() async {
+    Uint8List bytes;
+    try {
+      bytes = await _getBytes(GutenbergCatalog.csvGzUrl);
+    } on CatalogException catch (e) {
+      if (e.problem != CatalogProblem.server) rethrow;
+      bytes = await _getBytes(GutenbergCatalog.csvUrl);
+    }
+    if (!GutenbergCatalog.looksLikeCatalog(bytes)) {
+      throw const CatalogException(CatalogProblem.server, 'not a catalog');
+    }
+    return bytes;
   }
 
   /// Downloads [book] as a file the import pipeline understands: the

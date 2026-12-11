@@ -5586,7 +5586,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get clsInLibrary => 'Kitaplığında';
 
   @override
-  String get clsGutenbergNote => 'Project Gutenberg\'deki kitaplar ABD\'de kamu malıdır. Başka bir ülkede yaşıyorsan paylaşmadan önce oradaki telif kurallarına göz atmanı öneririz.';
+  String get clsGutenbergNote => 'Project Gutenberg bu kitapları ABD\'de kamu malı olarak işaretliyor. Kitaplar bulunduğun ülkede de kamu malıysa onları özgürce okuyabilirsin. Emin olmak istersen ülkendeki telif kurallarına göz atabilirsin.';
 
   @override
   String get clsWikisourceNote => 'Türkçe metinler, gönüllülerin emeğiyle büyüyen Vikikaynak\'tan geliyor. Burada yalnızca eserleri kamu malı olan yazarlara yer veriyoruz.';

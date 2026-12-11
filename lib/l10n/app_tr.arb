@@ -2275,7 +2275,7 @@
   "clsAdd": "Ekle",
   "clsAddBook": "{title} kitabını kitaplığına ekle",
   "clsInLibrary": "Kitaplığında",
-  "clsGutenbergNote": "Project Gutenberg'deki kitaplar ABD'de kamu malıdır. Başka bir ülkede yaşıyorsan paylaşmadan önce oradaki telif kurallarına göz atmanı öneririz.",
+  "clsGutenbergNote": "Project Gutenberg bu kitapları ABD'de kamu malı olarak işaretliyor. Kitaplar bulunduğun ülkede de kamu malıysa onları özgürce okuyabilirsin. Emin olmak istersen ülkendeki telif kurallarına göz atabilirsin.",
   "clsWikisourceNote": "Türkçe metinler, gönüllülerin emeğiyle büyüyen Vikikaynak'tan geliyor. Burada yalnızca eserleri kamu malı olan yazarlara yer veriyoruz.",
   "clsEmptyTry": "Ücretsiz bir örnek kitapla başla",
   "clsSheetTitle": "Ücretsiz bir kitapla başla",

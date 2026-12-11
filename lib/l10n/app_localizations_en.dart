@@ -5611,7 +5611,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clsInLibrary => 'In library';
 
   @override
-  String get clsGutenbergNote => 'Project Gutenberg books are public domain in the USA. If you live elsewhere, please check your local copyright law before sharing them.';
+  String get clsGutenbergNote => 'Project Gutenberg marks these books as public domain in the USA. They\'re free to read wherever they\'re in the public domain, so if you live elsewhere, please check your local copyright law.';
 
   @override
   String get clsWikisourceNote => 'Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.';
