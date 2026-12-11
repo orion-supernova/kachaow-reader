@@ -1667,7 +1667,7 @@
   "lgmDimNone": "Yok",
   "lgmTurnOff": "Satır kılavuzunu kapat",
   "lgmMoreSettings": "Diğer ayarlar",
-  "incomingUnsupported": "“{name}” açılamadı, Ka-Chaow bu biçimi okuyamıyor. EPUB, PDF, Word, düz metin, Markdown, HTML, RTF, ODT, FB2 ya da Kindle dosyalarını deneyebilirsin.",
+  "incomingUnsupported": "“{name}” açılamadı çünkü Ka-Chaow bu biçimi okuyamıyor. EPUB, PDF, Word, düz metin, Markdown, HTML, RTF, ODT, FB2, MOBI ya da AZW3 dosyası deneyebilirsin.",
   "@incomingUnsupported": {
     "placeholders": {
       "name": {

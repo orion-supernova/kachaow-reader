@@ -2421,7 +2421,7 @@
   "lgmDimNone": "None",
   "lgmTurnOff": "Turn Off Line Guide",
   "lgmMoreSettings": "More settings",
-  "incomingUnsupported": "“{name}” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2 or Kindle files.",
+  "incomingUnsupported": "“{name}” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2, MOBI or AZW3 files.",
   "@incomingUnsupported": {
     "description": "Toast when another app sends a file the importer can't read.",
     "placeholders": {

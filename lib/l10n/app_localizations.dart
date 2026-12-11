@@ -7238,7 +7238,7 @@ abstract class AppLocalizations {
   /// Toast when another app sends a file the importer can't read.
   ///
   /// In en, this message translates to:
-  /// **'“{name}” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2 or Kindle files.'**
+  /// **'“{name}” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2, MOBI or AZW3 files.'**
   String incomingUnsupported(String name);
 
   /// No description provided for @incomingUnsupportedMany.

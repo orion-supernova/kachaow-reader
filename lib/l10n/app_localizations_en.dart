@@ -4069,7 +4069,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String incomingUnsupported(String name) {
-    return '“$name” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2 or Kindle files.';
+    return '“$name” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2, MOBI or AZW3 files.';
   }
 
   @override

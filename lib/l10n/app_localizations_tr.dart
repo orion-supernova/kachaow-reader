@@ -4047,7 +4047,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String incomingUnsupported(String name) {
-    return '“$name” açılamadı, Ka-Chaow bu biçimi okuyamıyor. EPUB, PDF, Word, düz metin, Markdown, HTML, RTF, ODT, FB2 ya da Kindle dosyalarını deneyebilirsin.';
+    return '“$name” açılamadı çünkü Ka-Chaow bu biçimi okuyamıyor. EPUB, PDF, Word, düz metin, Markdown, HTML, RTF, ODT, FB2, MOBI ya da AZW3 dosyası deneyebilirsin.';
   }
 
   @override
