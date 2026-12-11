@@ -55,6 +55,8 @@ URL is `https://kachaow-api.walhallaa.com/v1` (it appends `/voices`, `/tts`,
 | `/v1/voices` | GET | none | `{voices, models, defaultModel}`, curated list (cached) |
 | `/v1/tts` | POST | Pro | `{voiceId, text, modelId?, rate?, previousText?, nextText?, languageCode?}` → NDJSON stream of `{audio_base64, alignment}` chunks (24 kHz 16-bit mono PCM, ElevenLabs `stream/with-timestamps`, passed through as it arrives) |
 | `/v1/quota` | GET | Pro | `{limit, used, remaining, resetsAt, maxCharsPerRequest}` |
+| `/v1/ask` | GET | none | `{available: true}`, or 503 `ask_unavailable` when `ANTHROPIC_API_KEY` is unset (the app then hides the cloud option) |
+| `/v1/ask` | POST | Pro for now (Ultra planned, see `lib/ask/handlers.ts`) | `{question, context, book: {title, author?}, history?: [{role, text}]}` → NDJSON stream of `{"type":"text","text"}` lines, then `{"type":"done"}` or `{"type":"error","code"}`. Ask's cloud fallback (`claude-haiku-5-5`); `context` is the spoiler-safe book text the app built |
 
 Headers: `X-RC-App-User-Id: <Purchases.appUserID>` (required for `tts` and
 `quota`). Responses of `tts`/`quota` carry `X-Quota-Limit`, `X-Quota-Used`,
@@ -126,6 +128,7 @@ All configuration is Convex deployment env vars (not files):
 
 | Name | Secret | Default | |
 |---|---|---|---|
+| `ANTHROPIC_API_KEY` | no | – | Ask's cloud fallback (`/v1/ask`); unset turns it off (503) |
 | `ELEVENLABS_API_KEY` | yes | – | company key restricted to *Text to Speech* + *Voices (read)*, with a monthly credit limit |
 | `REVENUECAT_SECRET_KEY` | yes | – | RevenueCat **secret** v1 key (`sk_…`), Project settings → API keys |
 | `MONTHLY_CHAR_QUOTA` | | 50000 | characters per customer per calendar month (UTC) |
