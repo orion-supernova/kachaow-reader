@@ -10,7 +10,7 @@ import {
   snapshotOf,
 } from '../convex/lib/tts/quota';
 
-const limits = { monthlyChars: 1000, requestsPerMinute: 3 };
+const limits = { monthlyUnits: 1000, requestsPerMinute: 3 };
 const t0 = Date.UTC(2026, 11, 11, 12, 0, 5); // 2026-12-11T12:00:05Z
 
 describe('periods', () => {
@@ -27,13 +27,13 @@ describe('decide', () => {
     assert.equal(d.used, 400);
     assert.equal(d.remaining, 600);
     if (d.ok) {
-      assert.equal(d.next.chars, 400);
+      assert.equal(d.next.units, 400);
       assert.equal(d.next.windowCount, 1);
     }
   });
 
   it('refuses a request that would cross the monthly limit', () => {
-    const doc = { period: '2026-12', chars: 900, windowStart: 0, windowCount: 0 };
+    const doc = { period: '2026-12', units: 900, windowStart: 0, windowCount: 0 };
     const d = decide(doc, 101, limits, t0);
     assert.equal(d.ok, false);
     if (!d.ok) {
@@ -46,7 +46,7 @@ describe('decide', () => {
   });
 
   it('a new month starts from zero', () => {
-    const doc = { period: '2026-11', chars: 1000, windowStart: 0, windowCount: 0 };
+    const doc = { period: '2026-11', units: 1000, windowStart: 0, windowCount: 0 };
     const d = decide(doc, 500, limits, t0);
     assert.equal(d.ok, true);
     assert.equal(d.used, 500);
@@ -72,7 +72,7 @@ describe('decide', () => {
     for (let i = 0; i < 3; i++) await store.reserve('u', 10, limits, t0);
     const d = await store.reserve('u', 10, limits, t0);
     assert.equal(d.ok, false);
-    assert.equal(store.docs.get('u')?.chars, 30);
+    assert.equal(store.docs.get('u')?.units, 30);
   });
 });
 
@@ -83,7 +83,7 @@ describe('refunds and snapshots', () => {
     await store.refund('u', 300, t0);
     assert.equal((await store.snapshot('u', limits, t0)).remaining, 1000);
 
-    const old = { period: '2026-11', chars: 50, windowStart: 0, windowCount: 0 };
+    const old = { period: '2026-11', units: 50, windowStart: 0, windowCount: 0 };
     assert.equal(refunded(old, 50, t0), old, 'last month is left alone');
   });
 

@@ -12,6 +12,7 @@ import { normalizeUsername } from '../lib/social/username';
 import {
   blockedEitherWay,
   currentUser,
+  deviceKey,
   fail,
   FRIEND_CAP,
   friendshipOf,
@@ -113,10 +114,19 @@ async function accept(ctx: MutationCtx, f: Doc<'friendships'>, me: Id<'users'>) 
  * asked you, this accepts. Answers the resulting relation.
  */
 export const sendRequest = mutation({
-  args: { username: v.optional(v.string()), code: v.optional(v.string()) },
-  handler: async (ctx, { username, code }): Promise<{ relation: Relation; friend: PublicProfile }> => {
+  args: { username: v.optional(v.string()), code: v.optional(v.string()), deviceId: v.optional(v.string()) },
+  handler: async (ctx, { username, code, deviceId }): Promise<{ relation: Relation; friend: PublicProfile }> => {
     const me = await requireUser(ctx);
     requireSocialReady(me);
+    if (!username && code) {
+      // Invite redemptions, per account and per device. (A code that
+      // matches nobody throws below, which rolls this back: invite codes
+      // carry ~50 bits, so guessing is not the risk; bulk adding is.)
+      const now = Date.now();
+      await hit(ctx, `inviteRedeem:user:${me._id}`, LIMITS.inviteRedeem, now);
+      const device = deviceKey(deviceId);
+      if (device) await hit(ctx, `inviteRedeem:device:${device}`, LIMITS.inviteRedeem, now);
+    }
     const target = username
       ? await findVisible(ctx, me, username)
       : code

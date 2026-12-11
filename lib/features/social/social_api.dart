@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/device/install_identity.dart';
 import 'social_auth.dart';
 import 'social_models.dart';
 
@@ -9,9 +10,20 @@ Map<String, Object?> _map(Object? v) =>
 /// Every social call the app makes, typed. Paths match the server modules
 /// in server/convex/convex/social/.
 class SocialApi {
-  SocialApi(this._auth);
+  SocialApi(this._auth, {this.deviceId});
 
   final SocialAuthController _auth;
+
+  /// This install's id (per-device rate limits on the server).
+  final Future<String?> Function()? deviceId;
+
+  Future<String?> _deviceId() async {
+    try {
+      return await deviceId?.call();
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<Object?> _q(String path, [Map<String, Object?> args = const {}]) =>
       _auth.authed((c, t) => c.query(path, args, t));
@@ -102,6 +114,7 @@ class SocialApi {
       await _m('social/friends:sendRequest', {
         'username': ?username,
         'code': ?code,
+        if (code != null) 'deviceId': ?await _deviceId(),
       }),
     );
     return v['relation'] == 'friends'
@@ -172,5 +185,8 @@ class SocialApi {
 }
 
 final socialApiProvider = Provider<SocialApi>(
-  (ref) => SocialApi(ref.read(socialAuthProvider.notifier)),
+  (ref) => SocialApi(
+    ref.read(socialAuthProvider.notifier),
+    deviceId: () => ref.read(installIdentityProvider).id(),
+  ),
 );

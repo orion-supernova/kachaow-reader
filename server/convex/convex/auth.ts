@@ -17,6 +17,7 @@ import { ConvexCredentials } from '@convex-dev/auth/providers/ConvexCredentials'
 import { convexAuth, createAccount, retrieveAccount } from '@convex-dev/auth/server';
 import { ConvexError } from 'convex/values';
 
+import { internal } from './_generated/api';
 import type { DataModel, Id } from './_generated/dataModel';
 import type { MutationCtx } from './_generated/server';
 import { IdTokenError, verifyIdToken, type Provider } from './lib/social/idTokens';
@@ -51,6 +52,10 @@ function nativeProvider(provider: Provider) {
       } catch {
         // No account yet: create one below.
       }
+      // New accounts are rate-limited per device (the app sends its install
+      // id) and server-wide; returning people above never are.
+      const deviceId = typeof credentials.deviceId === 'string' ? credentials.deviceId : undefined;
+      await ctx.runMutation(internal.social.limits.signUp, { deviceId });
       const { user } = await createAccount<DataModel>(ctx, {
         provider,
         account: { id: identity.subject },

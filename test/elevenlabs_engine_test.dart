@@ -93,7 +93,7 @@ void main() {
       output: output,
       fallback: fallback,
       selectedVoiceId: () => voice,
-      modelId: () => ElevenLabsModels.multilingualV2,
+      tier: () => StudioVoiceTier.standard,
       clock: clock,
     );
   }
@@ -287,7 +287,7 @@ void main() {
         output: output,
         fallback: fallback,
         selectedVoiceId: () => 'v1',
-        modelId: () => ElevenLabsModels.multilingualV2,
+        tier: () => StudioVoiceTier.standard,
       );
       expect(await e.speak(text: 'Hi you', rate: 0.5, requestId: 4), isTrue);
       await pump();

@@ -17,7 +17,9 @@ import 'elevenlabs_models.dart';
 ///  * `POST {base}/tts`    — speech for one sentence, streamed as the same
 ///    `{audio_base64, alignment}` JSON chunks ElevenLabs'
 ///    `stream/with-timestamps` sends (24 kHz 16-bit PCM);
-///  * `GET  {base}/quota`  — this month's character allowance (Pro).
+///  * `GET  {base}/quota`  — this month's allowance in credits (Pro);
+///  * `GET  {base}/devices`, `POST {base}/devices/remove` — the purchase's
+///    devices (soft device limit).
 ///
 /// Transport and auth are injected: tests pass a `MockClient`. Every
 /// failure surfaces as an [ElevenLabsException] with a UI-level kind, and
@@ -94,6 +96,50 @@ class ElevenLabsClient {
     return q;
   }
 
+  /// The purchase's devices. Works from a device that was refused too.
+  Future<ProDevices> devices() async {
+    final json = await _getJson('devices');
+    return ProDevices(
+      devices: ProDevice.listFrom(json['devices']),
+      max: (json['max'] as num?)?.toInt() ?? 5,
+    );
+  }
+
+  /// Removes device [id] from the purchase. Only an active device of the
+  /// same purchase may (else [ElevenLabsErrorKind.unavailable] with code
+  /// `device_not_allowed`).
+  Future<ProDevices> removeDevice(String id) async {
+    final headers = await _headers(json: true);
+    http.Response res;
+    try {
+      res = await _http
+          .post(
+            _uri('devices/remove'),
+            headers: headers,
+            body: jsonEncode({'id': id}),
+          )
+          .timeout(requestTimeout);
+    } catch (e) {
+      throw _transportError(e);
+    }
+    if (res.statusCode != 200) {
+      throw _errorFrom(res.statusCode, res.body);
+    }
+    try {
+      final json = jsonDecode(utf8.decode(res.bodyBytes));
+      if (json is Map) {
+        return ProDevices(
+          devices: ProDevice.listFrom(json['devices']),
+          max: (json['max'] as num?)?.toInt() ?? 5,
+        );
+      }
+    } catch (_) {}
+    throw const ElevenLabsException(
+      ElevenLabsErrorKind.server,
+      message: 'unexpected response',
+    );
+  }
+
   /// Downloads a voice's public preview clip (MP3 on ElevenLabs' CDN; free).
   Future<Uint8List> fetchPreview(String url) async {
     try {
@@ -113,11 +159,12 @@ class ElevenLabsClient {
   /// `{"audio_base64": "...", "alignment": {...}}`. [previousText] and
   /// [nextText] give the model the surrounding sentences so intonation
   /// flows across sentence boundaries. Synthesis is always at natural
-  /// speed: the reading rate is applied at playback.
+  /// speed: the reading rate is applied at playback. [tier] picks the
+  /// quality (and the credits per character); the server picks the model.
   Stream<ElevenLabsChunk> streamWithTimestamps({
     required String voiceId,
     required String text,
-    String modelId = ElevenLabsModels.defaultModel,
+    StudioVoiceTier tier = StudioVoiceTier.standard,
     String? previousText,
     String? nextText,
     String? languageCode,
@@ -128,7 +175,7 @@ class ElevenLabsClient {
       ..body = jsonEncode({
         'voiceId': voiceId,
         'text': text,
-        'modelId': modelId,
+        'tier': tier.id,
         if (previousText != null && previousText.isNotEmpty)
           'previousText': previousText,
         if (nextText != null && nextText.isNotEmpty) 'nextText': nextText,
@@ -261,6 +308,9 @@ class ElevenLabsClient {
     String? code;
     String? message;
     DateTime? resetsAt;
+    DateTime? retryAt;
+    List<ProDevice>? devices;
+    int? maxDevices;
     try {
       final json = jsonDecode(body);
       final error = json is Map ? json['error'] : null;
@@ -268,6 +318,11 @@ class ElevenLabsClient {
         code = error['code']?.toString();
         message = error['message']?.toString();
         resetsAt = DateTime.tryParse(error['resetsAt']?.toString() ?? '');
+        retryAt = DateTime.tryParse(error['retryAt']?.toString() ?? '');
+        if (error['devices'] is List) {
+          devices = ProDevice.listFrom(error['devices']);
+        }
+        maxDevices = (error['max'] as num?)?.toInt();
       }
     } catch (_) {}
     final kind = switch (code) {
@@ -275,6 +330,11 @@ class ElevenLabsClient {
       'quota_exceeded' => ElevenLabsErrorKind.quotaExceeded,
       'rate_limited' || 'upstream_busy' => ElevenLabsErrorKind.rateLimited,
       'voice_not_found' => ElevenLabsErrorKind.voiceNotFound,
+      'device_limit' => ElevenLabsErrorKind.deviceLimit,
+      'device_removed' => ElevenLabsErrorKind.deviceRemoved,
+      'device_not_allowed' ||
+      'device_not_found' ||
+      'missing_device_id' ||
       'missing_app_user_id' ||
       'app_check_failed' ||
       'service_unavailable' => ElevenLabsErrorKind.unavailable,
@@ -286,6 +346,7 @@ class ElevenLabsClient {
         401 || 403 => ElevenLabsErrorKind.unavailable,
         402 => ElevenLabsErrorKind.notPro,
         404 => ElevenLabsErrorKind.voiceNotFound,
+        409 => ElevenLabsErrorKind.deviceLimit,
         429 => ElevenLabsErrorKind.rateLimited,
         >= 500 => ElevenLabsErrorKind.server,
         _ => ElevenLabsErrorKind.unknown,
@@ -299,6 +360,9 @@ class ElevenLabsClient {
       message: message,
       resetsAt: resetsAt,
       retryAfter: seconds == null ? null : Duration(seconds: seconds),
+      devices: devices,
+      maxDevices: maxDevices,
+      retryAt: retryAt,
     );
   }
 

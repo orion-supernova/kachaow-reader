@@ -10,6 +10,7 @@ import com.kachaow.reader.TtsPlugin
 import com.kachaow.reader.VoiceCatalogPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -26,5 +27,14 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(ExportFolderPlugin())
         // Home-screen reading widget: snapshot in, taps out.
         flutterEngine.plugins.add(HomeWidgetPlugin())
+        // The device model ("Pixel 8") for the Pro "Your devices" list.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kachaow/device")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "model") {
+                    result.success(mapOf("model" to android.os.Build.MODEL, "kind" to android.os.Build.MANUFACTURER))
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 }

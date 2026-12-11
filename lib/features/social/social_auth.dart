@@ -10,6 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../core/device/install_identity.dart';
 import 'convex_client.dart';
 import 'social_config.dart';
 
@@ -308,9 +309,19 @@ class SocialAuthController extends Notifier<SocialAuthState> {
 
   /// Exchanges a provider credential for a session.
   Future<void> signInWith(ProviderCredential c) async {
+    // New accounts are rate-limited per install on the server.
+    String? deviceId;
+    try {
+      deviceId = await ref.read(installIdentityProvider).id();
+    } catch (_) {}
     final result = await _client.action('auth:signIn', {
       'provider': c.provider,
-      'params': {'idToken': c.idToken, 'nonce': ?c.nonce, 'name': ?c.name},
+      'params': {
+        'idToken': c.idToken,
+        'nonce': ?c.nonce,
+        'name': ?c.name,
+        'deviceId': ?deviceId,
+      },
     });
     final tokens = _parseTokens(result);
     if (tokens == null) {

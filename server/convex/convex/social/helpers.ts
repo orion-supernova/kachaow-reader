@@ -180,7 +180,25 @@ export const LIMITS = {
   friendRequest: { max: 30, windowMs: DAY },
   report: { max: 20, windowMs: DAY },
   inviteReset: { max: 10, windowMs: DAY },
+  inviteResetHourly: { max: 3, windowMs: HOUR },
+  /** Friend requests sent through an invite code / QR, per account and per device. */
+  inviteRedeem: { max: 20, windowMs: DAY },
+  /** New accounts per device (install id the app sends with sign-in). */
+  signUpDevice: { max: 3, windowMs: DAY },
+  /**
+   * New accounts across the whole server per hour. Function calls reach
+   * Convex without the client's IP, so this global ceiling stands in for a
+   * per-IP limit: it caps a scripted sign-up flood without touching
+   * everyday traffic.
+   */
+  signUpGlobal: { max: 120, windowMs: HOUR },
 } as const satisfies Record<string, Limit>;
+
+/** A device id as the app sends it (random UUID), trimmed for use in a key. */
+export function deviceKey(deviceId: string | undefined): string | null {
+  const id = (deviceId ?? '').trim();
+  return /^[\x21-\x7e]{8,128}$/.test(id) ? id.slice(0, 64) : null;
+}
 
 export const FRIEND_CAP = 200;
 /** Outgoing requests that may wait at once. */

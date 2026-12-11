@@ -8,7 +8,7 @@ export const ALLOWED_MODELS = [
   'eleven_flash_v2_5',
   'eleven_turbo_v2_5',
 ] as const;
-export const DEFAULT_MODEL = 'eleven_multilingual_v2';
+export const DEFAULT_MODEL = 'eleven_flash_v2_5';
 
 /**
  * Audio format the proxy always requests: raw 16-bit mono PCM at 24 kHz.

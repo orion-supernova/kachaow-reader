@@ -30,6 +30,10 @@ abstract final class TtsProxyConfig {
   /// Header carrying the RevenueCat app user id (`Purchases.appUserID`).
   static const appUserHeader = 'X-RC-App-User-Id';
 
+  /// This install's random id and model name (the soft device limit).
+  static const deviceIdHeader = 'X-Device-Id';
+  static const deviceNameHeader = 'X-Device-Name';
+
   /// Optional header for a device-attestation token (unused for now; a
   /// backend may ignore it).
   static const appCheckHeader = 'X-Firebase-AppCheck';
@@ -55,6 +59,8 @@ class ProxyAuth implements ElevenLabsAuth {
   ProxyAuth({
     required this.baseUrl,
     required this.appUserId,
+    this.deviceId,
+    this.deviceName,
     this.appCheckToken,
   });
 
@@ -63,6 +69,10 @@ class ProxyAuth implements ElevenLabsAuth {
 
   /// The RevenueCat app user id, or null when there's no store here.
   final Future<String?> Function() appUserId;
+
+  /// This install's stable random id and its model name.
+  final Future<String> Function()? deviceId;
+  final Future<String> Function()? deviceName;
 
   /// A device-attestation token, when one is wired up (not yet: the
   /// proxy's enforcement flag defaults to off, see the README).
@@ -73,8 +83,18 @@ class ProxyAuth implements ElevenLabsAuth {
     final id = await appUserId();
     if (id == null || id.isEmpty) return null;
     final token = await appCheckToken?.call();
+    final device = await deviceId?.call();
+    final name = await deviceName?.call();
     return {
       TtsProxyConfig.appUserHeader: id,
+      if (device != null && device.isNotEmpty)
+        TtsProxyConfig.deviceIdHeader: device,
+      // Header values must be ASCII: drop anything else from the model name.
+      if (name != null && name.isNotEmpty)
+        TtsProxyConfig.deviceNameHeader: name.replaceAll(
+          RegExp(r'[^\x20-\x7e]'),
+          '',
+        ),
       if (token != null && token.isNotEmpty)
         TtsProxyConfig.appCheckHeader: token,
     };

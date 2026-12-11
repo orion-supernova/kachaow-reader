@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import '../../../../core/device/install_identity.dart';
 import '../../../../core/pro/pro.dart';
 import '../../../../providers.dart';
 import '../../../pro/pro_store.dart';
@@ -30,6 +31,8 @@ final elevenLabsAuthProvider = Provider<ElevenLabsAuth>(
   (ref) => ProxyAuth(
     baseUrl: Uri.parse(TtsProxyConfig.baseUrl),
     appUserId: () => ref.read(purchasesGatewayProvider).appUserId(),
+    deviceId: () => ref.read(installIdentityProvider).id(),
+    deviceName: () => ref.read(installIdentityProvider).deviceName(),
   ),
 );
 
@@ -46,7 +49,7 @@ final elevenLabsClientProvider = Provider<ElevenLabsClient>((ref) {
   return ElevenLabsClient(
     auth: ref.watch(elevenLabsAuthProvider),
     httpClient: ref.watch(elevenLabsHttpProvider),
-    onQuota: (q) => quota.value = q,
+    onQuota: (q) => quota.value = q.mergedWith(quota.value),
   );
 });
 
@@ -56,29 +59,30 @@ Future<void> refreshElevenLabsQuota(WidgetRef ref) async {
   try {
     await ref.read(elevenLabsClientProvider).quota();
   } on ElevenLabsException catch (e) {
-    if (e.kind == ElevenLabsErrorKind.notPro) {
+    if (e.kind == ElevenLabsErrorKind.notPro ||
+        e.kind == ElevenLabsErrorKind.deviceLimit ||
+        e.kind == ElevenLabsErrorKind.deviceRemoved) {
       ref.read(elevenLabsHealthProvider).report(e);
     }
   }
 }
 
-/// Non-secret ElevenLabs preferences (model, voice display names).
+/// Non-secret Studio Voices preferences (quality tier, voice display names).
 class ElevenLabsPrefs {
   ElevenLabsPrefs(this._ref);
   final Ref _ref;
 
-  static const _modelKey = 'elevenlabs_model';
+  static const _tierKey = 'studio_voice_tier';
   static const _namePrefix = 'elevenlabs_voice_name_';
 
-  String get modelId {
-    final v = _ref.read(sharedPrefsProvider).getString(_modelKey);
-    return ElevenLabsModels.all.contains(v)
-        ? v!
-        : ElevenLabsModels.defaultModel;
-  }
+  /// Standard unless the listener picked Premium. (The old raw-model
+  /// preference is ignored: the server now picks models.)
+  StudioVoiceTier get tier => StudioVoiceTier.parse(
+    _ref.read(sharedPrefsProvider).getString(_tierKey),
+  );
 
-  Future<void> setModelId(String id) =>
-      _ref.read(sharedPrefsProvider).setString(_modelKey, id);
+  Future<void> setTier(StudioVoiceTier tier) =>
+      _ref.read(sharedPrefsProvider).setString(_tierKey, tier.id);
 
   /// Remembered so the settings row can label the voice offline.
   String? voiceName(String voiceId) =>
@@ -123,7 +127,7 @@ final elevenLabsSpeechEngineProvider = Provider<ElevenLabsSpeechEngine>((ref) {
     output: ref.watch(audioOutputProvider),
     fallback: ref.watch(systemSpeechEngineProvider),
     health: health,
-    modelId: () => prefs.modelId,
+    tier: () => prefs.tier,
     selectedVoiceId: () {
       final sel = VoiceSelection.parse(
         ref.read(settingsProvider).narrationVoice,

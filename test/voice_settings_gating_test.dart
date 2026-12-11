@@ -54,6 +54,7 @@ void main() {
     WidgetTester tester, {
     bool pro = false,
     bool proxyDown = false,
+    num premiumWeight = 2,
   }) async {
     tester.view.physicalSize = const Size(390, 4000);
     tester.view.devicePixelRatio = 1;
@@ -88,10 +89,17 @@ void main() {
             if (req.url.path == '/quota') {
               return http.Response(
                 jsonEncode({
-                  'limit': 250000,
-                  'used': 50000,
-                  'remaining': 200000,
+                  'plan': 'subscription',
+                  'unit': 'credits',
+                  'limit': 100000,
+                  'used': 10000,
+                  'remaining': 90000,
                   'resetsAt': '2027-01-01T00:00:00.000Z',
+                  'charsPerMinute': 900,
+                  'tiers': [
+                    {'id': 'standard', 'weight': 1},
+                    {'id': 'premium', 'weight': premiumWeight},
+                  ],
                 }),
                 200,
               );
@@ -180,10 +188,61 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Monthly allowance'), findsOneWidget);
+    // The server's numbers, as listening time per quality tier.
     expect(
-      find.textContaining('200,000 of 250,000 characters left'),
+      find.textContaining(
+        '1 h 40 min Standard or 50 min Premium left this month',
+      ),
       findsOneWidget,
     );
+    expect(find.textContaining('Renews'), findsOneWidget);
+  });
+
+  testWidgets('the allowance follows the server, not a built-in number', (
+    tester,
+  ) async {
+    await pump(tester, pro: true, premiumWeight: 3);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      find.textContaining('1 h 40 min Standard or 33 min Premium'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the quality switch stores the tier with a one-line note', (
+    tester,
+  ) async {
+    final c = await pump(tester, pro: true);
+    expect(c.read(elevenLabsPrefsProvider).tier, StudioVoiceTier.standard);
+    expect(
+      find.text('Premium sounds richer and uses your allowance twice as fast.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Premium'));
+    await tester.pump();
+    expect(c.read(elevenLabsPrefsProvider).tier, StudioVoiceTier.premium);
+  });
+
+  testWidgets('the device limit links to Your devices', (tester) async {
+    final c = await pump(tester, pro: true);
+    c
+        .read(elevenLabsHealthProvider)
+        .report(
+          const ElevenLabsException(
+            ElevenLabsErrorKind.deviceLimit,
+            maxDevices: 5,
+          ),
+        );
+    await tester.pump();
+    expect(
+      find.textContaining('already in use on 5 devices'),
+      findsOneWidget,
+    );
+    // The row in the section and the button on the notice.
+    expect(find.text('Your devices'), findsNWidgets(2));
   });
 
   testWidgets('an unreachable or undeployed service shows a calm short '

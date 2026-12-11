@@ -187,7 +187,7 @@ void main() {
           .streamWithTimestamps(
             voiceId: 'v1',
             text: 'Hi you',
-            modelId: ElevenLabsModels.flashV25,
+            tier: StudioVoiceTier.premium,
             previousText: 'Before.',
             languageCode: 'tr',
           )
@@ -202,7 +202,8 @@ void main() {
       final body = jsonDecode(seen.body) as Map;
       expect(body['voiceId'], 'v1');
       expect(body['text'], 'Hi you');
-      expect(body['modelId'], 'eleven_flash_v2_5');
+      expect(body['tier'], 'premium');
+      expect(body.containsKey('modelId'), isFalse, reason: 'the server picks models');
       expect(body['previousText'], 'Before.');
       expect(body['languageCode'], 'tr');
       expect(body.containsKey('rate'), isFalse, reason: 'natural speed');

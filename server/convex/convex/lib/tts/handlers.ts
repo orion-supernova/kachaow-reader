@@ -1,15 +1,33 @@
+import { AlertSink, DEVICE_BURST_THRESHOLD, isEarlyExhaustion } from './alerts';
 import {
-  ALLOWED_MODELS,
-  buildTtsRequest,
-  DEFAULT_MODEL,
-  VoiceCatalog,
-} from './elevenlabs';
+  cleanDeviceName,
+  DEVICE_ACTIVE_WINDOW_MS,
+  DEVICE_ID_HEADER,
+  DEVICE_NAME_HEADER,
+  deviceHashOf,
+  DeviceStore,
+  isPlausibleDeviceId,
+} from './devices';
+import { ALLOWED_MODELS, buildTtsRequest, VoiceCatalog } from './elevenlabs';
 import {
   EntitlementChecker,
   EntitlementUnavailableError,
   isPlausibleAppUserId,
+  type Plan,
+  type ProTier,
 } from './entitlement';
-import { QuotaLimits, QuotaSnapshot, QuotaStore } from './quota';
+import { periodStartsAt, QuotaLimits, QuotaSnapshot, QuotaStore } from './quota';
+import type { AskSnapshot } from '../cloud/asks';
+import {
+  CHARS_PER_MINUTE,
+  creditsOfUnits,
+  unitsFor,
+  DEFAULT_TIER,
+  isTier,
+  TierConfig,
+  tierSummary,
+  TIERS,
+} from './tiers';
 import { Clock, errorBody, FetchLike, Logger, timeoutSignal } from './types';
 
 /**
@@ -37,8 +55,26 @@ export interface ProxyDeps {
   entitlements: EntitlementChecker;
   quota: QuotaStore;
   voices: VoiceCatalog;
-  limits: () => QuotaLimits;
+  /** The monthly allowance (in units) and request rate for a tier. */
+  limits: (tier: ProTier) => QuotaLimits;
+  /** Cloud Ask questions per month for a tier (0: none). */
+  askLimit?: (tier: ProTier) => number;
+  /** This month's cloud Ask count (read-only here). */
+  asks?: { snapshot(key: string, limit: number, nowMs: number): Promise<AskSnapshot> };
+  /** Tier → model and credit weight (env TTS_MODEL_STANDARD/PREMIUM, TTS_PREMIUM_WEIGHT). */
+  tiers: () => TierConfig;
   maxCharsPerRequest: () => number;
+  /** Device records (soft device limit). Unset: no device checks. */
+  devices?: DeviceStore;
+  /** Devices a purchase may use within 30 days (env MAX_PRO_DEVICES). */
+  maxDevices?: () => number;
+  /**
+   * Whether requests without [DEVICE_ID_HEADER] are refused (env
+   * REQUIRE_DEVICE_ID). Off while app versions that don't send it are live.
+   */
+  requireDeviceId?: () => boolean;
+  /** Abuse alerts (de-duplicated by the sink). */
+  alerts?: AlertSink;
   /**
    * Operator smoke-test token (env TTS_TEST_BYPASS_TOKEN). When set and the
    * request carries it in [TEST_BYPASS_HEADER], the Pro check is skipped
@@ -96,11 +132,21 @@ function bypassesEntitlement(req: ProxyRequest, deps: ProxyDeps): boolean {
   return !!sent && safeEqual(sent, expected);
 }
 
+/** Who is calling: the customer, their plan and the key their allowance is pooled on. */
+export interface Caller {
+  appUserId: string;
+  plan: Plan;
+  /** Pro or Ultra: decides the allowances. */
+  tier: ProTier;
+  /** Purchase key (`sub:…`, `purchase:…`) or `user:<app user id>`. */
+  key: string;
+}
+
 /** The customer id, then Pro. */
 async function authorize(
   req: ProxyRequest,
   deps: ProxyDeps,
-): Promise<{ appUserId: string } | { error: ProxyResponse }> {
+): Promise<Caller | { error: ProxyResponse }> {
   const appUserId = req.header(APP_USER_HEADER)?.trim();
   if (!isPlausibleAppUserId(appUserId)) {
     return {
@@ -113,7 +159,7 @@ async function authorize(
 
   if (bypassesEntitlement(req, deps)) {
     deps.logger.warn('entitlement check bypassed (operator test token)');
-    return { appUserId };
+    return { appUserId, plan: 'subscription', tier: 'pro', key: `user:${appUserId}` };
   }
 
   try {
@@ -123,6 +169,12 @@ async function authorize(
         error: json(402, errorBody('not_pro', 'Cloud voices need Ka-Chaow Pro.')),
       };
     }
+    return {
+      appUserId,
+      plan: ent.plan ?? 'subscription',
+      tier: ent.tier ?? 'pro',
+      key: ent.purchaseKey ?? `user:${appUserId}`,
+    };
   } catch (e) {
     if (e instanceof EntitlementUnavailableError) {
       deps.logger.error('entitlement check failed', {
@@ -139,7 +191,74 @@ async function authorize(
     }
     throw e;
   }
-  return { appUserId };
+}
+
+/** This install's hash for [caller]'s purchase, when the app sent an id. */
+async function deviceHashFor(req: ProxyRequest, caller: Caller): Promise<string | undefined> {
+  const id = req.header(DEVICE_ID_HEADER)?.trim();
+  return isPlausibleDeviceId(id) ? deviceHashOf(caller.key, id) : undefined;
+}
+
+function maxDevices(deps: ProxyDeps): number {
+  return deps.maxDevices?.() ?? 5;
+}
+
+/**
+ * The soft device limit: a known device passes, a new one joins while
+ * there's room, else 409 `device_limit` with the purchase's devices.
+ */
+async function admitDevice(
+  req: ProxyRequest,
+  deps: ProxyDeps,
+  caller: Caller,
+): Promise<ProxyResponse | null> {
+  if (!deps.devices) return null;
+  const hash = await deviceHashFor(req, caller);
+  if (!hash) {
+    if (deps.requireDeviceId?.()) {
+      return json(400, errorBody('missing_device_id', `Send this install's id in ${DEVICE_ID_HEADER}.`));
+    }
+    return null;
+  }
+  const name = cleanDeviceName(req.header(DEVICE_NAME_HEADER));
+  const max = maxDevices(deps);
+  const result = await deps.devices.touch(caller.key, hash, name, { max }, deps.now());
+  if (result.distinct24h > DEVICE_BURST_THRESHOLD) {
+    await notify(deps, {
+      kind: 'devices',
+      key: caller.key,
+      plan: `${caller.tier}/${caller.plan}`,
+      counts: { distinct24h: result.distinct24h, max },
+    });
+  }
+  if (result.ok) return null;
+  if (result.reason === 'device_removed') {
+    return json(
+      403,
+      errorBody('device_removed', 'This device was removed from this purchase.', {
+        retryAt: new Date(result.retryAt).toISOString(),
+      }),
+    );
+  }
+  return json(
+    409,
+    errorBody('device_limit', `Pro server features work on up to ${result.max} devices.`, {
+      max: result.max,
+      devices: result.devices.map(deviceJson),
+    }),
+  );
+}
+
+function deviceJson(d: { id: string; name: string; lastSeenAt: number; current: boolean }) {
+  return { id: d.id, name: d.name, lastSeenAt: new Date(d.lastSeenAt).toISOString(), current: d.current };
+}
+
+async function notify(deps: ProxyDeps, alert: Parameters<AlertSink['notify']>[0]): Promise<void> {
+  try {
+    await deps.alerts?.notify(alert);
+  } catch (e) {
+    deps.logger.warn('alert failed', { message: (e as Error).message });
+  }
 }
 
 function str(v: unknown): string | undefined {
@@ -161,15 +280,17 @@ export async function handleTts(
   const body = (req.body ?? {}) as Record<string, unknown>;
   const voiceId = str(body.voiceId)?.trim();
   const text = str(body.text);
-  const modelId = str(body.modelId) ?? DEFAULT_MODEL;
   if (!voiceId || !text || !text.trim()) {
     return json(400, errorBody('invalid_request', 'voiceId and text are required.'));
   }
-  if (!(ALLOWED_MODELS as readonly string[]).includes(modelId)) {
-    return json(400, errorBody('invalid_request', 'Unsupported modelId.', {
-      allowedModels: ALLOWED_MODELS,
-    }));
+  // The app picks a tier; the server picks the model. A legacy `modelId`
+  // (app builds before tiers) is ignored: those requests get Standard.
+  const tier = body.tier === undefined || body.tier === null ? DEFAULT_TIER : body.tier;
+  if (!isTier(tier)) {
+    return json(400, errorBody('invalid_request', 'Unsupported tier.', { allowedTiers: TIERS }));
   }
+  const tierSpec = deps.tiers()[tier];
+  const modelId = tierSpec.model;
   let speed: number | undefined;
   if (body.rate !== undefined && body.rate !== null) {
     if (typeof body.rate !== 'number' || !Number.isFinite(body.rate)) {
@@ -185,9 +306,12 @@ export async function handleTts(
     }));
   }
 
-  const auth = await authorize(req, deps);
-  if ('error' in auth) return auth.error;
-  const { appUserId } = auth;
+  const caller = await authorize(req, deps);
+  if ('error' in caller) return caller.error;
+  const deviceError = await admitDevice(req, deps, caller);
+  if (deviceError) return deviceError;
+  const { key } = caller;
+  const units = unitsFor(chars, tierSpec.weight);
 
   let voiceAllowed: boolean;
   try {
@@ -203,8 +327,19 @@ export async function handleTts(
   }
 
   const now = deps.now();
-  const limits = deps.limits();
-  const decision = await deps.quota.reserve(appUserId, chars, limits, now);
+  const limits = deps.limits(caller.tier);
+  const decision = await deps.quota.reserve(key, units, limits, now, { plan: caller.plan, tier: caller.tier });
+  if (
+    (decision.ok || decision.reason === 'quota_exceeded') &&
+    isEarlyExhaustion(decision, decision.ok ? 0 : units, now)
+  ) {
+    await notify(deps, {
+      kind: 'quota_early',
+      key,
+      plan: `${caller.tier}/${caller.plan}`,
+      counts: { used: decision.used, limit: decision.limit },
+    });
+  }
   if (!decision.ok) {
     const headers = {
       ...quotaHeaders(decision),
@@ -232,7 +367,7 @@ export async function handleTts(
 
   const refund = async () => {
     try {
-      await deps.quota.refund(appUserId, chars, deps.now());
+      await deps.quota.refund(key, units, deps.now());
     } catch (e) {
       deps.logger.error('quota refund failed', { message: (e as Error).message });
     }
@@ -267,18 +402,20 @@ export async function handleTts(
     const detail = await upstream.text().catch(() => '');
     const restored = {
       ...decision,
-      used: decision.used - chars,
-      remaining: decision.remaining + chars,
+      used: decision.used - units,
+      remaining: decision.remaining + units,
     };
     return mapUpstreamError(upstream.status, detail, deps.logger, quotaHeaders(restored));
   }
 
-  deps.logger.info('tts', { chars, modelId, remaining: decision.remaining });
+  deps.logger.info('tts', { chars, units, tier, remaining: decision.remaining });
   return {
     status: 200,
     headers: {
       'Content-Type': 'application/x-ndjson',
       'Cache-Control': 'no-store',
+      'X-Tts-Tier': tier,
+      'X-Tts-Units': String(units),
       ...quotaHeaders(decision),
     },
     stream: upstream.body,
@@ -312,7 +449,7 @@ export function mapUpstreamError(
     logger.warn('ElevenLabs rejected request', { status, code });
     return json(400, errorBody('invalid_request', 'The speech service rejected this text.'), headers);
   }
-  // 401/402/403: our key, plan or credits — never the user's fault.
+  // 401/402/403: our key, plan or units — never the user's fault.
   logger.error('ElevenLabs error', { status, code });
   return json(
     503,
@@ -331,10 +468,17 @@ export async function handleVoices(
   }
   try {
     const voices = await deps.voices.list();
+    const tiers = deps.tiers();
     return {
       status: 200,
       headers: { 'Cache-Control': 'public, max-age=3600' },
-      json: { voices, models: ALLOWED_MODELS, defaultModel: DEFAULT_MODEL },
+      json: {
+        voices,
+        models: ALLOWED_MODELS,
+        defaultModel: tiers[DEFAULT_TIER].model,
+        tiers: TIERS.map((id) => ({ id, weight: tiers[id].weight })),
+        defaultTier: DEFAULT_TIER,
+      },
     };
   } catch (e) {
     deps.logger.error('voice list failed', { message: (e as Error).message });
@@ -344,7 +488,10 @@ export async function handleVoices(
   }
 }
 
-/** `GET /quota` — this month's allowance for the calling Pro user. */
+/**
+ * `GET /quota` — this month's allowance for the calling Pro user: units,
+ * and what they buy as listening time on each tier.
+ */
 export async function handleQuota(
   req: ProxyRequest,
   deps: ProxyDeps,
@@ -352,12 +499,89 @@ export async function handleQuota(
   if (req.method !== 'GET') {
     return json(405, errorBody('method_not_allowed', 'Use GET.'), { Allow: 'GET' });
   }
-  const auth = await authorize(req, deps);
-  if ('error' in auth) return auth.error;
-  const snapshot = await deps.quota.snapshot(auth.appUserId, deps.limits(), deps.now());
+  const caller = await authorize(req, deps);
+  if ('error' in caller) return caller.error;
+  const deviceError = await admitDevice(req, deps, caller);
+  if (deviceError) return deviceError;
+  const now = deps.now();
+  const snapshot = await deps.quota.snapshot(caller.key, deps.limits(caller.tier), now);
+  const askLimit = deps.askLimit?.(caller.tier) ?? 0;
+  const cloudAsk = deps.asks
+    ? await deps.asks.snapshot(caller.key, askLimit, now)
+    : { limit: askLimit, used: 0, remaining: askLimit, resetsAt: snapshot.resetsAt };
   return json(
     200,
-    { ...snapshot, maxCharsPerRequest: deps.maxCharsPerRequest() },
+    {
+      ...snapshot,
+      plan: caller.plan,
+      tier: caller.tier,
+      // limit / used / remaining above are units (1 per Standard character);
+      // credits are what people see (1 credit = 1 minute of Standard speech).
+      unit: 'units',
+      credits: {
+        limit: creditsOfUnits(snapshot.limit),
+        used: Math.ceil((snapshot.used / CHARS_PER_MINUTE) * 10) / 10,
+        remaining: creditsOfUnits(snapshot.remaining),
+      },
+      cloudAsk,
+      periodStart: periodStartsAt(now).toISOString(),
+      maxCharsPerRequest: deps.maxCharsPerRequest(),
+      charsPerMinute: CHARS_PER_MINUTE,
+      defaultTier: DEFAULT_TIER,
+      tiers: tierSummary(deps.tiers(), snapshot.remaining, snapshot.limit),
+    },
     quotaHeaders(snapshot),
   );
+}
+
+/** `GET /devices` — the purchase's active devices. Works for a refused device too. */
+export async function handleDevices(
+  req: ProxyRequest,
+  deps: ProxyDeps,
+): Promise<ProxyResponse> {
+  if (req.method !== 'GET') {
+    return json(405, errorBody('method_not_allowed', 'Use GET.'), { Allow: 'GET' });
+  }
+  const caller = await authorize(req, deps);
+  if ('error' in caller) return caller.error;
+  const hash = await deviceHashFor(req, caller);
+  const devices = deps.devices ? await deps.devices.list(caller.key, hash, deps.now()) : [];
+  return json(200, {
+    devices: devices.map(deviceJson),
+    max: maxDevices(deps),
+    activeWindowDays: DEVICE_ACTIVE_WINDOW_MS / (24 * 60 * 60 * 1000),
+  });
+}
+
+/**
+ * `POST /devices/remove {id}` — frees a device slot. Only an active device
+ * of the same purchase may do this (identified by its own install id).
+ */
+export async function handleRemoveDevice(
+  req: ProxyRequest,
+  deps: ProxyDeps,
+): Promise<ProxyResponse> {
+  if (req.method !== 'POST') {
+    return json(405, errorBody('method_not_allowed', 'Use POST.'), { Allow: 'POST' });
+  }
+  const target = str((req.body as Record<string, unknown> | undefined)?.id)?.trim();
+  if (!target || !/^[0-9a-f]{32}$/.test(target)) {
+    return json(400, errorBody('invalid_request', 'id is required.'));
+  }
+  const caller = await authorize(req, deps);
+  if ('error' in caller) return caller.error;
+  const hash = await deviceHashFor(req, caller);
+  if (!hash || !deps.devices) {
+    return json(403, errorBody('device_not_allowed', 'Remove devices from a device that uses this purchase.'));
+  }
+  const now = deps.now();
+  const result = await deps.devices.remove(caller.key, hash, target, now);
+  if (result === 'not_allowed') {
+    return json(403, errorBody('device_not_allowed', 'Remove devices from a device that uses this purchase.'));
+  }
+  if (result === 'not_found') {
+    return json(404, errorBody('device_not_found', 'No such device.'));
+  }
+  const devices = await deps.devices.list(caller.key, hash, now);
+  return json(200, { devices: devices.map(deviceJson), max: maxDevices(deps) });
 }
