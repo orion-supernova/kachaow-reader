@@ -14,8 +14,9 @@ import {
   ProxyRequest,
   ProxyResponse,
 } from '../convex/lib/tts/handlers';
-import { MemoryQuotaStore } from '../convex/lib/tts/quota';
-import { creditsFor, minutesFor, resolveTiers, tierSummary } from '../convex/lib/tts/tiers';
+import { bonusUnitsFrom, decide, GRANT_VALID_MS, MemoryQuotaStore } from '../convex/lib/tts/quota';
+import { DEFAULT_ALLOWANCES, monthlyAsksFor, monthlyCreditsFor, resolveAllowances } from '../convex/lib/cloud/plans';
+import { creditsOfUnits, minutesFor, resolveTiers, tierSummary, unitsFor, unitsOfCredits } from '../convex/lib/tts/tiers';
 import { FetchLike, silentLogger } from '../convex/lib/tts/types';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,12 +30,15 @@ const jsonResponse = (body: unknown, status = 200) =>
  * RevenueCat v2 fake: customers -> purchase. Two installs (`a1`, `a2`)
  * restored the same lifetime purchase; `s1` has a subscription.
  */
-const customers: Record<string, { sub?: string; purchase?: string }> = {
+const customers: Record<string, { sub?: string; purchase?: string; ultra?: boolean }> = {
   a1: { purchase: 'purch_life' },
   a2: { purchase: 'purch_life' },
   s1: { sub: 'sub_month' },
   s2: { sub: 'sub_month' },
+  // Ultra products carry both entitlements; an old lifetime purchase too.
+  u1: { sub: 'sub_ultra', purchase: 'purch_old', ultra: true },
 };
+const ULTRA = 'entl_ultra';
 
 interface World {
   deps: ProxyDeps;
@@ -54,9 +58,17 @@ function world(): World {
       const c = customers[decodeURIComponent(m[1])];
       if (!c) return jsonResponse({ items: [] });
       const ents = { items: [{ id: ENTL }] };
-      if (m[2] === 'active_entitlements') return jsonResponse({ items: [{ entitlement_id: ENTL, expires_at: null }] });
+      const subEnts = c.ultra ? { items: [{ id: ENTL }, { id: ULTRA }] } : ents;
+      if (m[2] === 'active_entitlements') {
+        return jsonResponse({
+          items: [
+            { entitlement_id: ENTL, expires_at: null },
+            ...(c.ultra ? [{ entitlement_id: ULTRA, expires_at: Date.UTC(2027, 0, 11) }] : []),
+          ],
+        });
+      }
       if (m[2] === 'subscriptions') {
-        return jsonResponse({ items: c.sub ? [{ id: c.sub, gives_access: true, starts_at: 1, entitlements: ents }] : [] });
+        return jsonResponse({ items: c.sub ? [{ id: c.sub, gives_access: true, starts_at: 5, entitlements: subEnts }] : [] });
       }
       if (m[2] === 'purchases') {
         return jsonResponse({ items: c.purchase ? [{ id: c.purchase, status: 'owned', purchased_at: 1, entitlements: ents }] : [] });
@@ -75,12 +87,13 @@ function world(): World {
     entitlements: new EntitlementChecker({
       fetch: fetchFn,
       apiKey: () => '',
-      v2: () => ({ apiKey: 'k', projectId: 'p', entitlementInternalId: ENTL }),
+      v2: () => ({ apiKey: 'k', projectId: 'p', entitlementInternalId: ENTL, ultraEntitlementInternalId: ULTRA }),
       now: () => w.now,
     }),
     quota: w.quota,
     voices: new VoiceCatalog({ fetch: fetchFn, apiKey: () => 'el', allowIds: () => ['v1'], now: () => w.now }),
-    limits: (plan) => ({ monthlyCredits: plan === 'lifetime' ? 4000 : 10000, requestsPerMinute: 1000 }),
+    limits: (tier) => ({ monthlyUnits: tier === 'ultra' ? 10000 : 4000, requestsPerMinute: 1000 }),
+    askLimit: (tier) => (tier === 'ultra' ? 300 : 0),
     tiers: () => resolveTiers({}),
     maxCharsPerRequest: () => 2500,
     devices: w.devices,
@@ -110,7 +123,7 @@ function body(r: ProxyResponse): Record<string, unknown> {
 }
 const code = (r: ProxyResponse) => (body(r).error as { code: string } | undefined)?.code;
 
-describe('tiers and credits', () => {
+describe('tiers and units', () => {
   it('maps tiers to models from env, never outside the allow-list', () => {
     assert.deepEqual(resolveTiers({}), {
       standard: { model: 'eleven_flash_v2_5', weight: 1 },
@@ -123,9 +136,32 @@ describe('tiers and credits', () => {
     assert.equal(resolveTiers({ premiumWeight: '0.1' }).premium.weight, 2, 'weights below 1 are refused');
   });
 
-  it('converts credits to minutes per tier', () => {
-    assert.equal(creditsFor(101, 2), 202);
-    assert.equal(creditsFor(3, 1.5), 5);
+  it('plan allowances come from env in credits (1 credit = 900 units)', () => {
+    const env: Record<string, string> = { ULTRA_MONTHLY_CREDITS: '500', PRO_MONTHLY_CREDITS: '0', ULTRA_MONTHLY_ASKS: 'x' };
+    const a = resolveAllowances((n) => env[n]);
+    assert.deepEqual(a, { proMonthlyCredits: 0, ultraMonthlyCredits: 500, ultraMonthlyAsks: 300 });
+    assert.deepEqual(resolveAllowances(() => undefined), DEFAULT_ALLOWANCES);
+    assert.equal(monthlyCreditsFor('pro', DEFAULT_ALLOWANCES), 30);
+    assert.equal(monthlyCreditsFor('ultra', DEFAULT_ALLOWANCES), 300);
+    assert.equal(monthlyAsksFor('pro', DEFAULT_ALLOWANCES), 0);
+    assert.equal(unitsOfCredits(30), 27_000);
+    assert.equal(creditsOfUnits(27_000 - 1), 29.9);
+  });
+
+  it('top-up grants: unexpired remainder only', () => {
+    const t = NOW;
+    const grants = [
+      { remainingCredits: 120, grantedAt: t - 10, expiresAt: t - 10 + GRANT_VALID_MS },
+      { remainingCredits: 300, grantedAt: t - GRANT_VALID_MS - 1, expiresAt: t - 1 },
+    ];
+    assert.equal(bonusUnitsFrom(grants, t), 120 * 900);
+    const q = decide(undefined, 30 * 900 + 1, { monthlyUnits: 30 * 900, requestsPerMinute: 10, bonusUnits: bonusUnitsFrom(grants, t) }, t);
+    assert.equal(q.ok, true, 'bonus is used after the monthly allowance');
+  });
+
+  it('converts units to minutes per tier', () => {
+    assert.equal(unitsFor(101, 2), 202);
+    assert.equal(unitsFor(3, 1.5), 5);
     assert.equal(minutesFor(90_000, 1), 100);
     assert.equal(minutesFor(90_000, 2), 50);
     assert.deepEqual(tierSummary(resolveTiers({}), 90_000, 100_000), [
@@ -138,10 +174,10 @@ describe('tiers and credits', () => {
     const w = world();
     const std = await tts(w, 's1', 'x'.repeat(100), { device: 'device-0001' });
     assert.equal(std.status, 200);
-    assert.equal(std.headers['X-Tts-Credits'], '100');
+    assert.equal(std.headers['X-Tts-Units'], '100');
     const prem = await tts(w, 's1', 'x'.repeat(100), { tier: 'premium', device: 'device-0001' });
-    assert.equal(prem.headers['X-Tts-Credits'], '200');
-    assert.equal(w.quota.docs.get('sub:sub_month')?.credits, 300);
+    assert.equal(prem.headers['X-Tts-Units'], '200');
+    assert.equal(w.quota.docs.get('sub:sub_month')?.units, 300);
     const models = w.calls
       .filter((c) => c.url.includes('text-to-speech'))
       .map((c) => JSON.parse(String(c.init?.body)).model_id);
@@ -156,23 +192,29 @@ describe('quota pooling and plan allowances', () => {
     const w = world();
     assert.equal((await tts(w, 'a1', 'x'.repeat(1000))).status, 200);
     assert.equal((await tts(w, 'a2', 'x'.repeat(1000))).status, 200);
-    assert.equal(w.quota.docs.get('purchase:purch_life')?.credits, 2000);
+    assert.equal(w.quota.docs.get('purchase:purch_life')?.units, 2000);
     assert.equal(w.quota.docs.size, 1);
   });
 
-  it('lifetime and subscriptions get their own allowances, shown in the quota endpoint', async () => {
+  it('Pro (any plan) and Ultra get their own allowances, shown in the quota endpoint', async () => {
     const w = world();
     const life = body(await handleQuota(req('a1', { method: 'GET' }), w.deps));
-    assert.equal(life.plan, 'lifetime');
-    assert.equal(life.limit, 4000);
+    assert.deepEqual([life.tier, life.plan, life.limit], ['pro', 'lifetime', 4000]);
     const sub = body(await handleQuota(req('s1', { method: 'GET' }), w.deps));
-    assert.equal(sub.plan, 'subscription');
-    assert.equal(sub.limit, 10000);
-    assert.equal(sub.resetsAt, '2027-01-01T00:00:00.000Z');
-    assert.deepEqual(sub.tiers, [
+    assert.deepEqual([sub.tier, sub.plan, sub.limit], ['pro', 'subscription', 4000]);
+    assert.deepEqual((sub.cloudAsk as { limit: number }).limit, 0, 'no cloud Ask on Pro');
+    const ultra = body(await handleQuota(req('u1', { method: 'GET' }), w.deps));
+    assert.deepEqual([ultra.tier, ultra.plan, ultra.limit], ['ultra', 'subscription', 10000]);
+    assert.equal(ultra.resetsAt, '2027-01-01T00:00:00.000Z');
+    assert.deepEqual(ultra.credits, { limit: 11.1, used: 0, remaining: 11.1 });
+    assert.deepEqual(ultra.cloudAsk, { limit: 300, used: 0, remaining: 300, resetsAt: '2027-01-01T00:00:00.000Z' });
+    assert.deepEqual(ultra.tiers, [
       { id: 'standard', weight: 1, minutesLeft: 11, minutesTotal: 11 },
       { id: 'premium', weight: 2, minutesLeft: 5, minutesTotal: 5 },
     ]);
+    // Ultra is metered on the subscription that grants Ultra, not the old lifetime.
+    await tts(w, 'u1', 'hello');
+    assert.equal(w.quota.docs.get('sub:sub_ultra')?.units, 5);
   });
 
   it('falls back to the app user id without a purchase', async () => {
@@ -187,7 +229,7 @@ describe('quota pooling and plan allowances', () => {
       now: () => w.now,
     });
     assert.equal((await tts(w, 'promo', 'hello')).status, 200);
-    assert.equal(w.quota.docs.get('user:promo')?.credits, 5);
+    assert.equal(w.quota.docs.get('user:promo')?.units, 5);
   });
 });
 
@@ -279,7 +321,7 @@ describe('abuse alerts', () => {
     for (let i = 1; i <= 8; i++) await tts(w, 'a1', 'hi', { device: `device-000${i}` });
     assert.equal(w.alerts.sent.length, 1);
     assert.equal(w.alerts.sent[0].kind, 'devices');
-    assert.equal(w.alerts.sent[0].plan, 'lifetime');
+    assert.equal(w.alerts.sent[0].plan, 'pro/lifetime');
     assert.equal(w.alerts.sent[0].counts.distinct24h, 6);
     w.now += 25 * 60 * 60 * 1000;
     for (let i = 1; i <= 8; i++) await tts(w, 'a1', 'hi', { device: `device-001${i}` });
@@ -288,12 +330,13 @@ describe('abuse alerts', () => {
 
   it('fires when the allowance runs out in the first 3 days, not later', async () => {
     w.now = Date.UTC(2026, 11, 2, 12);
-    w.deps.limits = () => ({ monthlyCredits: 3000, requestsPerMinute: 1000 });
+    w.deps.limits = () => ({ monthlyUnits: 3000, requestsPerMinute: 1000 });
     for (let i = 0; i < 3; i++) await tts(w, 's1', 'x'.repeat(1000));
     await tts(w, 's1', 'x'.repeat(1000)); // refused
     await tts(w, 's2', 'x'.repeat(10)); // refused, same purchase
     assert.equal(w.alerts.sent.length, 1);
     assert.equal(w.alerts.sent[0].kind, 'quota_early');
+    assert.equal(w.alerts.sent[0].plan, 'pro/subscription');
     assert.deepEqual(w.alerts.sent[0].counts, { used: 3000, limit: 3000 });
 
     assert.equal(isEarlyExhaustion({ limit: 100, used: 100, remaining: 0 }, 0, Date.UTC(2026, 11, 5)), false);

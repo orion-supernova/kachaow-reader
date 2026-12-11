@@ -23,12 +23,13 @@ export default defineSchema({
    */
   ttsMeters: defineTable({
     key: v.string(),
-    /** Plan seen on the last request (alerts, support). */
+    /** Plan and tier seen on the last request (alerts, support). */
     plan: v.union(v.literal('subscription'), v.literal('lifetime')),
+    tier: v.union(v.literal('pro'), v.literal('ultra')),
     /** Calendar month (UTC) the counter belongs to, `YYYY-MM`. */
     period: v.string(),
-    /** Credits used in [period] (1 per character Standard, more Premium). */
-    credits: v.number(),
+    /** Units used in [period] (1 per Standard character, 2 Premium; 900 = 1 credit). */
+    units: v.number(),
     /** Start of the current one-minute window (ms since epoch). */
     windowStart: v.number(),
     /** Requests started in that window. */
@@ -68,6 +69,7 @@ export default defineSchema({
     /** Unset on rows written before plans existed (treated as stale). */
     plan: v.optional(v.union(v.literal('subscription'), v.literal('lifetime'), v.null())),
     purchaseKey: v.optional(v.union(v.string(), v.null())),
+    tier: v.optional(v.union(v.literal('pro'), v.literal('ultra'), v.null())),
     checkedAt: v.number(),
   })
     .index('by_appUserId', ['appUserId'])
@@ -91,6 +93,16 @@ export default defineSchema({
   })
     .index('by_purchaseKey_deviceHash', ['purchaseKey', 'deviceHash'])
     .index('by_pruneAt', ['pruneAt']),
+
+  /** Cloud Ask questions per quota key per month (convex/cloud/asks.ts). */
+  askMeters: defineTable({
+    key: v.string(),
+    period: v.string(),
+    used: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_key', ['key'])
+    .index('by_updatedAt', ['updatedAt']),
 
   /** Last time each abuse alert fired (one per kind and key per day). */
   abuseAlerts: defineTable({

@@ -52,12 +52,12 @@ describe('credit meters', () => {
   it('one row per purchase key, pooled and refundable', async () => {
     const t = convexTest(schema, modules);
     const now = Date.now();
-    const limits = { monthlyCredits: 1000, requestsPerMinute: 100 };
-    const a = await t.mutation(internal.tts.usage.reserve, { key: 'purchase:p1', plan: 'lifetime', credits: 600, nowMs: now, ...limits });
+    const limits = { monthlyUnits: 1000, requestsPerMinute: 100 };
+    const a = await t.mutation(internal.tts.usage.reserve, { key: 'purchase:p1', plan: 'lifetime', tier: 'pro', units: 600, nowMs: now, ...limits });
     assert.equal(a.ok, true);
-    const b = await t.mutation(internal.tts.usage.reserve, { key: 'purchase:p1', plan: 'lifetime', credits: 600, nowMs: now, ...limits });
+    const b = await t.mutation(internal.tts.usage.reserve, { key: 'purchase:p1', plan: 'lifetime', tier: 'pro', units: 600, nowMs: now, ...limits });
     assert.equal(b.ok, false);
-    await t.mutation(internal.tts.usage.refund, { key: 'purchase:p1', credits: 100, nowMs: now });
+    await t.mutation(internal.tts.usage.refund, { key: 'purchase:p1', units: 100, nowMs: now });
     const snap = await t.query(internal.tts.usage.snapshot, { key: 'purchase:p1', nowMs: now, ...limits });
     assert.deepEqual([snap.used, snap.remaining], [500, 500]);
     const rows = await t.run((ctx) => ctx.db.query('ttsMeters').collect());
@@ -176,5 +176,22 @@ describe('account safeguards', () => {
     }
     const err = await errorData(lina.as.mutation(api.social.friends.sendRequest, { code: codes[20], deviceId: 'install-lina' }));
     assert.equal(err.code, 'rate_limited');
+  });
+});
+
+describe('cloud Ask counter', () => {
+  it('counts questions per key per month and stops at the limit', async () => {
+    const t = convexTest(schema, modules);
+    const now = Date.now();
+    const ask = (nowMs = now) => t.mutation(internal.cloud.asks.consume, { key: 'sub:u', limit: 2, nowMs });
+    assert.equal((await ask()).ok, true);
+    const second = await ask();
+    assert.deepEqual([second.ok, second.used, second.remaining], [true, 2, 0]);
+    assert.equal((await ask()).ok, false);
+    assert.equal((await t.mutation(internal.cloud.asks.consume, { key: 'sub:u', limit: 0, nowMs: now })).ok, false, 'Pro: none');
+    // Next month starts over.
+    assert.equal((await ask(Date.UTC(2027, 0, 2))).ok, true);
+    const snap = await t.query(internal.cloud.asks.snapshot, { key: 'sub:u', limit: 300, nowMs: Date.UTC(2027, 0, 2) });
+    assert.deepEqual([snap.used, snap.remaining], [1, 299]);
   });
 });

@@ -79,7 +79,7 @@ function world(): World {
     entitlements: new EntitlementChecker({ fetch: fetchFn, apiKey: () => 'rc_secret', now: () => NOW }),
     quota: w.quota,
     voices: new VoiceCatalog({ fetch: fetchFn, apiKey: () => 'el_secret', allowIds: () => ['v1', 'v2'], now: () => NOW }),
-    limits: (plan) => ({ monthlyCredits: plan === 'lifetime' ? 40 : 100, requestsPerMinute: 30 }),
+    limits: (tier) => ({ monthlyUnits: tier === 'ultra' ? 1000 : 100, requestsPerMinute: 30 }),
     tiers: () => resolveTiers({}),
     maxCharsPerRequest: () => 50,
     testBypassToken: () => w.bypassToken,
@@ -124,7 +124,7 @@ describe('POST /tts', () => {
     assert.equal(sent.text, 'Hello there.');
     assert.equal(sent.model_id, 'eleven_flash_v2_5', 'Standard tier by default');
     assert.equal(sent.voice_settings, undefined, 'no rate: natural speed');
-    assert.equal(w.quota.docs.get('user:pro-user')?.credits, 12);
+    assert.equal(w.quota.docs.get('user:pro-user')?.units, 12);
   });
 
   it('refuses a non-Pro user with 402 and never calls ElevenLabs', async () => {
@@ -144,7 +144,7 @@ describe('POST /tts', () => {
   });
 
   it('enforces the monthly quota with the reset date', async () => {
-    w.quota.docs.set('user:pro-user', { period: '2026-12', credits: 95, windowStart: 0, windowCount: 0 });
+    w.quota.docs.set('user:pro-user', { period: '2026-12', units: 95, windowStart: 0, windowCount: 0 });
     const r = await handleTts(request({ voiceId: 'v1', text: 'Ten chars.' }), w.deps);
     assert.equal(r.status, 429);
     assert.equal(errorCode(r), 'quota_exceeded');
@@ -157,7 +157,7 @@ describe('POST /tts', () => {
   });
 
   it('rate limits per minute', async () => {
-    w.deps.limits = () => ({ monthlyCredits: 1000, requestsPerMinute: 2 });
+    w.deps.limits = () => ({ monthlyUnits: 1000, requestsPerMinute: 2 });
     await handleTts(request({ voiceId: 'v1', text: 'a' }), w.deps);
     await handleTts(request({ voiceId: 'v1', text: 'b' }), w.deps);
     const r = await handleTts(request({ voiceId: 'v1', text: 'c' }), w.deps);
@@ -192,7 +192,7 @@ describe('POST /tts', () => {
     const r = await handleTts(request({ voiceId: 'v1', text: 'Hello' }), w.deps);
     assert.equal(r.status, 503);
     assert.equal(errorCode(r), 'service_unavailable');
-    assert.equal(w.quota.docs.get('user:pro-user')?.credits, 0);
+    assert.equal(w.quota.docs.get('user:pro-user')?.units, 0);
     assert.equal(r.headers['X-Quota-Remaining'], '100');
   });
 
@@ -227,7 +227,7 @@ describe('POST /tts', () => {
     const before = rcCalls();
     const ok = await handleTts(request({ voiceId: 'v1', text: 'Hi' }, free), w.deps);
     assert.equal(ok.status, 200);
-    assert.equal(w.quota.docs.get('user:free-user')?.credits, 2, 'quota still meters');
+    assert.equal(w.quota.docs.get('user:free-user')?.units, 2, 'quota still meters');
     assert.equal(rcCalls(), before, 'RevenueCat not asked');
   });
 
@@ -307,7 +307,7 @@ describe('GET /voices', () => {
 describe('GET /quota', () => {
   it('reports the allowance to Pro users only', async () => {
     const w = world();
-    w.quota.docs.set('user:pro-user', { period: '2026-12', credits: 40, windowStart: 0, windowCount: 0 });
+    w.quota.docs.set('user:pro-user', { period: '2026-12', units: 40, windowStart: 0, windowCount: 0 });
     const r = await handleQuota(request(undefined, undefined, 'GET'), w.deps);
     assert.equal(r.status, 200);
     assert.ok('json' in r);
@@ -317,7 +317,10 @@ describe('GET /quota', () => {
       remaining: 60,
       resetsAt: '2027-01-01T00:00:00.000Z',
       plan: 'subscription',
-      unit: 'credits',
+      tier: 'pro',
+      unit: 'units',
+      credits: { limit: 0.1, used: 0.1, remaining: 0 },
+      cloudAsk: { limit: 0, used: 0, remaining: 0, resetsAt: '2027-01-01T00:00:00.000Z' },
       periodStart: '2026-12-01T00:00:00.000Z',
       maxCharsPerRequest: 50,
       charsPerMinute: 900,

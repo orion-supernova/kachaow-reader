@@ -146,9 +146,12 @@ All configuration is Convex deployment env vars (not files):
 | `REVENUECAT_V2_SECRET_KEY` | yes | – | v2 secret key (read-only: customer_information subscriptions / purchases / entitlements read). Needed for per-purchase allowances of subscriptions |
 | `REVENUECAT_PROJECT_ID` | | – | `projc61eea3b` |
 | `REVENUECAT_PRO_ENTITLEMENT_INTERNAL_ID` | | – | the `pro` entitlement's internal id (`entl…`) |
+| `RC_ULTRA_ENTITLEMENT_INTERNAL_ID` | | unset | the `ultra` entitlement's internal id (`entl…`); unset = no Ultra, everyone is Pro |
+| `RC_ULTRA_ENTITLEMENT_ID` | | unset | v1 only: the `ultra` lookup key |
 | `RC_LIFETIME_PRODUCT_IDS` | | kachaow_pro_lifetime | v1 only: which products are lifetime |
-| `MONTHLY_CHAR_QUOTA` | | 100000 | credits per purchase per calendar month (UTC), subscriptions |
-| `LIFETIME_MONTHLY_CHAR_QUOTA` | | 40000 | the same for lifetime |
+| `PRO_MONTHLY_CREDITS` | | 30 | Studio Voices credits per purchase per calendar month (UTC) for Pro (monthly, yearly, lifetime). 1 credit = 1 Standard minute = 900 characters |
+| `ULTRA_MONTHLY_CREDITS` | | 300 | the same for Ultra |
+| `ULTRA_MONTHLY_ASKS` | | 300 | cloud Ask questions per month for Ultra (Pro: 0) |
 | `TTS_MODEL_STANDARD` (alias `TTS_MODEL`) | | eleven_flash_v2_5 | Standard tier model (must be in the allow-list) |
 | `TTS_MODEL_PREMIUM` | | eleven_multilingual_v2 | Premium tier model |
 | `TTS_PREMIUM_WEIGHT` | | 2 | credits per Premium character (1–10) |
@@ -244,6 +247,15 @@ v1 today.
   install id); the raw install id is never stored. Deleted 30 days after the
   last request (or after removal).
 - `abuseAlerts`: last time each alert fired; deleted after 2 days.
+- `askMeters` (by `key`): cloud Ask questions this month; `cloud/asks.ts`
+  exports `consumeAsk(ctx, key, limit)` for the Ask endpoint. Kept 400 days.
+
+Tiers: RevenueCat entitlement `pro` (kachaow_pro_monthly / yearly /
+lifetime) and `ultra` (kachaow_ultra_monthly / yearly, subscriptions only;
+attached to both entitlements). Ultra is metered on the subscription that
+grants Ultra. Top-up packs (future `kachaow_credits_120/300`) plug in via
+`QuotaLimits.bonusUnits` / `bonusUnitsFrom` (granted to the purchase key,
+used after the monthly allowance, valid 12 months); not built yet.
 
 Abuse alerts (`ALERT_NTFY_URL`): `devices` when a purchase sees more than 5
 distinct devices in 24 h, `quota_early` when it uses its whole allowance in

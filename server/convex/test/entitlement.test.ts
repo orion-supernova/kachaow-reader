@@ -38,7 +38,7 @@ describe('entitlementFromSubscriber', () => {
   it('lifetime (no expiry) is active', () => {
     assert.deepEqual(
       entitlementFromSubscriber(subscriber({ expires_date: null }), 'pro', NOW),
-      { active: true, expiresAt: null, plan: 'subscription', purchaseKey: null },
+      { active: true, expiresAt: null, plan: 'subscription', tier: 'pro', purchaseKey: null },
     );
   });
 
@@ -218,7 +218,7 @@ describe('REST v2 (read-only lookups)', () => {
       v2,
     });
     const r = await checker.check('user 1');
-    expect(r).toEqual({ active: true, expiresAt: '2030-01-01T00:00:00.000Z', plan: 'subscription', purchaseKey: null });
+    expect(r).toEqual({ active: true, expiresAt: '2030-01-01T00:00:00.000Z', plan: 'subscription', tier: 'pro', purchaseKey: null });
     expect(urls[0]).toBe('https://api.revenuecat.com/v2/projects/proj123/customers/user%201/active_entitlements');
   });
 
@@ -233,7 +233,7 @@ describe('REST v2 (read-only lookups)', () => {
         apiKey: () => 'sk_v1',
         v2,
       });
-      expect(await checker.check('u')).toEqual({ active: false, expiresAt: null, plan: null, purchaseKey: null });
+      expect(await checker.check('u')).toEqual({ active: false, expiresAt: null, plan: null, tier: null, purchaseKey: null });
     }
   });
 
@@ -243,7 +243,7 @@ describe('REST v2 (read-only lookups)', () => {
       apiKey: () => '',
       v2,
     });
-    expect(await checker.check('u')).toEqual({ active: true, expiresAt: null, plan: 'subscription', purchaseKey: null });
+    expect(await checker.check('u')).toEqual({ active: true, expiresAt: null, plan: 'subscription', tier: 'pro', purchaseKey: null });
   });
 
   it('falls back to v1 when v2 is not fully configured', async () => {
@@ -320,7 +320,7 @@ describe('purchase key and plan', () => {
     });
     const a = await checker.check('$RCAnonymousID:a');
     const b = await checker.check('$RCAnonymousID:b');
-    expect(a).toEqual({ active: true, expiresAt: null, plan: 'lifetime', purchaseKey: 'purchase:purch_1' });
+    expect(a).toEqual({ active: true, expiresAt: null, plan: 'lifetime', tier: 'pro', purchaseKey: 'purchase:purch_1' });
     expect(b.purchaseKey).toBe(a.purchaseKey);
     expect(urls.filter((u) => u.includes('/v1/'))).toEqual([]);
   });
@@ -350,11 +350,66 @@ describe('purchase key and plan', () => {
       active: true,
       expiresAt: null,
       plan: 'lifetime',
+      tier: 'pro',
       purchaseKey: 'purchase:abc123',
     });
     const monthly = subscriber({ expires_date: iso(NOW + 1000), product_identifier: 'kachaow_pro_monthly' });
     const r = entitlementFromSubscriber(monthly, 'pro', NOW);
     assert.equal(r.plan, 'subscription');
     assert.equal(r.purchaseKey, null);
+  });
+});
+
+describe('Ultra', () => {
+  it('v2: the ultra entitlement makes the tier ultra, keyed on the Ultra subscription', async () => {
+    const ents = (...ids: string[]) => ({ items: ids.map((id) => ({ id })) });
+    const checker = new EntitlementChecker({
+      fetch: async (url) => {
+        if (url.endsWith('/active_entitlements')) {
+          return jsonResponse({ items: [{ entitlement_id: 'entl_pro', expires_at: null }, { entitlement_id: 'entl_ultra', expires_at: Date.parse('2027-01-11T00:00:00Z') }] });
+        }
+        if (url.endsWith('/subscriptions')) {
+          return jsonResponse({ items: [
+            { id: 'sub_pro_old', gives_access: true, starts_at: 1, entitlements: ents('entl_pro') },
+            { id: 'sub_ultra', gives_access: true, starts_at: 2, entitlements: ents('entl_pro', 'entl_ultra') },
+          ] });
+        }
+        return jsonResponse({ items: [] });
+      },
+      apiKey: () => '',
+      v2: () => ({ apiKey: 'k', projectId: 'p', entitlementInternalId: 'entl_pro', ultraEntitlementInternalId: 'entl_ultra' }),
+    });
+    expect(await checker.check('u')).toEqual({
+      active: true,
+      expiresAt: '2027-01-11T00:00:00.000Z',
+      plan: 'subscription',
+      tier: 'ultra',
+      purchaseKey: 'sub:sub_ultra',
+    });
+  });
+
+  it('unset ultra id: everyone is Pro', async () => {
+    const checker = new EntitlementChecker({
+      fetch: async (url) =>
+        url.endsWith('/active_entitlements')
+          ? jsonResponse({ items: [{ entitlement_id: 'entl_ultra', expires_at: null }, { entitlement_id: 'entl_pro', expires_at: null }] })
+          : jsonResponse({ items: [] }),
+      apiKey: () => '',
+      v2: () => ({ apiKey: 'k', projectId: 'p', entitlementInternalId: 'entl_pro', ultraEntitlementInternalId: '' }),
+    });
+    expect((await checker.check('u')).tier).toBe('pro');
+  });
+
+  it('v1: the ultra lookup key wins over pro', () => {
+    const json = {
+      subscriber: {
+        entitlements: {
+          pro: { expires_date: iso(NOW + 1000), product_identifier: 'kachaow_ultra_monthly' },
+          ultra: { expires_date: iso(NOW + 1000), product_identifier: 'kachaow_ultra_monthly' },
+        },
+      },
+    };
+    assert.equal(entitlementFromSubscriber(json, 'pro', NOW, undefined, 'ultra').tier, 'ultra');
+    assert.equal(entitlementFromSubscriber(json, 'pro', NOW).tier, 'pro');
   });
 });

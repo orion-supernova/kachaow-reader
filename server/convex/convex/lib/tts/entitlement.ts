@@ -3,6 +3,12 @@ import { Clock, FetchLike, timeoutSignal } from './types';
 /** How the customer holds Pro: a renewing subscription or a one-time (lifetime) purchase. */
 export type Plan = 'subscription' | 'lifetime';
 
+/**
+ * Which paid tier: `pro` (monthly, yearly or lifetime) or `ultra`
+ * (subscription only; Ultra products carry both entitlements).
+ */
+export type ProTier = 'pro' | 'ultra';
+
 /** Whether a RevenueCat customer has the Pro entitlement right now. */
 export interface EntitlementResult {
   active: boolean;
@@ -10,6 +16,8 @@ export interface EntitlementResult {
   expiresAt: string | null;
   /** Which kind of purchase grants Pro (null when inactive or unknown). */
   plan: Plan | null;
+  /** Pro or Ultra (null when inactive). */
+  tier: ProTier | null;
   /**
    * A stable id of the purchase behind Pro, the same on every install the
    * purchase is restored to: `sub:<RevenueCat subscription id>` or
@@ -19,7 +27,7 @@ export interface EntitlementResult {
   purchaseKey: string | null;
 }
 
-const INACTIVE: EntitlementResult = { active: false, expiresAt: null, plan: null, purchaseKey: null };
+const INACTIVE: EntitlementResult = { active: false, expiresAt: null, plan: null, tier: null, purchaseKey: null };
 
 /** Product ids of one-time Pro purchases (v1 answers name the product). */
 export const DEFAULT_LIFETIME_PRODUCT_IDS = ['kachaow_pro_lifetime'];
@@ -45,6 +53,21 @@ export function entitlementFromSubscriber(
   entitlementId: string,
   nowMs: number,
   lifetimeProductIds: readonly string[] = DEFAULT_LIFETIME_PRODUCT_IDS,
+  ultraEntitlementId = '',
+): EntitlementResult {
+  if (ultraEntitlementId) {
+    const ultra = oneV1Entitlement(json, ultraEntitlementId, nowMs, lifetimeProductIds);
+    if (ultra.active) return { ...ultra, tier: 'ultra' };
+  }
+  const pro = oneV1Entitlement(json, entitlementId, nowMs, lifetimeProductIds);
+  return pro.active ? { ...pro, tier: 'pro' } : INACTIVE;
+}
+
+function oneV1Entitlement(
+  json: unknown,
+  entitlementId: string,
+  nowMs: number,
+  lifetimeProductIds: readonly string[],
 ): EntitlementResult {
   const subscriber = (json as { subscriber?: unknown } | null)?.subscriber as
     | { entitlements?: Record<string, unknown>; non_subscriptions?: Record<string, unknown> }
@@ -71,7 +94,7 @@ export function entitlementFromSubscriber(
   const plan: Plan = lifetime ? 'lifetime' : 'subscription';
 
   const expires = ent.expires_date ?? null;
-  if (expires === null) return { active: true, expiresAt: null, plan, purchaseKey };
+  if (expires === null) return { active: true, expiresAt: null, plan, tier: null, purchaseKey };
 
   const latest = [expires, ent.grace_period_expires_date ?? null]
     .filter((d): d is string => typeof d === 'string')
@@ -79,7 +102,7 @@ export function entitlementFromSubscriber(
     .filter((t) => !Number.isNaN(t))
     .reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
   if (latest > nowMs) {
-    return { active: true, expiresAt: new Date(latest).toISOString(), plan, purchaseKey };
+    return { active: true, expiresAt: new Date(latest).toISOString(), plan, tier: null, purchaseKey };
   }
   return INACTIVE;
 }
@@ -92,15 +115,21 @@ export function entitlementFromSubscriber(
 export function entitlementFromActiveList(
   json: unknown,
   entitlementInternalId: string,
+  ultraInternalId = '',
 ): EntitlementResult {
   const items = (json as { items?: unknown } | null)?.items;
   if (!Array.isArray(items)) return INACTIVE;
-  const hit = items.find(
-    (i) => (i as { entitlement_id?: unknown })?.entitlement_id === entitlementInternalId,
-  ) as { expires_at?: number | null } | undefined;
+  const find = (id: string) =>
+    id
+      ? (items.find((i) => (i as { entitlement_id?: unknown })?.entitlement_id === id) as
+          | { expires_at?: number | null }
+          | undefined)
+      : undefined;
+  const ultra = find(ultraInternalId);
+  const hit = ultra ?? find(entitlementInternalId);
   if (!hit) return INACTIVE;
   const exp = typeof hit.expires_at === 'number' ? new Date(hit.expires_at).toISOString() : null;
-  return { active: true, expiresAt: exp, plan: null, purchaseKey: null };
+  return { active: true, expiresAt: exp, plan: null, tier: ultra ? 'ultra' : 'pro', purchaseKey: null };
 }
 
 /** Whether a v2 subscription / purchase grants [entitlementInternalId]. */
@@ -186,7 +215,15 @@ export interface EntitlementCheckerOptions {
    * REST v2 settings. When all three are set the checker uses v2, which
    * only reads (v1's GET creates a customer for any id it is asked about).
    */
-  v2?: () => { apiKey: string; projectId: string; entitlementInternalId: string } | null;
+  v2?: () => {
+    apiKey: string;
+    projectId: string;
+    entitlementInternalId: string;
+    /** The `ultra` entitlement's internal id; empty: no Ultra. */
+    ultraEntitlementInternalId?: string;
+  } | null;
+  /** v1: the `ultra` entitlement's lookup key (empty: no Ultra). */
+  ultraEntitlementId?: string;
   /** Product ids of one-time Pro purchases (v1 plan detection). */
   lifetimeProductIds?: () => readonly string[];
 }
@@ -247,6 +284,7 @@ export class EntitlementChecker {
   private readonly baseUrl: string;
   private readonly v2: EntitlementCheckerOptions['v2'];
   private readonly lifetimeProductIds: () => readonly string[];
+  private readonly ultraEntitlementId: string;
 
   constructor(options: EntitlementCheckerOptions) {
     this.fetch = options.fetch;
@@ -260,6 +298,7 @@ export class EntitlementChecker {
     this.baseUrl = options.baseUrl ?? 'https://api.revenuecat.com';
     this.v2 = options.v2;
     this.lifetimeProductIds = options.lifetimeProductIds ?? (() => DEFAULT_LIFETIME_PRODUCT_IDS);
+    this.ultraEntitlementId = options.ultraEntitlementId ?? '';
   }
 
   async check(appUserId: string): Promise<EntitlementResult> {
@@ -334,14 +373,17 @@ export class EntitlementChecker {
       const customer = `${this.baseUrl}/v2/projects/${encodeURIComponent(v2.projectId)}/customers/${encodeURIComponent(appUserId)}`;
       const json = await this.getJson(`${customer}/active_entitlements`, v2.apiKey);
       if (json === null) return INACTIVE;
-      const result = entitlementFromActiveList(json, v2.entitlementInternalId);
+      const ultraId = v2.ultraEntitlementInternalId ?? '';
+      const result = entitlementFromActiveList(json, v2.entitlementInternalId, ultraId);
       if (!result.active) return result;
       // Only Pro customers cost the two extra reads (once per cache period).
       const [subs, purchases] = await Promise.all([
         this.getJson(`${customer}/subscriptions`, v2.apiKey),
         this.getJson(`${customer}/purchases`, v2.apiKey),
       ]);
-      return { ...result, ...purchaseFromV2(subs, purchases, v2.entitlementInternalId) };
+      // Ultra: the purchase that grants Ultra (never a lifetime one).
+      const granting = result.tier === 'ultra' ? ultraId : v2.entitlementInternalId;
+      return { ...result, ...purchaseFromV2(subs, purchases, granting) };
     }
     const key = this.apiKey();
     if (!key) {
@@ -352,7 +394,13 @@ export class EntitlementChecker {
       key,
     );
     if (json === null) return INACTIVE;
-    return entitlementFromSubscriber(json, this.entitlementId, this.now(), this.lifetimeProductIds());
+    return entitlementFromSubscriber(
+      json,
+      this.entitlementId,
+      this.now(),
+      this.lifetimeProductIds(),
+      this.ultraEntitlementId,
+    );
   }
 
   /** GET a RevenueCat JSON body; null for 404 (unknown customer). */

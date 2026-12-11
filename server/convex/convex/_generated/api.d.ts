@@ -9,8 +9,11 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as cloud_asks from "../cloud/asks.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as lib_cloud_asks from "../lib/cloud/asks.js";
+import type * as lib_cloud_plans from "../lib/cloud/plans.js";
 import type * as lib_social_idTokens from "../lib/social/idTokens.js";
 import type * as lib_social_username from "../lib/social/username.js";
 import type * as lib_social_wordlists from "../lib/social/wordlists.js";
@@ -44,8 +47,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  "cloud/asks": typeof cloud_asks;
   crons: typeof crons;
   http: typeof http;
+  "lib/cloud/asks": typeof lib_cloud_asks;
+  "lib/cloud/plans": typeof lib_cloud_plans;
   "lib/social/idTokens": typeof lib_social_idTokens;
   "lib/social/username": typeof lib_social_username;
   "lib/social/wordlists": typeof lib_social_wordlists;

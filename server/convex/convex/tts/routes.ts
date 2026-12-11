@@ -6,7 +6,7 @@
  *   POST /v1/tts     {voiceId, text, modelId?, rate?, previousText?, nextText?,
  *                    languageCode?} → NDJSON stream of
  *                    {audio_base64, alignment} chunks (24 kHz 16-bit PCM)
- *   GET  /v1/quota   {plan, limit, used, remaining, resetsAt, tiers, …} (credits)
+ *   GET  /v1/quota   {plan, limit, used, remaining, resetsAt, tiers, …} (units)
  *   GET  /v1/devices          the purchase's active devices
  *   POST /v1/devices/remove   {id} (from an active device of the same purchase)
  */
@@ -31,7 +31,8 @@ import {
   type ProxyResponse,
 } from '../lib/tts/handlers';
 import type { QuotaStore } from '../lib/tts/quota';
-import { resolveTiers } from '../lib/tts/tiers';
+import { monthlyAsksFor, monthlyCreditsFor, resolveAllowances } from '../lib/cloud/plans';
+import { resolveTiers, unitsOfCredits } from '../lib/tts/tiers';
 import type { FetchLike, Logger } from '../lib/tts/types';
 
 /** Environment variables (`npx convex env set NAME value`). */
@@ -54,7 +55,7 @@ const logger: Logger = {
 
 /**
  * The voice list is cached per isolate (module state may or may not survive
- * between requests; listing voices costs no ElevenLabs credits).
+ * between requests; listing voices costs no ElevenLabs units).
  */
 const voices = new VoiceCatalog({
   fetch: fetchFn,
@@ -69,10 +70,10 @@ function boolEnv(name: string): boolean {
 
 function quotaStore(ctx: ActionCtx): QuotaStore {
   return {
-    reserve: (key, credits, limits, nowMs, plan = 'subscription') =>
-      ctx.runMutation(internal.tts.usage.reserve, { key, plan, credits, nowMs, ...limits }),
-    refund: async (key, credits, nowMs) => {
-      await ctx.runMutation(internal.tts.usage.refund, { key, credits, nowMs });
+    reserve: (key, units, limits, nowMs, meta = { plan: 'subscription', tier: 'pro' }) =>
+      ctx.runMutation(internal.tts.usage.reserve, { key, ...meta, units, nowMs, ...limits }),
+    refund: async (key, units, nowMs) => {
+      await ctx.runMutation(internal.tts.usage.refund, { key, units, nowMs });
     },
     snapshot: (key, limits, nowMs) =>
       ctx.runQuery(internal.tts.usage.snapshot, { key, nowMs, ...limits }),
@@ -113,6 +114,7 @@ function entitlementCache(ctx: ActionCtx): EntitlementCache {
         active: entry.result.active,
         expiresAt: entry.result.expiresAt,
         plan: entry.result.plan,
+        tier: entry.result.tier,
         purchaseKey: entry.result.purchaseKey,
         checkedAt: entry.checkedAt,
       });
@@ -135,7 +137,10 @@ function depsFor(ctx: ActionCtx): ProxyDeps {
         apiKey: env('REVENUECAT_V2_SECRET_KEY'),
         projectId: env('REVENUECAT_PROJECT_ID'),
         entitlementInternalId: env('REVENUECAT_PRO_ENTITLEMENT_INTERNAL_ID'),
+        // Unset: no Ultra (everyone with an entitlement is Pro).
+        ultraEntitlementInternalId: env('RC_ULTRA_ENTITLEMENT_INTERNAL_ID'),
       }),
+      ultraEntitlementId: env('RC_ULTRA_ENTITLEMENT_ID'),
       cache: entitlementCache(ctx),
       lifetimeProductIds: () => {
         const ids = env('RC_LIFETIME_PRODUCT_IDS').split(',').map((s) => s.trim()).filter(Boolean);
@@ -144,14 +149,16 @@ function depsFor(ctx: ActionCtx): ProxyDeps {
     }),
     quota: quotaStore(ctx),
     voices,
-    // Credits per month: subscriptions vs lifetime (1 credit = 1 Standard character).
-    limits: (plan) => ({
-      monthlyCredits:
-        plan === 'lifetime'
-          ? intEnv('LIFETIME_MONTHLY_CHAR_QUOTA', 40_000)
-          : intEnv('MONTHLY_CHAR_QUOTA', 100_000),
+    // Credits per month by tier (PRO_MONTHLY_CREDITS, ULTRA_MONTHLY_CREDITS),
+    // metered in units (1 credit = 900 units = 1 Standard minute).
+    limits: (tier) => ({
+      monthlyUnits: unitsOfCredits(monthlyCreditsFor(tier, resolveAllowances(env))),
       requestsPerMinute: intEnv('REQUESTS_PER_MINUTE', 30),
     }),
+    askLimit: (tier) => monthlyAsksFor(tier, resolveAllowances(env)),
+    asks: {
+      snapshot: (key, limit, nowMs) => ctx.runQuery(internal.cloud.asks.snapshot, { key, limit, nowMs }),
+    },
     tiers: () =>
       resolveTiers({
         standardModel: env('TTS_MODEL_STANDARD') || env('TTS_MODEL'),

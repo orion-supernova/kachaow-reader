@@ -1,7 +1,7 @@
 /**
  * Monthly credit allowance (per purchase) and per-minute request limit.
  *
- * Credits: one per character on the Standard tier, more on Premium (see
+ * Units: one per character on the Standard tier, more on Premium (see
  * tiers.ts). The allowance is pooled per *quota key*: the purchase behind
  * Pro (`sub:…` / `purchase:…`), or `user:<app user id>` when no purchase
  * could be identified, so restoring Pro on another install shares one
@@ -12,30 +12,50 @@
  */
 
 export interface QuotaLimits {
-  /** Credits the plan grants per calendar month (UTC). */
-  monthlyCredits: number;
+  /** Units the plan grants per calendar month (UTC). */
+  monthlyUnits: number;
   /** Synthesis requests a key may start per minute. */
   requestsPerMinute: number;
   /**
-   * Extension point for future top-up packs: extra credits available on top
-   * of the plan this month (e.g. the unexpired, unspent remainder of packs
-   * granted to the purchase key). Always 0 today. A pack store would add it
-   * here and draw the overflow (`used - monthlyCredits`) from its grants.
+   * Extension point for top-up packs (future consumables
+   * `kachaow_credits_120` / `kachaow_credits_300`): extra units on top of
+   * the plan, i.e. [bonusUnitsFrom] the purchase key's grants. Always 0
+   * today. A pack store would pass it here and, after each reserve, draw the
+   * overflow (`used - monthlyUnits`) from its grants, oldest-expiring first.
    */
-  bonusCredits?: number;
+  bonusUnits?: number;
+}
+
+/** Top-up credits granted to a purchase key (not built yet: see [QuotaLimits.bonusUnits]). */
+export interface CreditGrant {
+  /** Credits still unspent. */
+  remainingCredits: number;
+  grantedAt: number;
+  /** [grantedAt] + [GRANT_VALID_MS]. */
+  expiresAt: number;
+}
+
+/** Bought credits last 12 months, and are used after the monthly allowance. */
+export const GRANT_VALID_MS = 365 * 24 * 60 * 60 * 1000;
+
+/** Units the unexpired grants still hold. */
+export function bonusUnitsFrom(grants: readonly CreditGrant[], nowMs: number, unitsPerCredit = 900): number {
+  return grants
+    .filter((g) => g.expiresAt > nowMs && g.remainingCredits > 0)
+    .reduce((sum, g) => sum + Math.round(g.remainingCredits * unitsPerCredit), 0);
 }
 
 /** The credit ceiling of [limits]: plan allowance plus any bonus. */
 export function ceilingOf(limits: QuotaLimits): number {
-  return limits.monthlyCredits + Math.max(0, limits.bonusCredits ?? 0);
+  return limits.monthlyUnits + Math.max(0, limits.bonusUnits ?? 0);
 }
 
 /** What is stored per quota key (Convex table `ttsMeters`). */
 export interface UsageDoc {
   /** Calendar month the counter belongs to, `YYYY-MM` (UTC). */
   period: string;
-  /** Credits used in [period]. */
-  credits: number;
+  /** Units used in [period]. */
+  units: number;
   /** Start of the current one-minute window (ms since epoch). */
   windowStart: number;
   /** Requests started in that window. */
@@ -43,7 +63,7 @@ export interface UsageDoc {
 }
 
 export interface QuotaSnapshot {
-  /** Credits this month (plan allowance plus bonus). */
+  /** Units this month (plan allowance plus bonus). */
   limit: number;
   used: number;
   remaining: number;
@@ -86,7 +106,7 @@ export function snapshotOf(
   limits: QuotaLimits,
   nowMs: number,
 ): QuotaSnapshot {
-  const used = doc && doc.period === periodOf(nowMs) ? doc.credits : 0;
+  const used = doc && doc.period === periodOf(nowMs) ? doc.units : 0;
   const limit = ceilingOf(limits);
   return {
     limit,
@@ -97,19 +117,19 @@ export function snapshotOf(
 }
 
 /**
- * Whether a request costing [credits] may go ahead, and the usage
+ * Whether a request costing [units] may go ahead, and the usage
  * document after it. A request that would cross the monthly limit is
  * refused whole (the app then narrates that sentence on-device).
  */
 export function decide(
   doc: UsageDoc | undefined,
-  credits: number,
+  units: number,
   limits: QuotaLimits,
   nowMs: number,
 ): QuotaDecision {
   const period = periodOf(nowMs);
   const windowStart = Math.floor(nowMs / MINUTE) * MINUTE;
-  const used = doc && doc.period === period ? doc.credits : 0;
+  const used = doc && doc.period === period ? doc.units : 0;
   const windowCount =
     doc && doc.windowStart === windowStart ? doc.windowCount : 0;
   const resetsAt = periodResetsAt(nowMs);
@@ -121,7 +141,7 @@ export function decide(
     resetsAt: resetsAt.toISOString(),
   };
 
-  if (used + credits > limit) {
+  if (used + units > limit) {
     return {
       ok: false,
       reason: 'quota_exceeded',
@@ -140,12 +160,12 @@ export function decide(
       ...base,
     };
   }
-  const nextUsed = used + credits;
+  const nextUsed = used + units;
   return {
     ok: true,
     next: {
       period,
-      credits: nextUsed,
+      units: nextUsed,
       windowStart,
       windowCount: windowCount + 1,
     },
@@ -156,14 +176,14 @@ export function decide(
   };
 }
 
-/** Gives back [credits] (synthesis failed before any audio was produced). */
+/** Gives back [units] (synthesis failed before any audio was produced). */
 export function refunded(
   doc: UsageDoc | undefined,
-  credits: number,
+  units: number,
   nowMs: number,
 ): UsageDoc | undefined {
   if (!doc || doc.period !== periodOf(nowMs)) return doc;
-  return { ...doc, credits: Math.max(0, doc.credits - credits) };
+  return { ...doc, units: Math.max(0, doc.units - units) };
 }
 
 /** Atomic persistence of usage documents. */
@@ -171,12 +191,12 @@ export interface QuotaStore {
   /** Atomically decides and, when allowed, records the usage. */
   reserve(
     key: string,
-    credits: number,
+    units: number,
     limits: QuotaLimits,
     nowMs: number,
-    plan?: 'subscription' | 'lifetime',
+    meta?: { plan: 'subscription' | 'lifetime'; tier: 'pro' | 'ultra' },
   ): Promise<QuotaDecision>;
-  refund(key: string, credits: number, nowMs: number): Promise<void>;
+  refund(key: string, units: number, nowMs: number): Promise<void>;
   snapshot(
     key: string,
     limits: QuotaLimits,
@@ -190,17 +210,17 @@ export class MemoryQuotaStore implements QuotaStore {
 
   async reserve(
     key: string,
-    credits: number,
+    units: number,
     limits: QuotaLimits,
     nowMs: number,
   ): Promise<QuotaDecision> {
-    const decision = decide(this.docs.get(key), credits, limits, nowMs);
+    const decision = decide(this.docs.get(key), units, limits, nowMs);
     if (decision.ok) this.docs.set(key, decision.next);
     return decision;
   }
 
-  async refund(key: string, credits: number, nowMs: number): Promise<void> {
-    const next = refunded(this.docs.get(key), credits, nowMs);
+  async refund(key: string, units: number, nowMs: number): Promise<void> {
+    const next = refunded(this.docs.get(key), units, nowMs);
     if (next) this.docs.set(key, next);
   }
 

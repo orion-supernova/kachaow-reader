@@ -1,13 +1,13 @@
 /**
- * Studio Voices quality tiers and the credit unit.
+ * Studio Voices quality tiers, units and credits.
  *
- * The monthly allowance is counted in credits. One credit is one character
- * on the Standard tier; Premium uses a costlier model and charges
- * [TierConfig.premium.weight] credits per character (default 2). The app
- * picks a tier, never a raw model id: the server maps tier → model.
+ * Meters count *units*: one per character on the Standard tier; Premium
+ * uses a costlier model and charges [TierConfig.premium.weight] units per
+ * character (default 2). The app picks a tier, never a raw model id: the
+ * server maps tier → model.
  *
- * People see the allowance as listening time, converted at
- * [CHARS_PER_MINUTE] characters per minute of speech (Standard).
+ * Allowances are set and shown in *credits*: one credit is one minute of
+ * Standard speech, [CHARS_PER_MINUTE] units (a Premium minute costs two).
  */
 import { ALLOWED_MODELS } from './elevenlabs';
 
@@ -15,7 +15,7 @@ export const TIERS = ['standard', 'premium'] as const;
 export type Tier = (typeof TIERS)[number];
 export const DEFAULT_TIER: Tier = 'standard';
 
-/** Characters of speech per minute (≈150 words). Converts credits to time. */
+/** Characters of speech per minute (≈150 words). Converts units to time. */
 export const CHARS_PER_MINUTE = 900;
 
 export const DEFAULT_STANDARD_MODEL = 'eleven_flash_v2_5';
@@ -24,7 +24,7 @@ export const DEFAULT_PREMIUM_WEIGHT = 2;
 
 export interface TierSpec {
   model: string;
-  /** Credits charged per character. */
+  /** Units charged per character. */
   weight: number;
 }
 
@@ -58,14 +58,24 @@ export function isTier(v: unknown): v is Tier {
   return typeof v === 'string' && (TIERS as readonly string[]).includes(v);
 }
 
-/** Credits a text of [chars] characters costs on a tier of [weight]. */
-export function creditsFor(chars: number, weight: number): number {
+/** Units in [credits] credits. */
+export function unitsOfCredits(credits: number): number {
+  return Math.round(credits * CHARS_PER_MINUTE);
+}
+
+/** Credits in [units] units, to one decimal (down, so "left" never overstates). */
+export function creditsOfUnits(units: number): number {
+  return Math.floor((units / CHARS_PER_MINUTE) * 10) / 10;
+}
+
+/** Units a text of [chars] characters costs on a tier of [weight]. */
+export function unitsFor(chars: number, weight: number): number {
   return Math.ceil(chars * weight);
 }
 
-/** Whole minutes of listening [credits] buy on a tier of [weight]. */
-export function minutesFor(credits: number, weight: number): number {
-  return Math.max(0, Math.floor(credits / (CHARS_PER_MINUTE * weight)));
+/** Whole minutes of listening [units] buy on a tier of [weight]. */
+export function minutesFor(units: number, weight: number): number {
+  return Math.max(0, Math.floor(units / (CHARS_PER_MINUTE * weight)));
 }
 
 /** Per-tier listening time for the quota endpoint. */

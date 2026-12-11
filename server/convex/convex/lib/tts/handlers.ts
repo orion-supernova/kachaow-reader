@@ -14,11 +14,14 @@ import {
   EntitlementUnavailableError,
   isPlausibleAppUserId,
   type Plan,
+  type ProTier,
 } from './entitlement';
 import { periodStartsAt, QuotaLimits, QuotaSnapshot, QuotaStore } from './quota';
+import type { AskSnapshot } from '../cloud/asks';
 import {
   CHARS_PER_MINUTE,
-  creditsFor,
+  creditsOfUnits,
+  unitsFor,
   DEFAULT_TIER,
   isTier,
   TierConfig,
@@ -52,8 +55,12 @@ export interface ProxyDeps {
   entitlements: EntitlementChecker;
   quota: QuotaStore;
   voices: VoiceCatalog;
-  /** The monthly allowance (credits) and request rate for a plan. */
-  limits: (plan: Plan) => QuotaLimits;
+  /** The monthly allowance (in units) and request rate for a tier. */
+  limits: (tier: ProTier) => QuotaLimits;
+  /** Cloud Ask questions per month for a tier (0: none). */
+  askLimit?: (tier: ProTier) => number;
+  /** This month's cloud Ask count (read-only here). */
+  asks?: { snapshot(key: string, limit: number, nowMs: number): Promise<AskSnapshot> };
   /** Tier → model and credit weight (env TTS_MODEL_STANDARD/PREMIUM, TTS_PREMIUM_WEIGHT). */
   tiers: () => TierConfig;
   maxCharsPerRequest: () => number;
@@ -129,6 +136,8 @@ function bypassesEntitlement(req: ProxyRequest, deps: ProxyDeps): boolean {
 export interface Caller {
   appUserId: string;
   plan: Plan;
+  /** Pro or Ultra: decides the allowances. */
+  tier: ProTier;
   /** Purchase key (`sub:…`, `purchase:…`) or `user:<app user id>`. */
   key: string;
 }
@@ -150,7 +159,7 @@ async function authorize(
 
   if (bypassesEntitlement(req, deps)) {
     deps.logger.warn('entitlement check bypassed (operator test token)');
-    return { appUserId, plan: 'subscription', key: `user:${appUserId}` };
+    return { appUserId, plan: 'subscription', tier: 'pro', key: `user:${appUserId}` };
   }
 
   try {
@@ -163,6 +172,7 @@ async function authorize(
     return {
       appUserId,
       plan: ent.plan ?? 'subscription',
+      tier: ent.tier ?? 'pro',
       key: ent.purchaseKey ?? `user:${appUserId}`,
     };
   } catch (e) {
@@ -217,7 +227,7 @@ async function admitDevice(
     await notify(deps, {
       kind: 'devices',
       key: caller.key,
-      plan: caller.plan,
+      plan: `${caller.tier}/${caller.plan}`,
       counts: { distinct24h: result.distinct24h, max },
     });
   }
@@ -301,7 +311,7 @@ export async function handleTts(
   const deviceError = await admitDevice(req, deps, caller);
   if (deviceError) return deviceError;
   const { key } = caller;
-  const credits = creditsFor(chars, tierSpec.weight);
+  const units = unitsFor(chars, tierSpec.weight);
 
   let voiceAllowed: boolean;
   try {
@@ -317,16 +327,16 @@ export async function handleTts(
   }
 
   const now = deps.now();
-  const limits = deps.limits(caller.plan);
-  const decision = await deps.quota.reserve(key, credits, limits, now, caller.plan);
+  const limits = deps.limits(caller.tier);
+  const decision = await deps.quota.reserve(key, units, limits, now, { plan: caller.plan, tier: caller.tier });
   if (
     (decision.ok || decision.reason === 'quota_exceeded') &&
-    isEarlyExhaustion(decision, decision.ok ? 0 : credits, now)
+    isEarlyExhaustion(decision, decision.ok ? 0 : units, now)
   ) {
     await notify(deps, {
       kind: 'quota_early',
       key,
-      plan: caller.plan,
+      plan: `${caller.tier}/${caller.plan}`,
       counts: { used: decision.used, limit: decision.limit },
     });
   }
@@ -357,7 +367,7 @@ export async function handleTts(
 
   const refund = async () => {
     try {
-      await deps.quota.refund(key, credits, deps.now());
+      await deps.quota.refund(key, units, deps.now());
     } catch (e) {
       deps.logger.error('quota refund failed', { message: (e as Error).message });
     }
@@ -392,20 +402,20 @@ export async function handleTts(
     const detail = await upstream.text().catch(() => '');
     const restored = {
       ...decision,
-      used: decision.used - credits,
-      remaining: decision.remaining + credits,
+      used: decision.used - units,
+      remaining: decision.remaining + units,
     };
     return mapUpstreamError(upstream.status, detail, deps.logger, quotaHeaders(restored));
   }
 
-  deps.logger.info('tts', { chars, credits, tier, remaining: decision.remaining });
+  deps.logger.info('tts', { chars, units, tier, remaining: decision.remaining });
   return {
     status: 200,
     headers: {
       'Content-Type': 'application/x-ndjson',
       'Cache-Control': 'no-store',
       'X-Tts-Tier': tier,
-      'X-Tts-Credits': String(credits),
+      'X-Tts-Units': String(units),
       ...quotaHeaders(decision),
     },
     stream: upstream.body,
@@ -439,7 +449,7 @@ export function mapUpstreamError(
     logger.warn('ElevenLabs rejected request', { status, code });
     return json(400, errorBody('invalid_request', 'The speech service rejected this text.'), headers);
   }
-  // 401/402/403: our key, plan or credits — never the user's fault.
+  // 401/402/403: our key, plan or units — never the user's fault.
   logger.error('ElevenLabs error', { status, code });
   return json(
     503,
@@ -479,7 +489,7 @@ export async function handleVoices(
 }
 
 /**
- * `GET /quota` — this month's allowance for the calling Pro user: credits,
+ * `GET /quota` — this month's allowance for the calling Pro user: units,
  * and what they buy as listening time on each tier.
  */
 export async function handleQuota(
@@ -494,13 +504,26 @@ export async function handleQuota(
   const deviceError = await admitDevice(req, deps, caller);
   if (deviceError) return deviceError;
   const now = deps.now();
-  const snapshot = await deps.quota.snapshot(caller.key, deps.limits(caller.plan), now);
+  const snapshot = await deps.quota.snapshot(caller.key, deps.limits(caller.tier), now);
+  const askLimit = deps.askLimit?.(caller.tier) ?? 0;
+  const cloudAsk = deps.asks
+    ? await deps.asks.snapshot(caller.key, askLimit, now)
+    : { limit: askLimit, used: 0, remaining: askLimit, resetsAt: snapshot.resetsAt };
   return json(
     200,
     {
       ...snapshot,
       plan: caller.plan,
-      unit: 'credits',
+      tier: caller.tier,
+      // limit / used / remaining above are units (1 per Standard character);
+      // credits are what people see (1 credit = 1 minute of Standard speech).
+      unit: 'units',
+      credits: {
+        limit: creditsOfUnits(snapshot.limit),
+        used: Math.ceil((snapshot.used / CHARS_PER_MINUTE) * 10) / 10,
+        remaining: creditsOfUnits(snapshot.remaining),
+      },
+      cloudAsk,
       periodStart: periodStartsAt(now).toISOString(),
       maxCharsPerRequest: deps.maxCharsPerRequest(),
       charsPerMinute: CHARS_PER_MINUTE,

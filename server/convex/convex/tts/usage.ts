@@ -10,12 +10,13 @@ import { internalMutation, internalQuery, type QueryCtx } from '../_generated/se
 import { decide, refunded, snapshotOf, type UsageDoc } from '../lib/tts/quota';
 
 const limitsArgs = {
-  monthlyCredits: v.number(),
+  monthlyUnits: v.number(),
   requestsPerMinute: v.number(),
-  bonusCredits: v.optional(v.number()),
+  bonusUnits: v.optional(v.number()),
 };
 
 const plan = v.union(v.literal('subscription'), v.literal('lifetime'));
+const tier = v.union(v.literal('pro'), v.literal('ultra'));
 
 async function meterRow(ctx: QueryCtx, key: string) {
   return ctx.db
@@ -28,20 +29,20 @@ function toDoc(row: Awaited<ReturnType<typeof meterRow>>): UsageDoc | undefined 
   if (!row) return undefined;
   return {
     period: row.period,
-    credits: row.credits,
+    units: row.units,
     windowStart: row.windowStart,
     windowCount: row.windowCount,
   };
 }
 
-/** Atomically decides and, when allowed, records a request of [credits]. */
+/** Atomically decides and, when allowed, records a request of [units]. */
 export const reserve = internalMutation({
-  args: { key: v.string(), plan, credits: v.number(), nowMs: v.number(), ...limitsArgs },
-  handler: async (ctx, { key, plan, credits, nowMs, ...limits }) => {
+  args: { key: v.string(), plan, tier, units: v.number(), nowMs: v.number(), ...limitsArgs },
+  handler: async (ctx, { key, plan, tier, units, nowMs, ...limits }) => {
     const row = await meterRow(ctx, key);
-    const decision = decide(toDoc(row), credits, limits, nowMs);
+    const decision = decide(toDoc(row), units, limits, nowMs);
     if (decision.ok) {
-      const next = { ...decision.next, plan, updatedAt: nowMs };
+      const next = { ...decision.next, plan, tier, updatedAt: nowMs };
       if (row) await ctx.db.patch(row._id, next);
       else await ctx.db.insert('ttsMeters', { key, ...next });
     }
@@ -49,13 +50,13 @@ export const reserve = internalMutation({
   },
 });
 
-/** Gives back [credits] after a synthesis failed before producing audio. */
+/** Gives back [units] after a synthesis failed before producing audio. */
 export const refund = internalMutation({
-  args: { key: v.string(), credits: v.number(), nowMs: v.number() },
-  handler: async (ctx, { key, credits, nowMs }) => {
+  args: { key: v.string(), units: v.number(), nowMs: v.number() },
+  handler: async (ctx, { key, units, nowMs }) => {
     const row = await meterRow(ctx, key);
     const doc = toDoc(row);
-    const next = refunded(doc, credits, nowMs);
+    const next = refunded(doc, units, nowMs);
     if (row && next && next !== doc) {
       await ctx.db.patch(row._id, { ...next, updatedAt: nowMs });
     }

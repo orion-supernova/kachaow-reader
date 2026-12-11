@@ -54,6 +54,12 @@ export const sweep = internalMutation({
       .take(BATCH);
     for (const row of prunedDevices) await ctx.db.delete(row._id);
 
+    const idleAsks = await ctx.db
+      .query('askMeters')
+      .withIndex('by_updatedAt', (q) => q.lt('updatedAt', now - USAGE_TTL_MS))
+      .take(BATCH);
+    for (const row of idleAsks) await ctx.db.delete(row._id);
+
     const oldAlerts = await ctx.db
       .query('abuseAlerts')
       .withIndex('by_sentAt', (q) => q.lt('sentAt', now - ALERT_TTL_MS))
@@ -119,6 +125,7 @@ export const sweep = internalMutation({
       usage: idleUsage.length,
       legacyUsage: legacyUsage.length,
       devices: prunedDevices.length,
+      asks: idleAsks.length,
       alerts: oldAlerts.length,
       friendRequests: expiredRequests.length,
       activity: fadedActivity.length,
