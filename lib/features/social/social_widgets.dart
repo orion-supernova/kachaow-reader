@@ -132,6 +132,13 @@ String socialErrorText(AppLocalizations l10n, Object error) {
       'not_configured' => l10n.socialErrNotConfigured,
       'invalid_token' => l10n.socialErrSignIn,
       'age_not_confirmed' => l10n.socialAgeRequired,
+      'club_full' => l10n.clubErrFull,
+      'club_limit' => l10n.clubErrLimit,
+      'removed_from_club' => l10n.clubRemovedBody,
+      'no_book' => l10n.clubNoBookYet,
+      'moderator_limit' => l10n.clubErrModeratorLimit,
+      'text_not_allowed' => l10n.clubErrTextNotAllowed,
+      'invalid_argument' => l10n.clubErrInvalid,
       _ => l10n.socialErrGeneric,
     };
   }

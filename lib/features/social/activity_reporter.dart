@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../l10n/app_localizations.dart';
+import '../clubs/club_providers.dart' show clubProgressSyncProvider;
 
 import 'social_api.dart';
 import 'social_auth.dart';
@@ -200,6 +201,21 @@ class FriendActivityReporter {
   void closed(ActivitySession session) {
     if (identical(current, session)) current = null;
   }
+
+  /// Book clubs reading this book hear where you got to (at most once a
+  /// minute per club; see [ClubProgressSync]).
+  void bookClosed(ActivityBook book, double progress) {
+    unawaited(
+      _ref
+          .read(clubProgressSyncProvider)
+          .bookClosed(
+            bookId: book.id,
+            title: book.title,
+            author: book.author,
+            progress: progress,
+          ),
+    );
+  }
 }
 
 final friendActivityReporterProvider = Provider<FriendActivityReporter>(
@@ -234,6 +250,7 @@ void endReaderActivity(
 }) {
   reporter.closed(session);
   unawaited(session.close(finished: progress >= 0.99));
+  reporter.bookClosed(session.book, progress);
 }
 
 /// The reader menu's "Private session" row: flips it and says what changed.

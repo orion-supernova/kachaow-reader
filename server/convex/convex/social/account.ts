@@ -15,6 +15,7 @@ import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { action, internalMutation, internalQuery, type MutationCtx } from '../_generated/server';
 import { IdTokenError, revokeAppleAuthorization, verifyIdToken } from '../lib/social/idTokens';
+import { deletePostsBy, leaveAllClubs } from '../clubs/clubs';
 import { fail, USERNAME_HOLD_MS } from './helpers';
 
 const BATCH = 100;
@@ -183,6 +184,10 @@ async function step(ctx: MutationCtx, userId: Id<'users'>): Promise<boolean> {
       return true;
     }
   }
+
+  // Book clubs: memberships go (ownership is handed over), then posts.
+  if (await leaveAllClubs(ctx, userId, Date.now())) return true;
+  if (await deletePostsBy(ctx, userId, Date.now())) return true;
 
   // Reports stay for review, without a link to the person who left.
   const filed = await ctx.db

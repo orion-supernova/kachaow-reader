@@ -8,6 +8,7 @@ import { httpRouter } from 'convex/server';
 
 import * as ask from './ask/routes';
 import { auth } from './auth';
+import * as clubs from './clubs/http';
 import * as social from './social/http';
 import * as tts from './tts/routes';
 
@@ -25,8 +26,10 @@ for (const method of ['GET', 'POST'] as const) {
   http.route({ path: '/v1/ask', method, handler: ask.ask });
 }
 
-// Social: invite links / QR codes, and Android's Sign in with Apple bounce.
+// Social: friend invite links / QR codes, and Android's Sign in with Apple bounce.
 http.route({ pathPrefix: '/v1/add/', method: 'GET', handler: social.invite });
+// Book clubs: club invite links / QR codes.
+http.route({ pathPrefix: '/v1/club/', method: 'GET', handler: clubs.invite });
 http.route({ path: '/v1/auth/apple/callback', method: 'POST', handler: social.appleCallback });
 
 auth.addHttpRoutes(http);

@@ -244,8 +244,16 @@ export default defineSchema({
       v.literal('harassment'),
       v.literal('impersonation'),
       v.literal('other'),
+      // Book clubs: a post that gives away what happens later, or is off topic.
+      v.literal('spoiler'),
+      v.literal('offTopic'),
     ),
     details: v.optional(v.string()),
+    /** Book clubs: the club (and post) reported. */
+    clubId: v.optional(v.id('clubs')),
+    postId: v.optional(v.id('clubPosts')),
+    /** The post's text or the club's name as reported (posts can be deleted later). */
+    excerpt: v.optional(v.string()),
     createdAt: v.number(),
     resolvedAt: v.optional(v.number()),
   })
@@ -263,4 +271,93 @@ export default defineSchema({
   })
     .index('by_key', ['key'])
     .index('by_updatedAt', ['updatedAt']),
+
+  // ---- Book clubs (convex/clubs/, docs/book-clubs.md) ----
+
+  /**
+   * A small private group reading one book together. Found only through
+   * its invite link or code: there is no directory and no search.
+   */
+  clubs: defineTable({
+    /** 1–40 characters. */
+    name: v.string(),
+    emoji: v.optional(v.string()),
+    ownerId: v.id('users'),
+    /** Random, resettable: the link, QR code and typed code all carry it. */
+    inviteCode: v.string(),
+    /**
+     * The current book: metadata only. Every member reads their own copy;
+     * no book file ever goes through the server.
+     */
+    book: v.optional(
+      v.object({
+        title: v.string(),
+        author: v.string(),
+        language: v.optional(v.string()),
+        /** `starter:<id>` | `gutenberg:<n>` | `wikisource:<page>` | `isbn:<n>`. */
+        source: v.optional(v.string()),
+        /** Which book posts and progress belong to (changes with the book). */
+        key: v.string(),
+        startedAt: v.number(),
+      }),
+    ),
+    /** Earlier club books, newest last (at most 20 kept). */
+    pastBooks: v.array(v.object({ title: v.string(), author: v.string(), endedAt: v.number() })),
+    /** Active members, owner included. */
+    memberCount: v.number(),
+    createdAt: v.number(),
+    /** Soft delete: gone for everyone at once, rows purged right after. */
+    deletedAt: v.optional(v.number()),
+  })
+    .index('by_inviteCode', ['inviteCode'])
+    .index('by_ownerId', ['ownerId'])
+    .index('by_deletedAt', ['deletedAt']),
+
+  clubMembers: defineTable({
+    clubId: v.id('clubs'),
+    userId: v.id('users'),
+    role: v.union(v.literal('owner'), v.literal('moderator'), v.literal('member')),
+    status: v.union(v.literal('active'), v.literal('removed')),
+    /** 0–100 in the club's current book (unset: not started). */
+    progressPct: v.optional(v.number()),
+    /** Others see "Reading" without a number. */
+    progressHidden: v.boolean(),
+    progressAt: v.optional(v.number()),
+    /** Finished the current book: no posts are hidden from them. */
+    finishedAt: v.optional(v.number()),
+    /** For the unread count: posts newer than this are new. */
+    lastReadAt: v.optional(v.number()),
+    /** For a removed member: the invite code they can't rejoin with. */
+    removedCode: v.optional(v.string()),
+    joinedAt: v.number(),
+  })
+    .index('by_club_status', ['clubId', 'status'])
+    .index('by_user_status', ['userId', 'status'])
+    .index('by_club_user', ['clubId', 'userId']),
+
+  /** A discussion post, pinned to a place in the club book (the spoiler key). */
+  clubPosts: defineTable({
+    clubId: v.id('clubs'),
+    /** Unset after the writer deletes their account. */
+    authorId: v.optional(v.id('users')),
+    /** The club book this post belongs to (`clubs.book.key`). */
+    bookKey: v.string(),
+    parentId: v.optional(v.id('clubPosts')),
+    /** Up to 1,000 characters; emptied when the post is removed. */
+    body: v.string(),
+    /** Up to 280 characters quoted from the book. */
+    quote: v.optional(v.string()),
+    /** 0–100: the writer's place, or the parent's if that is later. */
+    positionPct: v.number(),
+    chapterIndex: v.optional(v.number()),
+    chapterTitle: v.optional(v.string()),
+    /** Removed but kept as a marker because others replied to it. */
+    removedAt: v.optional(v.number()),
+    removedByModerator: v.optional(v.boolean()),
+    createdAt: v.number(),
+  })
+    .index('by_club_book_position', ['clubId', 'bookKey', 'positionPct'])
+    .index('by_club_createdAt', ['clubId', 'createdAt'])
+    .index('by_parent', ['parentId'])
+    .index('by_authorId', ['authorId']),
 });

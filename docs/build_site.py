@@ -41,7 +41,7 @@ NAV = [
         ("accessibility.md", "Accessibility", "Screen readers, text size, contrast"),
         ("voices-research.md", "Voices research", "On-device and cloud voice options"),
         ("voice-quality.md", "Studio Voices quality", "Why ours sounded worse than ElevenReader, A/B samples, the fix"),
-        ("book-clubs.md", "Book clubs", "Proposal: invite-only clubs with spoiler-safe discussion"),
+        ("book-clubs.md", "Book clubs", "Invite-only clubs with spoiler-safe discussion: what v1 ships and what's next"),
     ]),
 ]
 

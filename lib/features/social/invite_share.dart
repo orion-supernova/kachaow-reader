@@ -31,10 +31,21 @@ Future<void> shareInviteLink(
 /// The invite link as a QR code on a white card (scanners want dark on
 /// light, whatever the app theme).
 class InviteQrCode extends StatelessWidget {
-  const InviteQrCode({super.key, required this.code, this.size = 200});
+  const InviteQrCode({
+    super.key,
+    required this.code,
+    this.size = 200,
+    this.url,
+    this.semanticsLabel,
+  });
 
   final String code;
   final double size;
+
+  /// The link to encode; the friend invite link for [code] by default
+  /// (book clubs pass their own).
+  final String? url;
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +57,10 @@ class InviteQrCode extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: QrImageView(
-        data: SocialConfig.inviteUrl(code),
+        data: url ?? SocialConfig.inviteUrl(code),
         size: size,
         padding: EdgeInsets.zero,
-        semanticsLabel: l10n.socialShowQr,
+        semanticsLabel: semanticsLabel ?? l10n.socialShowQr,
         eyeStyle: const QrEyeStyle(
           eyeShape: QrEyeShape.square,
           color: Color(0xFF1A1714),

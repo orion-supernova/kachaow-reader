@@ -5605,4 +5605,624 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clsBrowseLine => 'İndirebileceğin binlerce telifsiz kitap';
+
+  @override
+  String get clubsHeader => 'Kitap kulüpleri';
+
+  @override
+  String get clubsEmptyTitle => 'Birlikte okuyun';
+
+  @override
+  String get clubsEmptyBody => 'Küçük bir kulüp kur, bir kitap seç ve insanları bir bağlantıyla ya da QR koduyla davet et. Kimse henüz gelmediği bir bölümle ilgili paylaşımları görmez.';
+
+  @override
+  String get clubStart => 'Kulüp kur';
+
+  @override
+  String get clubJoinWithCode => 'Kodla katıl';
+
+  @override
+  String clubLimitBody(int cap) {
+    return 'Aynı anda en fazla $cap kulüpte olabilirsin. Yeni bir kulüp kurmak için önce birinden ayrılman gerekiyor.';
+  }
+
+  @override
+  String get clubStartIntro => 'Kulüp, aynı kitabı birlikte okuyan küçük ve özel bir gruptur. Kulüp hazır olunca insanları bir bağlantıyla ya da QR koduyla davet edebilirsin.';
+
+  @override
+  String get clubName => 'Ad';
+
+  @override
+  String get clubNameHint => 'Pazar Okurları';
+
+  @override
+  String get clubBook => 'Kitap';
+
+  @override
+  String get clubPickBook => 'Kitap seç';
+
+  @override
+  String get clubPickBookLater => 'Kitabı daha sonra da seçebilirsin.';
+
+  @override
+  String get clubChangeAnyTime => 'Kitabı istediğin zaman değiştirebilirsin.';
+
+  @override
+  String clubChosenBook(String title) {
+    return 'Kitap: $title';
+  }
+
+  @override
+  String get clubBrowseClassics => 'Ücretsiz klasiklere göz at';
+
+  @override
+  String get clubOwnCopyNote => 'Yalnızca kitabın adı ve yazarı paylaşılır. Her üye kendi kopyasını okur.';
+
+  @override
+  String get clubCreate => 'Kulübü kur';
+
+  @override
+  String get clubTitle => 'Kitap kulübü';
+
+  @override
+  String get clubGoneTitle => 'Bu kulüp artık yok';
+
+  @override
+  String get clubGoneBody => 'Kulüp silinmiş olabilir ya da artık üyesi değilsin.';
+
+  @override
+  String get clubNoBookTitle => 'Henüz kitap seçilmedi';
+
+  @override
+  String get clubNoBookManager => 'Kulübün ilk okuyacağı kitabı seç.';
+
+  @override
+  String get clubNoBookMember => 'Kulübün kurucusu yakında bir kitap seçecek.';
+
+  @override
+  String get clubNoBookYet => 'Kulüp henüz bir kitap seçmedi.';
+
+  @override
+  String get clubNoBookShort => 'Henüz kitap yok';
+
+  @override
+  String get clubWhereEveryoneIs => 'Kim nerede';
+
+  @override
+  String clubMembers(int count) {
+    return '$count üye';
+  }
+
+  @override
+  String get clubInvite => 'Davet et';
+
+  @override
+  String get clubJustYou => 'Şimdilik kulüpte yalnızca sen varsın. İnsanları bir bağlantıyla ya da QR koduyla davet edebilirsin.';
+
+  @override
+  String get clubDiscussion => 'Sohbet';
+
+  @override
+  String get clubYouFinished => 'Kitabı bitirdin';
+
+  @override
+  String clubUpTo(String pct) {
+    return 'Görünen sınır: $pct';
+  }
+
+  @override
+  String clubPct(String value) {
+    return '%$value';
+  }
+
+  @override
+  String get clubSpoilerNote => 'Her paylaşım kitapta yazıldığı yere bağlıdır. Sen yalnızca geldiğin yere kadar olanları görürsün.';
+
+  @override
+  String get clubWritePost => 'Paylaşım yaz';
+
+  @override
+  String get clubSettings => 'Kulüp ayarları';
+
+  @override
+  String get clubReadingNow => 'Şu an okunan';
+
+  @override
+  String clubYourPlace(String pct) {
+    return 'Senin yerin: $pct';
+  }
+
+  @override
+  String get clubOpenBook => 'Kitabı aç';
+
+  @override
+  String get clubChangeMyCopy => 'Başka bir kopya seç';
+
+  @override
+  String get clubGetStarterBody => 'Bu kitap uygulamayla birlikte geliyor. Birlikte okumak için kitaplığına ekleyebilirsin.';
+
+  @override
+  String get clubAddToLibrary => 'Kitaplığıma ekle';
+
+  @override
+  String get clubGetClassicBody => 'Bu kitap ücretsiz bir klasik. Birlikte okumak için kitaplığına indirebilirsin.';
+
+  @override
+  String get clubDownloadFree => 'Ücretsiz indir';
+
+  @override
+  String get clubGetOwnBody => 'Bu kitap henüz kitaplığında yok. Kendi kopyanı edinip kitaplığına eklediğinde burada kendiliğinden görünür. Ücretsiz bir klasikse senin için arayabiliriz.';
+
+  @override
+  String get clubLookInClassics => 'Ücretsiz klasiklerde ara';
+
+  @override
+  String get clubIHaveIt => 'Kitap zaten kitaplığımda';
+
+  @override
+  String get clubNotInClassics => 'Bu kitap ücretsiz klasikler arasında yok. Kendi kopyanı kitaplığına ekleyebilirsin.';
+
+  @override
+  String get clubWhichIsClubBook => 'Kulübün kitabı hangisi?';
+
+  @override
+  String get clubLibraryEmpty => 'Kitaplığın boş';
+
+  @override
+  String get clubLibraryEmptyBody => 'Önce bir kitap ekleyebilir ya da kulübü kurup kitabı sonra seçebilirsin.';
+
+  @override
+  String clubReadingTitle(String title) {
+    return 'Okunan kitap: $title';
+  }
+
+  @override
+  String clubReadingTitleBy(String title, String author) {
+    return 'Okunan kitap: $author, $title';
+  }
+
+  @override
+  String clubStartedBy(String name) {
+    return 'Kuran: $name';
+  }
+
+  @override
+  String get clubAlreadyMember => 'Bu kulübün zaten üyesisin.';
+
+  @override
+  String get clubJoinBody => 'Paylaşımlar, ilgili oldukları yere gelene kadar gizli kalır. Kulübe katılmak seni kimseyle arkadaş yapmaz.';
+
+  @override
+  String get clubRemovedBody => 'Bu kulüpten çıkarıldın. Geri dönmek istersen yeni bir bağlantı isteyebilirsin.';
+
+  @override
+  String clubFullBody(int cap) {
+    return 'Bu kulüp dolu. Bir kulüpte en fazla $cap üye olabilir.';
+  }
+
+  @override
+  String get clubOpen => 'Kulübü aç';
+
+  @override
+  String get clubJoin => 'Kulübe katıl';
+
+  @override
+  String get clubJoinedToast => 'Kulübe katıldın. Hoş geldin!';
+
+  @override
+  String get clubInviteExpired => 'Bu davet artık geçerli değil';
+
+  @override
+  String get clubInviteExpiredBody => 'Kulüpten yeni bir bağlantı ya da kod isteyebilirsin.';
+
+  @override
+  String get clubInviteTitle => 'Kulübe davet et';
+
+  @override
+  String clubQrLabel(String name) {
+    return '$name kulübüne katılmak için QR kodu';
+  }
+
+  @override
+  String get clubInviteHint => 'Yanındaki biri bu kodu tarayabilir. Bağlantıyı paylaşabilir ya da aşağıdaki kodu okuyabilirsin.';
+
+  @override
+  String clubCopyCode(String code) {
+    return 'Kulüp kodu $code. Kopyala';
+  }
+
+  @override
+  String get clubCodeCopied => 'Kod kopyalandı';
+
+  @override
+  String get clubShareLink => 'Davet bağlantısını paylaş';
+
+  @override
+  String clubShareText(String name, String url, String code) {
+    return 'Ka-Chaow\'daki kitap kulübüm $name seni bekliyor: $url\nİstersen uygulamada $code koduyla da katılabilirsin.';
+  }
+
+  @override
+  String get clubCodeHint => 'abcde-fghij';
+
+  @override
+  String get clubContinue => 'Devam';
+
+  @override
+  String get clubCodeInvalid => 'Bu bir kulüp koduna benzemiyor. Kontrol edip yeniden dener misin?';
+
+  @override
+  String clubChapter(int number) {
+    return '$number. bölüm';
+  }
+
+  @override
+  String clubAroundPct(String pct) {
+    return '$pct civarı';
+  }
+
+  @override
+  String clubMemberAt(String name, String pct) {
+    return '$name: $pct';
+  }
+
+  @override
+  String clubMemberFinished(String name) {
+    return '$name kitabı bitirdi';
+  }
+
+  @override
+  String clubMemberReading(String name) {
+    return '$name okuyor';
+  }
+
+  @override
+  String clubMemberNotStarted(String name) {
+    return '$name henüz başlamadı';
+  }
+
+  @override
+  String clubNotStartedLine(String names) {
+    return 'Henüz başlamayanlar: $names';
+  }
+
+  @override
+  String get clubYou => 'Sen';
+
+  @override
+  String clubYouNamed(String name) {
+    return '$name (sen)';
+  }
+
+  @override
+  String get clubFormerMember => 'Eski üye';
+
+  @override
+  String get clubRemovedByModerator => 'Bu paylaşımı bir moderatör kaldırdı.';
+
+  @override
+  String get clubDeletedPost => 'Bu paylaşımı yazarı sildi.';
+
+  @override
+  String clubPostSemantics(String name, String place, String when) {
+    return '$name, $place, $when';
+  }
+
+  @override
+  String get clubAheadOfYou => 'İleride';
+
+  @override
+  String get clubPostActions => 'Paylaşım seçenekleri';
+
+  @override
+  String get clubReply => 'Yanıtla';
+
+  @override
+  String get clubRevealTitle => 'İlerideki paylaşımlar gösterilsin mi?';
+
+  @override
+  String clubRevealBody(String place) {
+    return 'Bu paylaşımlar henüz gelmediğin bir yerle ilgili ($place). Olacakları önceden öğrenebilirsin.';
+  }
+
+  @override
+  String get clubRevealConfirm => 'Göster';
+
+  @override
+  String clubAheadCount(int count) {
+    return 'İleride $count paylaşım var';
+  }
+
+  @override
+  String clubAheadSemantics(int count, String place) {
+    return 'İleride $count paylaşım var, $place. Oraya gelene kadar gizli kalır.';
+  }
+
+  @override
+  String get clubShowAnyway => 'Yine de göster';
+
+  @override
+  String get clubBlockedHidden => 'Engellediğin kişilerin paylaşımları gizlenir.';
+
+  @override
+  String get clubNoPostsTitle => 'Henüz paylaşım yok';
+
+  @override
+  String get clubNoPostsBody => 'Bulunduğun sayfayla ilgili bir düşünceni paylaş. Senden geride olanlar onu ancak oraya geldiklerinde görür.';
+
+  @override
+  String get clubNewPost => 'Yeni paylaşım';
+
+  @override
+  String clubReplyTo(String name) {
+    return '$name için yanıt';
+  }
+
+  @override
+  String clubPostingAt(String place) {
+    return 'Kitaptaki yeri: $place';
+  }
+
+  @override
+  String get clubPostingHint => 'Senden geride olanlar bu paylaşımı buraya geldiklerinde görür.';
+
+  @override
+  String get clubReplyHint => 'Yanıt, senin yerinle paylaşımın yerinden hangisi daha ilerideyse oraya bağlanır. Böylece hiçbir şeyi önceden açık etmez.';
+
+  @override
+  String get clubComposerHint => 'Şu ana kadar ne düşünüyorsun?';
+
+  @override
+  String get clubPost => 'Paylaş';
+
+  @override
+  String get clubDeletePost => 'Paylaşımı sil';
+
+  @override
+  String get clubRemovePost => 'Paylaşımı kaldır';
+
+  @override
+  String get clubDeletePostTitle => 'Bu paylaşım silinsin mi?';
+
+  @override
+  String get clubDeletePostBody => 'Paylaşım herkes için silinir.';
+
+  @override
+  String get clubRemovePostTitle => 'Bu paylaşım kaldırılsın mı?';
+
+  @override
+  String get clubRemovePostBody => 'Paylaşımın metni herkes için silinir. Yazarı, paylaşımı bir moderatörün kaldırdığını görür.';
+
+  @override
+  String get clubRemove => 'Kaldır';
+
+  @override
+  String get clubReportPost => 'Paylaşımı şikâyet et';
+
+  @override
+  String get clubReportClub => 'Kulübü şikâyet et';
+
+  @override
+  String get clubReportSpoiler => 'Hikâyeyi önceden açık ediyor';
+
+  @override
+  String get clubReportOffTopic => 'Konu dışı';
+
+  @override
+  String clubAlsoBlock(String name) {
+    return '$name adlı kişiyi de engelle';
+  }
+
+  @override
+  String clubChangeBookTitle(String title) {
+    return 'Kulübün yeni kitabı $title olsun mu?';
+  }
+
+  @override
+  String clubChangeBookBody(String old) {
+    return 'Herkesin ilerlemesi sıfırdan başlar. $old hakkındaki paylaşımlar o kitapla birlikte saklanır.';
+  }
+
+  @override
+  String get clubChangeBookConfirm => 'Yeni kitaba geç';
+
+  @override
+  String get clubSectionClub => 'Kulüp';
+
+  @override
+  String get clubBookFooter => 'Kitabı değiştirince herkesin ilerlemesi sıfırlanır.';
+
+  @override
+  String get clubSectionInvite => 'Davet';
+
+  @override
+  String get clubInviteFooter => 'Bağlantıya ya da koda sahip olan herkes katılabilir. Kulübe katılmak kimseyi arkadaş yapmaz.';
+
+  @override
+  String get clubResetLink => 'Yeni bağlantı oluştur';
+
+  @override
+  String get clubResetLinkTitle => 'Yeni bir davet bağlantısı oluşturulsun mu?';
+
+  @override
+  String get clubResetLinkBody => 'Eski bağlantı, QR kodu ve kulüp kodu artık çalışmaz. Üyeler kulüpte kalır.';
+
+  @override
+  String get clubResetLinkDone => 'Yeni bağlantı hazır';
+
+  @override
+  String get clubSectionYou => 'Sen';
+
+  @override
+  String get clubYourCopy => 'Senin kopyan';
+
+  @override
+  String get clubNotInLibrary => 'Kitaplığında yok';
+
+  @override
+  String get clubShowProgress => 'İlerlememi göster';
+
+  @override
+  String get clubShowProgressDesc => 'Kapalıyken diğerleri okuduğunu görür ama nerede olduğunu görmez.';
+
+  @override
+  String get clubNudges => 'Yeni paylaşımları hatırlat';
+
+  @override
+  String get clubNudgesDesc => 'Günde en fazla bir kez ve yalnızca okuduğun kısımlar için.';
+
+  @override
+  String get clubNudgesDenied => 'Ka-Chaow için bildirimler kapalı. Telefonunun ayarlarından açabilirsin.';
+
+  @override
+  String clubMembersHeader(int count, int cap) {
+    return 'Üyeler ($count/$cap)';
+  }
+
+  @override
+  String get clubRolesFooter => 'Moderatörler kulübün adını ve kitabını değiştirebilir, paylaşımları ve üyeleri kaldırabilir. Kulübü silmek ve yeni bağlantı oluşturmak yalnızca senin elinde.';
+
+  @override
+  String get clubRoleOwner => 'Kurucu';
+
+  @override
+  String get clubRoleModerator => 'Moderatör';
+
+  @override
+  String get clubFinished => 'Bitirdi';
+
+  @override
+  String get clubReading => 'Okuyor';
+
+  @override
+  String get clubNotStarted => 'Başlamadı';
+
+  @override
+  String get clubMakeModerator => 'Moderatör yap';
+
+  @override
+  String get clubMakeModeratorDesc => 'En fazla üç moderatör kulübe göz kulak olabilir.';
+
+  @override
+  String clubNowModerator(String name) {
+    return '$name artık moderatör.';
+  }
+
+  @override
+  String get clubRemoveModerator => 'Moderatörlükten al';
+
+  @override
+  String clubNoLongerModerator(String name) {
+    return '$name artık moderatör değil.';
+  }
+
+  @override
+  String get clubMakeOwner => 'Kulübü devret';
+
+  @override
+  String clubMakeOwnerTitle(String name) {
+    return 'Kulübü $name devralsın mı?';
+  }
+
+  @override
+  String get clubMakeOwnerBody => 'O kişi kulübün kurucusu olur, sen de moderatör olursun.';
+
+  @override
+  String clubNowOwner(String name) {
+    return 'Kulübün yeni kurucusu $name.';
+  }
+
+  @override
+  String get clubRemoveMember => 'Kulüpten çıkar';
+
+  @override
+  String get clubRemoveMemberDesc => 'Mevcut bağlantıyla yeniden katılamaz.';
+
+  @override
+  String clubRemoveMemberTitle(String name) {
+    return '$name kulüpten çıkarılsın mı?';
+  }
+
+  @override
+  String clubRemovedToast(String name) {
+    return '$name kulüpten çıkarıldı.';
+  }
+
+  @override
+  String get clubRename => 'Kulübün adını değiştir';
+
+  @override
+  String get clubSave => 'Kaydet';
+
+  @override
+  String get clubLeave => 'Kulüpten ayrıl';
+
+  @override
+  String clubLeaveTitle(String name) {
+    return '$name kulübünden ayrılmak istiyor musun?';
+  }
+
+  @override
+  String get clubLeaveBody => 'Paylaşımların kulüpte kalır. Kulübün bağlantısıyla istediğin zaman geri dönebilirsin.';
+
+  @override
+  String get clubLeaveOwnerBody => 'Kulüp en eski moderatöre, moderatör yoksa en eski üyeye geçer. Paylaşımların kulüpte kalır.';
+
+  @override
+  String get clubLeaveLastBody => 'Kulüpteki tek kişi sensin. Ayrılırsan kulüp ve paylaşımları silinir.';
+
+  @override
+  String clubLeftToast(String name) {
+    return '$name kulübünden ayrıldın.';
+  }
+
+  @override
+  String get clubDelete => 'Kulübü sil';
+
+  @override
+  String clubDeleteTitle(String name) {
+    return '$name silinsin mi?';
+  }
+
+  @override
+  String get clubDeleteBody => 'Kulüp, paylaşımları ve üyelerin ilerlemesi herkes için silinir. Bu işlem geri alınamaz.';
+
+  @override
+  String clubDeletedToast(String name) {
+    return '$name silindi.';
+  }
+
+  @override
+  String clubNewPosts(int count) {
+    return '$count yeni paylaşım';
+  }
+
+  @override
+  String get clubErrFull => 'Bu kulüp dolu.';
+
+  @override
+  String get clubErrLimit => 'Katılabileceğin en fazla kulüp sayısına ulaştın. Yenisine katılmak için birinden ayrılabilirsin.';
+
+  @override
+  String get clubErrModeratorLimit => 'Bir kulüpte en fazla üç moderatör olabilir.';
+
+  @override
+  String get clubErrTextNotAllowed => 'Bu ifadeye izin verilmiyor. Lütfen değiştir.';
+
+  @override
+  String get clubErrInvalid => 'Bir şey tam doğru görünmüyor. Kontrol edip yeniden dener misin?';
+
+  @override
+  String get clubNudgeTitle => 'Kitap kulübün';
+
+  @override
+  String get clubNudgeBody => 'Kulübün, okuduğun bölümlerle ilgili yeni paylaşımlar yaptı.';
+
+  @override
+  String clubDiscussPage(String name) {
+    return '$name kulübünde konuş';
+  }
+
+  @override
+  String get clubDiscussPageDesc => 'Bu sayfa hakkında yaz. Yalnızca buraya gelmiş olanlar görür.';
 }

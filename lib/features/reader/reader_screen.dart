@@ -73,6 +73,12 @@ import 'speed_stage.dart';
 import 'sleep_timer.dart';
 import 'tts_service.dart';
 import '../player/reader_dock.dart';
+import '../clubs/club_discussion.dart' show ClubComposeOrigin;
+import '../clubs/club_models.dart' show ClubSummary;
+import '../clubs/club_providers.dart'
+    show clubProgressSyncProvider, clubReadingBook;
+import '../clubs/club_screen.dart';
+import '../../core/nav/ka_route.dart';
 
 /// Loads a book's cached tokens, then hands off to [_ReaderView] which
 /// owns the RSVP controller.
@@ -1693,6 +1699,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   void _showMenu() {
     final s = ref.read(settingsProvider);
+    final club = clubReadingBook(ref, widget.book);
     final isNormal = s.readingMode == ReaderMode.normal;
     if (_controller.isPlaying) _controller.pause();
     showReaderMenu(
@@ -1718,6 +1725,36 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             ? () => togglePrivateSession(context, _activity)
             : null,
         privateSession: _activity.privateSession,
+        onDiscussInClub: club == null ? null : () => _discussInClub(club),
+        clubName: club?.name,
+      ),
+    );
+  }
+
+  /// "Discuss in (club)": opens the club's composer pinned to this page.
+  void _discussInClub(ClubSummary club) {
+    final index = _controller.index;
+    final pct = widget.tokens.isEmpty
+        ? 0.0
+        : (index + 1) / widget.tokens.length * 100;
+    final chapter = chapterIndexAt(_chapters, index);
+    // The club hears where you are first, so your post isn't "ahead of you".
+    unawaited(
+      ref
+          .read(clubProgressSyncProvider)
+          .send(club.id, pct)
+          .catchError((_) {}),
+    );
+    Navigator.of(context).push(
+      KaPageRoute<void>(
+        builder: (_) => ClubScreen(
+          clubId: club.id,
+          origin: ClubComposeOrigin(
+            pct: pct,
+            chapterIndex: chapter,
+            chapterTitle: chapter == null ? null : _chapters[chapter].title,
+          ),
+        ),
       ),
     );
   }
@@ -1955,6 +1992,12 @@ class _BookScroll {
 
 /// The chapter holding [token], by title (null when the book has none).
 String? chapterTitleAt(List<BookChapter> chapters, int token) {
+  final i = chapterIndexAt(chapters, token);
+  return i == null ? null : chapters[i].title;
+}
+
+/// The index of the chapter holding [token] (null when the book has none).
+int? chapterIndexAt(List<BookChapter> chapters, int token) {
   if (chapters.isEmpty) return null;
   var lo = 0, hi = chapters.length - 1;
   while (lo < hi) {
@@ -1965,7 +2008,7 @@ String? chapterTitleAt(List<BookChapter> chapters, int token) {
       hi = mid - 1;
     }
   }
-  return chapters[lo].title;
+  return lo;
 }
 
 /// Fades (and slightly slides toward its edge) and disables its child when

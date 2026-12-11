@@ -27,7 +27,14 @@ export type SocialErrorCode =
   | 'invalid_argument'
   | 'not_configured'
   | 'invalid_token'
-  | 'already_linked';
+  | 'already_linked'
+  // Book clubs
+  | 'club_full'
+  | 'club_limit'
+  | 'removed_from_club'
+  | 'no_book'
+  | 'moderator_limit'
+  | 'text_not_allowed';
 
 export function fail(code: SocialErrorCode, extra: Record<string, string | number> = {}): never {
   throw new ConvexError({ code, ...extra });
@@ -192,6 +199,20 @@ export const LIMITS = {
    * everyday traffic.
    */
   signUpGlobal: { max: 120, windowMs: HOUR },
+
+  // ---- Book clubs (free for every signed-in reader; these keep it cheap and calm) ----
+  /** New clubs per person. */
+  clubCreate: { max: 3, windowMs: DAY },
+  /** Joins through a link, QR code or typed code, per person and per device. */
+  clubJoin: { max: 20, windowMs: DAY },
+  /** Posts per person in one club. */
+  clubPost: { max: 30, windowMs: HOUR },
+  /** Posts per person across all clubs. */
+  clubPostDaily: { max: 200, windowMs: DAY },
+  /** Renames, book changes, role changes and removals per person. */
+  clubManage: { max: 60, windowMs: DAY },
+  /** Invite page opens per IP (the page is public). */
+  clubLanding: { max: 60, windowMs: HOUR },
 } as const satisfies Record<string, Limit>;
 
 /** A device id as the app sends it (random UUID), trimmed for use in a key. */

@@ -112,6 +112,8 @@ class ReaderMenuActions {
     this.fullscreen = false,
     this.onTogglePrivateSession,
     this.privateSession = false,
+    this.onDiscussInClub,
+    this.clubName,
   });
 
   final VoidCallback onContents;
@@ -138,6 +140,10 @@ class ReaderMenuActions {
   /// Friend activity's private session (shown only while sharing is on).
   final VoidCallback? onTogglePrivateSession;
   final bool privateSession;
+
+  /// "Discuss in (club)": shown when a book club you're in reads this book.
+  final VoidCallback? onDiscussInClub;
+  final String? clubName;
 }
 
 /// The reader menu: the reading layout up top, then four big, clearly
@@ -219,6 +225,15 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
                             : l10n.socialPrivateSessionOffDesc,
                         active: a.privateSession,
                         onTap: () => run(a.onTogglePrivateSession!),
+                      ),
+                    ],
+                    if (a.onDiscussInClub != null) ...[
+                      const ReaderCardDivider(indent: 66),
+                      _MenuRow(
+                        icon: icons.notes,
+                        title: l10n.clubDiscussPage(a.clubName ?? ''),
+                        subtitle: l10n.clubDiscussPageDesc,
+                        onTap: () => run(a.onDiscussInClub!),
                       ),
                     ],
                     if (a.onToggleLineGuide != null) ...[
