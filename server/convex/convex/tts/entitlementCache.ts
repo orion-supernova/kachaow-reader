@@ -11,8 +11,16 @@ export const get = internalQuery({
       .withIndex('by_appUserId', (q) => q.eq('appUserId', appUserId))
       .unique();
     if (!row) return null;
+    // Active answers from before plans existed lack plan / purchase key:
+    // treat them as missing so the next request looks them up.
+    if (row.active && row.plan === undefined) return null;
     return {
-      result: { active: row.active, expiresAt: row.expiresAt },
+      result: {
+        active: row.active,
+        expiresAt: row.expiresAt,
+        plan: row.plan ?? null,
+        purchaseKey: row.purchaseKey ?? null,
+      },
       checkedAt: row.checkedAt,
     };
   },
@@ -23,6 +31,8 @@ export const put = internalMutation({
     appUserId: v.string(),
     active: v.boolean(),
     expiresAt: v.union(v.string(), v.null()),
+    plan: v.union(v.literal('subscription'), v.literal('lifetime'), v.null()),
+    purchaseKey: v.union(v.string(), v.null()),
     checkedAt: v.number(),
   },
   handler: async (ctx, args) => {

@@ -6,14 +6,24 @@
  *   POST /v1/tts     {voiceId, text, modelId?, rate?, previousText?, nextText?,
  *                    languageCode?} → NDJSON stream of
  *                    {audio_base64, alignment} chunks (24 kHz 16-bit PCM)
- *   GET  /v1/quota   {limit, used, remaining, resetsAt, maxCharsPerRequest}
+ *   GET  /v1/quota   {plan, limit, used, remaining, resetsAt, tiers, …} (credits)
+ *   GET  /v1/devices          the purchase's active devices
+ *   POST /v1/devices/remove   {id} (from an active device of the same purchase)
  */
 import { internal } from '../_generated/api';
 import { httpAction, type ActionCtx } from '../_generated/server';
 import { resolveCuratedVoiceIds, VoiceCatalog } from '../lib/tts/elevenlabs';
-import { EntitlementChecker, type EntitlementCache } from '../lib/tts/entitlement';
+import { alertLine, keyHashPrefix, type AlertSink } from '../lib/tts/alerts';
+import type { DeviceStore } from '../lib/tts/devices';
 import {
+  DEFAULT_LIFETIME_PRODUCT_IDS,
+  EntitlementChecker,
+  type EntitlementCache,
+} from '../lib/tts/entitlement';
+import {
+  handleDevices,
   handleQuota,
+  handleRemoveDevice,
   handleTts,
   handleVoices,
   type ProxyDeps,
@@ -21,6 +31,7 @@ import {
   type ProxyResponse,
 } from '../lib/tts/handlers';
 import type { QuotaStore } from '../lib/tts/quota';
+import { resolveTiers } from '../lib/tts/tiers';
 import type { FetchLike, Logger } from '../lib/tts/types';
 
 /** Environment variables (`npx convex env set NAME value`). */
@@ -52,15 +63,43 @@ const voices = new VoiceCatalog({
   log: logger,
 });
 
+function boolEnv(name: string): boolean {
+  return ['1', 'true', 'yes', 'on'].includes(env(name).toLowerCase());
+}
+
 function quotaStore(ctx: ActionCtx): QuotaStore {
   return {
-    reserve: (appUserId, chars, limits, nowMs) =>
-      ctx.runMutation(internal.tts.usage.reserve, { appUserId, chars, nowMs, ...limits }),
-    refund: async (appUserId, chars, nowMs) => {
-      await ctx.runMutation(internal.tts.usage.refund, { appUserId, chars, nowMs });
+    reserve: (key, credits, limits, nowMs, plan = 'subscription') =>
+      ctx.runMutation(internal.tts.usage.reserve, { key, plan, credits, nowMs, ...limits }),
+    refund: async (key, credits, nowMs) => {
+      await ctx.runMutation(internal.tts.usage.refund, { key, credits, nowMs });
     },
-    snapshot: (appUserId, limits, nowMs) =>
-      ctx.runQuery(internal.tts.usage.snapshot, { appUserId, nowMs, ...limits }),
+    snapshot: (key, limits, nowMs) =>
+      ctx.runQuery(internal.tts.usage.snapshot, { key, nowMs, ...limits }),
+  };
+}
+
+function deviceStore(ctx: ActionCtx): DeviceStore {
+  return {
+    touch: (purchaseKey, deviceHash, name, limits, nowMs) =>
+      ctx.runMutation(internal.tts.devices.touch, { purchaseKey, deviceHash, name, max: limits.max, nowMs }),
+    list: (purchaseKey, currentHash, nowMs) =>
+      ctx.runQuery(internal.tts.devices.list, { purchaseKey, currentHash, nowMs }),
+    remove: (purchaseKey, requesterHash, targetHash, nowMs) =>
+      ctx.runMutation(internal.tts.devices.remove, { purchaseKey, requesterHash, targetHash, nowMs }),
+  };
+}
+
+function alertSink(ctx: ActionCtx): AlertSink {
+  return {
+    notify: async ({ kind, key, plan, counts }) => {
+      const prefix = await keyHashPrefix(key);
+      await ctx.runMutation(internal.tts.alerts.claim, {
+        alertKey: `${kind}:${prefix}`,
+        line: alertLine(kind, prefix, plan, counts),
+        nowMs: Date.now(),
+      });
+    },
   };
 }
 
@@ -73,6 +112,8 @@ function entitlementCache(ctx: ActionCtx): EntitlementCache {
         appUserId,
         active: entry.result.active,
         expiresAt: entry.result.expiresAt,
+        plan: entry.result.plan,
+        purchaseKey: entry.result.purchaseKey,
         checkedAt: entry.checkedAt,
       });
     },
@@ -96,14 +137,32 @@ function depsFor(ctx: ActionCtx): ProxyDeps {
         entitlementInternalId: env('REVENUECAT_PRO_ENTITLEMENT_INTERNAL_ID'),
       }),
       cache: entitlementCache(ctx),
+      lifetimeProductIds: () => {
+        const ids = env('RC_LIFETIME_PRODUCT_IDS').split(',').map((s) => s.trim()).filter(Boolean);
+        return ids.length ? ids : DEFAULT_LIFETIME_PRODUCT_IDS;
+      },
     }),
     quota: quotaStore(ctx),
     voices,
-    limits: () => ({
-      monthlyChars: intEnv('MONTHLY_CHAR_QUOTA', 50_000),
+    // Credits per month: subscriptions vs lifetime (1 credit = 1 Standard character).
+    limits: (plan) => ({
+      monthlyCredits:
+        plan === 'lifetime'
+          ? intEnv('LIFETIME_MONTHLY_CHAR_QUOTA', 40_000)
+          : intEnv('MONTHLY_CHAR_QUOTA', 100_000),
       requestsPerMinute: intEnv('REQUESTS_PER_MINUTE', 30),
     }),
+    tiers: () =>
+      resolveTiers({
+        standardModel: env('TTS_MODEL_STANDARD') || env('TTS_MODEL'),
+        premiumModel: env('TTS_MODEL_PREMIUM'),
+        premiumWeight: env('TTS_PREMIUM_WEIGHT'),
+      }),
     maxCharsPerRequest: () => intEnv('MAX_CHARS_PER_REQUEST', 2_500),
+    devices: deviceStore(ctx),
+    maxDevices: () => intEnv('MAX_PRO_DEVICES', 5),
+    requireDeviceId: () => boolEnv('REQUIRE_DEVICE_ID'),
+    alerts: alertSink(ctx),
     testBypassToken: () => env('TTS_TEST_BYPASS_TOKEN') || undefined,
     now: Date.now,
     logger,
@@ -157,3 +216,5 @@ function endpoint(
 export const tts = endpoint(handleTts);
 export const voicesEndpoint = endpoint(handleVoices);
 export const quota = endpoint(handleQuota);
+export const devices = endpoint(handleDevices);
+export const removeDevice = endpoint(handleRemoveDevice);

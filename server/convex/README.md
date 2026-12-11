@@ -17,10 +17,15 @@ convex/
   tts/routes.ts           Studio Voices HTTP actions: env, deps, streaming
   tts/usage.ts            internal mutations/query: reserve, refund, snapshot
   tts/entitlementCache.ts internal: RevenueCat answer cache table
+  tts/devices.ts          internal: device rows (touch, list, remove)
+  tts/alerts.ts           internal: alert de-dup + send
   lib/tts/                pure, framework-free logic (unit-tested)
     handlers.ts           request handling + error contract
-    quota.ts              monthly character quota + per-minute rate limit
-    entitlement.ts        RevenueCat Pro check with a pluggable cache
+    quota.ts              monthly credit allowance (per purchase) + per-minute rate limit
+    tiers.ts              Standard / Premium tiers: model, credit weight, minutes
+    devices.ts            soft device limit (rules), device hashes
+    alerts.ts             abuse alert rules and the ntfy POST
+    entitlement.ts        RevenueCat Pro check (plan + purchase key) with a pluggable cache
     elevenlabs.ts         upstream request, curated voice catalog
     types.ts
   auth.ts, auth.config.ts Convex Auth: native Sign in with Apple / Google
@@ -53,17 +58,27 @@ URL is `https://kachaow-api.walhallaa.com/v1` (it appends `/voices`, `/tts`,
 | Route | Method | Auth | What |
 |---|---|---|---|
 | `/v1/voices` | GET | none | `{voices, models, defaultModel}`, curated list (cached) |
-| `/v1/tts` | POST | Pro | `{voiceId, text, modelId?, rate?, previousText?, nextText?, languageCode?}` → NDJSON stream of `{audio_base64, alignment}` chunks (24 kHz 16-bit mono PCM, ElevenLabs `stream/with-timestamps`, passed through as it arrives) |
-| `/v1/quota` | GET | Pro | `{limit, used, remaining, resetsAt, maxCharsPerRequest}` |
+| `/v1/tts` | POST | Pro | `{voiceId, text, tier?: "standard"\|"premium", rate?, previousText?, nextText?, languageCode?}` → NDJSON stream of `{audio_base64, alignment}` chunks (24 kHz 16-bit mono PCM, ElevenLabs `stream/with-timestamps`, passed through as it arrives). A legacy `modelId` is ignored (Standard). |
+| `/v1/quota` | GET | Pro | `{plan, unit: "credits", limit, used, remaining, resetsAt, periodStart, maxCharsPerRequest, charsPerMinute, defaultTier, tiers: [{id, weight, minutesLeft, minutesTotal}]}` |
+| `/v1/devices` | GET | Pro | `{devices: [{id, name, lastSeenAt, current}], max, activeWindowDays}` (works for a refused device too) |
+| `/v1/devices/remove` | POST | Pro + active device | `{id}` → `{devices, max}` |
 
-Headers: `X-RC-App-User-Id: <Purchases.appUserID>` (required for `tts` and
-`quota`). Responses of `tts`/`quota` carry `X-Quota-Limit`, `X-Quota-Used`,
-`X-Quota-Remaining`, `X-Quota-Resets-At`. Errors are
+Headers: `X-RC-App-User-Id: <Purchases.appUserID>` (required for `tts`,
+`quota`, `devices`), `X-Device-Id: <random install id>` and
+`X-Device-Name: <model>` (device limit; required only when
+`REQUIRE_DEVICE_ID` is on). Responses of `tts`/`quota` carry `X-Quota-Limit`,
+`X-Quota-Used`, `X-Quota-Remaining`, `X-Quota-Resets-At` (credits); `tts`
+also `X-Tts-Tier` and `X-Tts-Credits`. Errors are
 `{"error": {"code": "...", "message": "..."}}`:
 
 | Status | code | Meaning |
 |---|---|---|
-| 400 | `invalid_request` | missing voiceId/text, unsupported model, bad JSON |
+| 400 | `invalid_request` | missing voiceId/text, unknown tier, bad JSON |
+| 400 | `missing_device_id` | no `X-Device-Id` while `REQUIRE_DEVICE_ID` is on |
+| 403 | `device_removed` | this device was removed from the purchase (`retryAt`) |
+| 403 | `device_not_allowed` | remove asked by a device that isn't active on the purchase |
+| 404 | `device_not_found` | no such device |
+| 409 | `device_limit` | `MAX_PRO_DEVICES` devices already active (`devices`, `max` in body) |
 | 401 | `missing_app_user_id` | no/invalid customer id |
 | 402 | `not_pro` | no active `pro` entitlement |
 | 404 | `voice_not_found` | voice not in the curated list |
@@ -127,8 +142,19 @@ All configuration is Convex deployment env vars (not files):
 | Name | Secret | Default | |
 |---|---|---|---|
 | `ELEVENLABS_API_KEY` | yes | – | company key restricted to *Text to Speech* + *Voices (read)*, with a monthly credit limit |
-| `REVENUECAT_SECRET_KEY` | yes | – | RevenueCat **secret** v1 key (`sk_…`), Project settings → API keys |
-| `MONTHLY_CHAR_QUOTA` | | 50000 | characters per customer per calendar month (UTC) |
+| `REVENUECAT_SECRET_KEY` | yes | – | RevenueCat **secret** v1 key (`sk_…`), Project settings → API keys (fallback when v2 isn't set) |
+| `REVENUECAT_V2_SECRET_KEY` | yes | – | v2 secret key (read-only: customer_information subscriptions / purchases / entitlements read). Needed for per-purchase allowances of subscriptions |
+| `REVENUECAT_PROJECT_ID` | | – | `projc61eea3b` |
+| `REVENUECAT_PRO_ENTITLEMENT_INTERNAL_ID` | | – | the `pro` entitlement's internal id (`entl…`) |
+| `RC_LIFETIME_PRODUCT_IDS` | | kachaow_pro_lifetime | v1 only: which products are lifetime |
+| `MONTHLY_CHAR_QUOTA` | | 100000 | credits per purchase per calendar month (UTC), subscriptions |
+| `LIFETIME_MONTHLY_CHAR_QUOTA` | | 40000 | the same for lifetime |
+| `TTS_MODEL_STANDARD` (alias `TTS_MODEL`) | | eleven_flash_v2_5 | Standard tier model (must be in the allow-list) |
+| `TTS_MODEL_PREMIUM` | | eleven_multilingual_v2 | Premium tier model |
+| `TTS_PREMIUM_WEIGHT` | | 2 | credits per Premium character (1–10) |
+| `MAX_PRO_DEVICES` | | 5 | devices active in the last 30 days per purchase |
+| `REQUIRE_DEVICE_ID` | | off | refuse requests without `X-Device-Id` (turn on once older app versions are gone) |
+| `ALERT_NTFY_URL` | yes | unset | abuse alerts are POSTed here as one plain-text line; unset = no alerts |
 | `MAX_CHARS_PER_REQUEST` | | 2500 | longest text per `tts` call |
 | `REQUESTS_PER_MINUTE` | | 30 | per customer |
 | `RC_ENTITLEMENT_ID` | | pro | |
@@ -201,18 +227,36 @@ v1 today.
 
 ## Storage
 
-- `ttsUsage` (by `appUserId`): `{period: "YYYY-MM", chars, windowStart,
-  windowCount, updatedAt}`. `reserve` is one serializable mutation
-  (check-and-increment), so parallel prefetches can't overspend; failed
-  syntheses are refunded.
-- `entitlementCache` (by `appUserId`): `{active, expiresAt, checkedAt}`.
-  Active answers are trusted 10 min (never past expiry), inactive ones 60 s,
-  and a recent active answer serves for up to 1 h while RevenueCat is down.
+- `ttsMeters` (by `key`): `{plan, period: "YYYY-MM", credits, windowStart,
+  windowCount, updatedAt}`. The key is the purchase behind Pro: RevenueCat
+  v2's subscription `id` (`sub:…`) or one-time purchase `id`
+  (`purchase:…`), which stay the same across renewals and restores to new
+  installs; else `user:<app user id>`. `reserve` is one serializable
+  mutation (check-and-increment), so parallel prefetches can't overspend;
+  failed syntheses are refunded. Kept 400 days after the last use.
+- `ttsUsage`: legacy per-install meters; the nightly sweep empties it.
+- `entitlementCache` (by `appUserId`): `{active, expiresAt, plan,
+  purchaseKey, checkedAt}`. Active answers are trusted 10 min (never past
+  expiry), inactive ones 60 s, and a recent active answer serves for up to
+  1 h while RevenueCat is down. Rows without `plan` are re-checked.
+- `proDevices` (by purchase key + device hash): `{name, status, firstSeenAt,
+  lastSeenAt, removedAt?, pruneAt}`. The hash is sha256(purchase key +
+  install id); the raw install id is never stored. Deleted 30 days after the
+  last request (or after removal).
+- `abuseAlerts`: last time each alert fired; deleted after 2 days.
+
+Abuse alerts (`ALERT_NTFY_URL`): `devices` when a purchase sees more than 5
+distinct devices in 24 h, `quota_early` when it uses its whole allowance in
+the first 3 days of the month. Once per kind and key per day; the line holds
+only a hash prefix of the key, the plan and counts.
 
 Neither table is reachable from clients: all functions are internal.
 
 ## Cost notes
 
 ElevenLabs bills per character (≈ $0.08 per 1k on `eleven_multilingual_v2`,
-≈ $0.04 on Flash). A customer using the whole default allowance costs about
-$20/month (multilingual) or $10/month (Flash). Tune `MONTHLY_CHAR_QUOTA`.
+≈ $0.04 on Flash). Credits make both cost the same per credit: Standard
+(Flash) 1 credit per character, Premium (multilingual) 2. A subscription
+using its whole 100k credits costs about $4/month, a lifetime about
+$1.60/month. 900 characters ≈ 1 minute of speech, so 100k credits ≈ 1 h 50 min
+Standard or 55 min Premium.

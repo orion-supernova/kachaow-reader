@@ -247,7 +247,9 @@ export const resetInviteCode = mutation({
   args: {},
   handler: async (ctx) => {
     const user = await requireUser(ctx);
-    await hit(ctx, `inviteReset:user:${user._id}`, LIMITS.inviteReset);
+    const now = Date.now();
+    await hit(ctx, `inviteResetHourly:user:${user._id}`, LIMITS.inviteResetHourly, now);
+    await hit(ctx, `inviteReset:user:${user._id}`, LIMITS.inviteReset, now);
     const inviteCode = newInviteCode();
     await ctx.db.patch(user._id, { inviteCode });
     return { inviteCode };

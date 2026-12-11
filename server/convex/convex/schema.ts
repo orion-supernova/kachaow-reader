@@ -16,7 +16,32 @@ import { v } from 'convex/values';
 export default defineSchema({
   // ---- Studio Voices (tts) ----
 
-  /** Per-customer character meter and per-minute window (see lib/tts/quota.ts). */
+  /**
+   * Monthly credit meter and per-minute window, one row per quota key: the
+   * purchase behind Pro (`sub:<RevenueCat id>` / `purchase:<RevenueCat id>`),
+   * or `user:<app user id>` when none was found (see lib/tts/quota.ts).
+   */
+  ttsMeters: defineTable({
+    key: v.string(),
+    /** Plan seen on the last request (alerts, support). */
+    plan: v.union(v.literal('subscription'), v.literal('lifetime')),
+    /** Calendar month (UTC) the counter belongs to, `YYYY-MM`. */
+    period: v.string(),
+    /** Credits used in [period] (1 per character Standard, more Premium). */
+    credits: v.number(),
+    /** Start of the current one-minute window (ms since epoch). */
+    windowStart: v.number(),
+    /** Requests started in that window. */
+    windowCount: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_key', ['key'])
+    .index('by_updatedAt', ['updatedAt']),
+
+  /**
+   * LEGACY (per-install character meter, before purchase keys). No longer
+   * written; `maintenance.sweep` empties it. Drop from the schema once empty.
+   */
   ttsUsage: defineTable({
     /** RevenueCat app user id. */
     appUserId: v.string(),
@@ -40,10 +65,41 @@ export default defineSchema({
     active: v.boolean(),
     /** ISO time the entitlement lapses; null for lifetime or inactive. */
     expiresAt: v.union(v.string(), v.null()),
+    /** Unset on rows written before plans existed (treated as stale). */
+    plan: v.optional(v.union(v.literal('subscription'), v.literal('lifetime'), v.null())),
+    purchaseKey: v.optional(v.union(v.string(), v.null())),
     checkedAt: v.number(),
   })
     .index('by_appUserId', ['appUserId'])
     .index('by_checkedAt', ['checkedAt']),
+
+  /**
+   * Installs using a purchase's server features (soft device limit, see
+   * lib/tts/devices.ts). Never the raw install id: a hash salted with the
+   * purchase key. Deleted at `pruneAt` (30 days after last use / removal).
+   */
+  proDevices: defineTable({
+    purchaseKey: v.string(),
+    deviceHash: v.string(),
+    /** Short model name the app sent ("iPhone16,1"). */
+    name: v.string(),
+    status: v.union(v.literal('active'), v.literal('removed'), v.literal('rejected')),
+    firstSeenAt: v.number(),
+    lastSeenAt: v.number(),
+    removedAt: v.optional(v.number()),
+    pruneAt: v.number(),
+  })
+    .index('by_purchaseKey_deviceHash', ['purchaseKey', 'deviceHash'])
+    .index('by_pruneAt', ['pruneAt']),
+
+  /** Last time each abuse alert fired (one per kind and key per day). */
+  abuseAlerts: defineTable({
+    /** `<kind>:<hash prefix of the quota key>`. */
+    alertKey: v.string(),
+    sentAt: v.number(),
+  })
+    .index('by_alertKey', ['alertKey'])
+    .index('by_sentAt', ['sentAt']),
   // ---- Accounts (Convex Auth) ----
   // The library's tables, with `users` widened by our profile fields and the
   // session tables given an expiry index for the nightly sweep. Sign-in is

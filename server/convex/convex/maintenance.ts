@@ -15,6 +15,8 @@ const BATCH = 200;
 export const ENTITLEMENT_TTL_MS = 30 * DAY;
 /** Usage rows only matter for the current month; keep a year for support questions. */
 export const USAGE_TTL_MS = 400 * DAY;
+/** Alert de-dup rows only matter for a day. */
+export const ALERT_TTL_MS = 2 * DAY;
 /** Friend requests nobody answered. */
 export const PENDING_FRIEND_TTL_MS = 30 * DAY;
 /** Friend activity fades 24 h after the last heartbeat. */
@@ -36,10 +38,27 @@ export const sweep = internalMutation({
     for (const row of staleEntitlements) await ctx.db.delete(row._id);
 
     const idleUsage = await ctx.db
-      .query('ttsUsage')
+      .query('ttsMeters')
       .withIndex('by_updatedAt', (q) => q.lt('updatedAt', now - USAGE_TTL_MS))
       .take(BATCH);
     for (const row of idleUsage) await ctx.db.delete(row._id);
+
+    // Legacy per-install meters (replaced by ttsMeters): emptied entirely.
+    const legacyUsage = await ctx.db.query('ttsUsage').withIndex('by_updatedAt').take(BATCH);
+    for (const row of legacyUsage) await ctx.db.delete(row._id);
+
+    // Devices: 30 days after the last request (or after removal, whichever is later).
+    const prunedDevices = await ctx.db
+      .query('proDevices')
+      .withIndex('by_pruneAt', (q) => q.lt('pruneAt', now))
+      .take(BATCH);
+    for (const row of prunedDevices) await ctx.db.delete(row._id);
+
+    const oldAlerts = await ctx.db
+      .query('abuseAlerts')
+      .withIndex('by_sentAt', (q) => q.lt('sentAt', now - ALERT_TTL_MS))
+      .take(BATCH);
+    for (const row of oldAlerts) await ctx.db.delete(row._id);
 
     // ---- Social ----
     const expiredRequests = await ctx.db
@@ -98,6 +117,9 @@ export const sweep = internalMutation({
     const counts = {
       entitlements: staleEntitlements.length,
       usage: idleUsage.length,
+      legacyUsage: legacyUsage.length,
+      devices: prunedDevices.length,
+      alerts: oldAlerts.length,
       friendRequests: expiredRequests.length,
       activity: fadedActivity.length,
       usernames: freedNames.length,
