@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +16,7 @@ import '../../models/app_settings.dart';
 import '../../providers.dart';
 import 'book_typography.dart';
 import 'line_guide_menu.dart';
+import '../pro/pro_glyphs.dart';
 import '../audio/sleep_timer_sheet.dart';
 import 'reader_icons.dart';
 import 'reader_sheet_kit.dart';
@@ -79,10 +81,15 @@ class ReaderTitleLine extends StatelessWidget {
     required this.title,
     this.chapter,
     this.onLineGuide,
+    this.onAsk,
   });
 
   final String title;
   final String? chapter;
+
+  /// Opens Ask about this book, from a small button at the trailing edge.
+  /// Null where Ask isn't offered.
+  final VoidCallback? onAsk;
 
   /// Opens the Line Guide menu, under the given anchor (the label's
   /// global rect). Null while the guide is off.
@@ -101,6 +108,9 @@ class ReaderTitleLine extends StatelessWidget {
       color: ka.inkMuted,
     );
     final guide = onLineGuide != null;
+    // Room for the Ask button at the trailing edge, mirrored at the
+    // leading edge so the title stays centred.
+    final side = onAsk != null ? 52.0 : 28.0;
     final fade = Duration(
       milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200,
     );
@@ -128,9 +138,9 @@ class ReaderTitleLine extends StatelessWidget {
             ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                pad.left + 28,
+                pad.left + side,
                 pad.top,
-                pad.right + 28,
+                pad.right + side,
                 14,
               ),
               child: SizedBox(
@@ -191,9 +201,9 @@ class ReaderTitleLine extends StatelessWidget {
         Positioned.fill(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              pad.left + 28,
+              pad.left + side,
               pad.top,
-              pad.right + 28,
+              pad.right + side,
               14,
             ),
             child: Align(
@@ -217,8 +227,44 @@ class ReaderTitleLine extends StatelessWidget {
             ),
           ),
         ),
+        if (onAsk != null)
+          Positioned(
+            top: pad.top + (kBookHeaderBand - 40) / 2,
+            right: pad.right + 10,
+            // The page below still feels a drag that starts here (a curl
+            // from the top corner); a tap stays the button's.
+            child: _HitThrough(
+              child: KaIconButton(
+                icon: KaGlyphs.sparkle,
+                tooltip: AppLocalizations.of(context)!.askTooltip,
+                filled: false,
+                size: 40,
+                iconSize: 19,
+                color: ka.inkMuted,
+                onPressed: onAsk,
+              ),
+            ),
+          ),
       ],
     );
+  }
+}
+
+/// Lets [child] take part in a gesture without hiding the pointer from
+/// what lies beneath it: both join the gesture arena, so a tap goes to the
+/// child (first in line) and a drag to the page under it.
+class _HitThrough extends SingleChildRenderObjectWidget {
+  const _HitThrough({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHitThrough();
+}
+
+class _RenderHitThrough extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    super.hitTest(result, position: position);
+    return false;
   }
 }
 
