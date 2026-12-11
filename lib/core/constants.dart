@@ -33,3 +33,7 @@ const String kAppName = 'Ka-Chaow Reader';
 /// a dependency (and an offline reader shouldn't grow one for a label), so
 /// this mirrors pubspec.yaml's `version:` — bump the two together.
 const String kAppVersion = '1.0.35';
+
+/// The build number (pubspec.yaml's `+N`), for issue reports. deploy.sh
+/// bumps it with the version.
+const String kAppBuild = '35';

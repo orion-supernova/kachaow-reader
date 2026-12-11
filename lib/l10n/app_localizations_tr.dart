@@ -6225,4 +6225,118 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clubDiscussPageDesc => 'Bu sayfa hakkında yaz. Yalnızca buraya gelmiş olanlar görür.';
+
+  @override
+  String get rptTitle => 'Sorun bildir';
+
+  @override
+  String get rptRowDesc => 'Bir şey bozuk ya da takılıyor mu? Bize anlat, uygulamanın kayıtlarını da birlikte gönder.';
+
+  @override
+  String get rptKeywords => 'sorun bildir hata donma takılma çökme kayıt ekran görüntüsü geri bildirim tanılama';
+
+  @override
+  String get rptIntro => 'Ne olduğunu bize anlat. Her bildirimi okuyor ve uygulamayı düzeltmek için kullanıyoruz.';
+
+  @override
+  String get rptDescriptionHeader => 'Ne oldu?';
+
+  @override
+  String get rptDescriptionHint => 'Örneğin: Bir kitabı kapattım ve sonrasında uygulama dokunuşlara tepki vermedi.';
+
+  @override
+  String get rptScreenshotsHeader => 'Ekran görüntüleri';
+
+  @override
+  String get rptScreenshotsFooter => 'En fazla üç görsel ekleyebilirsin. Gördüğün şeyi tam olarak anlamamıza yardımcı olurlar.';
+
+  @override
+  String get rptAddThisScreen => 'Bu ekranın görüntüsünü ekle';
+
+  @override
+  String get rptAddThisScreenDesc => 'Bu sayfayı açmadan önce baktığın ekran.';
+
+  @override
+  String get rptChoosePhotos => 'Fotoğraflardan seç';
+
+  @override
+  String rptScreenshotLabel(int n) {
+    return '$n. ekran görüntüsü';
+  }
+
+  @override
+  String rptRemoveScreenshot(int n) {
+    return '$n. ekran görüntüsünü kaldır';
+  }
+
+  @override
+  String get rptScreenshotLimit => 'En fazla üç ekran görüntüsü ekleyebilirsin.';
+
+  @override
+  String get rptScreenshotFailed => 'Bu görsel eklenemedi. Lütfen başka bir görsel dene.';
+
+  @override
+  String get rptDiagnosticsHeader => 'Tanılama';
+
+  @override
+  String get rptAttachLogs => 'Tanılama kayıtlarını ekle';
+
+  @override
+  String get rptAttachLogsDesc => 'Uygulamanın neler yaptığının kaydı. Örneğin açtığı ekranlar ve karşılaştığı hatalar.';
+
+  @override
+  String get rptLogsFooter => 'Kayıtlarda kitaplarının metni, soruların, adın ya da e-posta adresin asla yer almaz.';
+
+  @override
+  String get rptPreview => 'Gönderilecekleri gör';
+
+  @override
+  String get rptPreviewTitle => 'Gönderilecekler';
+
+  @override
+  String get rptPreviewIntro => 'Açıklaman ve ekran görüntülerin dışında bildirimle birlikte gidenlerin tamamı bunlar.';
+
+  @override
+  String get rptPreviewDetails => 'Cihaz bilgileri';
+
+  @override
+  String get rptPreviewLogs => 'Tanılama kayıtları';
+
+  @override
+  String get rptPreviewNoLogs => 'Bu bildirim için kayıtlar kapalı.';
+
+  @override
+  String rptPreviewTrimmed(String size) {
+    return 'En son kısım gösteriliyor. Kaydın tamamı $size.';
+  }
+
+  @override
+  String get rptOtherWays => 'Kayıtları göndermenin başka yolları';
+
+  @override
+  String get rptShareLogs => 'Kayıtları paylaş';
+
+  @override
+  String get rptShareLogsDesc => 'Kayıt dosyasını Mail gibi başka bir uygulamayla gönder.';
+
+  @override
+  String get rptCopyLogs => 'Kayıtları kopyala';
+
+  @override
+  String get rptLogsCopied => 'Kayıtlar kopyalandı. İstediğin yere yapıştırabilirsin.';
+
+  @override
+  String get rptSend => 'Bildirimi gönder';
+
+  @override
+  String get rptSending => 'Gönderiliyor…';
+
+  @override
+  String get rptSent => 'Teşekkürler! Bildirimini aldık.';
+
+  @override
+  String get rptQueued => 'Şu an çevrimdışı görünüyorsun. Bildirimini internete bağlanır bağlanmaz göndereceğiz.';
+
+  @override
+  String get rptRejected => 'Bu bildirimi gönderemedik. Lütfen daha az ekran görüntüsüyle ya da daha kısa bir açıklamayla yeniden dene.';
 }

@@ -352,6 +352,7 @@ if [ "$SKIP_VERSION_BUMP" = false ]; then
     echo "  ✅ pubspec.yaml updated"
     sed -i '' "s/^const String kAppVersion = '.*';/const String kAppVersion = '$MAJOR.$MINOR.$NEW_PATCH';/" lib/core/constants.dart
     echo "  ✅ kAppVersion updated"
+    sed -i '' "s/^const String kAppBuild = '.*';/const String kAppBuild = '$NEW_BUILD';/" lib/core/constants.dart
 else
     NEW_VERSION=$(grep "^version:" pubspec.yaml | sed 's/version: //')
     echo "⏭️  Skipping version bump — using $NEW_VERSION"

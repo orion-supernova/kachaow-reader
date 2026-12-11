@@ -32,6 +32,7 @@ import '../reader/line_guide_controls.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart';
 import '../reader/typography_presets.dart';
+import '../support/report_issue_screen.dart';
 import 'contact_us.dart';
 import 'licenses_screen.dart';
 import 'previews/mode_previews.dart';
@@ -308,6 +309,7 @@ List<SettingsSearchEntry<SettingsCategory>> settingsSearchIndex(
     e(w, l10n.workInterval, null, l10n.pomodoro),
     e(w, l10n.breakInterval, null, l10n.pomodoro),
     e(ab, l10n.contactUs, l10n.contactUsKeywords),
+    e(ab, l10n.rptTitle, l10n.rptKeywords),
   ];
 }
 
@@ -383,6 +385,16 @@ class _SettingsIndex extends ConsumerWidget {
               title: l10n.contactUs,
               subtitle: l10n.contactUsDesc,
               onTap: () => contactSupport(context),
+            ),
+            KaListRow(
+              key: const ValueKey('settings-support-report'),
+              leading: KaIconBadge(
+                icon: KaGlyphs.wrenchFill,
+                color: const Color(0xFFE0703F),
+              ),
+              title: l10n.rptTitle,
+              subtitle: l10n.rptRowDesc,
+              onTap: () => openReportIssue(context),
             ),
             KaListRow(
               leading: KaIconBadge(
@@ -1621,6 +1633,12 @@ class _SettingsCategoryScreenState
         label: l10n.contactUs,
         description: l10n.contactUsDesc,
         onTap: () => contactSupport(context),
+      ),
+      SettingNavRow(
+        key: const ValueKey('settings-report-issue'),
+        label: l10n.rptTitle,
+        description: l10n.rptRowDesc,
+        onTap: () => openReportIssue(context),
       ),
       SettingNavRow(
         label: l10n.uiLicenses,

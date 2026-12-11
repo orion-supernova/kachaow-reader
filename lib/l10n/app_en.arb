@@ -4173,5 +4173,62 @@
       }
     }
   },
-  "clubDiscussPageDesc": "Write about this page. Only readers who reached it see it."
+  "clubDiscussPageDesc": "Write about this page. Only readers who reached it see it.",
+  "rptTitle": "Report an issue",
+  "rptRowDesc": "Something broken or stuck? Tell us and send the app's logs with it.",
+  "rptKeywords": "report issue problem bug freeze stuck crash logs screenshot feedback diagnostics",
+  "rptIntro": "Tell us what happened. We read every report and use it to fix the app.",
+  "rptDescriptionHeader": "What happened?",
+  "rptDescriptionHint": "For example: I closed a book, and after that the app stopped reacting to taps.",
+  "rptScreenshotsHeader": "Screenshots",
+  "rptScreenshotsFooter": "Add up to three images. They help us see exactly what you saw.",
+  "rptAddThisScreen": "Add a screenshot of this screen",
+  "rptAddThisScreenDesc": "The screen you were on before you opened this page.",
+  "rptChoosePhotos": "Choose from photos",
+  "rptScreenshotLabel": "Screenshot {n}",
+  "@rptScreenshotLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rptRemoveScreenshot": "Remove screenshot {n}",
+  "@rptRemoveScreenshot": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rptScreenshotLimit": "You can attach up to three screenshots.",
+  "rptScreenshotFailed": "That image couldn't be added. Please try another one.",
+  "rptDiagnosticsHeader": "Diagnostics",
+  "rptAttachLogs": "Attach diagnostic logs",
+  "rptAttachLogsDesc": "A record of what the app did, such as the screens it opened and any errors.",
+  "rptLogsFooter": "Logs never include the text of your books, your questions, your name or your email.",
+  "rptPreview": "View what will be sent",
+  "rptPreviewTitle": "What will be sent",
+  "rptPreviewIntro": "This is everything that goes with your report, apart from your description and screenshots.",
+  "rptPreviewDetails": "Device details",
+  "rptPreviewLogs": "Diagnostic logs",
+  "rptPreviewNoLogs": "Logs are turned off for this report.",
+  "rptPreviewTrimmed": "Showing the most recent part. The full log is {size}.",
+  "@rptPreviewTrimmed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "rptOtherWays": "Other ways to send logs",
+  "rptShareLogs": "Share logs",
+  "rptShareLogsDesc": "Send the log file through another app, such as Mail.",
+  "rptCopyLogs": "Copy logs",
+  "rptLogsCopied": "The logs are copied. You can paste them anywhere.",
+  "rptSend": "Send report",
+  "rptSending": "Sending…",
+  "rptSent": "Thank you! We received your report.",
+  "rptQueued": "You seem to be offline. We'll send your report as soon as you're back online.",
+  "rptRejected": "We couldn't send this report. Please try again with fewer screenshots or a shorter description."
 }

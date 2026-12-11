@@ -12,7 +12,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ka-Chaow Reader does not use your location. This permission is never requested.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Ka-Chaow Reader needs access to your photo library so you can import documents or images to read.</string>
+	<string>Ka-Chaow Reader needs access to your photo library so you can import documents or images to read, or attach screenshots when you report an issue.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

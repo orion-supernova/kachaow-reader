@@ -10,11 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/log/log.dart';
 import 'core/pro/pro.dart';
 import 'core/theme/ka_theme.dart';
 import 'core/window/live_resize.dart';
 import 'data/repositories/cover_paths.dart';
 import 'features/goals/goal_notifications.dart';
+import 'features/player/reader_dock.dart';
+import 'features/support/report_outbox.dart';
 import 'features/reader/page_numbers.dart';
 import 'features/pro/paywall_screen.dart';
 import 'providers.dart';
@@ -22,8 +25,21 @@ import 'providers.dart';
 bool get _isDesktop =>
     !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
 
-Future<void> main() async {
+void main() {
+  // Errors nobody awaited land in the diagnostic log (see core/log/).
+  runZonedGuarded(_main, logZoneError);
+}
+
+Future<void> _main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Diagnostics first, so startup problems are recorded too.
+  installErrorCapture();
+  await initLogFiles();
+  TapProbe.rootNavigatorKey = rootNavigatorKey;
+  TapProbe.instance.contextFields = () => {
+    'dock': ReaderDock.instance.state.name,
+  };
+  installRuntimeDiagnostics();
 
   LicenseRegistry.addLicense(() async* {
     final ofl = await rootBundle.loadString('assets/fonts/OFL.txt');
@@ -78,14 +94,19 @@ Future<void> main() async {
   // The learnt reading pace ("N min left") carries over between sessions.
   ReadingPace.defaultStore = PrefsReadingPaceStore(prefs);
 
+  final container = ProviderContainer(
+    overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+  );
   runApp(
-    ProviderScope(
-      overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+    UncontrolledProviderScope(
+      container: container,
       child: const _WindowCanvasSync(
         child: WindowTitlebarInset(child: KaChowApp()),
       ),
     ),
   );
+  // Issue reports written offline go out now and whenever the app returns.
+  installReportRetry(container.read(reportOutboxProvider));
   // Goal / streak notifications, and opening their celebration on tap.
   installGoalNotifications(prefs);
 }

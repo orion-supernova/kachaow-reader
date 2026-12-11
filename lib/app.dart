@@ -3,15 +3,20 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants.dart';
+import 'core/log/nav_log_observer.dart';
 import 'core/theme/app_icons.dart';
 import 'core/theme/grain_overlay.dart';
 import 'core/theme/ka_theme.dart';
 import 'features/goals/goal_notifications.dart';
 import 'features/onboarding/startup_gate.dart';
 import 'features/player/reader_dock.dart';
+import 'features/support/screen_capture.dart';
 import 'home_shell.dart';
 import 'l10n/app_localizations.dart';
 import 'providers.dart';
+
+/// Logs the app navigator's pushes and pops (the reader dock logs its own).
+final _rootLogObserver = LogNavigatorObserver('root');
 
 class KaChowApp extends ConsumerWidget {
   const KaChowApp({super.key});
@@ -30,7 +35,7 @@ class KaChowApp extends ConsumerWidget {
 
     return MaterialApp(
       navigatorKey: rootNavigatorKey,
-      navigatorObservers: [ReaderDock.instance.rootObserver],
+      navigatorObservers: [ReaderDock.instance.rootObserver, _rootLogObserver],
       title: kAppName,
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
@@ -57,26 +62,31 @@ class KaChowApp extends ConsumerWidget {
           child: MediaQuery.withClampedTextScaling(
             minScaleFactor: 1.0,
             maxScaleFactor: 1.3,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // WidgetsApp's root text style is a red, double-yellow-
-                // underlined error style, shown by any text that isn't
-                // under a Material (overlays, custom routes, dialogs). Give
-                // everything a real default so that can never surface.
-                if (child != null)
-                  DefaultTextStyle(
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      decoration: TextDecoration.none,
+            // The boundary "Report an issue" captures the screen from.
+            child: RepaintBoundary(
+              key: appScreenKey,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // WidgetsApp's root text style is a red, double-yellow-
+                  // underlined error style, shown by any text that isn't
+                  // under a Material (overlays, custom routes, dialogs). Give
+                  // everything a real default so that can never surface.
+                  if (child != null)
+                    DefaultTextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        decoration: TextDecoration.none,
+                      ),
+                      // Books open in the reader dock, a layer above every
+                      // route, so a book being listened to can shrink to
+                      // the mini-player and keep playing.
+                      child: ReaderDockHost(child: child),
                     ),
-                    // Books open in the reader dock, a layer above every
-                    // route, so a book being listened to can shrink to
-                    // the mini-player and keep playing.
-                    child: ReaderDockHost(child: child),
-                  ),
-                GrainOverlay(opacity: ka.grainOpacity),
-                if (tint != null) IgnorePointer(child: ColoredBox(color: tint)),
-              ],
+                  GrainOverlay(opacity: ka.grainOpacity),
+                  if (tint != null)
+                    IgnorePointer(child: ColoredBox(color: tint)),
+                ],
+              ),
             ),
           ),
         );

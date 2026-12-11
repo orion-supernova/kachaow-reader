@@ -6274,4 +6274,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clubDiscussPageDesc => 'Write about this page. Only readers who reached it see it.';
+
+  @override
+  String get rptTitle => 'Report an issue';
+
+  @override
+  String get rptRowDesc => 'Something broken or stuck? Tell us and send the app\'s logs with it.';
+
+  @override
+  String get rptKeywords => 'report issue problem bug freeze stuck crash logs screenshot feedback diagnostics';
+
+  @override
+  String get rptIntro => 'Tell us what happened. We read every report and use it to fix the app.';
+
+  @override
+  String get rptDescriptionHeader => 'What happened?';
+
+  @override
+  String get rptDescriptionHint => 'For example: I closed a book, and after that the app stopped reacting to taps.';
+
+  @override
+  String get rptScreenshotsHeader => 'Screenshots';
+
+  @override
+  String get rptScreenshotsFooter => 'Add up to three images. They help us see exactly what you saw.';
+
+  @override
+  String get rptAddThisScreen => 'Add a screenshot of this screen';
+
+  @override
+  String get rptAddThisScreenDesc => 'The screen you were on before you opened this page.';
+
+  @override
+  String get rptChoosePhotos => 'Choose from photos';
+
+  @override
+  String rptScreenshotLabel(int n) {
+    return 'Screenshot $n';
+  }
+
+  @override
+  String rptRemoveScreenshot(int n) {
+    return 'Remove screenshot $n';
+  }
+
+  @override
+  String get rptScreenshotLimit => 'You can attach up to three screenshots.';
+
+  @override
+  String get rptScreenshotFailed => 'That image couldn\'t be added. Please try another one.';
+
+  @override
+  String get rptDiagnosticsHeader => 'Diagnostics';
+
+  @override
+  String get rptAttachLogs => 'Attach diagnostic logs';
+
+  @override
+  String get rptAttachLogsDesc => 'A record of what the app did, such as the screens it opened and any errors.';
+
+  @override
+  String get rptLogsFooter => 'Logs never include the text of your books, your questions, your name or your email.';
+
+  @override
+  String get rptPreview => 'View what will be sent';
+
+  @override
+  String get rptPreviewTitle => 'What will be sent';
+
+  @override
+  String get rptPreviewIntro => 'This is everything that goes with your report, apart from your description and screenshots.';
+
+  @override
+  String get rptPreviewDetails => 'Device details';
+
+  @override
+  String get rptPreviewLogs => 'Diagnostic logs';
+
+  @override
+  String get rptPreviewNoLogs => 'Logs are turned off for this report.';
+
+  @override
+  String rptPreviewTrimmed(String size) {
+    return 'Showing the most recent part. The full log is $size.';
+  }
+
+  @override
+  String get rptOtherWays => 'Other ways to send logs';
+
+  @override
+  String get rptShareLogs => 'Share logs';
+
+  @override
+  String get rptShareLogsDesc => 'Send the log file through another app, such as Mail.';
+
+  @override
+  String get rptCopyLogs => 'Copy logs';
+
+  @override
+  String get rptLogsCopied => 'The logs are copied. You can paste them anywhere.';
+
+  @override
+  String get rptSend => 'Send report';
+
+  @override
+  String get rptSending => 'Sending…';
+
+  @override
+  String get rptSent => 'Thank you! We received your report.';
+
+  @override
+  String get rptQueued => 'You seem to be offline. We\'ll send your report as soon as you\'re back online.';
+
+  @override
+  String get rptRejected => 'We couldn\'t send this report. Please try again with fewer screenshots or a shorter description.';
 }

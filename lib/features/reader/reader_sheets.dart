@@ -22,6 +22,7 @@ import '../settings/previews/page_turn_previews.dart';
 import '../settings/previews/preview_paint.dart';
 import '../settings/previews/preview_widgets.dart';
 import '../settings/settings_screen.dart';
+import '../support/report_issue_screen.dart';
 import 'annotations/notebook.dart';
 import 'annotations/notes_export.dart' show chapterIndexFor;
 import 'book_search.dart';
@@ -251,16 +252,38 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
               const SizedBox(height: 10),
               ReaderCard(
                 padding: EdgeInsets.zero,
-                child: _MenuRow(
-                  icon: icons.tune,
-                  title: l10n.readerAllSettings,
-                  compact: true,
-                  chevron: true,
-                  onTap: () => run(
-                    () => Navigator.of(context).push(
-                      KaPageRoute<void>(builder: (_) => const SettingsScreen()),
+                child: Column(
+                  children: [
+                    _MenuRow(
+                      icon: icons.tune,
+                      title: l10n.readerAllSettings,
+                      compact: true,
+                      chevron: true,
+                      onTap: () => run(
+                        () => Navigator.of(context).push(
+                          KaPageRoute<void>(
+                            builder: (_) => const SettingsScreen(),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    const ReaderCardDivider(indent: 66),
+                    _MenuRow(
+                      key: const ValueKey('reader-menu-report'),
+                      icon: icons.warning,
+                      title: l10n.rptTitle,
+                      compact: true,
+                      chevron: true,
+                      // After the menu has slid away, so the screenshot
+                      // offered with the report shows the page.
+                      onTap: () => run(
+                        () => openReportIssue(
+                          context,
+                          settle: const Duration(milliseconds: 380),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -273,6 +296,7 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
 
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,

@@ -11032,6 +11032,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write about this page. Only readers who reached it see it.'**
   String get clubDiscussPageDesc;
+
+  /// No description provided for @rptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report an issue'**
+  String get rptTitle;
+
+  /// No description provided for @rptRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Something broken or stuck? Tell us and send the app\'s logs with it.'**
+  String get rptRowDesc;
+
+  /// No description provided for @rptKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'report issue problem bug freeze stuck crash logs screenshot feedback diagnostics'**
+  String get rptKeywords;
+
+  /// No description provided for @rptIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened. We read every report and use it to fix the app.'**
+  String get rptIntro;
+
+  /// No description provided for @rptDescriptionHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get rptDescriptionHeader;
+
+  /// No description provided for @rptDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: I closed a book, and after that the app stopped reacting to taps.'**
+  String get rptDescriptionHint;
+
+  /// No description provided for @rptScreenshotsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshots'**
+  String get rptScreenshotsHeader;
+
+  /// No description provided for @rptScreenshotsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add up to three images. They help us see exactly what you saw.'**
+  String get rptScreenshotsFooter;
+
+  /// No description provided for @rptAddThisScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a screenshot of this screen'**
+  String get rptAddThisScreen;
+
+  /// No description provided for @rptAddThisScreenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen you were on before you opened this page.'**
+  String get rptAddThisScreenDesc;
+
+  /// No description provided for @rptChoosePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from photos'**
+  String get rptChoosePhotos;
+
+  /// No description provided for @rptScreenshotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot {n}'**
+  String rptScreenshotLabel(int n);
+
+  /// No description provided for @rptRemoveScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove screenshot {n}'**
+  String rptRemoveScreenshot(int n);
+
+  /// No description provided for @rptScreenshotLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can attach up to three screenshots.'**
+  String get rptScreenshotLimit;
+
+  /// No description provided for @rptScreenshotFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That image couldn\'t be added. Please try another one.'**
+  String get rptScreenshotFailed;
+
+  /// No description provided for @rptDiagnosticsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get rptDiagnosticsHeader;
+
+  /// No description provided for @rptAttachLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach diagnostic logs'**
+  String get rptAttachLogs;
+
+  /// No description provided for @rptAttachLogsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A record of what the app did, such as the screens it opened and any errors.'**
+  String get rptAttachLogsDesc;
+
+  /// No description provided for @rptLogsFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs never include the text of your books, your questions, your name or your email.'**
+  String get rptLogsFooter;
+
+  /// No description provided for @rptPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'View what will be sent'**
+  String get rptPreview;
+
+  /// No description provided for @rptPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What will be sent'**
+  String get rptPreviewTitle;
+
+  /// No description provided for @rptPreviewIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is everything that goes with your report, apart from your description and screenshots.'**
+  String get rptPreviewIntro;
+
+  /// No description provided for @rptPreviewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Device details'**
+  String get rptPreviewDetails;
+
+  /// No description provided for @rptPreviewLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostic logs'**
+  String get rptPreviewLogs;
+
+  /// No description provided for @rptPreviewNoLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs are turned off for this report.'**
+  String get rptPreviewNoLogs;
+
+  /// No description provided for @rptPreviewTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the most recent part. The full log is {size}.'**
+  String rptPreviewTrimmed(String size);
+
+  /// No description provided for @rptOtherWays.
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways to send logs'**
+  String get rptOtherWays;
+
+  /// No description provided for @rptShareLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Share logs'**
+  String get rptShareLogs;
+
+  /// No description provided for @rptShareLogsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the log file through another app, such as Mail.'**
+  String get rptShareLogsDesc;
+
+  /// No description provided for @rptCopyLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy logs'**
+  String get rptCopyLogs;
+
+  /// No description provided for @rptLogsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The logs are copied. You can paste them anywhere.'**
+  String get rptLogsCopied;
+
+  /// No description provided for @rptSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get rptSend;
+
+  /// No description provided for @rptSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get rptSending;
+
+  /// No description provided for @rptSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! We received your report.'**
+  String get rptSent;
+
+  /// No description provided for @rptQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'You seem to be offline. We\'ll send your report as soon as you\'re back online.'**
+  String get rptQueued;
+
+  /// No description provided for @rptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send this report. Please try again with fewer screenshots or a shorter description.'**
+  String get rptRejected;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
