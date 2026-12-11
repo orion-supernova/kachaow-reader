@@ -3337,12 +3337,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ob4BenefitLive => 'Live Activity';
-
-  @override
-  String get ob4BenefitLiveBody => 'See the book you\'re listening to and your sleep timer on the Lock Screen and in the Dynamic Island.';
-
-  @override
   String get ob4HeadlineElevenLabs => 'Hear every book in a voice that sounds human';
 
   @override
@@ -3356,9 +3350,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ob4HeadlineCollections => 'Shelves without limits';
-
-  @override
-  String get ob4HeadlineLive => 'Your book, right on the Lock Screen';
 
   @override
   String get ob4PlanMonthly => 'Monthly';

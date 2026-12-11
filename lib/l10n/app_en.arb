@@ -1913,14 +1913,11 @@
       }
     }
   },
-  "ob4BenefitLive": "Live Activity",
-  "ob4BenefitLiveBody": "See the book you're listening to and your sleep timer on the Lock Screen and in the Dynamic Island.",
   "ob4HeadlineElevenLabs": "Hear every book in a voice that sounds human",
   "ob4HeadlineExport": "Take your highlights anywhere",
   "ob4HeadlineStats": "See your whole reading story",
   "ob4HeadlineType": "Every font, every page",
   "ob4HeadlineCollections": "Shelves without limits",
-  "ob4HeadlineLive": "Your book, right on the Lock Screen",
   "ob4PlanMonthly": "Monthly",
   "ob4PlanYearly": "Yearly",
   "ob4PlanLifetime": "Lifetime",

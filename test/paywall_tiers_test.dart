@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,5 +160,32 @@ void main() {
       expect(line.toLowerCase(), isNot(contains('advanced voices')));
     }
     expect(l10n.ob4FreeStaysFree, contains('speed reading'));
+  });
+
+  test('the lock-screen player is free and never sold as Pro', () async {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        for (final code in ['en', 'tr']) {
+          final l10n = await AppLocalizations.delegate.load(Locale(code));
+          for (final f in proBenefitsHere()) {
+            final copy = proFeatureCopy(l10n, f);
+            final text = '${copy.title} ${copy.body} ${copy.headline}'
+                .toLowerCase();
+            for (final banned in [
+              'live activity',
+              'canlı etkinlik',
+              'dynamic island',
+              'lock screen',
+              'kilit ekran',
+            ]) {
+              expect(text, isNot(contains(banned)), reason: '$platform $f');
+            }
+          }
+        }
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
   });
 }

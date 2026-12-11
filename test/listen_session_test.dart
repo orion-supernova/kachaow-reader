@@ -76,7 +76,6 @@ void main() {
   late double speed;
   int wpm() => (speed * 200).round();
   const profile = ListenSpeedProfile(suggested: 1.0, min: 0.5, max: 2.0);
-  late bool pro;
   late DateTime now;
 
   int sentenceStart(int s) => tokens.indexWhere((t) => t.sentenceIndex == s);
@@ -84,7 +83,6 @@ void main() {
   void setUpSession({int startSentence = 0}) {
     tokens = _book();
     speed = 1.0;
-    pro = true;
     now = DateTime(2026, 12, 10, 22);
     controller = RsvpController(
       tokens: tokens,
@@ -114,7 +112,6 @@ void main() {
       speed: () => speed,
       setSpeed: (v) => speed = v,
       speedProfile: () => profile,
-      richControls: () => pro,
       strings: () => ListenStrings.english,
       clock: () => now,
     );
@@ -140,7 +137,6 @@ void main() {
     expect(s.wpm, 200);
     expect(s.isPlaying, isFalse);
     expect(s.sleepMode, 'off');
-    expect(s.richControls, isTrue);
     expect(bridge.labels!.skipBack, 'Back 15 seconds');
     // 19 sentences × 10 words left in chapter two at 200 wpm = 57 s.
     expect(s.chapterRemaining.inSeconds, 57);
@@ -255,21 +251,15 @@ void main() {
     });
   });
 
-  test('without Pro the sleep-edit commands are ignored', () {
+  test('sleep-edit commands work for everyone (no Pro gate)', () {
     setUpSession();
-    pro = false;
     session.activate();
-    expect(bridge.started.single.richControls, isFalse);
-    bridge.commandsIn.add(ListenCommand.sleepPlus);
+    expect(bridge.started.single.toMap().containsKey('richControls'), isFalse);
     bridge.commandsIn.add(ListenCommand.sleepEndOfChapter);
-    expect(sleep.mode, SleepMode.off);
-    // Transport still works.
-    bridge.commandsIn.add(ListenCommand.play);
-    expect(controller.isPlaying, isTrue);
-    // Unlocking Pro pushes the richer state.
-    pro = true;
-    session.refresh();
-    expect(bridge.last.richControls, isTrue);
+    expect(sleep.mode, SleepMode.endOfChapter);
+    bridge.commandsIn.add(ListenCommand.sleepOff);
+    bridge.commandsIn.add(ListenCommand.sleepPlus);
+    expect(sleep.mode, SleepMode.countdown);
     tearDownSession();
   });
 
@@ -342,7 +332,6 @@ void main() {
       speed: () => 1.0,
       setSpeed: (_) {},
       speedProfile: () => profile,
-      richControls: () => true,
       strings: () => ListenStrings.english,
       remoteCommands: remote.stream,
     )..activate();

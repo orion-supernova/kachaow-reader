@@ -116,7 +116,6 @@ class ListenSession {
     required this.speed,
     required this.setSpeed,
     required this.speedProfile,
-    required this.richControls,
     required this.strings,
     Stream<String>? remoteCommands,
     this.onPublished,
@@ -159,8 +158,6 @@ class ListenSession {
   /// The current voice's speed range (the lock-screen steps stay in it).
   final ListenSpeedProfile Function() speedProfile;
 
-  /// [ProFeature.liveActivity] gate, read live.
-  final bool Function() richControls;
   final ListenStrings Function() strings;
 
   /// Called with every snapshot pushed to the surfaces.
@@ -301,7 +298,6 @@ class ListenSession {
       sleepMode: mode.name,
       sleepRemaining: sleepLeft,
       sleepLabel: sleepLabel,
-      richControls: richControls(),
       capturedAt: _now(),
     );
   }
@@ -315,8 +311,7 @@ class ListenSession {
         prev.sleepMode != next.sleepMode ||
         prev.sleepLabel != next.sleepLabel ||
         prev.chapterTitle != next.chapterTitle ||
-        prev.chapterLabel != next.chapterLabel ||
-        prev.richControls != next.richControls) {
+        prev.chapterLabel != next.chapterLabel) {
       return true;
     }
     // A countdown edited (+/-) moves its end by minutes; plain ticking
@@ -403,23 +398,19 @@ class ListenSession {
       case ListenCommand.cycleSpeed:
         _setSpeed(nextListenSpeedPreset(speed(), speedProfile()));
       case ListenCommand.sleepPlus:
-        if (richControls()) {
-          sleepTimer.adjust(
-            SleepTimerController.adjustStep,
-            chapterRemaining: chapterRemaining(),
-          );
-        }
+        sleepTimer.adjust(
+          SleepTimerController.adjustStep,
+          chapterRemaining: chapterRemaining(),
+        );
       case ListenCommand.sleepMinus:
-        if (richControls()) {
-          sleepTimer.adjust(
-            -SleepTimerController.adjustStep,
-            chapterRemaining: chapterRemaining(),
-          );
-        }
+        sleepTimer.adjust(
+          -SleepTimerController.adjustStep,
+          chapterRemaining: chapterRemaining(),
+        );
       case ListenCommand.sleepOff:
         sleepTimer.cancel();
       case ListenCommand.sleepEndOfChapter:
-        if (richControls()) sleepTimer.start(SleepPreset.endOfChapter);
+        sleepTimer.start(SleepPreset.endOfChapter);
       case ListenCommand.interruptionBegan:
         if (controller.isPlaying) {
           _pausedByInterruption = true;

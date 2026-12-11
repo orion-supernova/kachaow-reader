@@ -234,7 +234,6 @@ class ListenPlaybackService : Service() {
     private data class Control(val command: String, val icon: Int, val label: String)
 
     private fun controls(playing: Boolean): List<Control> {
-        val rich = bool("richControls")
         val sleepArmed = str("sleepMode") != "off"
         val back = Control("skipBackward", R.drawable.ic_listen_back15, ListenMediaHub.label("skipBack", "Back 15 seconds"))
         val fwd = Control("skipForward", R.drawable.ic_listen_forward15, ListenMediaHub.label("skipForward", "Forward 15 seconds"))
@@ -248,10 +247,10 @@ class ListenPlaybackService : Service() {
         val sleepPlus = Control("sleepPlus", R.drawable.ic_listen_sleep_plus, ListenMediaHub.label("sleepPlus", "Sleep timer +5 min"))
         // Five slots at most (MediaStyle). With the timer running, its ±
         // flank the transport; otherwise speed and "+" (which starts one).
-        return when {
-            rich && sleepArmed -> listOf(sleepMinus, back, play, fwd, sleepPlus)
-            rich -> listOf(speed, back, play, fwd, sleepPlus)
-            else -> listOf(speed, back, play, fwd)
+        return if (sleepArmed) {
+            listOf(sleepMinus, back, play, fwd, sleepPlus)
+        } else {
+            listOf(speed, back, play, fwd, sleepPlus)
         }
     }
 

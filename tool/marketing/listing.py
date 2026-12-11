@@ -62,7 +62,6 @@ Focused reading rounds with breaks, rest reminders and optional background noise
 KA-CHAOW PRO
 Everything above is free. Pro adds:
 • Cloud voices: connect your own cloud voice account for studio-quality narration of any book (internet connection required). Ka-Chaow Studio Voices are coming soon.
-• Live Activity: your book and an editable sleep timer on the Lock Screen and Dynamic Island.
 • Export highlights and notebooks.
 • The full font and page-theme library.
 • Your whole reading story: full history and charts.
@@ -118,7 +117,6 @@ Molalı odak turlarıyla oku, göz molası hatırlatmalarını aç. İstersen ar
 KA-CHAOW PRO
 Yukarıdaki her şey ücretsiz. Pro ile gelenler:
 • Bulut sesler: Kendi bulut ses hesabını bağla, her kitabı stüdyo kalitesinde dinle (internet bağlantısı gerekir). Ka-Chaow Stüdyo Sesler yakında geliyor.
-• Canlı Etkinlik: Kitabını ve uyku zamanlayıcını Kilit Ekranı'ndan ve Dynamic Island'dan takip et, zamanlayıcıyı oradan ayarla.
 • Vurgularını ve notlarını dışa aktar.
 • Tüm yazı tipleri ve sayfa temaları.
 • Okuma geçmişinin tamamını grafiklerle gör.
@@ -143,8 +141,6 @@ def play(desc):
     """Google Play variant: no iOS-only items or App Store wording."""
     out = []
     for line in desc.split('\n'):
-        if 'Dynamic Island' in line:
-            continue  # Live Activity is iOS-only.
         line = line.replace('App Store account settings', 'Google Play subscriptions')
         line = line.replace('App Store hesap ayarlarından', 'Google Play aboneliklerinden')
         out.append(line)

@@ -3320,12 +3320,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get ob4BenefitLive => 'Canlı Etkinlik';
-
-  @override
-  String get ob4BenefitLiveBody => 'Dinlediğin kitabı ve uyku zamanlayıcısını Kilit Ekranı\'nda ve Dynamic Island\'da görebilirsin.';
-
-  @override
   String get ob4HeadlineElevenLabs => 'Her kitabı gerçeğe yakın seslerle dinle';
 
   @override
@@ -3339,9 +3333,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ob4HeadlineCollections => 'Raflarına sınır yok';
-
-  @override
-  String get ob4HeadlineLive => 'Kitabın Kilit Ekranı\'nda da seninle olsun';
 
   @override
   String get ob4PlanMonthly => 'Aylık';
