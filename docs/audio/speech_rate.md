@@ -25,11 +25,14 @@ Code: `lib/features/audio/speech_rate.dart`.
 3. The multiplier then goes onto the engine's own scale:
    * **Android**: `setSpeechRate(multiplier)`. The scale is linear, and the
      value is clamped to 0.3–4.0.
-   * **Neural / Advanced / ElevenLabs**: these engines (owned by the voices
-     code) use `naturalSpeedForRate(rate) = rate × 2`, i.e. they assume a
-     natural pace of 175 WPM, clamped to 0.5–2.5. `neuralSpeed` in
-     `speech_rate.dart` is the measured-pace variant (Piper ≈ 165 WPM) if
-     those engines want to tighten it; the difference is about 6%.
+   * **On-device voices (Piper, Kokoro, Supertonic)**: each family has a
+     measured pace profile (`voicePaceFor` in
+     `lib/features/audio/engines/voice_pace.dart`) — its natural WPM per
+     language, how the heard pace follows the model's `speed`, and the
+     fastest speed it still says every word at. See "On-device voice
+     limits" below.
+   * **ElevenLabs**: `naturalSpeedForRate(rate) = rate × 2`, i.e. a
+     natural pace of 175 WPM, clamped to 0.5–2.5.
    * **iOS**: the scale is non-linear. The measured table below is
      inverted by piecewise-linear interpolation (`iosNativeRate`).
 
@@ -109,3 +112,36 @@ long sentences that felt like "until I pause and play". Now:
   synthesis gap.
 
 Tests: `test/audio_rate_change_test.dart` and `test/speech_rate_test.dart`.
+
+## On-device voice limits
+
+The models take a length scale (`speed`). Past a point they stop speeding
+up cleanly and start swallowing syllables, then whole words: at 450 WPM the
+old mapping asked Supertonic for 2.5x, and it said only the first words of
+each sentence. Measured (Dec 2026, sherpa-onnx 1.13.4 on an M1, int8
+models from the catalog): book sentences synthesized at 0.7x to 2.5x and
+transcribed back with a speech recognizer; the share of words recovered:
+
+| Model | 1.0x | 1.2-1.25x | 1.3x | 1.5x | 2.0x | 2.5x |
+| --- | --- | --- | --- | --- | --- | --- |
+| Supertonic EN | 0.98 | 0.98-1.0 | 0.93 | 0.77-0.80 | 0.18 | 0.17 |
+| Supertonic TR | 0.60-0.76 | 0.72 | 0.66 | 0.34-0.40 | 0.12 | 0.14 |
+| Kokoro EN | 1.0 | 0.98 | 0.92 | 0.77 | 0.65 | 0.43 |
+| Piper EN (lessac) | 1.0 | 0.98 | 0.97 | 0.95 | | |
+| Piper TR (fahrettin) | 0.70-0.80 | 0.76 | 0.64 | 0.52-0.56 | 0.36 | 0.30 |
+
+(Turkish baselines are lower because the recognizer is weaker in Turkish;
+what matters is the drop from each row's own 1.0x.) The safe ceilings are
+Supertonic 1.25x, Kokoro 1.3x, Piper 1.2x.
+
+The heard pace isn't linear in `speed` (Piper barely speeds up), so it is
+modelled as `wpm = naturalWpm × speed^k`, fitted with the app's pauses
+between sentences included: Supertonic 174 WPM EN / 111 WPM TR (k 0.93),
+Kokoro 186 (k 0.64), Piper 207 EN (k 0.52) / 131 TR (k 0.6). Turkish words
+are long, so the same speech is fewer words a minute.
+
+That gives the Listen ceilings: Supertonic 210 WPM in English and 135 in
+Turkish, Kokoro 220, Piper 225 in English and 145 in Turkish. In Listen
+mode the speed controls and gauge stop at the selected voice's ceiling
+and say so ("This voice reads up to N words per minute"); the reader's own
+target WPM, shared with the other modes, is left alone.

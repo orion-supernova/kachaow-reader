@@ -11,9 +11,13 @@ import '../../l10n/app_localizations.dart';
 /// it reflects the target WPM and dims toward the ramped value while the
 /// resume ramp is easing up to speed.
 class WpmGauge extends StatelessWidget {
-  const WpmGauge({super.key, required this.controller});
+  const WpmGauge({super.key, required this.controller, this.maxWpm});
 
   final RsvpController controller;
+
+  /// Listen mode with an on-device voice: the pace it can say cleanly. The
+  /// gauge shows the pace actually heard, never a target above it.
+  final int? maxWpm;
 
   @override
   Widget build(BuildContext context) {
@@ -25,8 +29,13 @@ class WpmGauge extends StatelessWidget {
         return ValueListenableBuilder<int>(
           valueListenable: controller.currentIndex,
           builder: (context, index, child) {
-            final target = controller.settings.targetWpm;
-            final effective = controller.effectiveWpm.round();
+            final cap = maxWpm;
+            var target = controller.settings.targetWpm;
+            var effective = controller.effectiveWpm.round();
+            if (cap != null) {
+              target = math.min(target, cap);
+              effective = math.min(effective, cap);
+            }
             if (ka.velocityChrome) {
               return _Speedometer(
                 target: target,

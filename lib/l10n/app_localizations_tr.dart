@@ -2005,6 +2005,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rc2Faster => 'Daha hızlı';
 
   @override
+  String listenVoiceMaxWpm(int wpm) {
+    return 'Bu ses dakikada en fazla $wpm kelime okuyabiliyor';
+  }
+
+  @override
   String get rc2Play => 'Oynat';
 
   @override

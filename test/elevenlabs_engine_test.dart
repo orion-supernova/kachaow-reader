@@ -35,6 +35,7 @@ class _FakeFallback implements SpeechEngine, LiveRateControl {
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) async {
     spoken.add((text, requestId));
     return true;

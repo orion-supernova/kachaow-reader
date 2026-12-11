@@ -9,7 +9,9 @@ import '../audio/engines/elevenlabs/elevenlabs_providers.dart'
     show audioOutputProvider;
 import '../audio/engines/sherpa_tts_isolate.dart';
 import '../audio/engines/speech_alignment.dart';
+import '../audio/engines/speech_text.dart';
 import '../audio/engines/timed_playback.dart';
+import '../audio/engines/voice_pace.dart';
 import '../audio/engines/voice_tier.dart';
 import 'neural_voices.dart';
 import 'speech_engine.dart';
@@ -30,8 +32,22 @@ import 'tts_service.dart';
 /// pinned to word boundaries, and each word is emitted as the playback
 /// clock reaches it. Per the [SpeechEngine]
 /// contract, a [stop]ped utterance emits nothing.
+///
+/// To sound read rather than recited:
+///  * the text is normalized for the ear first ([normalizeForSpeech]) —
+///    quotes, dialogue dashes, footnote marks, abbreviations — with the
+///    highlight still mapped to the words as written;
+///  * the pace never exceeds what the model can say cleanly
+///    ([voicePaceFor]);
+///  * after each utterance a pause fitting what follows is played (a
+///    sentence, a paragraph, a chapter — [trailingPauseSeconds]);
+///  * short sentences reach it grouped ([UtterancePlanning]).
 class NeuralSpeechEngine
-    implements SpeechEngine, LiveRateControl, SpeechPrefetch {
+    implements
+        SpeechEngine,
+        LiveRateControl,
+        SpeechPrefetch,
+        UtterancePlanning {
   NeuralSpeechEngine({
     required this.store,
     required this.selectedVoiceId,
@@ -119,14 +135,20 @@ class NeuralSpeechEngine
     }
   }
 
+  @override
+  bool get groupsShortSentences => true;
+
+  /// The language the voice reads in.
+  String _voiceLang(SherpaModelSpec spec) => voiceLanguage(spec, _locale);
+
+  double _speedFor(SherpaModelSpec spec, double rate) =>
+      voicePaceFor(spec.family, _voiceLang(spec)).speedForRate(rate);
+
   /// The language a multilingual model should speak, from the book locale.
-  String? _langFor(SherpaModelSpec spec) {
-    if (spec.family != SherpaFamily.supertonic) return null;
-    final lang = spec.lang ?? _locale.split(RegExp('[-_]')).first.toLowerCase();
-    // A book in a language the model doesn't know reads as English rather
-    // than failing.
-    return kSupertonic3Languages.contains(lang) ? lang : 'en';
-  }
+  String? _langFor(SherpaModelSpec spec) =>
+      spec.family == SherpaFamily.supertonic
+      ? supertonicLanguage(spec, _locale)
+      : null;
 
   Future<({Float32List samples, int sampleRate})> _generate(
     SherpaTtsIsolate client,
@@ -150,12 +172,23 @@ class NeuralSpeechEngine
   /// queueing a second synthesis behind it on the (serial) isolate — that
   /// duplicate used to double the gap after every short sentence.
   @override
-  Future<void> prefetch(String text, double rate) async {
+  Future<void> prefetch(
+    String text,
+    double rate, {
+    SpeechBreak breakAfter = SpeechBreak.sentence,
+  }) async {
     final spec = _spec;
     if (_unavailable || spec == null || _isolateFuture == null) return;
-    final speed = naturalSpeedForRate(rate);
-    if (_findPrefetched(text, spec, speed) != null) return;
-    final entry = _Prefetched(text, spec, speed, _schedule(text, spec, speed));
+    final speed = _speedFor(spec, rate);
+    final kind = _kindFor(breakAfter);
+    if (_findPrefetched(text, spec, speed, kind) != null) return;
+    final entry = _Prefetched(
+      text,
+      spec,
+      speed,
+      kind,
+      _schedule(text, spec, speed, kind),
+    );
     _prefetched.add(entry);
     while (_prefetched.length > _maxPrefetched) {
       _drop(_prefetched.first);
@@ -169,14 +202,25 @@ class NeuralSpeechEngine
 
   static const _maxPrefetched = 3;
 
-  _Prefetched? _findPrefetched(String text, SherpaModelSpec spec, double speed) {
+  _Prefetched? _findPrefetched(
+    String text,
+    SherpaModelSpec spec,
+    double speed,
+    SpeechTextKind kind,
+  ) {
     for (final p in _prefetched) {
-      if (p.text == text && p.spec == spec && (p.speed - speed).abs() < 1e-6) {
+      if (p.text == text &&
+          p.spec == spec &&
+          p.kind == kind &&
+          (p.speed - speed).abs() < 1e-6) {
         return p;
       }
     }
     return null;
   }
+
+  static SpeechTextKind _kindFor(SpeechBreak b) =>
+      b == SpeechBreak.heading ? SpeechTextKind.heading : SpeechTextKind.prose;
 
   /// Synthesis jobs waiting for the isolate. The isolate runs one job at a
   /// time and can't drop one it has been sent, so jobs wait HERE and are
@@ -188,10 +232,11 @@ class NeuralSpeechEngine
   _SynthJob _schedule(
     String text,
     SherpaModelSpec spec,
-    double speed, {
+    double speed,
+    SpeechTextKind kind, {
     bool urgent = false,
   }) {
-    final job = _SynthJob(text, spec, speed);
+    final job = _SynthJob(text, spec, speed, kind);
     urgent ? _queue.insert(0, job) : _queue.add(job);
     _pump();
     return job;
@@ -216,7 +261,7 @@ class NeuralSpeechEngine
     try {
       final client = await _isolateFuture!;
       job.completer.complete(
-        await _synthesize(client, job.spec, job.text, job.speed),
+        await _synthesize(client, job.spec, job.text, job.speed, job.kind),
       );
     } catch (e, st) {
       job.completer.completeError(e, st);
@@ -226,19 +271,31 @@ class NeuralSpeechEngine
     }
   }
 
-  /// Synthesizes and aligns: trimmed audio plus word marks read from the
-  /// samples (see [alignSpeech]).
+  /// Normalizes, synthesizes and aligns: trimmed audio plus word marks
+  /// read from the samples (see [alignSpeech]), in [text]'s offsets.
   Future<AlignedSpeech> _synthesize(
     SherpaTtsIsolate client,
     SherpaModelSpec spec,
     String text,
     double speed,
+    SpeechTextKind kind,
   ) async {
-    final audio = await _generate(client, spec, text, speed);
+    final normalized = normalizeForSpeech(
+      text,
+      lang: _voiceLang(spec),
+      kind: kind,
+    );
+    final audio = await _generate(client, spec, normalized.spoken, speed);
     if (audio.samples.isEmpty || audio.sampleRate <= 0) {
       throw StateError('synthesis produced no audio');
     }
-    return alignSpeech(text, audio.samples, audio.sampleRate);
+    final aligned = mapToSource(
+      alignSpeech(normalized.spoken, audio.samples, audio.sampleRate),
+      normalized,
+    );
+    // Grouped sentences: a narrator's pause between them, not the model's
+    // quick breath.
+    return withSentencePauses(aligned, text, speed: speed);
   }
 
   @override
@@ -246,6 +303,7 @@ class NeuralSpeechEngine
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) async {
     final spec = _spec;
     if (_unavailable || spec == null) return false;
@@ -259,8 +317,9 @@ class NeuralSpeechEngine
     _activeRequestId = requestId;
 
     try {
-      final speed = naturalSpeedForRate(rate);
-      final pre = _findPrefetched(text, spec, speed);
+      final speed = _speedFor(spec, rate);
+      final kind = _kindFor(breakAfter);
+      final pre = _findPrefetched(text, spec, speed, kind);
       // Lookahead made for another speed or model is useless now: drop what
       // hasn't started so it doesn't hold this sentence up (a speed change
       // otherwise waited behind 2-3 stale syntheses).
@@ -276,15 +335,32 @@ class NeuralSpeechEngine
         try {
           aligned = await pre.job.future;
         } catch (_) {
-          aligned = await _schedule(text, spec, speed, urgent: true).future;
+          aligned = await _schedule(
+            text,
+            spec,
+            speed,
+            kind,
+            urgent: true,
+          ).future;
         }
       } else {
-        aligned = await _schedule(text, spec, speed, urgent: true).future;
+        aligned = await _schedule(text, spec, speed, kind, urgent: true).future;
       }
       _synthSpeed = speed;
       if (gen != _generation) return false; // stopped mid-synthesis
 
-      final wav = encodeWavPcm16(aligned.samples, aligned.sampleRate);
+      // The breath before the next utterance: the narrator moves on when
+      // the clip ends, so the pause is simply part of the clip.
+      final withPause = aligned.withTrailingSilence(
+        trailingPauseSeconds(
+          text,
+          paragraphEnd: breakAfter == SpeechBreak.paragraph,
+          sectionEnd: breakAfter == SpeechBreak.section,
+          isHeading: breakAfter == SpeechBreak.heading,
+          speed: speed,
+        ),
+      );
+      final wav = encodeWavPcm16(withPause.samples, withPause.sampleRate);
       // Synthesized at the target pace: play it untouched. The pitch filter
       // a live-retimable clip needs delays the sound ~0.1 s behind the
       // clock the highlight follows and clips the sentence's last syllable.
@@ -316,7 +392,11 @@ class NeuralSpeechEngine
       );
       _playback = playback;
       playback
-        ..addMarks(aligned.marks)
+        ..addMarks([
+          ...aligned.marks,
+          // End of voice: tells the narrator only the pause is left.
+          WordMark(start: text.length, end: text.length, at: aligned.speechEnd),
+        ])
         ..markComplete()
         ..start();
       return true;
@@ -338,7 +418,9 @@ class NeuralSpeechEngine
     // and the narrator re-speaks the rest of the sentence at the new rate
     // from the next word boundary.
     if (!playback.clip.supportsLiveSpeed) return false;
-    playback.clip.setSpeed(naturalSpeedForRate(rate) / _synthSpeed);
+    final spec = _spec;
+    if (spec == null) return false;
+    playback.clip.setSpeed(_speedFor(spec, rate) / _synthSpeed);
     return true;
   }
 
@@ -361,21 +443,23 @@ class NeuralSpeechEngine
 }
 
 class _Prefetched {
-  _Prefetched(this.text, this.spec, this.speed, this.job);
+  _Prefetched(this.text, this.spec, this.speed, this.kind, this.job);
   final String text;
   final SherpaModelSpec spec;
   final double speed;
+  final SpeechTextKind kind;
   final _SynthJob job;
 }
 
 class _SynthJob {
-  _SynthJob(this.text, this.spec, this.speed) {
+  _SynthJob(this.text, this.spec, this.speed, this.kind) {
     // Failures surface to whoever awaits; never as an unhandled error.
     completer.future.ignore();
   }
   final String text;
   final SherpaModelSpec spec;
   final double speed;
+  final SpeechTextKind kind;
   final completer = Completer<AlignedSpeech>();
   Future<AlignedSpeech> get future => completer.future;
 }

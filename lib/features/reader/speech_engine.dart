@@ -8,6 +8,8 @@ import '../../providers.dart';
 import '../audio/speech_rate.dart';
 import '../audio/engines/advanced_voices.dart';
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart';
+import '../audio/engines/sherpa_tts_isolate.dart';
+import '../audio/engines/voice_pace.dart';
 import '../audio/engines/voice_tier.dart';
 import 'neural_speech_engine.dart';
 import 'neural_voices.dart';
@@ -28,6 +30,9 @@ import 'tts_service.dart';
 ///    `speechRateForWpm` (lib/features/audio/speech_rate.dart): 0.5 means
 ///    175 words per minute. Each engine converts it to its native scale so
 ///    the same WPM sounds the same on every engine and platform.
+///  * `breakAfter` says what follows the utterance in the book (another
+///    sentence, a new paragraph, ...). Engines that render audio leave a
+///    matching pause after it; the others may ignore it.
 abstract class SpeechEngine {
   Stream<int?> get onFinish;
   Stream<TtsWordBoundary> get onWordBoundary;
@@ -41,9 +46,34 @@ abstract class SpeechEngine {
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   });
 
   Future<void> stop();
+}
+
+/// What an utterance is and what follows it, for the pause after it.
+enum SpeechBreak {
+  /// Another sentence of the same paragraph follows.
+  sentence,
+
+  /// The paragraph ends here (or the book does).
+  paragraph,
+
+  /// A new section or chapter follows (a scene break, a heading).
+  section,
+
+  /// The utterance IS a heading / chapter title.
+  heading,
+}
+
+/// Optional capability (additive to [SpeechEngine]): engines that render
+/// their own audio sound better given a little more than one short
+/// sentence at a time — the model gets intonation context and a three-word
+/// sentence isn't clipped. When [groupsShortSentences] is true the narrator
+/// joins short consecutive sentences of one paragraph into one utterance.
+abstract interface class UtterancePlanning {
+  bool get groupsShortSentences;
 }
 
 /// Optional capability (additive to [SpeechEngine]): change the speaking
@@ -73,7 +103,11 @@ Future<bool> trySetLiveRate(SpeechEngine engine, double rate) async {
 /// so its [SpeechEngine.speak] starts without a synthesis gap. Never plays
 /// anything and never emits events; safe to call at any time.
 abstract interface class SpeechPrefetch {
-  Future<void> prefetch(String text, double rate);
+  Future<void> prefetch(
+    String text,
+    double rate, {
+    SpeechBreak breakAfter = SpeechBreak.sentence,
+  });
 }
 
 /// The app's rate convention is `wpm / 350`, so 0.5 is natural speech
@@ -211,7 +245,9 @@ class SystemSpeechEngine implements SpeechEngine {
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) {
+    // The system voices pause on their own.
     return tts.speak(
       text: text,
       language: _locale,
@@ -228,7 +264,12 @@ class SystemSpeechEngine implements SpeechEngine {
 /// Routes narration to whichever engine backs the selected voice, and
 /// merges all engines' event streams — the narrator filters by requestId,
 /// so events from a superseded engine are ignored like any stale event.
-class NarrationRouter implements SpeechEngine, LiveRateControl, SpeechPrefetch {
+class NarrationRouter
+    implements
+        SpeechEngine,
+        LiveRateControl,
+        SpeechPrefetch,
+        UtterancePlanning {
   NarrationRouter({required this.engines, required this.activeEngine});
 
   /// All engines whose events should reach the narrator.
@@ -257,10 +298,23 @@ class NarrationRouter implements SpeechEngine, LiveRateControl, SpeechPrefetch {
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) {
     final engine = activeEngine();
     _speakingOn = engine;
-    return engine.speak(text: text, rate: rate, requestId: requestId);
+    return engine.speak(
+      text: text,
+      rate: rate,
+      requestId: requestId,
+      breakAfter: breakAfter,
+    );
+  }
+
+  @override
+  bool get groupsShortSentences {
+    final engine = activeEngine();
+    return engine is UtterancePlanning &&
+        (engine as UtterancePlanning).groupsShortSentences;
   }
 
   @override
@@ -278,10 +332,18 @@ class NarrationRouter implements SpeechEngine, LiveRateControl, SpeechPrefetch {
   }
 
   @override
-  Future<void> prefetch(String text, double rate) async {
+  Future<void> prefetch(
+    String text,
+    double rate, {
+    SpeechBreak breakAfter = SpeechBreak.sentence,
+  }) async {
     final engine = activeEngine();
     if (engine is SpeechPrefetch) {
-      await (engine as SpeechPrefetch).prefetch(text, rate);
+      await (engine as SpeechPrefetch).prefetch(
+        text,
+        rate,
+        breakAfter: breakAfter,
+      );
     }
   }
 }
@@ -352,3 +414,43 @@ final systemSpeechEngineProvider = Provider<SystemSpeechEngine>((ref) {
     },
   );
 });
+
+/// The fastest pace (WPM) the voice Listen mode speaks with right now can
+/// say cleanly, or null when it isn't one of the on-device models (system
+/// and cloud voices keep the full range). Mirrors the routing of
+/// [narrationEngineProvider]: a model that isn't downloaded falls back to
+/// the system voice, so it sets no ceiling either.
+final narrationMaxWpmProvider = Provider<int?>((ref) {
+  final (voice, locale) = ref.watch(
+    settingsProvider.select((s) => (s.narrationVoice, s.localeCode)),
+  );
+  final selection = VoiceSelection.parse(voice);
+  final id = selection.id;
+  if (id == null) return null;
+  SherpaModelSpec? spec;
+  switch (selection.tier) {
+    case VoiceTier.neural:
+      final dir = ref.watch(neuralVoiceStoreProvider).modelDirOf(id);
+      spec = dir == null ? null : SherpaModelSpec.vits(dir, id);
+    case VoiceTier.advanced:
+      spec = ref.watch(advancedVoiceStoreProvider).specFor(id);
+    case VoiceTier.system || VoiceTier.elevenLabs:
+      spec = null;
+  }
+  if (spec == null) return null;
+  return voicePaceFor(spec.family, voiceLanguage(spec, locale)).maxWpm;
+});
+
+/// The pace Listen mode actually reads at: the reader's target WPM, held
+/// to the voice's ceiling ([narrationMaxWpmProvider]). The target itself is
+/// left alone, so the other modes keep their own speed.
+int listenWpm(int targetWpm, int? maxWpm) =>
+    maxWpm == null ? targetWpm : (targetWpm < maxWpm ? targetWpm : maxWpm);
+
+/// The target WPM after a Listen-mode request for [requested] WPM: held to
+/// [maxWpm]. Null when nothing should change — a "faster" at the ceiling
+/// leaves a higher target (set in another mode) alone.
+int? listenTargetFor(int requested, {required int target, int? maxWpm}) {
+  if (maxWpm == null || requested < maxWpm) return requested;
+  return target < maxWpm ? maxWpm : null;
+}

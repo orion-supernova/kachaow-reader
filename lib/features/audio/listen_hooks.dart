@@ -8,6 +8,8 @@ import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../reader/paged/book_layout.dart';
+import '../reader/speech_engine.dart'
+    show listenTargetFor, listenWpm, narrationMaxWpmProvider;
 import '../reader/sleep_timer.dart';
 import '../reader/tts_service.dart';
 import 'listen_media_bridge.dart';
@@ -45,9 +47,20 @@ ListenSession createReaderListenSession({
           endToken: c.endToken,
         ),
     ],
-    wpm: () => ref.read(settingsProvider).targetWpm,
+    // The pace actually heard: held to what the voice can say cleanly.
+    wpm: () => listenWpm(
+      ref.read(settingsProvider).targetWpm,
+      ref.read(narrationMaxWpmProvider),
+    ),
     wpmStep: () => ref.read(settingsProvider).wpmStep,
-    setWpm: controller.setTargetWpm,
+    setWpm: (wpm) {
+      final next = listenTargetFor(
+        wpm,
+        target: controller.settings.targetWpm,
+        maxWpm: ref.read(narrationMaxWpmProvider),
+      );
+      if (next != null) controller.setTargetWpm(next);
+    },
     richControls: () => canUseProFeature(ref, ProFeature.liveActivity),
     strings: () {
       final l10n = state.mounted

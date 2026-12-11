@@ -250,6 +250,7 @@ class TimedSpeechEngine implements SpeechEngine {
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) async {
     final k = key(text, rate);
     final wpm = rate * 350;

@@ -19,6 +19,7 @@ import '../audio/sleep_timer_sheet.dart';
 import 'reader_icons.dart';
 import 'reader_sheet_kit.dart';
 import 'sleep_timer.dart';
+import 'speech_engine.dart' show listenWpm;
 import 'wpm_gauge.dart';
 
 /// The four reading surfaces as the reader presents them: one picker,
@@ -1165,9 +1166,12 @@ class _ReaderScrubberState extends State<ReaderScrubber> {
 /// book → time left in chapter (skipped when the book has no headings).
 /// The choice persists in settings.
 class _ProgressChip extends ConsumerStatefulWidget {
-  const _ProgressChip({required this.controller});
+  const _ProgressChip({required this.controller, this.maxWpm});
 
   final RsvpController controller;
+
+  /// The Listen voice's pace ceiling, if any: time left is spoken time.
+  final int? maxWpm;
 
   @override
   ConsumerState<_ProgressChip> createState() => _ProgressChipState();
@@ -1203,7 +1207,7 @@ class _ProgressChipState extends ConsumerState<_ProgressChip> {
   /// Minutes to read [words] at the current target pace, as a compact label.
   String _minutes(int words) {
     final l10n = AppLocalizations.of(context)!;
-    final wpm = widget.controller.settings.targetWpm;
+    final wpm = listenWpm(widget.controller.settings.targetWpm, widget.maxWpm);
     final mins = (words / (wpm <= 0 ? 250 : wpm)).ceil();
     if (mins < 1) return '<1${l10n.unitMinuteShort}';
     if (mins < 60) return '$mins${l10n.unitMinuteShort}';
@@ -1296,6 +1300,7 @@ class ReaderControls extends StatefulWidget {
     this.audioMode = false,
     this.positionLocked = false,
     this.sleepTimer,
+    this.maxWpm,
   });
 
   final RsvpController controller;
@@ -1312,6 +1317,11 @@ class ReaderControls extends StatefulWidget {
   final bool audioMode;
   final SleepTimerController? sleepTimer;
 
+  /// The fastest pace the Listen voice can say cleanly, or null for no
+  /// ceiling. The speed controls stop there (with a note saying so) while
+  /// the reader's own target WPM, shared with the other modes, is kept.
+  final int? maxWpm;
+
   @override
   State<ReaderControls> createState() => _ReaderControlsState();
 }
@@ -1325,6 +1335,9 @@ class _ReaderControlsState extends State<ReaderControls> {
   /// keys, which allow 50–1500) simply pin the knob to an end.
   static const double _minWpm = 100;
   static const double _maxWpm = 1000;
+
+  static int _capped(int wpm, int? cap) =>
+      cap == null ? wpm : math.min(wpm, cap);
 
   @override
   Widget build(BuildContext context) {
@@ -1341,7 +1354,7 @@ class _ReaderControlsState extends State<ReaderControls> {
 
     final scrubRow = Row(
       children: [
-        _ProgressChip(controller: controller),
+        _ProgressChip(controller: controller, maxWpm: widget.maxWpm),
         const SizedBox(width: 6),
         Expanded(
           child: ValueListenableBuilder<int>(
@@ -1383,10 +1396,16 @@ class _ReaderControlsState extends State<ReaderControls> {
       ],
     );
 
+    final cap = widget.maxWpm;
     final speed = AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        final wpm = controller.settings.targetWpm;
+        final target = controller.settings.targetWpm;
+        final wpm = listenWpm(target, cap);
+        final atCap = cap != null && target >= cap;
+        final sliderMax = cap == null
+            ? _maxWpm
+            : math.max(cap.toDouble(), _minWpm + 25);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1399,35 +1418,60 @@ class _ReaderControlsState extends State<ReaderControls> {
                   iconSize: 17,
                   onPressed: () {
                     Haptics.tick();
-                    controller.adjustWpm(-controller.settings.wpmStep);
+                    // From the pace actually heard, not a target above it.
+                    controller.setTargetWpm(wpm - controller.settings.wpmStep);
                   },
                 ),
                 Expanded(
-                  child: Center(child: WpmGauge(controller: controller)),
+                  child: Center(
+                    child: WpmGauge(controller: controller, maxWpm: cap),
+                  ),
                 ),
                 KaIconButton(
                   icon: context.icons.add,
                   tooltip: l10n.rc2Faster,
                   size: 38,
                   iconSize: 17,
-                  onPressed: () {
-                    Haptics.tick();
-                    controller.adjustWpm(controller.settings.wpmStep);
-                  },
+                  onPressed: atCap
+                      ? null
+                      : () {
+                          Haptics.tick();
+                          controller.setTargetWpm(
+                            _capped(wpm + controller.settings.wpmStep, cap),
+                          );
+                        },
                 ),
               ],
             ),
+            if (atCap)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 2),
+                child: Text(
+                  l10n.listenVoiceMaxWpm(cap),
+                  textAlign: TextAlign.center,
+                  style: ka.ui(
+                    size: 12,
+                    weight: FontWeight.w500,
+                    color: ka.inkMuted,
+                  ),
+                ),
+              ),
             if (!compact)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: KaSlider(
-                  value: wpm.toDouble().clamp(_minWpm, _maxWpm),
+                  value: wpm.toDouble().clamp(_minWpm, sliderMax),
                   min: _minWpm,
-                  max: _maxWpm,
-                  divisions: ((_maxWpm - _minWpm) / 25).round(),
+                  max: sliderMax,
+                  divisions: math.max(1, ((sliderMax - _minWpm) / 25).round()),
                   semanticLabel: l10n.rc2Speed,
                   semanticValue: '$wpm ${l10n.wpm}',
-                  onChanged: (v) => controller.setTargetWpm(v.round()),
+                  onChanged: (v) {
+                    // The knob pinned at the voice's ceiling leaves a
+                    // faster target (set in another mode) alone.
+                    if (atCap && v.round() >= cap) return;
+                    controller.setTargetWpm(_capped(v.round(), cap));
+                  },
                 ),
               ),
           ],

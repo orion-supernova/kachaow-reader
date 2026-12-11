@@ -2018,6 +2018,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rc2Faster => 'Faster';
 
   @override
+  String listenVoiceMaxWpm(int wpm) {
+    return 'This voice reads up to $wpm words per minute';
+  }
+
+  @override
   String get rc2Play => 'Play';
 
   @override

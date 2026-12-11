@@ -3653,6 +3653,12 @@ abstract class AppLocalizations {
   /// **'Faster'**
   String get rc2Faster;
 
+  /// Listen mode, under the speed readout when the chosen on-device voice is at its fastest clean pace.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice reads up to {wpm} words per minute'**
+  String listenVoiceMaxWpm(int wpm);
+
   /// No description provided for @rc2Play.
   ///
   /// In en, this message translates to:

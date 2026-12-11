@@ -346,8 +346,11 @@ class _LiveRateEngine implements SpeechEngine, LiveRateControl, SpeechPrefetch {
   int stops = 0;
 
   @override
-  Future<void> prefetch(String text, double rate) async =>
-      prefetched.add(_Speak(text, rate, null));
+  Future<void> prefetch(
+    String text,
+    double rate, {
+    SpeechBreak breakAfter = SpeechBreak.sentence,
+  }) async => prefetched.add(_Speak(text, rate, null));
 
   void finishLast() => _finish.add(speaks.last.requestId);
 
@@ -370,6 +373,7 @@ class _LiveRateEngine implements SpeechEngine, LiveRateControl, SpeechPrefetch {
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) async {
     speaks.add(_Speak(text, rate, requestId));
     return true;

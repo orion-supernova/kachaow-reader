@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../../../ingestion/tokenizer/abbreviations.dart';
+import 'speech_text.dart';
 import 'timed_playback.dart';
 
 /// Audio-aware word timing for engines that report none (Piper, Kokoro,
@@ -14,8 +16,12 @@ import 'timed_playback.dart';
 ///
 ///  1. The clip's energy envelope finds where speech actually starts and
 ///     ends, and the pauses inside it.
-///  2. Leading and trailing silence are trimmed (keeping a few ms so the
-///     voice doesn't click in) — less dead air between sentences too.
+///  2. Leading and trailing padding is trimmed — conservatively: the cut is
+///     made at -45 dB below the loudest frame (so a soft word ending, a
+///     trailing "s" or a breath survives) and a little air is kept on each
+///     side. The natural pause between sentences is put back afterwards by
+///     context ([trailingPauseSeconds]), so the model's arbitrary padding
+///     no longer decides the rhythm.
 ///  3. Words are laid over the voiced time only, then each pause is pinned
 ///     to the nearest word boundary — preferring a boundary after
 ///     punctuation — so the highlight holds through a pause and the next
@@ -25,7 +31,8 @@ class AlignedSpeech {
     required this.samples,
     required this.sampleRate,
     required this.marks,
-  });
+    double? speechEnd,
+  }) : _speechEnd = speechEnd;
 
   /// The (trimmed) audio to play.
   final Float32List samples;
@@ -35,6 +42,26 @@ class AlignedSpeech {
   final List<WordMark> marks;
 
   double get duration => sampleRate <= 0 ? 0 : samples.length / sampleRate;
+
+  final double? _speechEnd;
+
+  /// When the voice stops, in the trimmed timeline (the clip may hold
+  /// some silence after it).
+  double get speechEnd => _speechEnd ?? duration;
+
+  /// This clip followed by [seconds] of silence (the pause before the next
+  /// utterance). Marks are unchanged: they all sit before the silence.
+  AlignedSpeech withTrailingSilence(double seconds) {
+    final extra = (seconds * sampleRate).round();
+    if (extra <= 0) return this;
+    final out = Float32List(samples.length + extra)..setAll(0, samples);
+    return AlignedSpeech(
+      samples: out,
+      sampleRate: sampleRate,
+      marks: marks,
+      speechEnd: speechEnd,
+    );
+  }
 }
 
 /// Envelope frame length.
@@ -44,8 +71,15 @@ const double _frameSec = 0.010;
 const double _minPauseSec = 0.09;
 
 /// Silence kept before the voice and after it when trimming.
-const double _keepLeadSec = 0.03;
-const double _keepTailSec = 0.06;
+const double _keepLeadSec = 0.04;
+const double _keepTailSec = 0.12;
+
+/// Trimming threshold relative to the loudest frame: -45 dB. Far below any
+/// syllable; only the model's padding (true near-silence) is cut.
+const double _trimRelative = 0.0056;
+
+/// Word/pause threshold relative to the loudest frame: -30 dB. Pauses
+/// between words are read at this level (a breath isn't a word).
 
 /// Aligns [text]'s words to [samples] (mono, [-1, 1], at [sampleRate]).
 /// Never throws: degenerate input falls back to the proportional estimate
@@ -87,10 +121,12 @@ AlignedSpeech alignSpeech(String text, Float32List samples, int sampleRate) {
       marks: estimateWordMarks(text, samples.length / sampleRate),
     );
   }
-  // Relative threshold (~-30 dB below the loudest frame), floored so a
-  // quiet clip's noise doesn't count as speech.
+  // Relative thresholds, floored so a quiet clip's noise doesn't count as
+  // speech.
   final threshold = math.max(peak * 0.03, 2e-4);
   bool voiced(int f) => rms[f] >= threshold;
+  final trimThreshold = math.max(peak * _trimRelative, 1e-4);
+  bool audible(int f) => rms[f] >= trimThreshold;
 
   var first = 0;
   while (first < frameCount && !voiced(first)) {
@@ -108,11 +144,20 @@ AlignedSpeech alignSpeech(String text, Float32List samples, int sampleRate) {
     );
   }
 
-  // Trim, keeping a little air on each side.
+  // Trim at the much lower audibility threshold, keeping a little air on
+  // each side: nothing the ear can hear is ever cut.
+  var audibleFirst = 0;
+  while (audibleFirst < first && !audible(audibleFirst)) {
+    audibleFirst++;
+  }
+  var audibleLast = frameCount - 1;
+  while (audibleLast > last && !audible(audibleLast)) {
+    audibleLast--;
+  }
   final keepLead = (sampleRate * _keepLeadSec).round();
   final keepTail = (sampleRate * _keepTailSec).round();
-  final cutStart = math.max(0, first * frame - keepLead);
-  final cutEnd = math.min(samples.length, (last + 1) * frame + keepTail);
+  final cutStart = math.max(0, audibleFirst * frame - keepLead);
+  final cutEnd = math.min(samples.length, (audibleLast + 1) * frame + keepTail);
   final trimmed = Float32List.sublistView(samples, cutStart, cutEnd);
   final offset = cutStart / sampleRate; // seconds removed at the front
 
@@ -146,6 +191,9 @@ AlignedSpeech alignSpeech(String text, Float32List samples, int sampleRate) {
   return AlignedSpeech(
     samples: trimmed,
     sampleRate: sampleRate,
+    speechEnd: (((audibleLast + 1) * frame) / sampleRate - offset)
+        .clamp(0.0, total)
+        .toDouble(),
     marks: [
       for (final m in marks)
         WordMark(
@@ -263,4 +311,201 @@ List<WordMark> _layWords({
     for (var i = 0; i < n; i++)
       WordMark(start: words[i].start, end: words[i].end, at: at[i]),
   ];
+}
+
+/// The pause to leave after an utterance, by what follows it and how it
+/// ends, at synthesis [speed]. Human narrators breathe between sentences,
+/// a little longer after a question or an exclamation, longer still at a
+/// paragraph and most at a new chapter; at a faster pace the pauses shrink,
+/// but less than the words do (pauses carry the structure).
+double trailingPauseSeconds(
+  String text, {
+  required bool paragraphEnd,
+  required bool sectionEnd,
+  required bool isHeading,
+  double speed = 1,
+}) {
+  final trimmed = text.trimRight().replaceAll(RegExp(r'[\s"»”’)\]]+$'), '');
+  double base;
+  if (isHeading) {
+    base = 1.1;
+  } else if (sectionEnd) {
+    base = 1.2;
+  } else if (paragraphEnd) {
+    base = 0.7;
+  } else if (trimmed.endsWith('…') || trimmed.endsWith('...')) {
+    base = 0.5;
+  } else if (trimmed.endsWith('?') || trimmed.endsWith('!')) {
+    base = 0.42;
+  } else if (RegExp(r'[.]$').hasMatch(trimmed)) {
+    base = 0.32;
+  } else {
+    // A line or clause break (verse, a list item without a full stop).
+    base = 0.22;
+  }
+  final s = speed.clamp(0.5, 3.0);
+  return base / math.pow(s, 0.7);
+}
+
+/// Re-expresses [aligned] (aligned against [text]'s spoken form) in the
+/// offsets of the text as written: each spoken word's mark goes to the
+/// source word it reads. A source word spoken as several words ("vb." →
+/// "ve benzeri") lights once, at its first; one that wasn't spoken (a
+/// footnote mark) gets no mark and the highlight steps over it.
+AlignedSpeech mapToSource(AlignedSpeech aligned, SpeechText text) {
+  final marks = <WordMark>[];
+  var lastSource = -1;
+  final n = math.min(aligned.marks.length, text.spokenWordCount);
+  for (var i = 0; i < n; i++) {
+    final source = text.sourceWordOf(i);
+    if (source == lastSource) continue;
+    lastSource = source;
+    final range = text.sourceWords[source];
+    marks.add(
+      WordMark(start: range.start, end: range.end, at: aligned.marks[i].at),
+    );
+  }
+  return AlignedSpeech(
+    samples: aligned.samples,
+    sampleRate: aligned.sampleRate,
+    marks: marks,
+    speechEnd: aligned.speechEnd,
+  );
+}
+
+/// Whether [word] (as written) closes a sentence: ., !, ?, or an ellipsis,
+/// optionally followed by closing quotes — but not an abbreviation's dot.
+bool endsSentence(String word) {
+  final w = word.replaceAll(RegExp(r'["»”’)\]]+$'), '');
+  if (w.endsWith('...') || RegExp(r'[!?…]$').hasMatch(w)) return true;
+  if (!w.endsWith('.')) return false;
+  return !isAbbreviation(w.substring(0, w.length - 1));
+}
+
+/// Several sentences spoken as one utterance get the model's own short
+/// breath between them (~0.15 s for Supertonic). This widens each gap after
+/// a sentence end to the pause a narrator would leave
+/// ([trailingPauseSeconds]): silence is spliced in at the quietest point of
+/// the gap (with short fades, so nothing clicks) and the later word marks
+/// move with it. [text] is what the marks' offsets refer to.
+AlignedSpeech withSentencePauses(
+  AlignedSpeech a,
+  String text, {
+  double speed = 1,
+}) {
+  final marks = a.marks;
+  final sr = a.sampleRate;
+  if (marks.length < 2 || sr <= 0 || a.samples.isEmpty) return a;
+  final frame = math.max(1, (sr * _frameSec).round());
+  final frames = (a.samples.length / frame).ceil();
+  final rms = Float64List(frames);
+  var peak = 0.0;
+  for (var f = 0; f < frames; f++) {
+    final from = f * frame;
+    final to = math.min(a.samples.length, from + frame);
+    var sum = 0.0;
+    for (var i = from; i < to; i++) {
+      sum += a.samples[i] * a.samples[i];
+    }
+    rms[f] = math.sqrt(sum / math.max(1, to - from));
+    peak = math.max(peak, rms[f]);
+  }
+  if (peak < 1e-4) return a;
+  final quiet = peak * 0.03;
+
+  // (sample index, samples of silence to insert), ascending.
+  final inserts = <(int, int)>[];
+  for (var i = 1; i < marks.length; i++) {
+    final prev = marks[i - 1];
+    if (prev.end > text.length) continue;
+    final word = text.substring(prev.start, prev.end);
+    if (!endsSentence(word)) continue;
+    // As the tokenizer has it: a sentence ends where the next one opens
+    // (not before a lowercase word: "vb. konulara").
+    final next = marks[i].end <= text.length
+        ? text.substring(marks[i].start, marks[i].end)
+        : '';
+    final opener = RegExp(r'\p{L}', unicode: true).firstMatch(next);
+    if (opener != null && opener.group(0) != opener.group(0)!.toUpperCase()) {
+      continue;
+    }
+    final target = trailingPauseSeconds(
+      word,
+      paragraphEnd: false,
+      sectionEnd: false,
+      isHeading: false,
+      speed: speed,
+    );
+    final endF = math.min(frames, (marks[i].at / _frameSec).floor());
+    final startF = math.max(
+      ((prev.at) / _frameSec).ceil(),
+      endF - (0.45 / _frameSec).round(),
+    );
+    if (endF - startF < 1) continue;
+    var best = startF;
+    for (var f = startF; f < endF; f++) {
+      if (rms[f] < rms[best]) best = f;
+    }
+    // The gap the model already left there.
+    var lo = best, hi = best;
+    if (rms[best] < quiet) {
+      while (lo > 0 && rms[lo - 1] < quiet) {
+        lo--;
+      }
+      while (hi + 1 < frames && rms[hi + 1] < quiet) {
+        hi++;
+      }
+    }
+    final existing = rms[best] < quiet ? (hi - lo + 1) * _frameSec : 0.0;
+    final extra = target - existing;
+    if (extra < 0.03) continue;
+    final at = (best * frame + frame ~/ 2).clamp(0, a.samples.length);
+    if (inserts.isNotEmpty && inserts.last.$1 >= at) continue;
+    inserts.add((at, (extra * sr).round()));
+  }
+  if (inserts.isEmpty) return a;
+
+  final added = inserts.fold<int>(0, (n, e) => n + e.$2);
+  final out = Float32List(a.samples.length + added);
+  final fade = math.max(1, (sr * 0.004).round());
+  final fadeIns = <int>[];
+  var src = 0, dst = 0;
+  for (final (at, count) in inserts) {
+    out.setRange(dst, dst + (at - src), a.samples, src);
+    dst += at - src;
+    // Fade out into the silence...
+    final n = math.min(fade, at - src);
+    for (var k = 1; k <= n; k++) {
+      out[dst - k] *= (k - 1) / fade;
+    }
+    dst += count; // zeros
+    src = at;
+    fadeIns.add(dst);
+  }
+  out.setRange(dst, dst + (a.samples.length - src), a.samples, src);
+  // ...and back in after it.
+  for (final p in fadeIns) {
+    for (var k = 0; k < fade && p + k < out.length; k++) {
+      out[p + k] *= k / fade;
+    }
+  }
+
+  double shift(double t) {
+    final sample = (t * sr).round();
+    var moved = 0;
+    for (final (at, count) in inserts) {
+      if (sample >= at) moved += count;
+    }
+    return t + moved / sr;
+  }
+
+  return AlignedSpeech(
+    samples: out,
+    sampleRate: sr,
+    marks: [
+      for (final m in marks)
+        WordMark(start: m.start, end: m.end, at: shift(m.at)),
+    ],
+    speechEnd: shift(a.speechEnd),
+  );
 }

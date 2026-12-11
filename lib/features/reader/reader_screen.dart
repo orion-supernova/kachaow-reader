@@ -39,7 +39,12 @@ import 'audio_narrator.dart';
 import 'cruise_mode.dart';
 import 'figures/book_figures.dart';
 import 'line_guide_menu.dart';
-import 'speech_engine.dart' show narrationEngineProvider;
+import 'speech_engine.dart'
+    show
+        listenTargetFor,
+        listenWpm,
+        narrationEngineProvider,
+        narrationMaxWpmProvider;
 import 'normal_book_view.dart';
 import 'paged/book_layout.dart';
 import 'paged/paged_book_view.dart';
@@ -368,7 +373,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       engine: ref.read(narrationEngineProvider),
       isActive: () =>
           ref.read(settingsProvider).readingMode == ReaderMode.audio,
-      speechRate: () => speechRateForWpm(ref.read(settingsProvider).targetWpm),
+      // Held to what the voice can say cleanly (the target itself stays,
+      // for the other modes).
+      speechRate: () => speechRateForWpm(_listenWpm()),
       locale: () => ref.read(settingsProvider).localeCode,
       onSentenceAdvanced: _updateNowPlaying,
     );
@@ -450,10 +457,32 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     if (mounted) setState(() {});
   }
 
+  /// The pace Listen mode reads at: the target WPM held to the voice's
+  /// ceiling ([narrationMaxWpmProvider]).
+  int _listenWpm() => listenWpm(
+    ref.read(settingsProvider).targetWpm,
+    ref.read(narrationMaxWpmProvider),
+  );
+
+  /// A speed step from the keyboard. In Listen it moves from the pace
+  /// actually heard and stops at the voice's ceiling.
+  void _stepWpm(int delta) {
+    if (ref.read(settingsProvider).readingMode != ReaderMode.audio) {
+      _controller.adjustWpm(delta);
+      return;
+    }
+    final next = listenTargetFor(
+      _listenWpm() + delta,
+      target: _controller.settings.targetWpm,
+      maxWpm: ref.read(narrationMaxWpmProvider),
+    );
+    if (next != null) _controller.setTargetWpm(next);
+  }
+
   /// Seconds to speak [tokens] words at the target pace — the approximation
   /// behind the lock-screen position/duration readout.
   double _spokenSeconds(int tokens) {
-    final wpm = ref.read(settingsProvider).targetWpm;
+    final wpm = _listenWpm();
     return tokens / (wpm <= 0 ? 250 : wpm) * 60.0;
   }
 
@@ -775,9 +804,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         if (!isNormal) ...{
           const SingleActivator(LogicalKeyboardKey.space): _controller.toggle,
           const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-              _controller.adjustWpm(step),
+              _stepWpm(step),
           const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-              _controller.adjustWpm(-step),
+              _stepWpm(-step),
           // Sentence skips move the cursor — the scrub lock freezes them.
           if (!_positionLocked) ...{
             const SingleActivator(LogicalKeyboardKey.arrowLeft):
@@ -1033,6 +1062,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                               audioMode: isAudio,
                               positionLocked: _positionLocked,
                               sleepTimer: isAudio ? _sleepTimer : null,
+                              maxWpm: isAudio
+                                  ? ref.watch(narrationMaxWpmProvider)
+                                  : null,
                             ),
                           Center(
                             child: ConstrainedBox(

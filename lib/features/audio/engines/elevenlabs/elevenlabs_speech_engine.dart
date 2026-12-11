@@ -111,6 +111,7 @@ class ElevenLabsSpeechEngine
     required String text,
     required double rate,
     int? requestId,
+    SpeechBreak breakAfter = SpeechBreak.sentence,
   }) async {
     final gen = ++_generation;
     await _cancelActive();
@@ -400,7 +401,11 @@ class ElevenLabsSpeechEngine
   /// Synthesizes [text] into the cache (no playback) so its [speak] starts
   /// instantly. Skipped while the circuit is open or when already cached.
   @override
-  Future<void> prefetch(String text, double rate) async {
+  Future<void> prefetch(
+    String text,
+    double rate, {
+    SpeechBreak breakAfter = SpeechBreak.sentence,
+  }) async {
     final voiceId = selectedVoiceId();
     if (voiceId == null || _circuitOpen || text.trim().isEmpty) return;
     final key = ElevenLabsAudioCache.keyFor(

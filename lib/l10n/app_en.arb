@@ -1089,6 +1089,15 @@
   "rc2Speed": "Reading speed",
   "rc2Slower": "Slower",
   "rc2Faster": "Faster",
+  "listenVoiceMaxWpm": "This voice reads up to {wpm} words per minute",
+  "@listenVoiceMaxWpm": {
+    "description": "Listen mode, under the speed readout when the chosen on-device voice is at its fastest clean pace.",
+    "placeholders": {
+      "wpm": {
+        "type": "int"
+      }
+    }
+  },
   "rc2Play": "Play",
   "rc2Pause": "Pause",
   "rc2PrevSentence": "Previous sentence",

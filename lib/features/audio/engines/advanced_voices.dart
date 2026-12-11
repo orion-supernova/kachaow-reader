@@ -375,8 +375,12 @@ class AdvancedVoiceStore extends ChangeNotifier {
             'voiceStyle': '$dir/voice.bin',
           },
           sid: voice.sid,
-          // Quality/speed balance; sherpa's own example uses 8.
-          numSteps: 6,
+          // Flow-matching steps: fewer leave a faint grain on the voice.
+          // 8 (sherpa's own default example) measured ~0.35x real time on
+          // an M1 with 2 threads (10: ~0.44x, 6: ~0.28x), so even a phone
+          // 1.5-2x slower stays well ahead of playback with the two-
+          // utterance prefetch.
+          numSteps: 8,
         );
       case SherpaFamily.kokoro:
         final lexicon = voice.accent == 'gb'

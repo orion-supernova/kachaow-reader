@@ -33,6 +33,14 @@ import 'tts_service.dart';
 ///    re-queues the rest of the sentence at the new rate exactly at the
 ///    next word boundary — the word just finished is not repeated and the
 ///    word about to start is not skipped.
+///  * Engines that render their own audio ([UtterancePlanning]) get short
+///    consecutive sentences of one paragraph as ONE utterance (better
+///    intonation, no clipped three-word sentences). The rules above hold
+///    unchanged: an utterance is still built from the cursor, and its
+///    token range is what the advance and the seeks are measured against.
+///  * Pausing after the voice has finished an utterance but before the
+///    pause that follows it has played out resumes at the NEXT utterance,
+///    not by repeating the last word.
 class AudioNarrator {
   AudioNarrator({
     required this.controller,
@@ -98,6 +106,22 @@ class AudioNarrator {
   /// True while the narrator itself moves the cursor (word boundaries).
   bool _selfSeek = false;
 
+  /// The engine reported the end of the voice in the live utterance (only
+  /// the trailing pause is left).
+  bool _spokenThrough = false;
+
+  bool get _groups {
+    final eng = engine;
+    return eng is UtterancePlanning &&
+        (eng as UtterancePlanning).groupsShortSentences;
+  }
+
+  SpokenSentence _build(int index) => SpokenSentence.build(
+    controller.tokens,
+    index,
+    groupShortSentences: _groups,
+  );
+
   /// The sentence currently being narrated, if any (visible for tests).
   @visibleForTesting
   SpokenSentence? get currentSentence => _current;
@@ -115,8 +139,9 @@ class AudioNarrator {
     // sentence start, or every pause/resume would replay words already
     // heard. (The historical same-sentence loop: passing a sentence ordinal
     // here anchored at whatever token sat at that position in the book.)
-    final spoken = SpokenSentence.build(controller.tokens, controller.index);
+    final spoken = _build(controller.index);
     _current = spoken;
+    _spokenThrough = false;
 
     await engine.prepare(locale());
     if (_activeRequestId != requestId || !controller.isPlaying) return;
@@ -129,6 +154,7 @@ class AudioNarrator {
       text: spoken.text,
       rate: rate,
       requestId: requestId,
+      breakAfter: spoken.breakAfter,
     );
 
     if (!didSpeak && _activeRequestId == requestId) {
@@ -150,12 +176,12 @@ class AudioNarrator {
     var next = spoken.tokenIndices.last + 1;
     for (var ahead = 0; ahead < _prefetchDepth; ahead++) {
       if (next >= controller.length) return;
-      final upcoming = SpokenSentence.build(controller.tokens, next);
+      final upcoming = _build(next);
       if (upcoming.tokenIndices.isEmpty) return;
       if (upcoming.text.trim().isNotEmpty) {
         unawaited(
           (eng as SpeechPrefetch)
-              .prefetch(upcoming.text, rate)
+              .prefetch(upcoming.text, rate, breakAfter: upcoming.breakAfter)
               .catchError((Object _) {}),
         );
       }
@@ -166,9 +192,33 @@ class AudioNarrator {
   static const _prefetchDepth = 2;
 
   /// Stops speech and invalidates the live request (pause, mode exit).
+  /// If the voice had already finished the utterance (only its trailing
+  /// pause was left), the cursor moves on to the next one so a resume
+  /// doesn't repeat the last word.
   void stop() {
+    final spoken = _current;
+    final through = _spokenThrough && spoken != null;
     engine.stop();
     _invalidate();
+    if (through && spoken.tokenIndices.isNotEmpty) {
+      final next = spoken.tokenIndices.last + 1;
+      if (next < controller.length) {
+        _selfSeek = true;
+        try {
+          controller.seekTo(next);
+        } finally {
+          _selfSeek = false;
+        }
+      }
+    }
+  }
+
+  /// Stops without the end-of-utterance advance (a re-speak from the
+  /// cursor follows immediately).
+  void _restart() {
+    engine.stop();
+    _invalidate();
+    unawaited(start());
   }
 
   void _invalidate() {
@@ -176,6 +226,7 @@ class AudioNarrator {
     _activeRequestId = null;
     _speaking = false;
     _current = null;
+    _spokenThrough = false;
     _spokenRate = null;
     _pendingRate = null;
     _pendingSince = null;
@@ -230,6 +281,12 @@ class AudioNarrator {
     if (wb.requestId != _activeRequestId) return;
     final spoken = _current;
     if (spoken == null) return;
+    // An end-of-voice marker (offset past the last word): the utterance has
+    // been heard in full; only its pause is left.
+    if (wb.start >= spoken.text.length) {
+      _spokenThrough = true;
+      return;
+    }
     final token = spoken.findTokenIndexForCharOffset(wb.start);
     _selfSeek = true;
     try {
@@ -258,8 +315,7 @@ class AudioNarrator {
     if (_now().difference(since) < rateSettle) return;
     // The cursor already sits on the word that is starting; start() speaks
     // from the cursor.
-    stop();
-    unawaited(start());
+    _restart();
   }
 
   void _onFinish(int? requestId) {
@@ -306,8 +362,7 @@ class AudioNarrator {
     if (!isActive() || !controller.isPlaying) return;
     final spoken = _current;
     if (spoken == null || spoken.tokenIndices.isEmpty) return;
-    stop();
-    start();
+    _restart();
     onSentenceAdvanced?.call();
   }
 
@@ -321,20 +376,32 @@ class AudioNarrator {
   }
 }
 
-/// One sentence as handed to the TTS engine, with the mapping from spoken
-/// character offsets back to global token indices for the live highlight.
+/// One utterance as handed to the TTS engine — a sentence (from the cursor
+/// to its end), or, for engines that want it, a run of short sentences of
+/// one paragraph — with the mapping from spoken character offsets back to
+/// global token indices for the live highlight.
 class SpokenSentence {
   final String text;
   final List<int> tokenIndices;
   final List<int> charStartOffsets;
   final List<int> charEndOffsets;
 
+  /// What follows the utterance in the book (sets the pause after it).
+  final SpeechBreak breakAfter;
+
   SpokenSentence({
     required this.text,
     required this.tokenIndices,
     required this.charStartOffsets,
     required this.charEndOffsets,
+    this.breakAfter = SpeechBreak.sentence,
   });
+
+  /// Sentences are joined while the utterance is shorter than this...
+  static const int groupBelowChars = 90;
+
+  /// ...and as long as the joined utterance stays within this.
+  static const int groupMaxChars = 240;
 
   /// Builds the utterance running from [cursorIndex] — a TOKEN index into
   /// [allTokens], NOT a sentence ordinal — to the end of its sentence.
@@ -345,38 +412,91 @@ class SpokenSentence {
   /// Sentences are contiguous in the stream, so this walks forward from the
   /// cursor instead of scanning the whole book (books are large, and this
   /// runs once per utterance).
-  factory SpokenSentence.build(List<Token> allTokens, int cursorIndex) {
+  ///
+  /// With [groupShortSentences], while the utterance is short (under
+  /// [groupBelowChars]) the next sentence joins it if it belongs to the
+  /// same paragraph, isn't a heading, and the whole stays within
+  /// [groupMaxChars]. The result depends only on the tokens and the
+  /// cursor, so a prefetch built the same way matches.
+  factory SpokenSentence.build(
+    List<Token> allTokens,
+    int cursorIndex, {
+    bool groupShortSentences = false,
+  }) {
     final first = cursorIndex.clamp(0, allTokens.length - 1);
-    final sentenceIndex = allTokens[first].sentenceIndex;
-    var last = first;
-    while (last < allTokens.length - 1 &&
-        allTokens[last + 1].sentenceIndex == sentenceIndex) {
-      last++;
+    var last = _sentenceEnd(allTokens, first);
+    if (groupShortSentences && !allTokens[first].isHeading) {
+      var chars = _chars(allTokens, first, last);
+      while (chars < groupBelowChars && last + 1 < allTokens.length) {
+        final nextStart = last + 1;
+        final next = allTokens[nextStart];
+        final prev = allTokens[last];
+        if (next.paragraphIndex != prev.paragraphIndex ||
+            next.isParagraphStart ||
+            next.isHeading ||
+            next.hasSectionBreakBefore ||
+            next.breaksLineBefore) {
+          break;
+        }
+        final nextEnd = _sentenceEnd(allTokens, nextStart);
+        final more = _chars(allTokens, nextStart, nextEnd) + 1;
+        if (chars + more > groupMaxChars) break;
+        chars += more;
+        last = nextEnd;
+      }
     }
-    final sentenceTokens = <Token>[
-      for (var i = first; i <= last; i++) allTokens[i],
-    ];
-    final sentenceGlobalIndices = <int>[for (var i = first; i <= last; i++) i];
 
     final buffer = StringBuffer();
     final starts = <int>[];
     final ends = <int>[];
-
-    for (int i = 0; i < sentenceTokens.length; i++) {
-      if (i > 0) buffer.write(' ');
-      final start = buffer.length;
-      buffer.write(sentenceTokens[i].text);
-      final end = buffer.length;
-      starts.add(start);
-      ends.add(end);
+    final indices = <int>[];
+    for (var i = first; i <= last; i++) {
+      if (i > first) buffer.write(' ');
+      starts.add(buffer.length);
+      buffer.write(allTokens[i].text);
+      ends.add(buffer.length);
+      indices.add(i);
     }
 
     return SpokenSentence(
       text: buffer.toString(),
-      tokenIndices: sentenceGlobalIndices,
+      tokenIndices: indices,
       charStartOffsets: starts,
       charEndOffsets: ends,
+      breakAfter: _breakAfter(allTokens, last),
     );
+  }
+
+  static int _sentenceEnd(List<Token> tokens, int from) {
+    final sentenceIndex = tokens[from].sentenceIndex;
+    var last = from;
+    while (last < tokens.length - 1 &&
+        tokens[last + 1].sentenceIndex == sentenceIndex) {
+      last++;
+    }
+    return last;
+  }
+
+  static int _chars(List<Token> tokens, int from, int to) {
+    var n = 0;
+    for (var i = from; i <= to; i++) {
+      n += tokens[i].text.length + (i > from ? 1 : 0);
+    }
+    return n;
+  }
+
+  static SpeechBreak _breakAfter(List<Token> tokens, int last) {
+    final token = tokens[last];
+    if (token.isHeading) return SpeechBreak.heading;
+    if (last + 1 >= tokens.length) return SpeechBreak.paragraph;
+    final next = tokens[last + 1];
+    if (next.hasSectionBreakBefore || next.isHeading) {
+      return SpeechBreak.section;
+    }
+    if (next.paragraphIndex != token.paragraphIndex || next.isParagraphStart) {
+      return SpeechBreak.paragraph;
+    }
+    return SpeechBreak.sentence;
   }
 
   int findTokenIndexForCharOffset(int offset) {

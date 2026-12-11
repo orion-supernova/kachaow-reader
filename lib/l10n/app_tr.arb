@@ -825,6 +825,7 @@
   "rc2Speed": "Okuma hızı",
   "rc2Slower": "Daha yavaş",
   "rc2Faster": "Daha hızlı",
+  "listenVoiceMaxWpm": "Bu ses dakikada en fazla {wpm} kelime okuyabiliyor",
   "rc2Play": "Oynat",
   "rc2Pause": "Duraklat",
   "rc2PrevSentence": "Önceki cümle",
