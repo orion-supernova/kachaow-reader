@@ -111,7 +111,7 @@ void main() {
     final terms = tester.widget<Text>(
       find.byKey(const ValueKey('paywall-terms')),
     );
-    expect(terms.data, contains(r'$99.99'));
+    expect(terms.data, contains(r'$79.99'));
 
     await tester.dragUntilVisible(
       find.byType(PaywallCompareTable),

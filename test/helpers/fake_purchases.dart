@@ -72,17 +72,16 @@ class FakePurchasesGateway implements PurchasesGateway {
     const ProPlan(
       kind: ProPlanKind.ultraMonthly,
       productId: ProProductIds.ultraMonthly,
-      priceString: r'$14.99',
-      price: 14.99,
+      priceString: r'$9.99',
+      price: 9.99,
       currencyCode: 'USD',
     ),
     const ProPlan(
       kind: ProPlanKind.ultraYearly,
       productId: ProProductIds.ultraYearly,
-      priceString: r'$99.99',
-      price: 99.99,
+      priceString: r'$79.99',
+      price: 79.99,
       currencyCode: 'USD',
-      trial: ProTrial(days: 7),
     ),
   ];
 
