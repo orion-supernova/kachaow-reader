@@ -20,7 +20,8 @@
 	<key>CFBundleDisplayName</key>
 	<string>Ka-Chaow</string>
 	<!-- App links, all on one kachaow:// scheme, each host owned by one
-	     handler: kachaow://add/<code> friend invites (app_links),
+	     handler: kachaow://add/<code> friend invites and
+	     kachaow://club/<code> book club invites (app_links),
 	     kachaow://widget/… home-screen widget taps (HomeWidgetPlugin),
 	     kachaow://import share-extension handoff (IncomingFilesPlugin).
 	     Plus Google Sign-In's return (the iOS client's reversed id, set in

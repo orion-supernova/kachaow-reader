@@ -22,6 +22,9 @@ abstract final class SocialConfig {
   /// opens the app (`kachaow://add/<code>`) or the stores.
   static String inviteUrl(String code) => '$backendUrl/v1/add/$code';
 
+  /// Where book club invite links point (`kachaow://club/<code>` in the app).
+  static String clubInviteUrl(String code) => '$backendUrl/v1/club/$code';
+
   /// The app's own link scheme (Info.plist / AndroidManifest).
   static const linkScheme = 'kachaow';
 

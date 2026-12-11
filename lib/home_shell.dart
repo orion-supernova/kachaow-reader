@@ -8,6 +8,7 @@ import 'core/theme/app_icons.dart';
 import 'core/theme/ka_theme.dart';
 import 'core/ui/ka_ui.dart';
 import 'core/window/live_resize.dart';
+import 'features/clubs/club_nudges.dart';
 import 'features/home_widget/home_widget_sync.dart';
 import 'features/library/incoming_files.dart';
 import 'features/library/library_screen.dart';
@@ -198,10 +199,11 @@ class HomeShell extends ConsumerWidget {
           bottomInset: clearance,
           // Books sent from other apps import once the library is up;
           // home-screen widgets are kept current and their taps answered;
-          // friend invite links open the Friends tab.
+          // friend and club invite links open the Friends tab; club
+          // nudges are set when the app leaves the screen.
           child: HomeWidgetSync(
             child: IncomingFilesListener(
-              child: InviteLinkListener(child: shell),
+              child: InviteLinkListener(child: ClubNudgeWatcher(child: shell)),
             ),
           ),
         ),

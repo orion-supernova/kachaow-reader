@@ -48,6 +48,13 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="kachaow" android:host="add"/>
             </intent-filter>
+            <!-- Book club invites: kachaow://club/<code>. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="kachaow" android:host="club"/>
+            </intent-filter>
         </activity>
         <!-- Sign in with Apple's web flow returns here: our server bounces
              Apple's form post to intent://callback?…;scheme=signinwithapple. -->

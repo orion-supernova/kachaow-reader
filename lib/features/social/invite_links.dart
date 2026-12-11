@@ -11,6 +11,8 @@ import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../l10n/app_localizations.dart';
+import '../clubs/club_links.dart';
+import '../clubs/club_providers.dart' show pendingClubInviteProvider;
 import 'social_api.dart';
 import 'social_config.dart';
 import 'social_models.dart';
@@ -50,8 +52,8 @@ final pendingInviteProvider = NotifierProvider<PendingInvite, String?>(
   PendingInvite.new,
 );
 
-/// Listens for invite links while the app runs and routes them to the
-/// Friends tab. Wraps the home shell, like the incoming-files listener.
+/// Listens for invite links (friends and book clubs) while the app runs
+/// and routes them to the Friends tab. Wraps the home shell, like the incoming-files listener.
 class InviteLinkListener extends ConsumerStatefulWidget {
   const InviteLinkListener({super.key, required this.child, this.links});
 
@@ -88,6 +90,12 @@ class _InviteLinkListenerState extends ConsumerState<InviteLinkListener> {
   }
 
   void _onLink(Uri uri) {
+    final clubCode = clubCodeFromUri(uri);
+    if (clubCode != null) {
+      ref.read(homeTabProvider.notifier).select(HomeTab.friends);
+      ref.read(pendingClubInviteProvider.notifier).set(clubCode);
+      return;
+    }
     final code = inviteCodeFromUri(uri);
     if (code == null) return;
     ref.read(homeTabProvider.notifier).select(HomeTab.friends);

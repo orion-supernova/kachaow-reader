@@ -17,6 +17,9 @@ import '../../providers.dart';
 import '../library/book_detail_screen.dart';
 import '../library/cover_art.dart';
 import '../library/cover_generator.dart';
+import '../clubs/club_invite.dart';
+import '../clubs/club_providers.dart';
+import '../clubs/clubs_section.dart';
 import 'account_screen.dart';
 import 'add_friend_sheet.dart';
 import 'friends_list_screen.dart';
@@ -94,6 +97,7 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen>
     if (all) ref.invalidate(socialProfileProvider);
     ref.invalidate(activityFeedProvider);
     ref.invalidate(friendsProvider);
+    ref.invalidate(clubsProvider);
   }
 
   @override
@@ -138,7 +142,9 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen>
     }
     if (!profile.setupComplete) return _FinishSetupView(profile: profile);
     return PendingInviteHandler(
-      child: _ReadyView(profile: profile, onRefresh: _refresh),
+      child: PendingClubInviteHandler(
+        child: _ReadyView(profile: profile, onRefresh: _refresh),
+      ),
     );
   }
 }
@@ -382,7 +388,9 @@ class _ReadyView extends ConsumerWidget {
       }
     }
 
+    // Book clubs: no friends needed first.
     children
+      ..add(const ClubsSection())
       ..add(const SizedBox(height: 22))
       ..add(_ShareActivityCard(profile: profile))
       ..add(const SizedBox(height: 10))
