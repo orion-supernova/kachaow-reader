@@ -25,6 +25,7 @@ class RevenueCatGateway implements PurchasesGateway {
   final String _apiKey;
   final _updates = StreamController<ProEntitlement>.broadcast();
   bool _configured = false;
+  Future<void>? _configuring;
 
   /// The SDK key for the running platform, or '' (store unavailable).
   /// Windows, Linux and web have no RevenueCat store.
@@ -39,8 +40,16 @@ class RevenueCatGateway implements PurchasesGateway {
   bool get isConfigured => _apiKey.isNotEmpty;
 
   @override
-  Future<void> configure() async {
-    if (_configured || !isConfigured) return;
+  Future<void> configure() {
+    if (_configured || !isConfigured) return Future.value();
+    // One configuration even when the store and the cloud-voice client
+    // ask at the same time; a failure lets the next call try again.
+    return _configuring ??= _configure().whenComplete(
+      () => _configuring = null,
+    );
+  }
+
+  Future<void> _configure() async {
     if (kDebugMode) await Purchases.setLogLevel(LogLevel.info);
     await Purchases.configure(PurchasesConfiguration(_apiKey));
     Purchases.addCustomerInfoUpdateListener(
@@ -51,6 +60,19 @@ class RevenueCatGateway implements PurchasesGateway {
 
   @override
   Stream<ProEntitlement> get entitlementUpdates => _updates.stream;
+
+  @override
+  Future<String?> appUserId() async {
+    if (!isConfigured) return null;
+    try {
+      await configure();
+      final id = await Purchases.appUserID;
+      return id.isEmpty ? null : id;
+    } catch (e) {
+      debugPrint('RevenueCat appUserID unavailable: ${e.runtimeType}');
+      return null;
+    }
+  }
 
   @override
   Future<ProEntitlement> entitlement() async =>

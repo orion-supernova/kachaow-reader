@@ -56,6 +56,9 @@ class AudioNarrator {
   final RsvpController controller;
   final SpeechEngine engine;
 
+  /// Sentences a [SpeechPrefetch] engine is asked to prepare ahead.
+  static const prefetchDepth = 2;
+
   /// Whether the reader is currently in audio mode (settings are the
   /// reader's concern, not the narrator's).
   final bool Function() isActive;
@@ -140,30 +143,42 @@ class AudioNarrator {
   }
 
   /// Lets engines that synthesize audio ([SpeechPrefetch]) prepare the
-  /// sentence that [_onFinish] will speak next, so it starts without a gap.
-  /// The text is built exactly as [start] will build it after the advance.
+  /// sentences that [_onFinish] will speak next, so they start without a
+  /// gap. Looks [prefetchDepth] sentences ahead, one after another (a
+  /// short sentence can finish before a cloud synthesis of the next one
+  /// would). Texts are built exactly as [start] will build them.
+  ///
+  /// The look-ahead runs in order and stops as soon as the listener pauses,
+  /// jumps or changes speed ([_invalidate] bumps [_prefetchEpoch]), so a
+  /// metered cloud engine is never asked for sentences that will be thrown
+  /// away. The next sentence's own [_prefetchNext] picks up from there.
   void _prefetchNext(SpokenSentence spoken, double rate) {
     final eng = engine;
     if (eng is! SpeechPrefetch || spoken.tokenIndices.isEmpty) return;
     // Two sentences ahead: a short sentence ("No.") plays for less time
     // than the next one takes to synthesize, so one-ahead still left gaps.
+    final texts = <String>[];
     var next = spoken.tokenIndices.last + 1;
-    for (var ahead = 0; ahead < _prefetchDepth; ahead++) {
-      if (next >= controller.length) return;
+    while (texts.length < prefetchDepth && next < controller.length) {
       final upcoming = SpokenSentence.build(controller.tokens, next);
-      if (upcoming.tokenIndices.isEmpty) return;
-      if (upcoming.text.trim().isNotEmpty) {
-        unawaited(
-          (eng as SpeechPrefetch)
-              .prefetch(upcoming.text, rate)
-              .catchError((Object _) {}),
-        );
-      }
+      if (upcoming.tokenIndices.isEmpty) break;
+      if (upcoming.text.trim().isNotEmpty) texts.add(upcoming.text);
       next = upcoming.tokenIndices.last + 1;
     }
+    if (texts.isEmpty) return;
+    final epoch = _prefetchEpoch;
+    unawaited(() async {
+      for (final text in texts) {
+        if (_prefetchEpoch != epoch) return;
+        try {
+          await (eng as SpeechPrefetch).prefetch(text, rate);
+        } catch (_) {}
+      }
+    }());
   }
 
-  static const _prefetchDepth = 2;
+  /// Bumped whenever queued look-ahead becomes stale (stop, jump, error).
+  int _prefetchEpoch = 0;
 
   /// Stops speech and invalidates the live request (pause, mode exit).
   void stop() {
@@ -173,6 +188,7 @@ class AudioNarrator {
 
   void _invalidate() {
     _requestSerial++;
+    _prefetchEpoch++;
     _activeRequestId = null;
     _speaking = false;
     _current = null;

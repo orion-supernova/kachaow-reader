@@ -31,6 +31,7 @@ import '../../models/app_settings.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
 import '../goals/goal_toast.dart';
+import '../audio/engines/elevenlabs/cloud_voice_notices.dart';
 import '../audio/listen_hooks.dart';
 import '../library/cover_art.dart';
 import 'annotations/reader_selection.dart';
@@ -165,6 +166,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   // For TTS audio mode: the narrator owns the speak/advance loop; the reader
   // keeps only lock-screen and interruption wiring.
   late final AudioNarrator _narrator;
+  late final VoidCallback _detachCloudNotices;
   StreamSubscription? _ttsRemoteSub;
   StreamSubscription? _ttsInterruptSub;
   final SonicEngine _sonic = SonicEngine();
@@ -371,6 +373,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       speechRate: () => speechRateForWpm(ref.read(settingsProvider).targetWpm),
       locale: () => ref.read(settingsProvider).localeCode,
       onSentenceAdvanced: _updateNowPlaying,
+    );
+    // Cloud voice fell back to the device voice for a lasting reason
+    // (monthly allowance used up, not Pro): say so once, gently.
+    _detachCloudNotices = attachCloudVoiceNotices(
+      ref: ref,
+      context: () => context,
     );
     _sleepTimer = SleepTimerController(
       controller: _controller,
@@ -597,6 +605,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _sonic.dispose();
     _controller.dispose();
     _narrator.dispose();
+    _detachCloudNotices();
     _ttsRemoteSub?.cancel();
     _ttsInterruptSub?.cancel();
     _tts.clearNowPlaying();

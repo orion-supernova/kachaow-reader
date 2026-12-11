@@ -149,8 +149,7 @@ class _NarrationVoiceTileState extends ConsumerState<NarrationVoiceTile> {
 ///    quality, and how to download better ones;
 ///  * Neural voices (free): small downloadable Piper voices;
 ///  * Advanced voices (free): large on-device models (Supertonic, Kokoro);
-///  * ElevenLabs (Pro): cloud voices with the user's own API key, under
-///    the "Studio Voices, coming soon" teaser.
+///  * Studio Voices (Pro): ElevenLabs cloud voices through our proxy.
 ///
 /// Every voice has a play-sample button; picking a Pro voice goes through
 /// `ProPaywall.ensure`.

@@ -311,6 +311,23 @@ void main() {
   );
 
   test(
+    'look-ahead runs one sentence at a time and stops on pause, so a '
+    'metered engine is not asked for sentences that get thrown away',
+    () async {
+      final fake = _LiveRateEngine()..prefetchGate = Completer<void>();
+      await start(wpm: 200, engine: fake);
+      await pumpEventQueue();
+      // The second sentence ahead waits until the first is synthesized.
+      expect(fake.prefetched, hasLength(1));
+      narrator.stop(); // the listener pauses
+      fake.prefetchGate!.complete();
+      await pumpEventQueue();
+      expect(fake.prefetched, hasLength(1));
+      await finish();
+    },
+  );
+
+  test(
     'REGRESSION: a rewind inside the sentence being spoken re-speaks',
     () async {
       await start(wpm: 200);
@@ -345,9 +362,14 @@ class _LiveRateEngine implements SpeechEngine, LiveRateControl, SpeechPrefetch {
   final prefetched = <_Speak>[];
   int stops = 0;
 
+  /// When set, each prefetch waits for it (a slow cloud synthesis).
+  Completer<void>? prefetchGate;
+
   @override
-  Future<void> prefetch(String text, double rate) async =>
-      prefetched.add(_Speak(text, rate, null));
+  Future<void> prefetch(String text, double rate) async {
+    prefetched.add(_Speak(text, rate, null));
+    await prefetchGate?.future;
+  }
 
   void finishLast() => _finish.add(speaks.last.requestId);
 

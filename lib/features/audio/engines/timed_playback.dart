@@ -82,6 +82,12 @@ abstract class PlayingClip {
   Future<void> dispose();
 }
 
+/// How far the pitch-shift filter (on clips with live speed) holds the
+/// sound behind the clip's reported position, in seconds at speed 1.
+/// Measured on device at about 0.1 s; the filter also swallows about this
+/// much of a clip's tail unless the clip is padded with silence.
+const kPitchFilterLatencySeconds = 0.1;
+
 /// Where engines send audio. The production implementation is SoLoud; tests
 /// substitute a fake with a controllable clock.
 abstract class AudioOutput {
@@ -282,12 +288,18 @@ class TimedPlayback {
     required this.onWord,
     required this.onDone,
     this.pollInterval = const Duration(milliseconds: 40),
+    this.audioLag,
   });
 
   final PlayingClip clip;
   final void Function(WordMark mark) onWord;
   final VoidCallback onDone;
   final Duration pollInterval;
+
+  /// How far the audible sound trails [PlayingClip.position], in SOURCE
+  /// seconds (e.g. the pitch filter's latency times the playback speed).
+  /// Words are emitted when they are heard, not when the clock passes them.
+  final double Function()? audioLag;
 
   final List<WordMark> _marks = [];
   int _next = 0;
@@ -318,7 +330,9 @@ class TimedPlayback {
   void _tick() {
     if (_done || _timer == null) return;
     final finished = clip.isFinished;
-    final pos = finished ? double.infinity : clip.position;
+    final pos = finished
+        ? double.infinity
+        : clip.position - (audioLag?.call() ?? 0);
     while (_next < _marks.length && _marks[_next].at <= pos + 0.02) {
       final mark = _marks[_next++];
       onWord(mark);

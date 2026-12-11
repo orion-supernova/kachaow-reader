@@ -1887,7 +1887,7 @@
   "ob4WhatYouGet": "What you get",
   "ob4FreeStaysFree": "All four reading modes, imports, highlights and downloadable voices stay free.",
   "ob4BenefitElevenLabs": "Studio Voices",
-  "ob4BenefitElevenLabsBody": "Enjoy your books in voices that sound truly human. Coming soon! Until then, you can connect your own voice account in Settings.",
+  "ob4BenefitElevenLabsBody": "Listen to any book in voices that sound truly human. Pro includes a monthly listening allowance.",
   "ob4BenefitExport": "Export highlights",
   "ob4BenefitExportBody": "Send highlights and notebooks to Markdown, notes apps and more.",
   "ob4BenefitStats": "Your whole reading story",
@@ -2172,11 +2172,8 @@
   "vo4TierNeuralDesc": "Natural on-device voices. Download once, then they work offline.",
   "vo4TierAdvanced": "Advanced voices",
   "vo4TierAdvancedDesc": "Larger on-device models with richer, more expressive reading. Offline and private.",
-  "vo4StudioSoonTitle": "Ka-Chaow Studio Voices",
-  "vo4StudioSoonBody": "Our own studio-quality voices are coming to Pro. No key, no setup: pick a voice and listen.",
-  "vo4StudioSoonBadge": "Coming soon",
-  "vo4TierCloud": "ElevenLabs",
-  "vo4TierCloudDesc": "Studio-quality cloud voices through your own ElevenLabs account. Needs a connection; usage counts toward your ElevenLabs plan.",
+  "vo4TierCloud": "Studio Voices",
+  "vo4TierCloudDesc": "Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly allowance.",
   "vo4BadgePro": "PRO",
   "vo4BadgeFree": "FREE",
   "vo4QualityPersonal": "PERSONAL",
@@ -2241,19 +2238,7 @@
   "vo4AccentGb": "British",
   "vo4Female": "Female",
   "vo4Male": "Male",
-  "vo4CloudAddKey": "Connect ElevenLabs",
-  "vo4CloudAddKeyDesc": "Paste an API key from elevenlabs.io › Developers › API keys.",
-  "vo4CloudKeyTitle": "ElevenLabs API key",
-  "vo4CloudKeyHint": "sk_…",
-  "vo4CloudKeyHelp": "Create a key just for Ka-Chaow with Text to Speech, Voices (read) and User (read) access, and set a credit limit. The key is stored in your device’s keychain and is only ever sent to ElevenLabs.",
-  "vo4CloudKeyPaste": "Paste",
-  "vo4CloudKeySave": "Connect",
-  "vo4CloudKeyChecking": "Checking key…",
-  "vo4CloudKeyRow": "API key",
-  "vo4CloudRemoveKey": "Disconnect",
-  "vo4CloudRemoveKeyTitle": "Disconnect ElevenLabs?",
-  "vo4CloudRemoveKeyMessage": "The key is deleted from this device. Narration switches to the automatic voice.",
-  "vo4CloudUsage": "{left} of {limit} characters left this period",
+  "vo4CloudUsage": "{left} of {limit} characters left this month",
   "@vo4CloudUsage": {
     "placeholders": {
       "left": {
@@ -2264,11 +2249,41 @@
       }
     }
   },
+  "vo4CloudAllowance": "Monthly allowance",
+  "vo4CloudAllowanceUnknown": "Shown here once you’re online",
+  "vo4CloudAllowanceLeft": "{left} of {limit} characters left · renews {date}",
+  "@vo4CloudAllowanceLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4CloudGetPro": "Get Pro",
+  "vo4ErrNotPro": "Studio Voices come with Ka-Chaow Pro. Until then, narration uses the device voice.",
+  "vo4ErrQuotaReset": "You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews on {date}.",
+  "@vo4ErrQuotaReset": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4ErrUnavailable": "Studio Voices can’t be used on this device right now. Narration continues with the device voice.",
   "vo4CloudModel": "Model",
   "vo4CloudModelQuality": "Best quality",
-  "vo4CloudModelFast": "Faster, half the cost",
-  "vo4CloudVoicesLoading": "Loading your voices…",
-  "vo4CloudNoVoices": "No voices in your ElevenLabs library yet.",
+  "vo4CloudModelFast": "Faster start",
+  "vo4CloudVoicesLoading": "Loading voices…",
+  "vo4CloudNoVoices": "Studio Voices aren’t available right now. Please try again a little later.",
+  "vo4CloudPausedTitle": "Studio Voices are taking a short break",
+  "vo4CloudPausedBody": "They’ll be back shortly. Meanwhile, you can listen with any other voice on this page.",
+  "vo4CloudPrivacy": "With a Studio Voice, the sentences being read are sent to our server and to our voice partner, which turns them into audio. Nothing else from your library is shared.",
   "vo4CloudRetry": "Try again",
   "vo4CloudClearCache": "Clear saved audio",
   "vo4CloudCacheSize": "{size} MB saved for replay",
@@ -2279,14 +2294,11 @@
       }
     }
   },
-  "vo4ErrNoKey": "Connect your ElevenLabs account first.",
-  "vo4ErrInvalidKey": "ElevenLabs didn’t accept this key. Check it, or create a new one.",
-  "vo4ErrPermission": "This key or plan can’t use that. Give the key Text to Speech and Voices access, or pick another voice.",
-  "vo4ErrQuota": "Your ElevenLabs credits are used up for this period. Narration uses the device voice until they renew.",
-  "vo4ErrRateLimited": "ElevenLabs is busy. Narration uses the device voice and tries again shortly.",
-  "vo4ErrVoiceMissing": "This voice is no longer in your ElevenLabs library.",
+  "vo4ErrQuota": "You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews.",
+  "vo4ErrRateLimited": "Studio Voices are busy right now. Narration continues with the device voice and tries again shortly.",
+  "vo4ErrVoiceMissing": "This voice isn’t offered anymore. Please pick another one.",
   "vo4ErrOffline": "You’re offline. Narration uses the device voice until you reconnect.",
-  "vo4ErrServer": "ElevenLabs had a problem. Narration uses the device voice for now.",
+  "vo4ErrServer": "Something went wrong with Studio Voices. Narration continues with the device voice for now.",
   "vo4FallbackNote": "Narrating with the device voice",
   "vo4SampleUnavailable": "No sample for this voice",
   "vo4LangTr": "Turkish",

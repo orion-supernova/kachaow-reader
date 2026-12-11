@@ -29,6 +29,11 @@ abstract class PurchasesGateway {
   /// Restores previous purchases (App Store review requires a visible
   /// "Restore" action).
   Future<RestoreOutcome> restore();
+
+  /// The store's customer id (RevenueCat `Purchases.appUserID`, anonymous
+  /// or not), or null when the store isn't configured. Our cloud-voice
+  /// proxy asks RevenueCat about this customer's `pro` entitlement.
+  Future<String?> appUserId();
 }
 
 /// The three plans the paywall offers. Store product ids live in
@@ -229,6 +234,8 @@ class UnavailablePurchasesGateway implements PurchasesGateway {
   @override
   Future<RestoreOutcome> restore() async =>
       const RestoreOutcome(RestoreResultKind.failed);
+  @override
+  Future<String?> appUserId() async => null;
 }
 
 /// Days in a store period of [units] × [unit] (`day`, `week`, `month`,

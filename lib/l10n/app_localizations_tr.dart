@@ -3283,7 +3283,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4BenefitElevenLabs => 'Stüdyo Sesler';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Gerçeğe yakın seslerle kitap dinlemenin tadını çıkar. Çok yakında burada! O zamana kadar Ayarlar\'dan kendi ses hesabını bağlayabilirsin.';
+  String get ob4BenefitElevenLabsBody => 'Kitaplarını gerçeğe çok yakın seslerle dinleyebilirsin. Pro\'da her ay belli bir dinleme hakkın var.';
 
   @override
   String get ob4BenefitExport => 'Vurgularını dışa aktar';
@@ -3660,19 +3660,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4TierAdvancedDesc => 'Cihazındaki daha büyük modeller kitabı daha canlı ve etkileyici okur. İnternetsiz çalışır, her şey cihazında kalır.';
 
   @override
-  String get vo4StudioSoonTitle => 'Ka-Chaow Stüdyo Sesler';
+  String get vo4TierCloud => 'Stüdyo Sesler';
 
   @override
-  String get vo4StudioSoonBody => 'Stüdyo kalitesindeki kendi seslerimiz yakında Pro\'da. Anahtar yok, kurulum yok: sesi seç, dinlemeye başla.';
-
-  @override
-  String get vo4StudioSoonBadge => 'Yakında';
-
-  @override
-  String get vo4TierCloud => 'ElevenLabs';
-
-  @override
-  String get vo4TierCloudDesc => 'Kendi ElevenLabs hesabınla stüdyo kalitesinde bulut seslerini kullan. İnternet gerekir, kullanım ElevenLabs planından düşer.';
+  String get vo4TierCloudDesc => 'Kitabını profesyonel bir seslendirmen gibi okuyan sesler. Ka-Chaow Pro\'yla kullanabilirsin. İnternet bağlantısı gerekir ve her ay belli bir kullanım hakkın olur.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3773,45 +3764,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4Male => 'Erkek';
 
   @override
-  String get vo4CloudAddKey => 'ElevenLabs hesabını bağla';
-
-  @override
-  String get vo4CloudAddKeyDesc => 'elevenlabs.io › Developers › API keys bölümünden aldığın API anahtarını yapıştır.';
-
-  @override
-  String get vo4CloudKeyTitle => 'ElevenLabs API anahtarı';
-
-  @override
-  String get vo4CloudKeyHint => 'sk_…';
-
-  @override
-  String get vo4CloudKeyHelp => 'Ka-Chaow\'a özel, Text to Speech, Voices (read) ve User (read) izinleri olan bir anahtar oluştur, bir de kredi sınırı koy. Anahtar cihazının anahtar zincirinde saklanır, yalnızca ElevenLabs\'e gönderilir.';
-
-  @override
-  String get vo4CloudKeyPaste => 'Yapıştır';
-
-  @override
-  String get vo4CloudKeySave => 'Bağla';
-
-  @override
-  String get vo4CloudKeyChecking => 'Anahtar kontrol ediliyor…';
-
-  @override
-  String get vo4CloudKeyRow => 'API anahtarı';
-
-  @override
-  String get vo4CloudRemoveKey => 'Bağlantıyı kes';
-
-  @override
-  String get vo4CloudRemoveKeyTitle => 'ElevenLabs bağlantısı kesilsin mi?';
-
-  @override
-  String get vo4CloudRemoveKeyMessage => 'Anahtar bu cihazdan silinir. Sesli okuma otomatik sese geçer.';
-
-  @override
   String vo4CloudUsage(String left, String limit) {
-    return 'Bu dönem $limit karakterden $left kaldı';
+    return 'Bu ay $limit karakterden $left kaldı';
   }
+
+  @override
+  String get vo4CloudAllowance => 'Aylık kullanım hakkı';
+
+  @override
+  String get vo4CloudAllowanceUnknown => 'İnternete bağlanınca burada görünür';
+
+  @override
+  String vo4CloudAllowanceLeft(String left, String limit, String date) {
+    return 'Bu ay $limit karakterden $left kaldı · $date tarihinde yenilenir';
+  }
+
+  @override
+  String get vo4CloudGetPro => 'Pro\'ya geç';
+
+  @override
+  String get vo4ErrNotPro => 'Stüdyo Sesler\'i Ka-Chaow Pro\'yla kullanabilirsin. Şimdilik kitabını cihaz sesi okuyor.';
+
+  @override
+  String vo4ErrQuotaReset(String date) {
+    return 'Bu ayki Stüdyo Sesler hakkını doldurdun. Hakkın $date tarihinde yenilenir. O zamana kadar kitabını cihaz sesi okuyacak.';
+  }
+
+  @override
+  String get vo4ErrUnavailable => 'Stüdyo Sesler şu an bu cihazda kullanılamıyor. Okumaya cihaz sesiyle devam ediyoruz.';
 
   @override
   String get vo4CloudModel => 'Model';
@@ -3820,13 +3800,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4CloudModelQuality => 'En iyi kalite';
 
   @override
-  String get vo4CloudModelFast => 'Daha hızlı, yarı fiyatına';
+  String get vo4CloudModelFast => 'Daha hızlı başlar';
 
   @override
-  String get vo4CloudVoicesLoading => 'Seslerin yükleniyor…';
+  String get vo4CloudVoicesLoading => 'Sesler yükleniyor…';
 
   @override
-  String get vo4CloudNoVoices => 'ElevenLabs ses kitaplığında henüz ses yok.';
+  String get vo4CloudNoVoices => 'Stüdyo Sesler şu an kullanılamıyor. Lütfen biraz sonra tekrar dene.';
+
+  @override
+  String get vo4CloudPausedTitle => 'Stüdyo Sesler kısa bir mola verdi';
+
+  @override
+  String get vo4CloudPausedBody => 'Kısa süre içinde geri dönecek. Bu arada kitaplarını bu sayfadaki diğer seslerle dinleyebilirsin.';
+
+  @override
+  String get vo4CloudPrivacy => 'Stüdyo Sesler\'le dinlerken okunan cümleler, sese dönüştürülmek için sunucumuza ve ses iş ortağımıza gönderilir. Kitaplığındaki başka hiçbir şey paylaşılmaz.';
 
   @override
   String get vo4CloudRetry => 'Tekrar dene';
@@ -3840,28 +3829,19 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get vo4ErrNoKey => 'Önce ElevenLabs hesabını bağla.';
+  String get vo4ErrQuota => 'Bu ayki Stüdyo Sesler hakkını doldurdun. Hakkın yenilenene kadar kitabını cihaz sesi okuyacak.';
 
   @override
-  String get vo4ErrInvalidKey => 'ElevenLabs bu anahtarı kabul etmedi. Anahtarı kontrol et ya da yeni bir tane oluştur.';
+  String get vo4ErrRateLimited => 'Stüdyo Sesler şu an çok yoğun. Bu arada cihaz sesiyle devam ediyoruz, birazdan yeniden deneyeceğiz.';
 
   @override
-  String get vo4ErrPermission => 'Bu anahtar ya da plan bu sesi kullanamıyor. Anahtara Text to Speech ve Voices erişimi ver ya da başka bir ses seç.';
-
-  @override
-  String get vo4ErrQuota => 'Bu dönemki ElevenLabs kredin bitti. Kredin yenilenene kadar cihaz sesiyle okumaya devam ediyoruz.';
-
-  @override
-  String get vo4ErrRateLimited => 'ElevenLabs şu an yoğun. Cihaz sesiyle devam ediyoruz, birazdan yeniden deneyeceğiz.';
-
-  @override
-  String get vo4ErrVoiceMissing => 'Bu ses artık ElevenLabs ses kitaplığında yok.';
+  String get vo4ErrVoiceMissing => 'Bu ses artık sunulmuyor. Başka bir ses seçebilirsin.';
 
   @override
   String get vo4ErrOffline => 'İnternete bağlı değilsin. Bağlantı gelene kadar cihaz sesiyle devam ediyoruz.';
 
   @override
-  String get vo4ErrServer => 'ElevenLabs\'te bir sorun çıktı. Şimdilik cihaz sesiyle devam ediyoruz.';
+  String get vo4ErrServer => 'Stüdyo Sesler\'de bir sorun çıktı. Şimdilik cihaz sesiyle devam ediyoruz.';
 
   @override
   String get vo4FallbackNote => 'Cihaz sesiyle okunuyor';
