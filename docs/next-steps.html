@@ -261,19 +261,19 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 </svg>
 
 <main>
-<div class="eyebrow">Roadmap · December 2026 · <a href="premium.html">← Pro plan</a></div>
+<div class="eyebrow">Roadmap · updated 11 December 2026 (1.0.30) · <a href="premium.html">← Pro plan</a></div>
 <h1>After 1.0: where we are, and what comes next</h1>
 <p class="lede">An honest look at what Ka-Chaow Reader ships with, what could hurt us, and the order to build things next. It ends with one big idea, <em>Read with friends</em>, written up as proposals to decide on later, with mock designs in the app's own look.</p>
 
 <nav class="toc">
   <a href="#status">Where we are</a><a href="#risks">Gaps &amp; risks</a><a href="#roadmap">Now · Next · Later</a>
-  <a href="#friends">Read with friends</a><a href="#backend">Backend options</a><a href="#questions">Open questions</a>
+  <a href="#activity">Friend activity (decided)</a><a href="#accounts">Accounts &amp; usernames</a><a href="#friends">Read with friends</a><a href="#backend">Backend options</a><a href="#questions">Open questions</a>
   <a href="#mocks">Mock designs</a><a href="premium.html">Pro plan →</a>
 </nav>
 
 <!-- ======================================================= -->
-<h2 id="status">Where we are at 1.0.0</h2>
-<p>1.0.0 is the first store release. One housekeeping note: <code>pubspec.yaml</code> still says <code>0.1.19+22</code>, so bump it (and <code>kAppVersion</code>, which a test keeps in sync) before submitting.</p>
+<h2 id="status">Where we are at 1.0.30</h2>
+<p>1.0.30 is in TestFlight and Play closed testing. Since 1.0.28 the app gained book illustrations, opening books shared from other apps, an in-app browser, a rebuilt Listen pipeline and live Studio Voices on our own server.</p>
 <div class="cards">
   <div class="card"><span class="tag free">Shipped</span><h3>Four ways to read</h3><ul>
     <li>Read: paged (curl and slide turns) and scroll</li>
@@ -289,8 +289,9 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
   <div class="card"><span class="tag free">Shipped</span><h3>Voices</h3><ul>
     <li>System voices with per-voice WPM calibration</li>
     <li>Small on-device neural voices (Piper)</li>
-    <li>Advanced downloads: Kokoro and Supertonic 3 (Pro)</li>
-    <li>ElevenLabs engine, cache and word alignment (today wired to a user key)</li>
+    <li>Advanced downloads: Kokoro and Supertonic 3 (free since 1.0)</li>
+    <li><strong>Studio Voices (Pro)</strong>: cloud voices through our own server, 50,000 characters a month, no key needed</li>
+    <li>Word timing read from the audio, natural pauses, per-voice speed ceilings, text clean-up before speaking</li>
     <li>Live speed changes, gapless prefetch, lock screen, Live Activity</li></ul></div>
   <div class="card"><span class="tag free">Shipped</span><h3>Habit and business</h3><ul>
     <li>Daily goal wheel, streaks, reminders, celebration and share card</li>
@@ -298,20 +299,26 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
     <li>Onboarding with live demos of each mode</li>
     <li>Pro through RevenueCat: monthly, yearly with 1-week trial, lifetime</li>
     <li>Atelier, Obsidian and Velocity identities; English and Turkish</li></ul></div>
+  <div class="card hl"><span class="tag acc">New · 1.0.29–1.0.30</span><h3>Since the first release</h3><ul>
+    <li>EPUB illustrations in every mode, full-screen zoom</li>
+    <li>Open books from the share sheet / "Open with" (iOS and Android)</li>
+    <li>Web links in an in-app browser</li>
+    <li>Line Guide can no longer trap you in full screen; Listen card follows the spoken word</li>
+    <li>Store listing repositioned: <em>Read &amp; Listen</em>, speed reading as the superpower</li></ul></div>
 </div>
 
 <h3 id="risks">Known gaps and risks</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>Area</th><th>What is wrong, or could go wrong</th><th>Severity</th><th>What to do</th></tr></thead>
 <tbody>
-<tr><td><strong>ElevenLabs cost and quota</strong></td><td>We now provide these voices ourselves (decision on the <a href="premium.html#elevenlabs">Pro page</a>), but the app still ships the bring-your-own-key path (<code>ByoKeyAuth</code>) and its copy. There is no proxy and no meter yet. Unmetered, one heavy listener costs $2.40 an hour on Flash against about $2.10 a month of yearly revenue.</td><td><span class="tag acc">Blocker for selling it</span></td><td>Build the proxy (<code>ProxyAuth</code>, entitlement check, per-user character meter), start at about 30,000 characters a month, show the remaining minutes, fall back to on-device voices at zero. Rewrite the <code>vo4Cloud*</code> and <code>ob4*ElevenLabs</code> strings.</td></tr>
+<tr><td><strong>Studio Voices cost</strong></td><td><strong>Solved in 1.0.30.</strong> The app no longer holds any key. Our server (self-hosted Convex, see <a href="#backend">Backend</a>) checks Pro with RevenueCat and meters 50,000 characters a month per user (about 50 minutes of listening).</td><td><span class="tag free">Done</span></td><td>Watch real usage for a month, then tune the allowance. Set a monthly spending cap on the voice account.</td></tr>
 <tr><td><strong>Supertonic upstream archived</strong></td><td>Supertone wound down its services and archived the repo in September 2026. Weights still sit on Hugging Face and in the sherpa-onnx GitHub release the app downloads from, but either can vanish or move. Licence is OpenRAIL-M (use-based restrictions).</td><td><span class="tag warn">High</span></td><td>Self-host every model archive we download (Supertonic, Kokoro, Piper) on our own storage or a GitHub release we control; keep the exact byte size and add a SHA-256 check. Keep the OpenRAIL-M use restrictions in the licences screen.</td></tr>
 <tr><td><strong>Kokoro on low-end devices</strong></td><td>Kokoro (82M) runs at roughly 0.2–0.5 real-time factor on recent phones, but older or budget Android phones may not keep up, which means gaps between sentences and battery drain. A 126 MB download that then stutters feels like a broken Pro feature.</td><td><span class="tag warn">Medium</span></td><td>Time a short synthesis after download and recommend a tier ("This phone suits Supertonic"). Prefetch further ahead on slow devices. Warn before downloading on devices below a RAM / CPU floor.</td></tr>
 <tr><td><strong>iOS voices sound slower at the same WPM</strong></td><td>Rate mapping is calibrated per voice, but only for English (the passage is English). Premium iOS voices have a slower natural pace and longer pauses, so 250 WPM can still <em>feel</em> slower than Android or neural voices. Turkish and other languages use defaults.</td><td><span class="tag warn">Medium</span></td><td>Add a Turkish calibration passage; measure on more premium voices; consider a small per-voice "pace trim" in voice settings; compare pause length, not just words per minute. See <a href="audio/speech_rate.md">speech_rate.md</a>.</td></tr>
 <tr><td><strong>LPPL hyphenation patterns</strong></td><td>Turkish (<code>hyph-tr</code>) and Dutch (<code>hyph-nl</code>) patterns are LPPL. We store them with comments stripped and compressed. LPPL allows distribution, but its rules for modified files are particular; App Store distribution terms are a grey area some projects avoid.</td><td><span class="tag info">Low</span></td><td>Keep stating that the patterns are unchanged and link the originals (done in the licences file). Ask the hyph-utf8 maintainers whether they would dual-license Turkish and Dutch under MIT, as Italian is; or ship the original <code>.tex</code> files byte for byte.</td></tr>
-<tr><td><strong>Android purchases</strong></td><td>The Play developer account was closed, so <code>RC_GOOGLE_KEY</code> is empty and Android runs in "store unavailable" mode. No Android Pro revenue.</td><td><span class="tag warn">High for Android</span></td><td>Open a new Play account, create the three product ids, link the service account in RevenueCat, set the key. About a day of work once the account exists.</td></tr>
+<tr><td><strong>Android purchases</strong></td><td>New Play account, products and the RevenueCat key are in. Google still has to grant RevenueCat purchase-check access (can take up to 36 hours). First builds go to closed testing as drafts.</td><td><span class="tag warn">Waiting on Google</span></td><td>Press "Check" in RevenueCat once Google lets it through; roll out the closed-testing draft.</td></tr>
 <tr><td><strong>Placeholder legal URLs</strong></td><td>Terms and Privacy links point to placeholder pages.</td><td><span class="tag acc">Blocker for review</span></td><td>Publish both pages; they must match App Store Connect. A privacy policy matters even more once a server (the ElevenLabs proxy) exists.</td></tr>
-<tr><td><strong>No sync, no account</strong></td><td>Library, progress and highlights live on one device. Losing the phone loses the notes. People switching between iPhone, iPad and Mac expect sync.</td><td><span class="tag info">Medium</span></td><td>See "iCloud / Drive sync" under Next.</td></tr>
+<tr><td><strong>No sync, no account</strong></td><td>Library, progress and highlights live on one device. Losing the phone loses the notes.</td><td><span class="tag info">Medium</span></td><td><strong>Decided:</strong> cloud sync is a <strong>Pro</strong> feature (storage costs money), on our Convex server. Book files sync only between your own devices.</td></tr>
 </tbody></table></div>
 
 <!-- ======================================================= -->
@@ -320,7 +327,7 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 <div class="legend"><span><span class="tag acc">Must</span> blocks a promise we make</span><span><span class="tag pro">Pro</span> sells or supports Pro</span><span><span class="tag free">Free</span> grows the base</span><span><span class="dots">●●●</span> impact</span></div>
 <div class="lanes">
   <section class="lane"><header><b>Now</b><span>January–February</span></header>
-    <div class="item"><h4>ElevenLabs proxy with a monthly allowance</h4><p>Server proxy, entitlement check, character meter, "minutes left" in Settings, graceful fallback. Retire the key-entry UI.</p><div class="meta"><span class="tag acc">Must</span><span class="tag pro">Pro</span><span class="tag fillb">M</span><span class="dots">●●●</span></div></div>
+    <div class="item" style="opacity:.6"><h4>✓ Studio Voices proxy with a monthly allowance (shipped 1.0.30)</h4><p>Server proxy, entitlement check, character meter, "minutes left" in Settings, graceful fallback. Retire the key-entry UI.</p><div class="meta"><span class="tag acc">Must</span><span class="tag pro">Pro</span><span class="tag fillb">M</span><span class="dots">●●●</span></div></div>
     <div class="item"><h4>Self-host voice models</h4><p>Mirror Supertonic, Kokoro and Piper archives; verify SHA-256 after download.</p><div class="meta"><span class="tag acc">Must</span><span class="tag fillb">S</span><span class="dots">●●●</span></div></div>
     <div class="item"><h4>Accessibility audit</h4><p>VoiceOver and TalkBack pass over every screen, text at 1.3×, reduced motion, switch control in the reader, and the RSVP mode with a screen reader.</p><div class="meta"><span class="tag free">Free</span><span class="tag fillb">M</span><span class="dots">●●●</span></div></div>
     <div class="item"><h4>Device check for Advanced voices</h4><p>Quick benchmark after download, a recommended tier, and a warning on weak hardware.</p><div class="meta"><span class="tag pro">Pro</span><span class="tag fillb">S</span><span class="dots">●●<i>●</i></span></div></div>
@@ -328,7 +335,7 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
     <div class="item"><h4>RevenueCat paywall experiments</h4><p>Yearly $29.99 against $39.99; trial copy; benefit order. Cheap, and it pays for everything else.</p><div class="meta"><span class="tag pro">Pro</span><span class="tag fillb">S</span><span class="dots">●●<i>●</i></span></div></div>
   </section>
   <section class="lane"><header><b>Next</b><span>March–May</span></header>
-    <div class="item"><h4>iCloud / Google Drive sync</h4><p>Progress, highlights, notes and collections first (small records: CloudKit private database; Drive <code>appDataFolder</code> on Android). Book files second. Conflicts: the furthest position wins, with a "jump back" toast.</p><div class="meta"><span class="tag pro">Pro?</span><span class="tag fillb">L</span><span class="dots">●●●</span></div></div>
+    <div class="item"><h4>Cloud sync (Pro)</h4><p>On our Convex server, one account on every platform. Progress, highlights, notes and collections first; book files second, only between your own devices. Conflicts: the furthest position wins, with a "jump back" toast.</p><div class="meta"><span class="tag pro">Pro?</span><span class="tag fillb">L</span><span class="dots">●●●</span></div></div>
     <div class="item"><h4>Home-screen streak widget</h4><p>Goal ring, flame and "Continue" deep link. The WidgetKit target already exists for the Live Activity; Android via Glance.</p><div class="meta"><span class="tag free">Free</span><span class="tag fillb">M</span><span class="dots">●●●</span></div></div>
     <div class="item"><h4>Web-article import</h4><p>Share a URL from Safari or Chrome; extract the article (readability) into the library. Read-later is a daily habit that feeds streaks.</p><div class="meta"><span class="tag free">Free</span><span class="tag fillb">M</span><span class="dots">●●●</span></div></div>
     <div class="item"><h4>Highlights export, beyond Markdown</h4><p>Readwise API, Notion, an Obsidian vault folder, Apple Notes through the share sheet, CSV.</p><div class="meta"><span class="tag pro">Pro</span><span class="tag fillb">S–M</span><span class="dots">●●<i>●</i></span></div></div>
@@ -342,7 +349,117 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 </div>
 
 <!-- ======================================================= -->
-<h2 id="friends">Big idea: Read with friends</h2>
+<h2 id="activity">Decided first step: Friend activity</h2>
+<div class="callout"><strong>Decision, 11 December 2026.</strong> Start social with the smallest, safest thing: a <strong>friend activity</strong> list, like a music app shows what friends are listening to. You see that a friend is reading or listening now, and the book's name. That's it. No shared lists, no shared collections, no shared files.</div>
+<p>Why this first: it makes reading feel less lonely, it gives a reason to open the app ("Elif is reading again, I should too"), and it carries almost no risk. No book file, no book text and no list of your library ever leaves the device. The server only learns "this person is reading <em>this title</em> right now".</p>
+
+<div class="cards">
+  <div class="card"><span class="tag free">Free</span><h3>What friends see</h3><ul>
+    <li>Reading now / Listening now, with the book's title, author and cover</li>
+    <li>Earlier today: "read 25 min", "finished"; fades after 24 hours</li>
+    <li>Tapping a book opens its details, or "Want to read" if you don't have it</li></ul></div>
+  <div class="card"><span class="tag free">Free</span><h3>Friends</h3><ul>
+    <li>Add by invite link, QR code or username. No contact-book scanning</li>
+    <li>Both sides must accept. No followers, no public profiles</li>
+    <li>Remove or mute a friend in one swipe; they are not told</li></ul></div>
+  <div class="card"><span class="tag acc">Privacy</span><h3>You decide</h3><ul>
+    <li><strong>Share my activity</strong> stays off until you turn it on</li>
+    <li>Hide one book ("keep this one private") from the book's menu</li>
+    <li>Private session: read without appearing, until you close the book</li></ul></div>
+  <div class="card hl"><span class="tag pro">Pro</span><h3>Cloud sync</h3><ul>
+    <li>Same account as friends, on the same server</li>
+    <li>Progress, highlights, notes, collections; book files only between your own devices</li>
+    <li>Pro, because storage is the real cost</li></ul></div>
+</div>
+
+<h3>What it needs</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Piece</th><th>How</th><th>Effort</th></tr></thead>
+<tbody>
+<tr><td>Accounts</td><td>Sign in with Apple and Google, display name, unique changeable username with server checks (see <a href="#accounts">Accounts</a>). Optional: the app keeps working with no account.</td><td class="n">2 weeks</td></tr>
+<tr><td>Friends</td><td>Invite link, QR code or username; accept, remove, mute, block and report (App Store rule 1.2 for user content).</td><td class="n">1–2 weeks</td></tr>
+<tr><td>Activity</td><td>A heartbeat while a book is open (every ~2 minutes, not per word); Convex live queries push it to friends' screens. Entries expire after 24 hours.</td><td class="n">1 week</td></tr>
+<tr><td>Privacy &amp; deletion</td><td>Off by default, per-book hide, private session, delete account and all social data in Settings (GDPR / KVKK), social age gate 16+.</td><td class="n">1 week</td></tr>
+<tr><td>Next: friend streaks</td><td>On the same friends list: a shared streak on days you both hit your own goal. See the ideas below.</td><td class="n">2–3 weeks</td></tr>
+</tbody></table></div>
+<p class="sub">A book's title, author and cover come from its own metadata, and they are the only things shared about it. The server never sees the file, its text, or the rest of your library.</p>
+
+<h3 id="accounts">Accounts, names and usernames</h3>
+<p>One proper account system, shared by friends, activity and Pro cloud sync. Signing in stays optional: reading, listening and everything local keep working with no account.</p>
+<div class="cards">
+  <div class="card"><span class="tag acc">Sign-in</span><h3>Social logins</h3><ul>
+    <li><strong>Sign in with Apple</strong> and <strong>Google</strong> on every platform (App Store rule 4.8: offering Google on iOS means offering Apple too)</li>
+    <li>Both can be linked to the same account, so switching phones or platforms keeps everything</li>
+    <li>Apple's "Hide my email" relay works; we never need a real email</li>
+    <li>Built on Convex Auth (the same as NestZone), tokens refreshed on the device</li></ul></div>
+  <div class="card"><span class="tag acc">Profile</span><h3>Display name</h3><ul>
+    <li>Free to change any time, 1–40 characters, emoji allowed</li>
+    <li>Prefilled from Apple / Google if shared, editable at sign-up</li>
+    <li>Not unique: two people can both be "Elif"</li>
+    <li>Optional profile photo (or the generated initials avatar); reportable</li></ul></div>
+  <div class="card"><span class="tag acc">Handle</span><h3>Username (@handle)</h3><ul>
+    <li>Unique, used to add friends: <code>@elifreads</code></li>
+    <li>3–20 characters: a–z, 0–9, dot and underscore; no dot at the start or end, no two in a row</li>
+    <li>Live availability check while typing, then claimed atomically on the server</li>
+    <li>Can be changed, at most once every 30 days</li></ul></div>
+</div>
+
+<div class="tablewrap"><table>
+<thead><tr><th>Server rule</th><th>How it works</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>One owner per username</td><td>Usernames live in their own table with a unique index on the <em>normalized</em> form. Claiming is one Convex mutation that checks and writes in the same transaction, so two people can never get the same name, even tapping at the same moment.</td><td>The "available" hint while typing is only a hint; the claim is the real check.</td></tr>
+<tr><td>Normalization</td><td>Lower-cased with locale-independent rules (Turkish <code>İ/ı</code> handled explicitly), so <code>Elif</code>, <code>ELIF</code> and <code>elıf</code> count as the same name. Look-alike characters outside a–z are refused rather than mapped.</td><td>Stops impersonation by look-alike names.</td></tr>
+<tr><td>Availability check</td><td>A query, debounced in the app (~300 ms), rate-limited per account and per device. Answers only "available / taken / not allowed", with a reason the app can show.</td><td>So nobody can scrape the user list by guessing names.</td></tr>
+<tr><td>Reserved and blocked names</td><td>Reserved list (<code>kachaow</code>, <code>admin</code>, <code>support</code>, <code>help</code>, <code>pro</code>, <code>official</code>, staff names…), plus a profanity list in English and Turkish. Checked on the normalized form.</td><td>Brand safety and App Store rule 1.2.</td></tr>
+<tr><td>Changing it</td><td>Once every 30 days. The old name is held for 30 days so it can't be grabbed to impersonate you; you can take it back in that window. Friends are linked by account id, never by username, so nothing breaks.</td><td>Stable friendships, no squatting on someone's old name.</td></tr>
+<tr><td>Suggestions</td><td>At sign-up the server proposes a free handle from the display name (<code>elif</code> → <code>elif.reads</code>, <code>elif_23</code>).</td><td>Sign-up in one tap.</td></tr>
+<tr><td>Deleting the account</td><td>In Settings, one tap plus confirmation: removes profile, friends, activity and synced data (Pro), revokes Apple / Google tokens. Username released after the 30-day hold. Required by App Store rule 5.1.1(v), GDPR and KVKK.</td><td>Legal, and fair.</td></tr>
+<tr><td>Safety</td><td>Block (they can't find or add you, and don't learn it), report a profile or name, server-side rate limits on friend requests.</td><td>App Store rule 1.2 for user-generated content.</td></tr>
+</tbody></table></div>
+
+<div class="mocks">
+<figure class="mock"><span class="pairlabel">Activity · Atelier</span>
+<div class="phone"><div class="screen atelier"><div class="island"></div>
+  <div class="sbar"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+  <div class="body">
+    <div class="lt"><h5>Friends</h5><div class="r"><span class="kib"><svg><use href="#i-plus"/></svg></span></div></div>
+    <div class="gh" style="margin-top:2px">Now</div>
+    <div class="kcard" style="padding:0"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-elif">EL</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Elif</div><div class="km" style="font-size:10px"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--k-accent);margin-right:4px"></i>Reading now · <b style="color:var(--k-ink);font-weight:600">Kürk Mantolu Madonna</b></div><div class="km" style="font-size:9.5px">Sabahattin Ali</div></div><div class="cover c-pp" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right"></span></div><div style="height:.6px;background:var(--k-hair);margin:0 12px"></div><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-lina">LI</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Lina</div><div class="km" style="font-size:10px"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--k-accent);margin-right:4px"></i>Listening now · <b style="color:var(--k-ink);font-weight:600">Dune</b></div><div class="km" style="font-size:9.5px">Frank Herbert</div></div><div class="cover c-dune" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right"></span></div></div>
+    <div class="gh" style="margin-top:14px">Earlier today</div>
+    <div class="kcard" style="padding:0"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-emre">EM</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Emre</div><div class="km" style="font-size:10px">Read 25 min · <b style="color:var(--k-ink);font-weight:600">Moby-Dick</b></div><div class="km" style="font-size:9.5px">Herman Melville</div></div><div class="cover c-md" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right">2h</span></div><div style="height:.6px;background:var(--k-hair);margin:0 12px"></div><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-jonas">JO</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Jonas</div><div class="km" style="font-size:10px">Finished · <b style="color:var(--k-ink);font-weight:600">Middlemarch</b></div><div class="km" style="font-size:9.5px">George Eliot</div></div><div class="cover c-mid" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right">5h</span></div></div>
+    <div class="kcard" style="margin-top:14px;padding:11px 12px;display:flex;align-items:center;gap:10px">
+      <span class="kib" style="width:26px;height:26px"><svg style="width:13px;height:13px"><use href="#i-people"/></svg></span>
+      <div style="flex:1"><div class="kt" style="font-size:12px">Share my activity</div><div class="km" style="font-size:10px">Friends see the book you're reading now</div></div>
+      <span style="width:30px;height:18px;border-radius:9px;background:var(--k-accent);position:relative;flex:none"><i style="position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff"></i></span>
+    </div>
+  </div>
+  <div class="tabbar"><span><svg><use href="#i-book"/></svg>Library</span><span><svg><use href="#i-chart"/></svg>Stats</span><span class="on"><svg><use href="#i-people"/></svg>Friends</span><span><svg><use href="#i-gear"/></svg>Settings</span></div>
+  <div class="homeind"></div>
+</div></div>
+<figcaption><b>Friend activity, light</b>Like a music app's friend activity: who is reading or listening right now, and to what. Tapping a book opens its details (or "Want to read" if you don't have it). No lists, no files.</figcaption></figure>
+<figure class="mock"><span class="pairlabel">Activity · Obsidian</span>
+<div class="phone"><div class="screen obsidian"><div class="island"></div>
+  <div class="sbar"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>
+  <div class="body">
+    <div class="lt"><h5>Friends</h5><div class="r"><span class="kib"><svg><use href="#i-plus"/></svg></span></div></div>
+    <div class="gh" style="margin-top:2px">Now</div>
+    <div class="kcard" style="padding:0"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-elif">EL</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Elif</div><div class="km" style="font-size:10px"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--k-accent);margin-right:4px"></i>Reading now · <b style="color:var(--k-ink);font-weight:600">Kürk Mantolu Madonna</b></div><div class="km" style="font-size:9.5px">Sabahattin Ali</div></div><div class="cover c-pp" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right"></span></div><div style="height:.6px;background:var(--k-hair);margin:0 12px"></div><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-lina">LI</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Lina</div><div class="km" style="font-size:10px"><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--k-accent);margin-right:4px"></i>Listening now · <b style="color:var(--k-ink);font-weight:600">Dune</b></div><div class="km" style="font-size:9.5px">Frank Herbert</div></div><div class="cover c-dune" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right"></span></div></div>
+    <div class="gh" style="margin-top:14px">Earlier today</div>
+    <div class="kcard" style="padding:0"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-emre">EM</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Emre</div><div class="km" style="font-size:10px">Read 25 min · <b style="color:var(--k-ink);font-weight:600">Moby-Dick</b></div><div class="km" style="font-size:9.5px">Herman Melville</div></div><div class="cover c-md" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right">2h</span></div><div style="height:.6px;background:var(--k-hair);margin:0 12px"></div><div style="display:flex;align-items:center;gap:10px;padding:10px 12px"><span class="av a-jonas">JO</span><div style="flex:1;min-width:0"><div class="kt" style="font-size:12px">Jonas</div><div class="km" style="font-size:10px">Finished · <b style="color:var(--k-ink);font-weight:600">Middlemarch</b></div><div class="km" style="font-size:9.5px">George Eliot</div></div><div class="cover c-mid" style="width:26px;height:38px"></div><span class="km tab" style="font-size:9.5px;width:22px;text-align:right">5h</span></div></div>
+    <div class="kcard" style="margin-top:14px;padding:11px 12px;display:flex;align-items:center;gap:10px">
+      <span class="kib" style="width:26px;height:26px"><svg style="width:13px;height:13px"><use href="#i-people"/></svg></span>
+      <div style="flex:1"><div class="kt" style="font-size:12px">Share my activity</div><div class="km" style="font-size:10px">Friends see the book you're reading now</div></div>
+      <span style="width:30px;height:18px;border-radius:9px;background:var(--k-accent);position:relative;flex:none"><i style="position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff"></i></span>
+    </div>
+  </div>
+  <div class="tabbar"><span><svg><use href="#i-book"/></svg>Library</span><span><svg><use href="#i-chart"/></svg>Stats</span><span class="on"><svg><use href="#i-people"/></svg>Friends</span><span><svg><use href="#i-gear"/></svg>Settings</span></div>
+  <div class="homeind"></div>
+</div></div>
+<figcaption><b>Friend activity, dark</b>The same list in Obsidian. A small dot marks live sessions; everything else fades after 24 hours.</figcaption></figure>
+</div>
+
+<!-- ======================================================= -->
+<h2 id="friends">Later ideas: Read with friends</h2>
 <div class="callout idea"><strong>These are ideas, not decisions.</strong> Nothing here is scheduled. The goal of this section is to make the choice easy later: what it could be, what it would cost, what could go wrong, and the questions only the founder can answer.</div>
 <p>Reading is solitary; habits are social. Ka-Chaow already has the pieces a social layer needs: daily goals, streaks, progress per book, highlights. "Read with friends" ties them to a few people you actually know. It must stay as calm as the rest of the app: no feed, no followers, no public profiles.</p>
 
@@ -381,6 +498,7 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 </ul>
 
 <h3 id="backend">Backend options</h3>
+<div class="callout"><strong>Decided, 11 December 2026: self-hosted Convex</strong> on our own Ampere server (zeynepAmpereMakine), the same setup as NestZone, CoupleZone and SavorMap. It already runs Studio Voices at <code>kachaow-api.walhallaa.com</code>; accounts, friends, activity and cloud sync go on the same instance. Free to run, live queries built in, and easy to move to its own machine if it grows. The table below is kept for the record.</div>
 <div class="tablewrap"><table>
 <thead><tr><th>Option</th><th>Good</th><th>Bad</th><th>Fits if…</th></tr></thead>
 <tbody>
@@ -390,7 +508,7 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 <tr><td><strong>Supabase</strong> (Postgres, Auth, Realtime, Edge Functions)</td><td>Cross-platform; row-level security matches "share only what you opt into"; SQL makes leaderboards easy; EU hosting; open source, so we can self-host later.</td><td>Push still goes through APNs / FCM ourselves; smaller Flutter community; more of the operations are ours.</td><td>We want cross-platform with a clean privacy story.</td></tr>
 <tr><td><strong>Our own server</strong></td><td>We will run one anyway for the ElevenLabs proxy. Full control, one bill, one auth.</td><td>Everything is ours: auth, abuse, uptime, backups, a solo developer's nights.</td><td>The proxy turns out to be easy to run and we like it.</td></tr>
 </tbody></table></div>
-<p><strong>Lean:</strong> Supabase (or the proxy's own server, if it is already Postgres-backed), with Sign in with Apple and Google as the only sign-ins, social features optional, and the rest of the app working with no account at all. CloudKit only makes sense if Android is out of scope for social.</p>
+<p><s><strong>Earlier lean:</strong> Supabase (or the proxy's own server, if it is already Postgres-backed), with Sign in with Apple and Google as the only sign-ins, social features optional, and the rest of the app working with no account at all. CloudKit only makes sense if Android is out of scope for social.</s> Superseded by the decision above.</p>
 
 <h3>Free and Pro</h3>
 <div class="cards">
@@ -420,14 +538,15 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 
 <h3 id="questions">Open questions for the founder</h3>
 <ol>
-<li>Are we willing to add accounts (Sign in with Apple and Google), used only for social features?</li>
-<li>Social on Android and desktop from day one, or iOS first? (This settles CloudKit versus the rest.)</li>
-<li>Should social live on the same server as the ElevenLabs proxy?</li>
+<li>Are we willing to add accounts (Sign in with Apple and Google), used only for social features? <b>→ Yes, for friend activity and Pro cloud sync.</b></li>
+<li>Social on Android and desktop from day one, or iOS first? <b>→ Everywhere: Convex works on every platform.</b></li>
+<li>Should social live on the same server as the voice proxy? <b>→ Yes, the same Convex instance.</b></li>
 <li>Where does it live in the app: a fourth "Friends" tab (as mocked), or inside Stats?</li>
-<li>Is the core loop free with Pro extras, as proposed, or Pro-only?</li>
+<li>Is the core loop free with Pro extras, as proposed, or Pro-only? <b>→ Friends and activity free; cloud sync Pro.</b></li>
 <li>Freeze rules: how many, earned how, banked how many?</li>
 <li>Leaderboards at all? If so, is "days met, then minutes" the right ranking?</li>
 <li>Reactions: emoji only at first, or notes and quotes too?</li>
+<li><b>Still open:</b> sharing collections or book files between friends was discussed and parked (copyright and store-review risk). Revisit with a lawyer before building.</li>
 <li>Rooms: must everyone have the same edition, or do we try to match editions by text?</li>
 <li>Who reads the reports, and how fast must we answer?</li>
 <li>What number would make us stop? (For example: no retention lift after phase 1.)</li>
