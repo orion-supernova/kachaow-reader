@@ -112,7 +112,7 @@ void main() {
             child: FeatureGraphic(
               icon: icon,
               tagline: tr
-                  ? 'Hızlı oku, odaklan, dinle.\nKitapların, senin hızınla.'
+                  ? 'Hızlı oku, odaklan, dinle.\nKitaplarını kendi hızında oku.'
                   : 'Read faster. Focus. Listen.\nYour books, at your pace.',
               word: tr ? 'odak' : 'focus',
               pivot: 1,

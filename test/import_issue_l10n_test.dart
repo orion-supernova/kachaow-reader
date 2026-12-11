@@ -59,7 +59,7 @@ void main() {
         tr,
         const ImportIssue(ImportIssueCode.pdfOcrPages, count: 12),
       ),
-      '12 sayfa metin tanıma ile okundu; ara sıra yanlış okunmuş sözcükler '
+      '12 sayfa metin tanımayla okundu; ara sıra yanlış okunmuş kelimeler '
       'olabilir.',
     );
   });
@@ -68,8 +68,8 @@ void main() {
     String t(ImportIssueCode c) => localizeImportIssue(tr, ImportIssue(c));
     expect(
       t(ImportIssueCode.pdfPassword),
-      "Bu PDF parola korumalı. Parolayı kaldırıp (örneğin yeni bir PDF'e "
-      'yazdırarak) yeniden içe aktarın.',
+      'Bu PDF parola korumalı. Parolayı kaldırıp (örneğin yeni bir PDF '
+      'olarak yazdırıp) yeniden içe aktar.',
     );
     expect(
       t(ImportIssueCode.kindleDrm),
