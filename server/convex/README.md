@@ -181,7 +181,7 @@ export CONVEX_SELF_HOSTED_URL=https://kachaow-api.walhallaa.com
 export CONVEX_SELF_HOSTED_ADMIN_KEY="$(security find-generic-password -s kachaow.convex.admin_key -w)"
 
 npx convex env list
-npx convex env set MONTHLY_CHAR_QUOTA 50000
+npx convex env set PRO_MONTHLY_CREDITS 30
 # Secrets straight from the Keychain, never echoed:
 npx convex env set ELEVENLABS_API_KEY "$(security find-generic-password -s kachaow.elevenlabs.api_key -w)"
 npx convex env set REVENUECAT_SECRET_KEY "$(security find-generic-password -s kachaow.revenuecat.secret_key -w)"
