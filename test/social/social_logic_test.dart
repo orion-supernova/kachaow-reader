@@ -109,6 +109,91 @@ void main() {
       );
     });
 
+    test('a dead connection is replaced and the query retried', () async {
+      var made = 0;
+      var calls = 0;
+      final client = ConvexHttpClient(
+        baseUrl: Uri.parse('https://api.example'),
+        retryDelays: const [Duration.zero, Duration.zero],
+        clientFactory: () {
+          made++;
+          return MockClient((_) async {
+            calls++;
+            if (calls < 3) {
+              throw http.ClientException(
+                'Connection closed before full header',
+              );
+            }
+            return http.Response(
+              jsonEncode({'status': 'success', 'value': 1}),
+              200,
+            );
+          });
+        },
+      );
+      expect(await client.query('p:q'), 1);
+      expect(calls, 3);
+      expect(made, 3, reason: 'a fresh connection for each retry');
+    });
+
+    test('the tunnel reconnecting (502) is retried', () async {
+      var calls = 0;
+      final client = ConvexHttpClient(
+        baseUrl: Uri.parse('https://api.example'),
+        retryDelays: const [Duration.zero, Duration.zero],
+        clientFactory: () => MockClient((_) async {
+          calls++;
+          return calls == 1
+              ? http.Response('Bad gateway', 502)
+              : http.Response(
+                  jsonEncode({'status': 'success', 'value': 'ok'}),
+                  200,
+                );
+        }),
+      );
+      expect(await client.mutation('p:q'), 'ok');
+      expect(calls, 2);
+    });
+
+    test('a write retries once when unsent, never after a timeout', () async {
+      var calls = 0;
+      final unsent = ConvexHttpClient(
+        baseUrl: Uri.parse('https://api.example'),
+        retryDelays: const [Duration.zero, Duration.zero],
+        clientFactory: () => MockClient((_) async {
+          calls++;
+          throw http.ClientException('refused');
+        }),
+      );
+      await expectLater(
+        unsent.mutation('p:q'),
+        throwsA(isA<ConvexException>()),
+      );
+      expect(calls, 2, reason: 'one retry for a write');
+
+      calls = 0;
+      final slow = ConvexHttpClient(
+        baseUrl: Uri.parse('https://api.example'),
+        timeout: const Duration(milliseconds: 20),
+        retryDelays: const [Duration.zero, Duration.zero],
+        clientFactory: () => MockClient((_) async {
+          calls++;
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          return http.Response(
+            jsonEncode({'status': 'success', 'value': 1}),
+            200,
+          );
+        }),
+      );
+      await expectLater(
+        slow.mutation('p:q'),
+        throwsA(
+          isA<ConvexException>().having((e) => e.message, 'message', 'timeout'),
+        ),
+      );
+      expect(calls, 1, reason: 'a timed-out write may have been applied');
+    });
+
     test('network failures are their own kind', () async {
       final client = ConvexHttpClient(
         baseUrl: Uri.parse('https://api.example'),

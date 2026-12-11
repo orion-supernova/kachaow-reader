@@ -13,17 +13,38 @@ import 'package:http/http.dart' as http;
 /// This is the documented Convex HTTP API: `POST /api/query`,
 /// `/api/mutation`, `/api/action` with `{path, args, format: "json"}` and
 /// an optional `Authorization: Bearer <jwt>`.
+///
+/// The backend sits behind a tunnel that now and then reconnects. A pooled
+/// keep-alive connection from before that point is dead, so a failed
+/// attempt drops the pool and tries again on a fresh connection: queries up
+/// to three times (they change nothing), mutations and actions once and
+/// only when the request never reached the server (a refused or reset
+/// connection, never a timeout, which may have been applied).
 class ConvexHttpClient {
   ConvexHttpClient({
     required Uri baseUrl,
     http.Client? httpClient,
-    this.timeout = const Duration(seconds: 20),
+    http.Client Function()? clientFactory,
+    this.timeout = const Duration(seconds: 10),
+    this.retryDelays = const [
+      Duration(milliseconds: 400),
+      Duration(milliseconds: 1500),
+    ],
   }) : _base = baseUrl,
-       _http = httpClient ?? http.Client();
+       _newClient = httpClient != null
+           ? null
+           : (clientFactory ?? () => http.Client()),
+       _http = httpClient ?? (clientFactory ?? () => http.Client())();
 
   final Uri _base;
-  final http.Client _http;
+  final http.Client Function()? _newClient;
+  http.Client _http;
+
+  /// How long one attempt may take.
   final Duration timeout;
+
+  /// Waits before each retry (their count is the most retries a query gets).
+  final List<Duration> retryDelays;
 
   Future<Object?> query(
     String path, [
@@ -49,6 +70,39 @@ class ConvexHttpClient {
     Map<String, Object?> args,
     String? token,
   ) async {
+    final maxRetries = kind == 'query'
+        ? retryDelays.length
+        : (retryDelays.isEmpty ? 0 : 1);
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await _attempt(kind, path, args, token);
+      } on _Unsent catch (e) {
+        if (attempt >= maxRetries) throw e.error;
+        _freshConnection();
+        await Future<void>.delayed(retryDelays[attempt]);
+      } on _TimedOut catch (e) {
+        // A timed-out write may have been applied: only queries retry.
+        if (kind != 'query' || attempt >= maxRetries) throw e.error;
+        _freshConnection();
+        await Future<void>.delayed(retryDelays[attempt]);
+      }
+    }
+  }
+
+  /// Drops pooled connections that may have died with a tunnel reconnect.
+  void _freshConnection() {
+    final make = _newClient;
+    if (make == null) return; // an injected client (tests) is kept
+    _http.close();
+    _http = make();
+  }
+
+  Future<Object?> _attempt(
+    String kind,
+    String path,
+    Map<String, Object?> args,
+    String? token,
+  ) async {
     final uri = _base.replace(
       path: '${_base.path.replaceAll(RegExp(r'/$'), '')}/api/$kind',
     );
@@ -65,12 +119,25 @@ class ConvexHttpClient {
           )
           .timeout(timeout);
     } on TimeoutException {
-      throw const ConvexException(ConvexErrorKind.network, 'timeout');
+      throw const _TimedOut(
+        ConvexException(ConvexErrorKind.network, 'timeout'),
+      );
     } on http.ClientException catch (e) {
-      throw ConvexException(ConvexErrorKind.network, e.message);
+      throw _Unsent(ConvexException(ConvexErrorKind.network, e.message));
     } catch (e) {
       // SocketException / HandshakeException and friends.
-      throw ConvexException(ConvexErrorKind.network, e.runtimeType.toString());
+      throw _Unsent(
+        ConvexException(ConvexErrorKind.network, e.runtimeType.toString()),
+      );
+    }
+    // The tunnel answers 502/503/504 while it reconnects, before the
+    // backend sees anything.
+    if (res.statusCode == 502 ||
+        res.statusCode == 503 ||
+        res.statusCode == 504) {
+      throw _Unsent(
+        ConvexException(ConvexErrorKind.network, 'HTTP ${res.statusCode}'),
+      );
     }
 
     if (res.statusCode == 401 || res.statusCode == 403) {
@@ -112,6 +179,18 @@ class ConvexHttpClient {
   }
 
   void close() => _http.close();
+}
+
+/// A failed attempt the request never reached the backend with.
+class _Unsent implements Exception {
+  const _Unsent(this.error);
+  final ConvexException error;
+}
+
+/// An attempt that ran out of time (the backend may have run it).
+class _TimedOut implements Exception {
+  const _TimedOut(this.error);
+  final ConvexException error;
 }
 
 enum ConvexErrorKind {
