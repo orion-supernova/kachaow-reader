@@ -34,6 +34,7 @@ NAV = [
     ]),
     ("Product", [
         ("DESIGN_BRIEF.md", "Design brief", "The look and feel the app aims for"),
+        ("design-system.md", "Design system", "Tokens, motion, glass, components and the reasons behind them"),
         ("ui-review", "UI review", "Screenshots of every redesigned screen, light and dark"),
         ("accessibility.md", "Accessibility", "Screen readers, text size, contrast"),
         ("voices-research.md", "Voices research", "On-device and cloud voice options"),

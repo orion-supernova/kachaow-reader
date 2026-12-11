@@ -227,8 +227,8 @@ Everything below is in `lib/core/ui/`, exported by `ka_ui.dart`.
 * **Chrome** arrives on `chromeIn`/`emphasized` and melts away on
   `chromeOut`/`exit`.
 * **Speed (single word)**: a static spotlight (`SpeedStageLight`) centred on
-  the reticle, a faint warmth of the accent at its core and the corners
-  settling into shadow. While playing with the chrome away, one hairline
+  the reticle, a faint warmth of the accent at its core and, on dark
+  canvases, the corners settling into shadow. While playing with the chrome away, one hairline
   along the bottom edge shows the distance travelled
   (`StageProgressLine`). The WPM steppers give a `boundary` haptic at the
   slowest and fastest speeds.
