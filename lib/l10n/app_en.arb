@@ -2420,5 +2420,30 @@
   "lgmDimLow": "Low",
   "lgmDimNone": "None",
   "lgmTurnOff": "Turn Off Line Guide",
-  "lgmMoreSettings": "More settings"
+  "lgmMoreSettings": "More settings",
+  "incomingUnsupported": "“{name}” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2 or Kindle files.",
+  "@incomingUnsupported": {
+    "description": "Toast when another app sends a file the importer can't read.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingUnsupportedMany": "{count, plural, =1{1 file isn’t in a format Ka-Chaow can read.} other{{count} files aren’t in a format Ka-Chaow can read.}}",
+  "@incomingUnsupportedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incomingUnreadable": "Couldn’t read “{name}”. Try sending it again.",
+  "@incomingUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

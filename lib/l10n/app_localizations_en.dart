@@ -4066,4 +4066,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lgmMoreSettings => 'More settings';
+
+  @override
+  String incomingUnsupported(String name) {
+    return '“$name” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2 or Kindle files.';
+  }
+
+  @override
+  String incomingUnsupportedMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files aren’t in a format Ka-Chaow can read.',
+      one: '1 file isn’t in a format Ka-Chaow can read.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String incomingUnreadable(String name) {
+    return 'Couldn’t read “$name”. Try sending it again.';
+  }
 }
