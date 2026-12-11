@@ -115,15 +115,18 @@ final _screens = <String, Widget Function()>{
   'settings': () => const SettingsScreen(),
   'stats': () => const StatsScreen(),
   'book details': () => const BookDetailScreen(bookId: 'b1'),
-  for (final step in [
-    OnboardingStep.welcome,
-    OnboardingStep.kaChaow,
-    OnboardingStep.guided,
-    OnboardingStep.rhythm,
-    OnboardingStep.reminder,
+  // The first run is welcome, read, listen, Ka-Chaow, first book and the
+  // paywall; Guided runs in the tour, rhythm and reminder in "Make it
+  // yours".
+  for (final (mode, step) in [
+    (OnboardingMode.firstRun, OnboardingStep.welcome),
+    (OnboardingMode.firstRun, OnboardingStep.kaChaow),
+    (OnboardingMode.tour, OnboardingStep.guided),
+    (OnboardingMode.personalise, OnboardingStep.rhythm),
+    (OnboardingMode.personalise, OnboardingStep.reminder),
   ])
     'onboarding ${step.name}': () => OnboardingFlow(
-      mode: OnboardingMode.firstRun,
+      mode: mode,
       initialStep: step,
       onFinished: (_) {},
     ),

@@ -52,8 +52,19 @@ enum OnboardingStep {
   paywall,
 }
 
+/// The first run is short: hello, the three ways to take in a book (Read,
+/// Listen, Speed) shown rather than told, the first book, and Pro. Guided
+/// and the personal touches (rhythm, look, speed, reminder) stay one tap
+/// away in Settings (the tour and "Make it yours").
 List<OnboardingStep> stepsFor(OnboardingMode mode) => switch (mode) {
-  OnboardingMode.firstRun => OnboardingStep.values,
+  OnboardingMode.firstRun => const [
+    OnboardingStep.welcome,
+    OnboardingStep.read,
+    OnboardingStep.listen,
+    OnboardingStep.kaChaow,
+    OnboardingStep.firstBook,
+    OnboardingStep.paywall,
+  ],
   OnboardingMode.tour => const [
     OnboardingStep.welcome,
     OnboardingStep.kaChaow,
