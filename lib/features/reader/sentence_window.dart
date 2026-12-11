@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// A sentence shown in as many lines as fit, scrolled so the word being
 /// read ([focus], a character range of [text]) is always on screen.
@@ -75,7 +76,7 @@ class SentenceWindow extends StatelessWidget {
               ? plain
               : TweenAnimationBuilder<Rect?>(
                   tween: RectTween(end: markRect),
-                  duration: Duration(milliseconds: reduceMotion ? 0 : 150),
+                  duration: reduceMotion ? Duration.zero : KaMotion.fade,
                   curve: Curves.easeOutCubic,
                   builder: (context, r, child) => CustomPaint(
                     painter: _FocusMarkPainter(r, mark),
@@ -129,7 +130,7 @@ class SentenceWindow extends StatelessWidget {
               child: ClipRect(
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: top),
-                  duration: Duration(milliseconds: reduce ? 0 : 320),
+                  duration: reduce ? Duration.zero : KaMotion.arrive,
                   curve: Curves.easeOutCubic,
                   builder: (context, offset, child) => Stack(
                     clipBehavior: Clip.none,

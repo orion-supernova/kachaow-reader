@@ -156,128 +156,69 @@ class PageThemeSwatch extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final (paper, ink) = pageThemeSwatch(identity, id);
-    final pageDark = paper.computeLuminance() < 0.25;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    return KaPressable(
+    return KaChoiceFrame(
       onTap: () {
         Haptics.tick();
         onTap();
       },
-      haptic: false,
       selected: selected,
       semanticLabel: pro ? '$label, ${l10n.proBadgeLocked}' : label,
-      pressedScale: 0.94,
-      borderRadius: BorderRadius.circular(14),
-      child: Column(
-        children: [
-          Stack(
-            children: [
-              AnimatedContainer(
-                duration: Duration(milliseconds: reduce ? 0 : 200),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: selected ? ka.accent : Colors.transparent,
-                    width: 2,
-                  ),
-                ),
-                child: AspectRatio(
-                  aspectRatio: 1.18,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: paper,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: pageDark
-                            ? Colors.white.withValues(alpha: 0.12)
-                            : Colors.black.withValues(alpha: 0.1),
-                        width: 0.6,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: ka.brightness == Brightness.dark
-                                ? 0.32
-                                : 0.08,
-                          ),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
+      label: label,
+      badge: pro ? const ProBadge(compact: true) : null,
+      child: AspectRatio(
+        aspectRatio: 1.18,
+        child: ColoredBox(
+          color: paper,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
+            // A miniature page: its "Aa" is a picture, sized to the swatch
+            // (never the system text size), so it fits the narrowest
+            // phone's grid.
+            child: LayoutBuilder(
+              builder: (context, box) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Aa',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          textScaler: TextScaler.noScaling,
+                          style: ka
+                              .serif(
+                                size: ((box.maxHeight - 15) / 1.15).clamp(
+                                  8.0,
+                                  19.0,
+                                ),
+                                color: ink,
+                              )
+                              .copyWith(height: 1.15),
                         ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
-                    // A miniature page: its "Aa" is a picture, sized to the
-                    // swatch (never the system text size), so it fits the
-                    // narrowest phone's grid.
-                    child: LayoutBuilder(
-                      builder: (context, box) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  'Aa',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.clip,
-                                  textScaler: TextScaler.noScaling,
-                                  style: TextStyle(
-                                    fontFamily: kSerifFamily,
-                                    fontSize: ((box.maxHeight - 15) / 1.15)
-                                        .clamp(8.0, 19.0),
-                                    color: ink,
-                                    height: 1.15,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              if (id == PageThemeId.auto)
-                                _AutoBadge(ink: ink, paper: paper),
-                            ],
-                          ),
-                          const Spacer(),
-                          for (final w in const [1.0, 0.82, 0.58]) ...[
-                            FractionallySizedBox(
-                              widthFactor: w,
-                              child: Container(
-                                height: 2.2,
-                                decoration: BoxDecoration(
-                                  color: ink.withValues(alpha: 0.26),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            ),
-                            if (w != 0.58) const SizedBox(height: 3.2),
-                          ],
-                        ],
+                      ),
+                      const Spacer(),
+                      if (id == PageThemeId.auto)
+                        _AutoBadge(ink: ink, paper: paper),
+                    ],
+                  ),
+                  const Spacer(),
+                  for (final w in const [1.0, 0.82, 0.58]) ...[
+                    FractionallySizedBox(
+                      widthFactor: w,
+                      child: Container(
+                        height: 2.2,
+                        color: ink.withValues(alpha: 0.26),
                       ),
                     ),
-                  ),
-                ),
+                    if (w != 0.58) const SizedBox(height: 3.2),
+                  ],
+                ],
               ),
-              if (pro)
-                const Positioned(
-                  top: 6,
-                  right: 6,
-                  child: ProBadge(compact: true),
-                ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ka.ui(
-              size: 12,
-              weight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? ka.ink : ka.inkMuted,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -302,13 +243,9 @@ class _AutoBadge extends StatelessWidget {
     child: Text(
       'A',
       textScaler: TextScaler.noScaling,
-      style: TextStyle(
-        fontFamily: kUiFamily,
-        fontSize: 9,
-        fontWeight: FontWeight.w800,
-        color: paper,
-        height: 1,
-      ),
+      style: KaTheme.of(
+        context,
+      ).ui(size: 9, weight: FontWeight.w800, color: paper).copyWith(height: 1),
     ),
   );
 }
@@ -361,6 +298,7 @@ class _ReadingFontPickerState extends ConsumerState<ReadingFontPicker> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // The 78pt frame plus the pivot dot under the chosen one.
     return SizedBox(
       height: 88,
       child: ListView.separated(
@@ -433,6 +371,7 @@ class ReadingFontTile extends StatelessWidget {
           : '$name, $caption',
       onTap: onTap,
       badge: pro ? const ProBadge(compact: true) : null,
+      height: 78,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -485,9 +424,12 @@ class _ChoiceTile extends StatelessWidget {
     required this.semanticLabel,
     required this.onTap,
     required this.child,
+    required this.height,
     this.badge,
   });
 
+  /// The frame's own height; the pivot dot sits under it.
+  final double height;
   final bool selected;
   final String semanticLabel;
   final VoidCallback onTap;
@@ -497,56 +439,16 @@ class _ChoiceTile extends StatelessWidget {
   final Widget? badge;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final badge = this.badge;
-    final content = badge == null
-        ? child
-        : Stack(
-            fit: StackFit.passthrough,
-            children: [
-              child,
-              Positioned(top: 6, right: 6, child: badge),
-            ],
-          );
-    return KaPressable(
-      onTap: () {
-        Haptics.tick();
-        onTap();
-      },
-      haptic: false,
-      selected: selected,
-      semanticLabel: semanticLabel,
-      pressedScale: 0.95,
-      borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: reduce ? 0 : 200),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: selected
-              ? (dark ? Colors.white.withValues(alpha: 0.1) : ka.surfaceRaised)
-              : readerCardColor(ka),
-          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-          border: Border.all(
-            color: selected ? ka.accent : Colors.transparent,
-            width: 1.6,
-          ),
-          boxShadow: selected && !dark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: ExcludeSemantics(child: content),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaChoiceFrame(
+    onTap: () {
+      Haptics.tick();
+      onTap();
+    },
+    selected: selected,
+    semanticLabel: semanticLabel,
+    badge: badge,
+    child: SizedBox(height: height, child: child),
+  );
 }
 
 // ---- Presets -------------------------------------------------------------
@@ -589,8 +491,9 @@ class TypographyPresetRow extends ConsumerWidget {
         () => onApply(resetTypography),
       ),
     ];
+    // The 62pt frame plus the pivot dot under the chosen one.
     return SizedBox(
-      height: 64,
+      height: 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -598,11 +501,14 @@ class TypographyPresetRow extends ConsumerWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) {
           final (label, v, selected, onTap) = items[i];
-          return _PresetTile(
-            label: label,
-            values: v,
-            selected: selected,
-            onTap: onTap,
+          // A sideways list gives no width: the tile takes its own.
+          return IntrinsicWidth(
+            child: _PresetTile(
+              label: label,
+              values: v,
+              selected: selected,
+              onTap: onTap,
+            ),
           );
         },
       ),
@@ -632,6 +538,7 @@ class _PresetTile extends StatelessWidget {
       selected: selected,
       semanticLabel: label,
       onTap: onTap,
+      height: 62,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 14, 0),
         child: Row(
@@ -739,7 +646,7 @@ class TypographySample extends StatelessWidget {
     final lineExtent = bookLineExtent(s, scaler);
     final headingBox = (heading.fontSize ?? em) * (heading.height ?? 1.25);
     final firstLineTop = _top + headingBox + em * 0.7;
-    final dark = page.brightness == Brightness.dark;
+    final ka = page;
     // Hyphenated in the language the sample is written in (the app's).
     final hyphenator = bookHyphenates(s)
         ? BookHyphenator.forLanguage(
@@ -774,30 +681,19 @@ class TypographySample extends StatelessWidget {
 
     return ExcludeSemantics(
       child: AnimatedContainer(
-        duration: Duration(
-          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 220,
-        ),
-        curve: Curves.easeOutCubic,
+        duration: KaMotion.duration(context, KaMotion.settle),
+        curve: KaMotion.standard,
         height: height,
         constraints: height == null
             ? BoxConstraints(maxHeight: maxHeight)
             : null,
+        // A page laid on the sheet: its own paper, square shoulders, a
+        // hairline edge and the shadow of a sheet resting on paper.
         decoration: BoxDecoration(
           color: page.readerCanvas,
-          borderRadius: BorderRadius.circular(KaTheme.radiusGroup + 2),
-          border: Border.all(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.07),
-            width: 0.6,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.22 : 0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(KaRadius.button),
+          border: Border.all(color: ka.hairline, width: KaRules.hairline),
+          boxShadow: KaShadows.card(ka),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(

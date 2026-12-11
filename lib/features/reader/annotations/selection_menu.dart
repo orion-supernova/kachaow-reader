@@ -20,6 +20,7 @@ import 'lookup_service.dart';
 import 'note_editor.dart';
 import 'notes_export.dart';
 import 'reader_selection.dart';
+import '../../../core/theme/ka_pigments.dart';
 
 /// The localised name of a highlighter ink.
 String highlightColorName(AppLocalizations l10n, HighlightColor c) =>
@@ -127,7 +128,7 @@ class SelectionMenuAppear extends StatelessWidget {
     if (MediaQuery.disableAnimationsOf(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 150),
+      duration: KaMotion.fade,
       curve: Curves.easeOutCubic,
       child: child,
       builder: (context, t, child) => Opacity(
@@ -152,9 +153,9 @@ class _PillColors {
   bool get _dark => ka.brightness == Brightness.dark;
 
   Color get surface =>
-      _dark ? const Color(0xFF2E2E37) : const Color(0xFF26211C);
-  Color get text => const Color(0xFFF7F3EC);
-  Color get muted => const Color(0xFFF7F3EC).withValues(alpha: 0.62);
+      _dark ? KaPigments.capsuleOnDark : KaPigments.capsuleOnLight;
+  Color get text => KaPigments.capsuleText;
+  Color get muted => KaPigments.capsuleText.withValues(alpha: 0.62);
   Color get rule => Colors.white.withValues(alpha: _dark ? 0.1 : 0.12);
   Color get press => Colors.white.withValues(alpha: 0.1);
 }
@@ -420,7 +421,7 @@ class _ColorDot extends StatelessWidget {
           height: 40,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: KaMotion.quick,
               curve: Curves.easeOutBack,
               width: selected ? 28 : 24,
               height: selected ? 28 : 24,
@@ -482,7 +483,7 @@ class _IconToggle extends StatelessWidget {
           height: 40,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: KaMotion.quick,
               width: 32,
               height: 32,
               decoration: BoxDecoration(

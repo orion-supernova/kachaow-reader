@@ -12,6 +12,7 @@ import 'figures/book_figures.dart';
 import 'figures/figure_view.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// Shared pieces of the two scrolling book surfaces (Read · Scroll and
 /// Guided), built so a scroll sets the book exactly like a page does: the
@@ -146,7 +147,7 @@ class BookEdgeBands extends StatelessWidget {
                   ? null
                   : AnimatedOpacity(
                       opacity: showHeader ? 1 : 0,
-                      duration: const Duration(milliseconds: 200),
+                      duration: KaMotion.swift,
                       child: Padding(
                         // The paged header's centre line.
                         padding: const EdgeInsets.fromLTRB(48, 0, 48, 0),

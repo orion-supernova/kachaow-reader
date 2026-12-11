@@ -49,8 +49,7 @@ class _LineGuideControlsState extends State<LineGuideControls> {
     final s = widget.settings;
     final set = widget.onChanged;
     final l10n = AppLocalizations.of(context)!;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final grow = Duration(milliseconds: reduce ? 0 : 240);
+    final grow = KaMotion.duration(context, KaMotion.base);
     final colored =
         s.lineGuideStyle == LineGuideStyle.tint ||
         s.lineGuideStyle == LineGuideStyle.underline;
@@ -327,20 +326,15 @@ class _MoreRow extends StatelessWidget {
                       ),
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          subtitle,
-                          style: ka.ui(size: 12.5, color: ka.inkMuted),
-                        ),
+                        child: Text(subtitle, style: ka.marginNoteSmall),
                       ),
                     ],
                   ),
                 ),
                 AnimatedRotation(
                   turns: open ? 0.25 : 0,
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                  duration: KaMotion.duration(context, KaMotion.settle),
+                  curve: KaMotion.standard,
                   child: Icon(
                     context.icons.chevronRight,
                     size: 16,
@@ -509,12 +503,10 @@ class _LineGuidePreviewState extends State<LineGuidePreview> {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: ka.readerCanvas,
-                  borderRadius: BorderRadius.circular(KaTheme.radiusGroup + 2),
+                  borderRadius: BorderRadius.circular(KaRadius.button),
                   border: Border.all(
-                    color: dark
-                        ? Colors.white.withValues(alpha: 0.07)
-                        : Colors.black.withValues(alpha: 0.06),
-                    width: 0.6,
+                    color: ka.hairline,
+                    width: KaRules.hairline,
                   ),
                   boxShadow: dark
                       ? null
@@ -691,65 +683,17 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    return KaPressable(
+    return KaChoiceFrame(
       onTap: selected
           ? null
           : () {
               Haptics.tick();
               onTap();
             },
-      haptic: false,
       selected: selected,
       semanticLabel: label,
-      pressedScale: 0.95,
-      borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 200),
-        curve: Curves.easeOutCubic,
-        height: 76,
-        decoration: BoxDecoration(
-          color: selected
-              ? (dark ? Colors.white.withValues(alpha: 0.1) : ka.surfaceRaised)
-              : readerCardColor(ka),
-          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-          border: Border.all(
-            color: selected ? ka.accent : Colors.transparent,
-            width: 1.6,
-          ),
-          boxShadow: selected && !dark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ExcludeSemantics(child: child),
-            const SizedBox(height: 6),
-            ExcludeSemantics(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(
-                  size: 12,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? ka.ink : ka.inkMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      label: label,
+      child: SizedBox(height: 56, child: Center(child: child)),
     );
   }
 }
@@ -891,17 +835,15 @@ class LineGuideTintSwatches extends StatelessWidget {
               height: 44,
               child: Center(
                 child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
+                  duration: KaMotion.duration(context, KaMotion.brisk),
                   width: 30,
                   height: 30,
-                  padding: const EdgeInsets.all(3),
+                  padding: const EdgeInsets.all(KaSpace.xs - 1),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: t == value ? ka.ink : Colors.transparent,
-                      width: 1.6,
+                      width: KaRules.rule + 0.4,
                     ),
                   ),
                   child: DecoratedBox(
@@ -985,10 +927,8 @@ class _HintRow extends StatelessWidget {
                       margin: const EdgeInsets.only(right: 4),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: dark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : ka.surfaceRaised,
-                        borderRadius: BorderRadius.circular(6),
+                        color: ka.surfaceRaised,
+                        borderRadius: BorderRadius.circular(KaRadius.button),
                         border: Border(
                           bottom: BorderSide(
                             color: ka.ink.withValues(alpha: dark ? 0.25 : 0.16),

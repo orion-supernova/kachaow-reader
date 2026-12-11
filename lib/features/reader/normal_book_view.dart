@@ -32,6 +32,7 @@ import 'line_guide.dart';
 import 'page_numbers.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// What a Read-mode surface reports for the bottom bar's page readout.
 class PageStatus {
@@ -717,7 +718,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     } else {
       _scroll.animateTo(
         to,
-        duration: const Duration(milliseconds: 160),
+        duration: KaMotion.quick,
         curve: Curves.easeOutCubic,
       );
     }
@@ -778,7 +779,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     } else {
       _scroll.animateTo(
         to,
-        duration: const Duration(milliseconds: 220),
+        duration: KaMotion.settle,
         curve: Curves.easeOutCubic,
       );
     }
@@ -993,7 +994,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       if (animate && _settled && !MediaQuery.disableAnimationsOf(context)) {
         _scroll.animateTo(
           to,
-          duration: const Duration(milliseconds: 260),
+          duration: KaMotion.ease,
           curve: Curves.easeOutCubic,
         );
         _finishSettling();
@@ -1420,7 +1421,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
 
     Widget listFor(double margin) => AnimatedOpacity(
       opacity: _settled ? 1 : 0,
-      duration: const Duration(milliseconds: 140),
+      duration: KaMotion.nudge,
       child: ListView.builder(
         controller: _scroll,
         scrollCacheExtent: const ScrollCacheExtent.pixels(800),

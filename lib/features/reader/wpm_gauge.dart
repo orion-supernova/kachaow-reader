@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// Live WPM readout. In the Velocity identity it becomes a speedometer arc
 /// with a red-line zone; elsewhere it's a calm numeric display. Either way
@@ -85,7 +86,7 @@ class _NumericWpm extends StatelessWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 220),
+            duration: KaMotion.settle,
             style: ka
                 .ui(
                   size: 34,

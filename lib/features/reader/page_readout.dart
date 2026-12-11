@@ -112,16 +112,13 @@ class PageReadoutText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    const tabular = [FontFeature.tabularFigures()];
     final end = align == CrossAxisAlignment.end;
     final text = Column(
       crossAxisAlignment: align,
       mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 200),
+          duration: KaMotion.duration(context, KaMotion.swift),
           layoutBuilder: (current, previous) => Stack(
             alignment: end ? Alignment.centerRight : Alignment.centerLeft,
             children: [...previous, ?current],
@@ -131,9 +128,7 @@ class PageReadoutText extends StatelessWidget {
             key: ValueKey(lines.primary),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: ka
-                .ui(size: 13.5, weight: FontWeight.w600, color: ka.ink)
-                .copyWith(fontFeatures: tabular),
+            style: ka.tabular(ka.serif(size: 14.5, color: ka.ink)),
           ),
         ),
         if (lines.secondary case final secondary?)
@@ -142,9 +137,7 @@ class PageReadoutText extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: end ? TextAlign.right : TextAlign.left,
-            style: ka
-                .ui(size: 11.5, color: ka.inkMuted)
-                .copyWith(fontFeatures: tabular),
+            style: ka.tabular(ka.marginNoteSmall),
           ),
       ],
     );
@@ -154,9 +147,11 @@ class PageReadoutText extends StatelessWidget {
       onTap: tap,
       tooltip: AppLocalizations.of(context)!.lg3ReadoutTap,
       pressedScale: 0.97,
-      borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        padding: const EdgeInsets.symmetric(
+          horizontal: KaSpace.xs,
+          vertical: KaSpace.xxs,
+        ),
         child: text,
       ),
     );
@@ -178,54 +173,27 @@ class ScrubPreviewBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 240),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: ka.surfaceRaised,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.06),
-            width: 0.6,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.4 : 0.14),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+      child: KaSlip(
+        padding: const EdgeInsets.fromLTRB(
+          KaSpace.m,
+          KaSpace.s,
+          KaSpace.m,
+          KaSpace.s,
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (title case final t?)
-                Text(
-                  t,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: ka.ui(
-                    size: 12.5,
-                    weight: FontWeight.w600,
-                    color: ka.ink,
-                  ),
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (title case final t?)
               Text(
-                detail,
+                t,
                 maxLines: 1,
-                style: ka
-                    .ui(size: 11.5, weight: FontWeight.w500, color: ka.inkMuted)
-                    .copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                overflow: TextOverflow.ellipsis,
+                style: ka.serif(size: 14),
               ),
-            ],
-          ),
+            Text(detail, maxLines: 1, style: ka.tabular(ka.marginNoteSmall)),
+          ],
         ),
       ),
     );
@@ -245,7 +213,6 @@ class BottomBarPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final dark = ka.brightness == Brightness.dark;
     final lines = switch (readout) {
       PageReadout.pages => ReadoutLines(
         l10n.lg3PageOf('86', '212'),
@@ -263,13 +230,8 @@ class BottomBarPreview extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: ka.readerCanvas,
-          borderRadius: BorderRadius.circular(KaTheme.radiusGroup + 4),
-          border: Border.all(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.05),
-            width: 0.6,
-          ),
+          borderRadius: BorderRadius.circular(KaRadius.button),
+          border: Border.all(color: ka.hairline, width: KaRules.hairline),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -298,74 +260,44 @@ class BottomBarPreview extends StatelessWidget {
                 ),
               ),
             ),
-            Container(
-              decoration: BoxDecoration(
-                color: ka.surface.withValues(alpha: 0.9),
-                border: Border(top: BorderSide(color: ka.hairline, width: 0.6)),
+            KaBand(
+              edge: KaBandEdge.top,
+              color: ka.readerCanvas,
+              padding: const EdgeInsets.fromLTRB(
+                KaSpace.l,
+                KaSpace.s,
+                KaSpace.l,
+                KaSpace.s,
               ),
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
               child: Column(
                 children: [
-                  LayoutBuilder(
-                    builder: (context, c) => SizedBox(
-                      height: 10,
-                      child: Stack(
-                        alignment: Alignment.centerLeft,
-                        children: [
-                          Container(
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: ka.ink.withValues(
-                                alpha: dark ? 0.16 : 0.11,
-                              ),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                          Container(
-                            width: c.maxWidth * fraction,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: ka.accent,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                          Positioned(
-                            left: c.maxWidth * fraction - 5,
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: ka.accent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  const KaDotProgress(value: fraction),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Container(
+                      // Pages / Scroll as words over a hairline, the dot
+                      // under the first.
+                      SizedBox(
                         width: 92,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: ka.fill,
-                          borderRadius: BorderRadius.circular(13),
-                        ),
-                        padding: const EdgeInsets.all(2.5),
-                        alignment: Alignment.centerLeft,
-                        child: Container(
-                          width: 44,
-                          decoration: BoxDecoration(
-                            color: ka.surfaceRaised,
-                            borderRadius: BorderRadius.circular(11),
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                for (final w in const [34.0, 30.0])
+                                  Container(
+                                    width: w,
+                                    height: 4,
+                                    color: ka.ink.withValues(
+                                      alpha: w > 30 ? 0.7 : 0.3,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: KaSpace.xs),
+                            const KaRule.hairline(),
+                          ],
                         ),
                       ),
                       const Spacer(),

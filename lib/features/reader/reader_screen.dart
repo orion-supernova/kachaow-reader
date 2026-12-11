@@ -1143,11 +1143,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                             tooltip: l10n.askTooltip,
                             onPressed: () => _showAsk(listening: isAudio),
                           ),
-                        ReaderTopButton(
-                          icon: context.icons.more,
-                          tooltip: l10n.readerMenu,
-                          onPressed: _showMenu,
-                        ),
+                        // The menu (…) lives at the foot of the page, in
+                        // the bottom-right corner of the action band.
                       ],
                     ),
                   ),
@@ -1165,28 +1162,19 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 visible: chromeVisible,
                 child: _MeasureHeight(
                   onHeight: _setBottomChrome,
-                  child: DecoratedBox(
-                    // A wash of the paper behind the floating controls,
-                    // so lines don't show through the gaps between them.
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          ka.readerCanvas.withValues(alpha: 0),
-                          ka.readerCanvas.withValues(alpha: 0.95),
-                          ka.readerCanvas,
-                        ],
-                        stops: const [0, 0.3, 1],
-                      ),
-                    ),
+                  // The foot of the page: a band of the page's own paper,
+                  // ruled off from the text, carrying the controls.
+                  child: KaBand(
+                    edge: KaBandEdge.top,
+                    color: ka.readerCanvas,
                     child: Padding(
                       padding: EdgeInsets.only(
                         left: MediaQuery.paddingOf(context).left,
                         right: MediaQuery.paddingOf(context).right,
+                        top: KaSpace.xs,
                         // Just above the home indicator, not a full safe area
                         // up from it.
-                        bottom: safeBottom > 0 ? safeBottom - 4 : 12,
+                        bottom: safeBottom > 0 ? safeBottom - 4 : KaSpace.m,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -1245,7 +1233,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                               constraints: const BoxConstraints(maxWidth: 544),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
+                                  horizontal: KaSpace.xs,
                                 ),
                                 child: ReaderActionBar(
                                   surface: surface,
@@ -1253,6 +1241,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                                   onPickMode: _openModePicker,
                                   onContents: _showContents,
                                   onAppearance: _showAppearance,
+                                  onMenu: _showMenu,
                                   onToggleBookmark: isNormal
                                       ? _toggleBookmarkHere
                                       : null,
@@ -1479,7 +1468,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         );
     setState(() => _hintVisible = true);
     _hintTimer?.cancel();
-    _hintTimer = Timer(const Duration(milliseconds: 4200), () {
+    _hintTimer = Timer(KaMotion.hintHold, () {
       if (mounted) setState(() => _hintVisible = false);
     });
   }
@@ -1534,7 +1523,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       context,
       message: scroll ? l10n.rc2LayoutNowScroll : l10n.rc2LayoutNowPages,
       icon: scroll ? glyphs.layoutScroll : glyphs.layoutPages,
-      duration: const Duration(milliseconds: 2200),
+      duration: KaMotion.noticeBrief,
     );
   }
 
@@ -1754,10 +1743,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final chapter = chapterIndexAt(_chapters, index);
     // The club hears where you are first, so your post isn't "ahead of you".
     unawaited(
-      ref
-          .read(clubProgressSyncProvider)
-          .send(club.id, pct)
-          .catchError((_) {}),
+      ref.read(clubProgressSyncProvider).send(club.id, pct).catchError((_) {}),
     );
     Navigator.of(context).push(
       KaPageRoute<void>(
@@ -2079,7 +2065,6 @@ class _BookHint extends StatelessWidget {
     return KaPressable(
       onTap: onTap,
       pressedScale: 0.96,
-      borderRadius: BorderRadius.circular(14),
       // Read as what it does: the visible "Swipe down" describes a gesture
       // a screen reader user doesn't make.
       semanticLabel: AppLocalizations.of(context)!.a11yOpenBookView,
@@ -2087,15 +2072,20 @@ class _BookHint extends StatelessWidget {
         child: KaTapTarget(
           width: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+            padding: const EdgeInsets.fromLTRB(
+              KaSpace.m,
+              KaSpace.xxs,
+              KaSpace.m,
+              KaSpace.s,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(context.icons.chevronDown, size: 14, color: ka.inkFaint),
-                const SizedBox(width: 6),
+                Icon(context.icons.chevronDown, size: 13, color: ka.inkMuted),
+                const SizedBox(width: KaSpace.s - 2),
                 Text(
                   AppLocalizations.of(context)!.swipeDownBook,
-                  style: ka.ui(size: 11.5, color: ka.inkFaint),
+                  style: ka.marginNoteSmall,
                 ),
               ],
             ),
@@ -2134,7 +2124,7 @@ class _ReaderError extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(KaSpace.xxxl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -2268,27 +2258,14 @@ class AudioReaderView extends StatelessWidget {
                       child: Center(
                         child: AspectRatio(
                           aspectRatio: 2 / 3,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(
-                                    alpha: dark ? 0.55 : 0.22,
-                                  ),
-                                  blurRadius: 34,
-                                  offset: const Offset(0, 16),
-                                ),
-                              ],
-                            ),
-                            // The real cover (or the generated one) — same
-                            // art as the library, so the "album" is
-                            // recognisably the book.
-                            child: BookCoverArt(
-                              book: book,
-                              radius: 12,
-                              showProgress: false,
-                            ),
+                          // The book itself, as on the shelf (the same
+                          // object, a little lifted and turned on its
+                          // spine), so the "album" is recognisably the book.
+                          child: BookCoverArt(
+                            book: book,
+                            radius: KaRadius.cover,
+                            elevation: 1.4,
+                            tilt: 0.08,
                           ),
                         ),
                       ),
@@ -2296,22 +2273,22 @@ class AudioReaderView extends StatelessWidget {
                   else
                     const Spacer(),
                   if (showTitle) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: KaSpace.xl),
                     Text(
                       book.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: ka.display(size: 21, weight: FontWeight.w600),
+                      style: ka.display(size: 22, weight: FontWeight.w500),
                     ),
                     if (book.author.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 3),
+                        padding: const EdgeInsets.only(top: KaSpace.xxs),
                         child: Text(
                           book.author,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ka.ui(size: 13.5, color: ka.inkMuted),
+                          style: ka.marginNote,
                         ),
                       ),
                   ],
@@ -2371,7 +2348,7 @@ class _SpokenSentenceCard extends StatelessWidget {
         // stronger mark that glides along; words heard settle to ink and
         // those to come wait in a softer tone.
         final base = ka
-            .ui(size: 18, weight: FontWeight.w500, color: ka.inkMuted)
+            .serif(size: 19, color: ka.inkMuted)
             .copyWith(height: 1.5);
         final spans = <TextSpan>[];
         var offset = 0;
@@ -2395,15 +2372,15 @@ class _SpokenSentenceCard extends StatelessWidget {
           );
         }
         final dark = ka.brightness == Brightness.dark;
-        return KaGlass(
-          borderRadius: BorderRadius.circular(KaRadius.lg),
-          opacity: 0.62,
-          tint: Color.alphaBlend(
-            ka.accent.withValues(alpha: dark ? 0.08 : 0.05),
-            ka.surfaceRaised,
+        // The sentence set as a passage between rules, on the page itself:
+        // no card, the spoken word lit with a wash of the accent.
+        final rule = BorderSide(color: ka.hairline, width: KaRules.hairline);
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: rule, bottom: rule),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+            padding: const EdgeInsets.symmetric(vertical: KaSpace.l),
             child: SentenceWindow(
               text: TextSpan(children: spans),
               focus: focus,
@@ -2516,13 +2493,17 @@ class _ReadBottomBarState extends State<_ReadBottomBar> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-          child: KaGlass(
-            borderRadius: BorderRadius.circular(22),
-            opacity: 0.9,
-            shadow: true,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 6, 10, 8),
+          padding: const EdgeInsets.fromLTRB(
+            KaSpace.l,
+            0,
+            KaSpace.l,
+            KaSpace.xs,
+          ),
+          // The line moves with every page turn: keep its repaints to
+          // itself, off the page.
+          child: RepaintBoundary(
+            child: Material(
+              type: MaterialType.transparency,
               child: _StatusBuilder(
                 valueListenable: widget.status,
                 builder: (context, status, _) => ListenableBuilder(
@@ -2658,30 +2639,28 @@ class _ScrollFooterReadout extends StatelessWidget {
               onTap: onCycle,
               tooltip: l10n.lg3ReadoutTap,
               pressedScale: 0.96,
-              borderRadius: BorderRadius.circular(10),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: KaSpace.l),
                   child: Center(
                     widthFactor: 1,
                     child: AnimatedSize(
-                      duration: Duration(milliseconds: reduce ? 0 : 200),
-                      curve: Curves.easeOutCubic,
+                      duration: reduce ? Duration.zero : KaMotion.swift,
+                      curve: KaMotion.standard,
                       child: AnimatedSwitcher(
-                        duration: Duration(milliseconds: reduce ? 0 : 200),
+                        duration: reduce ? Duration.zero : KaMotion.swift,
                         child: Text(
                           lines.primary,
                           key: ValueKey(lines.primary),
                           maxLines: 1,
-                          style: ka
-                              .ui(size: 11, color: ka.inkFaint)
-                              .copyWith(
-                                letterSpacing: 0.3,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+                          style: ka.tabular(
+                            ka.serif(
+                              size: 12.5,
+                              color: ka.inkMuted,
+                              style: FontStyle.italic,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -2803,57 +2782,53 @@ class _SearchTermPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: MediaQuery.sizeOf(context).width - 48,
       ),
-      decoration: BoxDecoration(
-        color: ka.surfaceRaised,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: ka.hairline),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: KaPressable(
-              onTap: onOpen,
-              semanticLabel: '${l10n.readerSearch}: $term',
-              hoverColor: Colors.transparent,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(context.icons.search, size: 16, color: ka.accent),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        term,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ka.ui(size: 15, weight: FontWeight.w600),
+      child: KaSlip(
+        padding: EdgeInsets.zero,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: KaPressable(
+                onTap: onOpen,
+                semanticLabel: '${l10n.readerSearch}: $term',
+                hoverColor: Colors.transparent,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    KaSpace.l,
+                    KaSpace.s,
+                    KaSpace.xs,
+                    KaSpace.s,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const KaPivotDot(size: KaRules.dot),
+                      const SizedBox(width: KaSpace.s + 2),
+                      Flexible(
+                        child: Text(
+                          term,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ka.serif(size: 16),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          KaCloseButton(
-            tooltip: l10n.rs2ClearSearch,
-            size: 14,
-            color: ka.inkMuted,
-            onPressed: onClear,
-          ),
-        ],
+            KaCloseButton(
+              tooltip: l10n.rs2ClearSearch,
+              size: 14,
+              color: ka.inkMuted,
+              onPressed: onClear,
+            ),
+          ],
+        ),
       ),
     );
   }

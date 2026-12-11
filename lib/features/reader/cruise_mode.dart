@@ -18,6 +18,7 @@ import 'book_typography.dart';
 import 'figures/book_figures.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// The full-book "guided" reading surface, rendered inline in the reader so
 /// it shares the reader's live ticker (a pushed route would mute the
@@ -422,11 +423,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
     }
     _following = true;
     _scroll
-        .animateTo(
-          to,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeInOutCubic,
-        )
+        .animateTo(to, duration: KaMotion.page, curve: Curves.easeInOutCubic)
         .whenComplete(() {
           _following = false;
           if (mounted) _updateVisibility();
@@ -624,7 +621,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
                   Positioned.fill(
                     child: AnimatedOpacity(
                       opacity: _settled ? 1 : 0,
-                      duration: const Duration(milliseconds: 140),
+                      duration: KaMotion.nudge,
                       child: list,
                     ),
                   ),

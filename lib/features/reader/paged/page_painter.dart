@@ -8,6 +8,7 @@ import '../book_paragraph.dart';
 import '../book_search.dart';
 import '../figures/book_figures.dart';
 import 'book_layout.dart';
+import '../../../core/theme/ka_pigments.dart';
 
 /// Where a page's parts sit inside the full page rect.
 class PageFrame {
@@ -37,7 +38,7 @@ class PageVisuals {
     required this.accent,
     required this.highlight,
     required this.furnitureStyle,
-    this.gutter = const Color(0x1F000000),
+    this.gutter = KaPigments.gutterShade,
   });
 
   final Color paper;

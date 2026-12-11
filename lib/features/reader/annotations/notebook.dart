@@ -178,17 +178,17 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 10, 4),
+          padding: const EdgeInsets.fromLTRB(
+            KaSpace.xxl - KaSpace.s,
+            KaSpace.xxs,
+            KaSpace.s,
+            KaSpace.xs,
+          ),
           child: Row(
             children: [
-              // Ink filter: All, then one dot per ink, on a recessed track.
-              Container(
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  color: ka.fill,
-                  borderRadius: BorderRadius.circular(18),
-                ),
+              // Ink filter: All, then one dot per ink, set on the page.
+              SizedBox(
+                height: 40,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -294,22 +294,37 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
                   title: l10n.hlNotesFilteredEmpty,
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                  padding: const EdgeInsets.fromLTRB(
+                    KaSpace.xxl,
+                    0,
+                    KaSpace.s,
+                    KaSpace.l,
+                  ),
                   itemCount: rows.length,
                   itemBuilder: (context, i) => switch (rows[i]) {
                     _HeadingRow(:final title) => Padding(
-                      padding: EdgeInsets.fromLTRB(12, i == 0 ? 10 : 18, 12, 4),
-                      child: Text(
-                        context.upper(title),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ka
-                            .ui(
-                              size: 11.5,
-                              weight: FontWeight.w700,
-                              color: ka.inkFaint,
-                            )
-                            .copyWith(letterSpacing: 0.9),
+                      padding: EdgeInsets.fromLTRB(
+                        0,
+                        i == 0 ? KaSpace.s : KaSpace.xl,
+                        KaSpace.l,
+                        KaSpace.xs,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          KaSmallCaps(
+                            title,
+                            size: 12,
+                            maxLines: 1,
+                            header: true,
+                          ),
+                          const SizedBox(height: KaSpace.xs),
+                          KaRule.section(
+                            color: ka.ink.withValues(
+                              alpha: ka.isDark ? 0.5 : 0.7,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     _EntryRow(:final highlight) => _NoteEntry(
@@ -347,7 +362,6 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return KaPressable(
       onTap: () {
         Haptics.tick();
@@ -357,34 +371,21 @@ class _FilterChip extends StatelessWidget {
       selected: selected,
       pressedScale: 0.92,
       hoverColor: Colors.transparent,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(15),
-          color: selected
-              ? (dark ? Colors.white.withValues(alpha: 0.16) : Colors.white)
-              : Colors.transparent,
-          boxShadow: selected && !dark
-              ? const [
-                  BoxShadow(
-                    color: Color(0x1A000000),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: ka.ui(
-            size: 13,
-            weight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? ka.ink : ka.inkMuted,
-          ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: KaSpace.s),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              context.upper(label),
+              style: ka.smallCaps(
+                size: 12.5,
+                color: selected ? ka.ink : ka.inkMuted,
+              ),
+            ),
+            const SizedBox(height: KaSpace.xxs + 1),
+            KaPivotDot(size: 5, color: selected ? null : Colors.transparent),
+          ],
         ),
       ),
     );
@@ -427,18 +428,18 @@ class _FilterDot extends StatelessWidget {
           height: 36,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutBack,
-              width: selected ? 22 : 16,
-              height: selected ? 22 : 16,
-              padding: const EdgeInsets.all(2),
+              duration: KaMotion.duration(context, KaMotion.quick),
+              curve: KaMotion.pop,
+              width: selected ? 22 : 14,
+              height: selected ? 22 : 14,
+              padding: const EdgeInsets.all(KaSpace.xxs + 1),
+              // The chosen ink is ringed in ink, like a word circled in
+              // the margin.
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected
-                      ? highlightStroke(color, ka.brightness)
-                      : Colors.transparent,
-                  width: 1.6,
+                  color: selected ? ka.ink : Colors.transparent,
+                  width: KaRules.rule,
                 ),
               ),
               child: DecoratedBox(
@@ -482,20 +483,16 @@ class _NoteEntry extends StatelessWidget {
       onDismissed: (_) => onDelete(),
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        decoration: BoxDecoration(
-          color: ka.accent.withValues(alpha: dark ? 0.22 : 0.12),
-          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-        ),
+        padding: const EdgeInsets.only(right: KaSpace.xxl),
+        color: ka.accentSoft,
         child: Icon(context.icons.delete, color: ka.accent, size: 20),
       ),
       child: KaPressable(
         onTap: onTap,
         pressedScale: 1,
-        pressedOpacity: 0.6,
-        borderRadius: BorderRadius.circular(KaTheme.radiusCard),
+        pressedOpacity: 0.55,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
+          padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -506,7 +503,12 @@ class _NoteEntry extends StatelessWidget {
                     // The passage, marked as it is on the page: a wash of
                     // its ink, or an ink rule beside it when underlined.
                     Container(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+                      padding: const EdgeInsets.fromLTRB(
+                        KaSpace.m,
+                        KaSpace.xs,
+                        KaSpace.m,
+                        KaSpace.xs,
+                      ),
                       decoration: BoxDecoration(
                         color: h.underline
                             ? null
@@ -514,9 +516,8 @@ class _NoteEntry extends StatelessWidget {
                                 h.color,
                                 ka.brightness,
                               ).withValues(alpha: dark ? 0.16 : 0.22),
-                        borderRadius: BorderRadius.circular(10),
                         border: Border(
-                          left: BorderSide(color: stroke, width: 3),
+                          left: BorderSide(color: stroke, width: KaRules.heavy),
                         ),
                       ),
                       child: Text(
@@ -559,7 +560,7 @@ class _NoteEntry extends StatelessWidget {
                                 note,
                                 maxLines: 6,
                                 overflow: TextOverflow.ellipsis,
-                                style: ka.ui(size: 14.5).copyWith(height: 1.4),
+                                style: ka.serif(size: 15),
                               ),
                             ),
                           ],
@@ -572,7 +573,7 @@ class _NoteEntry extends StatelessWidget {
                       child: Text(
                         '${highlightColorName(l10n, h.color)}  ·  '
                         '${formatShortDate(context, h.updatedAt)}',
-                        style: ka.ui(size: 12, color: ka.inkMuted),
+                        style: ka.marginNoteSmall,
                       ),
                     ),
                   ],
@@ -584,7 +585,7 @@ class _NoteEntry extends StatelessWidget {
                 filled: false,
                 size: 34,
                 iconSize: 17,
-                color: ka.inkFaint,
+                color: ka.inkMuted,
                 onPressed: onDelete,
               ),
             ],

@@ -82,15 +82,15 @@ class _Slot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final grow = Duration(milliseconds: reduce ? 0 : 240);
+    final grow = reduce ? Duration.zero : KaMotion.base;
     return AnimatedSize(
       duration: grow,
       curve: Curves.easeOutCubic,
       alignment: Alignment.bottomCenter,
       child: AnimatedSwitcher(
-        duration: Duration(milliseconds: reduce ? 0 : 220),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
+        duration: reduce ? Duration.zero : KaMotion.base,
+        switchInCurve: KaMotion.standard,
+        switchOutCurve: KaMotion.exit,
         transitionBuilder: (child, anim) => FadeTransition(
           opacity: anim,
           child: SlideTransition(
@@ -117,7 +117,7 @@ class _Slot extends StatelessWidget {
   }
 }
 
-/// "Position changed" with a clearly labelled Undo button.
+/// "Position changed" with a clearly labelled Undo, on a paper slip.
 class _UndoPill extends StatelessWidget {
   const _UndoPill({required this.onUndo});
 
@@ -127,72 +127,42 @@ class _UndoPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      container: true,
+    return KaSlip(
       liveRegion: true,
-      child: KaGlass(
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-        opacity: 0.96,
-        shadow: true,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(context.icons.history, size: 16, color: ka.inkMuted),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  l10n.jumpedPosition,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: ka.ui(size: 13.5, color: ka.ink),
-                ),
-              ),
-              const SizedBox(width: 10),
-              KaPressable(
-                key: kUndoJumpButtonKey,
-                onTap: onUndo,
-                pressedScale: 0.94,
-                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: 40,
-                    minWidth: 72,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ka.accent.withValues(alpha: 0.14),
-                    border: Border.all(
-                      color: ka.accent.withValues(alpha: 0.45),
-                      width: 1,
-                    ),
-                    borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                  ),
-                  child: Text(
-                    l10n.undo,
-                    maxLines: 1,
-                    style: ka.ui(
-                      size: 13.5,
-                      weight: FontWeight.w700,
-                      color: ka.accent,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        KaSpace.l,
+        KaSpace.xxs,
+        KaSpace.s,
+        KaSpace.xxs,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(context.icons.history, size: 16, color: ka.inkMuted),
+          const SizedBox(width: KaSpace.s),
+          Flexible(
+            child: Text(
+              l10n.jumpedPosition,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ka.serif(size: 14.5, style: FontStyle.italic),
+            ),
           ),
-        ),
+          const SizedBox(width: KaSpace.s),
+          KaButton(
+            key: kUndoJumpButtonKey,
+            label: l10n.undo,
+            style: KaButtonStyle.plain,
+            onPressed: onUndo,
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Guided: snaps the page back to the paragraph being read.
+/// Guided: snaps the page back to the paragraph being read. The one solid
+/// ink action over the page, led by the dot.
 class _NowReadingPill extends StatelessWidget {
   const _NowReadingPill({required this.onTap});
 
@@ -200,52 +170,17 @@ class _NowReadingPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return KaPressable(
+    return KaButton(
       key: kNowReadingButtonKey,
-      onTap: onTap,
-      pressedScale: 0.94,
-      borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: const EdgeInsets.fromLTRB(14, 6, 16, 6),
-        decoration: BoxDecoration(
-          color: ka.accent,
-          borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-          boxShadow: [
-            BoxShadow(
-              color: ka.accent.withValues(alpha: 0.3),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(context.icons.locate, size: 16, color: Colors.white),
-            const SizedBox(width: 7),
-            Flexible(
-              child: Text(
-                AppLocalizations.of(context)!.nowReading,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      label: AppLocalizations.of(context)!.nowReading,
+      icon: context.icons.locate,
+      onPressed: onTap,
     );
   }
 }
 
-/// The one-time full-screen hint: a frosted capsule saying how the
-/// controls come back.
+/// The one-time full-screen hint: a paper slip saying how the controls
+/// come back, led by a fingertip (the pivot dot in a ring).
 class _HintCapsule extends StatelessWidget {
   const _HintCapsule({required this.message});
 
@@ -254,54 +189,33 @@ class _HintCapsule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Semantics(
+    return KaSlip(
       liveRegion: true,
-      child: KaGlass(
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-        opacity: 0.94,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: ka.accent.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  // A fingertip "ripple": a dot in a ring.
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: ka.accent,
-                      border: Border.all(
-                        color: ka.accent.withValues(alpha: 0.35),
-                        width: 3,
-                        strokeAlign: BorderSide.strokeAlignOutside,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(
-                  message,
-                  style: ka.ui(
-                    size: 14,
-                    weight: FontWeight.w500,
-                    color: ka.ink,
-                  ),
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.symmetric(
+        horizontal: KaSpace.l,
+        vertical: KaSpace.m,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: KaSpace.xl,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                KaPivotDot(size: KaSpace.xl, hollow: true, color: ka.accent),
+                const KaPivotDot(size: KaRules.dot),
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: KaSpace.m),
+          Flexible(
+            child: Text(
+              message,
+              style: ka.serif(size: 15, style: FontStyle.italic),
+            ),
+          ),
+        ],
       ),
     );
   }

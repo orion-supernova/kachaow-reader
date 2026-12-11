@@ -9,6 +9,7 @@ import 'package:flutter/painting.dart';
 
 import '../../../models/book_figure.dart';
 import '../reader_context.dart';
+import '../../../core/theme/ka_pigments.dart';
 
 /// A book's illustrations for one reading session: where each one goes
 /// among the paragraphs, and their pictures, decoded on demand.
@@ -245,4 +246,4 @@ TextStyle figureCaptionStyle(TextStyle body) {
 bool figureDimsOn(Color paper) => paper.computeLuminance() < 0.25;
 
 /// The modulation pictures get on a dark page: about 86% brightness.
-const Color kFigureDarkModulate = Color(0xFFDBDBDB);
+const Color kFigureDarkModulate = KaPigments.figureDarkModulate;

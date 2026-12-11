@@ -7,6 +7,7 @@ import '../../../data/db/app_database.dart';
 import '../../../models/highlight_color.dart';
 import '../../../models/token.dart';
 import '../hyphenation/display_offsets.dart';
+import '../../../core/theme/ka_pigments.dart';
 
 /// A half-open token range `[start, end)` — the coordinate system every
 /// selection, highlight and bookmark in the reader speaks. Token indices
@@ -287,7 +288,7 @@ void paintNoteGlyph(Canvas canvas, Rect lastLine, Color color) {
     ..close();
   canvas.drawPath(
     ear,
-    Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.55),
+    Paint()..color = KaPigments.white.withValues(alpha: 0.55),
   );
 }
 

@@ -214,12 +214,15 @@ class RsvpScreenReaderNotice extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
-        child: KaGlass(
-          borderRadius: BorderRadius.circular(22),
-          opacity: 0.9,
-          shadow: true,
+        child: KaSlip(
+          padding: EdgeInsets.zero,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            padding: const EdgeInsets.fromLTRB(
+              KaSpace.l,
+              KaSpace.m,
+              KaSpace.l,
+              KaSpace.s,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -228,16 +231,11 @@ class RsvpScreenReaderNotice extends StatelessWidget {
                   header: true,
                   child: Text(
                     l10n.a11yRsvpNoticeTitle,
-                    style: ka.ui(size: 15, weight: FontWeight.w600),
+                    style: ka.display(size: 18, weight: FontWeight.w500),
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  l10n.a11yRsvpNoticeBody,
-                  style: ka
-                      .ui(size: 13.5, color: ka.inkMuted)
-                      .copyWith(height: 1.35),
-                ),
+                Text(l10n.a11yRsvpNoticeBody, style: ka.marginNote),
                 const SizedBox(height: 8),
                 Wrap(
                   alignment: WrapAlignment.end,

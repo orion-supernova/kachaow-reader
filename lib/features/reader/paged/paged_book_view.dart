@@ -31,6 +31,7 @@ import 'page_painter.dart';
 import 'page_turn.dart';
 import 'page_turn_gesture.dart';
 import 'resize_letterbox.dart';
+import '../../../core/theme/ka_tokens.dart';
 
 /// Read mode, paged: the book set as real pages, turned with a curl, a
 /// slide or a fade — one page at a time, or two facing pages (a spread) on
@@ -167,7 +168,7 @@ const Duration kGuidePictureDwell = Duration(milliseconds: 1800);
 const Duration kPagedResizeSettle = Duration(milliseconds: 180);
 
 /// The crossfade from the pre-resize pages to the re-set ones.
-const Duration kPagedResizeFade = Duration(milliseconds: 220);
+const Duration kPagedResizeFade = KaMotion.settle;
 
 /// A page on screen: which page, and how far from the surface's left edge
 /// it is drawn (0, or one page width for a spread's right page).
@@ -339,7 +340,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   double _pullFrom = 0;
   late final AnimationController _pullBack = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
+    duration: KaMotion.arrive,
   )..addListener(_onPullBackTick);
 
   /// The Line Guide band's first line, as an index into [_guideStops].
@@ -2023,7 +2024,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         child: AnimatedSwitcher(
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
-              : const Duration(milliseconds: 200),
+              : KaMotion.swift,
           layoutBuilder: (current, previous) =>
               Stack(fit: StackFit.expand, children: [...previous, ?current]),
           child: KeyedSubtree(

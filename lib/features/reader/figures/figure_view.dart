@@ -10,6 +10,8 @@ import '../../../l10n/app_localizations.dart';
 import '../book_typography.dart';
 import '../paged/book_layout.dart';
 import 'book_figures.dart';
+import '../../../core/theme/ka_pigments.dart';
+import '../../../core/theme/ka_tokens.dart';
 
 /// The pictures that follow one paragraph on a scrolling surface (Read ·
 /// Scroll and the guided view), set like a page sets them: the figure gap
@@ -176,8 +178,8 @@ Future<void> openFigureViewer(
     PageRouteBuilder<void>(
       opaque: false,
       barrierColor: Colors.black,
-      transitionDuration: const Duration(milliseconds: 220),
-      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: KaMotion.settle,
+      reverseTransitionDuration: KaMotion.brisk,
       pageBuilder: (context, animation, _) => FadeTransition(
         opacity: animation,
         child: FigureViewer(figures: figures, index: index),
@@ -205,7 +207,7 @@ class _FigureViewerState extends State<FigureViewer>
   final TransformationController _zoom = TransformationController();
   late final AnimationController _zoomAnim = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 220),
+    duration: KaMotion.settle,
   );
   Animation<Matrix4>? _zoomTween;
   TapDownDetails? _doubleTapAt;
@@ -327,7 +329,7 @@ class _FigureViewerState extends State<FigureViewer>
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
-                          colors: [Color(0xCC000000), Color(0x00000000)],
+                          colors: [KaPigments.captionShade, Colors.transparent],
                         ),
                       ),
                       child: SafeArea(
@@ -359,7 +361,7 @@ class _FigureViewerState extends State<FigureViewer>
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(KaSpace.s),
                     child: IconButton(
                       onPressed: _close,
                       tooltip: l10n.figureClose,

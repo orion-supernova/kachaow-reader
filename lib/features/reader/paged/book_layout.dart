@@ -11,6 +11,7 @@ import '../book_typography.dart';
 import '../hyphenation/book_hyphenator.dart';
 import '../hyphenation/display_offsets.dart';
 import '../reader_context.dart';
+import '../../../core/theme/ka_pigments.dart';
 
 /// A heading inside a chapter that is deeper than the chapter's own level
 /// — a sub-entry of the table of contents.
@@ -240,7 +241,7 @@ class BookTypography {
     this.quoteIndent,
     this.verseHang,
     this.sectionGap,
-    this.ornament = const Color(0x80808080),
+    this.ornament = KaPigments.ornament,
     this.headingLevels = const [],
     this.firstLineIndent = 0,
     this.hyphenate = false,

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../../models/app_settings.dart';
+import '../../core/theme/ka_pigments.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// The reader's own light: an in-app dimmer and a warm (amber) wash, laid
 /// over the reading surface like a screen filter. Neither touches the
@@ -35,7 +37,7 @@ double effectiveWarmth(AppSettings s, DateTime now) =>
     s.autoWarm ? s.warmLight * nightWarmFactor(now) : s.warmLight;
 
 /// The amber the warm light tints toward (a low-colour-temperature white).
-const Color kWarmAmber = Color(0xFFFFA64D);
+const Color kWarmAmber = KaPigments.warmAmber;
 
 /// How far toward [kWarmAmber] the warm light goes at full strength. At
 /// 0.62 (before) full warmth cut blue to 57% and green to 78%, which
@@ -46,11 +48,8 @@ const double kWarmMaxMix = 0.42;
 /// The multiply colour for a warm light of [warmth] (0–1): white (no
 /// change) at 0, a gentle amber at 1. Multiplying keeps dark ink dark, so
 /// text stays as legible as before — paper and light ink just warm up.
-Color warmMultiplyColor(double warmth) => Color.lerp(
-  const Color(0xFFFFFFFF),
-  kWarmAmber,
-  kWarmMaxMix * warmth.clamp(0, 1),
-)!;
+Color warmMultiplyColor(double warmth) =>
+    Color.lerp(KaPigments.white, kWarmAmber, kWarmMaxMix * warmth.clamp(0, 1))!;
 
 /// Lays the dimmer and warm light over everything beneath it, without ever
 /// intercepting a touch. With "warm after sunset" on, it re-reads the
@@ -113,7 +112,7 @@ class _ReaderLightOverlayState extends State<ReaderLightOverlay> {
     // lamp on a dimmer (and snaps when the system asks for less motion).
     final duration = MediaQuery.maybeDisableAnimationsOf(context) ?? false
         ? Duration.zero
-        : const Duration(milliseconds: 220);
+        : KaMotion.settle;
     return IgnorePointer(
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: dim),
@@ -157,7 +156,7 @@ class ReaderLightPainter extends CustomPainter {
     if (dim > 0.001) {
       canvas.drawRect(
         rect,
-        Paint()..color = const Color(0xFF000000).withValues(alpha: dim),
+        Paint()..color = KaPigments.black.withValues(alpha: dim),
       );
     }
   }

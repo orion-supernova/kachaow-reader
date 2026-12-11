@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../core/theme/ka_theme.dart';
 import '../../models/app_settings.dart';
+import '../../core/theme/ka_pigments.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// The Line Guide: a reading ruler. One band of lines is marked — kept lit
 /// while the rest fades, washed with a soft tint, ruled underneath, or
@@ -21,15 +23,15 @@ import '../../models/app_settings.dart';
 Color lineGuideTintColor(LineGuideTint tint, {required bool dark}) =>
     switch (tint) {
       LineGuideTint.yellow =>
-        dark ? const Color(0xFFE9C25A) : const Color(0xFFF0B90B),
+        dark ? KaPigments.guideYellowDark : KaPigments.guideYellowLight,
       LineGuideTint.blue =>
-        dark ? const Color(0xFF79AEF2) : const Color(0xFF3E86E0),
+        dark ? KaPigments.guideBlueDark : KaPigments.guideBlueLight,
       LineGuideTint.green =>
-        dark ? const Color(0xFF7CCB97) : const Color(0xFF3FA866),
+        dark ? KaPigments.guideGreenDark : KaPigments.guideGreenLight,
       LineGuideTint.rose =>
-        dark ? const Color(0xFFF293AE) : const Color(0xFFE0607F),
+        dark ? KaPigments.guideRoseDark : KaPigments.guideRoseLight,
       LineGuideTint.neutral =>
-        dark ? const Color(0xFFB4BAC4) : const Color(0xFF7D838D),
+        dark ? KaPigments.guideNeutralDark : KaPigments.guideNeutralLight,
     };
 
 /// Everything that decides how the band is drawn, resolved for one theme.
@@ -185,7 +187,7 @@ class LineGuideVeil extends StatelessWidget {
     // visibly settles to the chosen darkness.
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: look.dimming),
-      duration: motion ? const Duration(milliseconds: 260) : Duration.zero,
+      duration: motion ? KaMotion.ease : Duration.zero,
       curve: Curves.easeOutCubic,
       builder: (context, dimming, _) =>
           _band(context, look.withDimming(dimming), motion),
@@ -195,7 +197,7 @@ class LineGuideVeil extends StatelessWidget {
   Widget _band(BuildContext context, LineGuideLook look, bool motion) {
     return TweenAnimationBuilder<Rect>(
       tween: _RectTween(end: Rect.fromLTWH(left, bandTop, 0, bandHeight)),
-      duration: motion ? const Duration(milliseconds: 180) : Duration.zero,
+      duration: motion ? KaMotion.brisk : Duration.zero,
       curve: Curves.easeOutCubic,
       builder: (context, band, _) {
         final paint = CustomPaint(
@@ -384,8 +386,8 @@ class LineGuidePainter extends CustomPainter {
     final paint = Paint()
       ..blendMode = look.dark ? BlendMode.screen : BlendMode.multiply
       ..color = look.dark
-          ? Color.lerp(const Color(0xFF000000), look.tint, mix * 0.62)!
-          : Color.lerp(const Color(0xFFFFFFFF), look.tint, mix)!;
+          ? Color.lerp(KaPigments.black, look.tint, mix * 0.62)!
+          : Color.lerp(KaPigments.white, look.tint, mix)!;
     if (look.soft) {
       paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
     }

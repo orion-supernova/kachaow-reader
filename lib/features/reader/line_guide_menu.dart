@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -84,68 +82,33 @@ class LineGuideStatusLabel extends StatelessWidget {
 }
 
 /// Opens the Line Guide menu under [anchor] (global coordinates; null =
-/// under the reader's top line, where "Line Guide: On" sits). Choosing a
-/// level applies it at once — the page behind eases to the new dimming —
-/// and the menu stays until dismissed; "Turn Off Line Guide" turns the
-/// guide off and closes it.
+/// under the reader's top line, where "Line Guide: On" sits), in the
+/// shared popover material ([showKaPopover]). Choosing a level applies it
+/// at once (the page behind eases to the new dimming) and the menu stays
+/// until dismissed; "Turn Off Line Guide" turns the guide off and closes
+/// it.
 Future<void> showLineGuideMenu(BuildContext context, {Rect? anchor}) {
-  final label = MaterialLocalizations.of(context).modalBarrierDismissLabel;
-  final reduce = MediaQuery.disableAnimationsOf(context);
-  final themes = InheritedTheme.capture(
-    from: context,
-    to: Navigator.of(context).context,
-  );
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: label,
-    barrierColor: Colors.transparent,
-    transitionDuration: Duration(milliseconds: reduce ? 0 : 180),
-    pageBuilder: (menuContext, _, _) {
-      final size = MediaQuery.sizeOf(menuContext);
-      final pad = MediaQuery.paddingOf(menuContext);
-      const width = 264.0;
-      final centerX = anchor?.center.dx ?? size.width / 2;
-      final double left = (centerX - width / 2).clamp(
-        12.0,
-        math.max(12.0, size.width - width - 12.0),
+  final size = MediaQuery.sizeOf(context);
+  final pad = MediaQuery.paddingOf(context);
+  // Without a known label, hang it from the middle of the top band.
+  final from =
+      anchor ??
+      Rect.fromCenter(
+        center: Offset(size.width / 2, pad.top + kBookHeaderBand / 2),
+        width: 1,
+        height: kBookHeaderBand,
       );
-      final top = math.min(
-        anchor != null ? anchor.bottom + 6 : pad.top + kBookHeaderBand + 4,
-        math.max(pad.top + 8, size.height - 340),
-      );
-      return themes.wrap(
-        Stack(
-          children: [
-            Positioned(
-              left: left,
-              top: top,
-              width: width,
-              child: const LineGuideMenuCard(),
-            ),
-          ],
-        ),
-      );
-    },
-    transitionBuilder: (context, animation, _, child) {
-      final t = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return FadeTransition(
-        opacity: t,
-        child: ScaleTransition(
-          alignment: Alignment.topCenter,
-          scale: Tween(begin: 0.92, end: 1.0).animate(t),
-          child: child,
-        ),
-      );
-    },
+  return showKaPopover<void>(
+    context,
+    anchor: from,
+    maxWidth: 264,
+    builder: (_) => const LineGuideMenuCard(),
   );
 }
 
-/// The menu's card, bound to the live settings.
+/// The menu's content, bound to the live settings: the guide's name with a
+/// collapse chevron over a section rule, the dimming levels (the current
+/// one led by the pivot dot) and "Turn Off Line Guide" below a hairline.
 class LineGuideMenuCard extends ConsumerWidget {
   const LineGuideMenuCard({super.key});
 
@@ -153,156 +116,89 @@ class LineGuideMenuCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final dark = ka.brightness == Brightness.dark;
     final dimming = ref.watch(
       settingsProvider.select((s) => s.lineGuideDimming),
     );
     void close() => Navigator.of(context).maybePop();
-    const radius = BorderRadius.all(Radius.circular(16));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.5 : 0.16),
-            blurRadius: 30,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Material(
-          color: ka.surfaceRaised,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.09)
-                    : Colors.black.withValues(alpha: 0.08),
-                width: 0.6,
-              ),
+    return SizedBox(
+      width: 264,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header: the guide's glyph and name, and a chevron that folds
+          // the menu away.
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              KaSpace.l,
+              0,
+              KaSpace.xxs,
+              0,
             ),
-            padding: const EdgeInsets.all(6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
               children: [
-                // Header: the guide's glyph and name, and a chevron that
-                // folds the menu away.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 4, 2, 4),
-                  child: Row(
-                    children: [
-                      Icon(context.icons.lineGuide, size: 18, color: ka.accent),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.lgmTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ka.ui(size: 15, weight: FontWeight.w600),
-                        ),
-                      ),
-                      KaIconButton(
-                        icon: context.icons.chevronUp,
-                        tooltip: l10n.lgmCollapse,
-                        size: 32,
-                        iconSize: 16,
-                        color: ka.inkMuted,
-                        onPressed: close,
-                      ),
-                    ],
+                Icon(context.icons.lineGuide, size: 18, color: ka.ink),
+                const SizedBox(width: KaSpace.s + 2),
+                Expanded(
+                  child: Text(
+                    l10n.lgmTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ka.display(size: 17, weight: FontWeight.w500),
                   ),
                 ),
-                const _MenuDivider(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                  child: Text(
-                    l10n.lgmDimming,
-                    style: ka.ui(
-                      size: 12.5,
-                      weight: FontWeight.w500,
-                      color: ka.inkMuted,
-                    ),
-                  ),
-                ),
-                for (final (level, name) in lineGuideDimmingOptions(l10n))
-                  _LevelRow(
-                    label: name,
-                    selected: level == dimming,
-                    onTap: () => ref
-                        .read(settingsProvider.notifier)
-                        .update((x) => x.copyWith(lineGuideDimming: level)),
-                  ),
-                const SizedBox(height: 4),
-                const _MenuDivider(),
-                const SizedBox(height: 2),
-                _MenuRow(
-                  onTap: () {
-                    ref
-                        .read(settingsProvider.notifier)
-                        .update((x) => x.copyWith(lineGuideEnabled: false));
-                    close();
-                  },
-                  child: Text(
-                    l10n.lgmTurnOff,
-                    style: ka.ui(size: 15, weight: FontWeight.w500),
-                  ),
+                KaIconButton(
+                  icon: context.icons.chevronUp,
+                  tooltip: l10n.lgmCollapse,
+                  size: 32,
+                  iconSize: 16,
+                  color: ka.inkMuted,
+                  onPressed: close,
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuDivider extends StatelessWidget {
-  const _MenuDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Container(height: 0.6, color: ka.hairline.withValues(alpha: 0.8)),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.child, required this.onTap, this.selected});
-
-  final Widget child;
-  final VoidCallback onTap;
-  final bool? selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return KaPressable(
-      onTap: onTap,
-      pressedScale: 1,
-      selected: selected,
-      borderRadius: BorderRadius.circular(10),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 42),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: child,
+          KaRule.section(
+            indent: KaSpace.l,
+            endIndent: KaSpace.l,
+            color: ka.ink.withValues(alpha: ka.isDark ? 0.5 : 0.7),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              KaSpace.l,
+              KaSpace.s,
+              KaSpace.l,
+              KaSpace.xxs,
+            ),
+            child: Text(l10n.lgmDimming, style: ka.marginNoteSmall),
+          ),
+          for (final (level, name) in lineGuideDimmingOptions(l10n))
+            _LevelRow(
+              label: name,
+              selected: level == dimming,
+              onTap: () => ref
+                  .read(settingsProvider.notifier)
+                  .update((x) => x.copyWith(lineGuideDimming: level)),
+            ),
+          const SizedBox(height: KaSpace.xs),
+          const KaRule.hairline(indent: KaSpace.l, endIndent: KaSpace.l),
+          KaMenuRow(
+            label: l10n.lgmTurnOff,
+            onTap: () {
+              ref
+                  .read(settingsProvider.notifier)
+                  .update((x) => x.copyWith(lineGuideEnabled: false));
+              close();
+            },
+          ),
+        ],
       ),
     );
   }
 }
 
-/// One dimming level: the check sits in a leading column (as in a system
-/// menu) and pops in with a quick fade and scale when it moves here.
+/// One dimming level: the pivot dot sits in a leading column (as a check
+/// would in a system menu) and settles in quickly when it moves here.
 class _LevelRow extends StatelessWidget {
   const _LevelRow({
     required this.label,
@@ -317,41 +213,58 @@ class _LevelRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final d = Duration(milliseconds: reduce ? 0 : 180);
-    return _MenuRow(
-      selected: selected,
+    final d = KaMotion.duration(context, KaMotion.brisk);
+    return KaPressable(
       onTap: () {
         if (selected) return;
         onTap();
       },
-      child: Row(
-        children: [
-          SizedBox(
-            width: 26,
-            child: AnimatedOpacity(
-              opacity: selected ? 1 : 0,
-              duration: d,
-              curve: Curves.easeOut,
-              child: AnimatedScale(
-                scale: selected ? 1 : 0.5,
-                duration: d,
-                curve: Curves.easeOutBack,
-                child: Icon(context.icons.check, size: 16, color: ka.accent),
+      pressedScale: 1,
+      pressedOpacity: 0.55,
+      selected: selected,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: KaSpace.l),
+          child: Row(
+            children: [
+              SizedBox(
+                width: KaSpace.l,
+                child: AnimatedOpacity(
+                  opacity: selected ? 1 : 0,
+                  duration: d,
+                  curve: KaMotion.standard,
+                  child: AnimatedScale(
+                    scale: selected ? 1 : 0.5,
+                    duration: d,
+                    curve: KaMotion.pop,
+                    child: const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: KaPivotDot(size: KaRules.dot - 1),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-          Expanded(
-            child: AnimatedDefaultTextStyle(
-              duration: d,
-              style: ka.ui(
-                size: 15,
-                weight: selected ? FontWeight.w600 : FontWeight.w400,
+              Expanded(
+                child: AnimatedDefaultTextStyle(
+                  duration: d,
+                  style: ka
+                      .serif(size: 16)
+                      .copyWith(
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

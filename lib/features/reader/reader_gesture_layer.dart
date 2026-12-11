@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/haptics.dart';
 import '../../engine/rsvp_controller.dart';
 import 'a11y/reader_a11y.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// The route's swipe-back gesture owns the left screen edge: drags starting
 /// there are never claimed by the scrubber, so going back stays possible from
@@ -97,7 +98,7 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer>
 
   late final AnimationController _settle = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 240),
+    duration: KaMotion.base,
   );
   Animatable<double>? _settleTween;
 

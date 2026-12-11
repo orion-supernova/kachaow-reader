@@ -121,26 +121,19 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
       right: 16,
       child: SafeArea(
         bottom: false,
-        child: KaGlass(
-          borderRadius: BorderRadius.circular(20),
-          opacity: 0.94,
+        child: KaSlip(
+          liveRegion: true,
+          padding: EdgeInsets.zero,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+            padding: const EdgeInsets.fromLTRB(
+              KaSpace.l,
+              KaSpace.m,
+              KaSpace.xs,
+              KaSpace.m,
+            ),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: ka.accent.withValues(alpha: 0.13),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    context.icons.wellbeing,
-                    size: 19,
-                    color: ka.accent,
-                  ),
-                ),
+                KaIconBadge(icon: context.icons.wellbeing, color: ka.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
