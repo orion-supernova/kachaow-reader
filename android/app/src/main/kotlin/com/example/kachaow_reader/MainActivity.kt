@@ -1,6 +1,7 @@
 package com.example.kachaow_reader
 
 import com.kachaow.reader.ExportFolderPlugin
+import com.kachaow.reader.HomeWidgetPlugin
 import com.kachaow.reader.IncomingFilesPlugin
 import com.kachaow.reader.OcrPlugin
 import com.kachaow.reader.ListenMediaPlugin
@@ -23,5 +24,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(IncomingFilesPlugin())
         // Highlights export: the remembered Obsidian folder (SAF tree).
         flutterEngine.plugins.add(ExportFolderPlugin())
+        // Home-screen reading widget: snapshot in, taps out.
+        flutterEngine.plugins.add(HomeWidgetPlugin())
     }
 }

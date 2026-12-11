@@ -1767,5 +1767,13 @@
   "webErrPaywall": "Bu makale yalnızca abonelere açık görünüyor. Eklenecek kadar metin bulunamadı.",
   "webErrJavascript": "Bu sayfa metnini tarayıcının içinde oluşturuyor, bu yüzden Ka-Chaow okuyamıyor. Sayfayı PDF olarak kaydedip onu ekleyebilirsin.",
   "webSourceLabel": "Kaynak",
-  "webOpenOriginal": "Orijinalini aç"
+  "webOpenOriginal": "Orijinalini aç",
+  "widgetContinue": "Devam et",
+  "widgetEmptyTitle": "Henüz açık kitap yok",
+  "widgetEmptyBody": "Bir kitap aç, seni burada beklesin.",
+  "widgetOpenLibrary": "Kitaplık",
+  "widgetMinuteUnit": "dk",
+  "widgetGoalMet": "Hedefe ulaştın",
+  "widgetNoStreak": "Seriye başlamak için bugün oku",
+  "widgetBookGone": "Bu kitap artık kitaplığında değil."
 }

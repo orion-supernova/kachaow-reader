@@ -75,8 +75,12 @@ final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleD
 
   /// Takes the file URLs among [urls] (others belong to other plugins).
   private func receive(_ urls: [URL]) -> Bool {
-    // kachaow://import — the share extension saved a link for us.
-    if urls.contains(where: { $0.scheme?.lowercased() == Self.scheme }) {
+    // kachaow://import — the share extension saved a link for us. Only
+    // that host is ours: kachaow://widget/… belongs to HomeWidgetPlugin.
+    let isImportLink: (URL) -> Bool = {
+      $0.scheme?.lowercased() == Self.scheme && $0.host?.lowercased() == "import"
+    }
+    if urls.contains(where: isImportLink) {
       let links = Self.sweepSharedLinks()
       if !links.isEmpty {
         pending.append(contentsOf: links)

@@ -4346,4 +4346,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webOpenOriginal => 'Open original';
+
+  @override
+  String get widgetContinue => 'Continue';
+
+  @override
+  String get widgetEmptyTitle => 'Nothing open yet';
+
+  @override
+  String get widgetEmptyBody => 'Open a book and it waits for you here.';
+
+  @override
+  String get widgetOpenLibrary => 'Library';
+
+  @override
+  String get widgetMinuteUnit => 'min';
+
+  @override
+  String get widgetGoalMet => 'Goal met';
+
+  @override
+  String get widgetNoStreak => 'Read today to start a streak';
+
+  @override
+  String get widgetBookGone => 'That book is no longer in your library.';
 }

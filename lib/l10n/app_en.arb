@@ -2812,5 +2812,13 @@
   "webOpenOriginal": "Open original",
   "@webOpenOriginal": {
     "description": "Book details: open the article in the browser."
-  }
+  },
+  "widgetContinue": "Continue",
+  "widgetEmptyTitle": "Nothing open yet",
+  "widgetEmptyBody": "Open a book and it waits for you here.",
+  "widgetOpenLibrary": "Library",
+  "widgetMinuteUnit": "min",
+  "widgetGoalMet": "Goal met",
+  "widgetNoStreak": "Read today to start a streak",
+  "widgetBookGone": "That book is no longer in your library."
 }

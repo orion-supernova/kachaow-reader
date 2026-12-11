@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen reading widget, dark: Ka-Chaow Obsidian (graphite, warm
+     ink, ORP red). -->
+<resources>
+    <color name="widget_canvas">#17171D</color>
+    <color name="widget_raised">#24242C</color>
+    <color name="widget_ink">#F2EEE6</color>
+    <color name="widget_ink_muted">#A8A399</color>
+    <color name="widget_ink_faint">#8B877E</color>
+    <color name="widget_accent">#E53E3E</color>
+    <color name="widget_track">#1AFFFFFF</color>
+    <color name="widget_hairline">#2A2A33</color>
+</resources>

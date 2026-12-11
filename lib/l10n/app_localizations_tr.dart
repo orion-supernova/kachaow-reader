@@ -4322,4 +4322,28 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get webOpenOriginal => 'Orijinalini aç';
+
+  @override
+  String get widgetContinue => 'Devam et';
+
+  @override
+  String get widgetEmptyTitle => 'Henüz açık kitap yok';
+
+  @override
+  String get widgetEmptyBody => 'Bir kitap aç, seni burada beklesin.';
+
+  @override
+  String get widgetOpenLibrary => 'Kitaplık';
+
+  @override
+  String get widgetMinuteUnit => 'dk';
+
+  @override
+  String get widgetGoalMet => 'Hedefe ulaştın';
+
+  @override
+  String get widgetNoStreak => 'Seriye başlamak için bugün oku';
+
+  @override
+  String get widgetBookGone => 'Bu kitap artık kitaplığında değil.';
 }
