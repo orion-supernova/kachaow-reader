@@ -7228,6 +7228,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get figureClose;
+
+  /// Shown under a voice when its downloaded file failed the integrity check and was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'The download arrived damaged, so we removed it. Please try again.'**
+  String get vinfraDownloadDamaged;
+
+  /// Title while a short test measures how fast an on-device voice model runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking this device…'**
+  String get vinfraSpeedChecking;
+
+  /// No description provided for @vinfraSpeedCheckingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading a short test sentence to see how smoothly {model} runs here.'**
+  String vinfraSpeedCheckingBody(String model);
+
+  /// No description provided for @vinfraSpeedGreat.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs great on this device'**
+  String get vinfraSpeedGreat;
+
+  /// No description provided for @vinfraSpeedGreatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads smoothly with room to spare, even at faster speeds.'**
+  String get vinfraSpeedGreatBody;
+
+  /// No description provided for @vinfraSpeedOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs well on this device'**
+  String get vinfraSpeedOk;
+
+  /// No description provided for @vinfraSpeedOkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps up at a normal pace. At very fast speeds you may hear short pauses.'**
+  String get vinfraSpeedOkBody;
+
+  /// No description provided for @vinfraSpeedTooSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Too slow for this device'**
+  String get vinfraSpeedTooSlow;
+
+  /// Gentle warning; {other} is another voice model that ran well on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} needs more power than this device has, so you’d hear pauses between sentences. {other} will sound smoother here.'**
+  String vinfraSpeedTooSlowTryModel(String model, String other);
+
+  /// No description provided for @vinfraSpeedTooSlowTryNeural.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} needs more power than this device has, so you’d hear pauses between sentences. Neural voices will sound smoother here.'**
+  String vinfraSpeedTooSlowTryNeural(String model);
+
+  /// No description provided for @vinfraSpeedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'How smooth is it here?'**
+  String get vinfraSpeedUnknown;
+
+  /// No description provided for @vinfraSpeedUnknownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick test shows how well {model} keeps up on this device.'**
+  String vinfraSpeedUnknownBody(String model);
+
+  /// No description provided for @vinfraSpeedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check this device'**
+  String get vinfraSpeedFailed;
+
+  /// No description provided for @vinfraSpeedFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something got in the way. Try again in a moment.'**
+  String get vinfraSpeedFailedBody;
+
+  /// Button that runs the device speed test for a voice model.
+  ///
+  /// In en, this message translates to:
+  /// **'Check speed'**
+  String get vinfraSpeedCheckAction;
+
+  /// No description provided for @vinfraSpeedCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get vinfraSpeedCheckAgain;
+
+  /// No description provided for @vinfraKokoroHeadsUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a fast device'**
+  String get vinfraKokoroHeadsUp;
+
+  /// No description provided for @vinfraKokoroHeadsUpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Kokoro is demanding and runs slowly on many phones. We’ll check yours as soon as it downloads.'**
+  String get vinfraKokoroHeadsUpBody;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

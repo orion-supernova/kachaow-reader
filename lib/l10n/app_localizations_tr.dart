@@ -4058,4 +4058,66 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get figureClose => 'Kapat';
+
+  @override
+  String get vinfraDownloadDamaged => 'İndirilen dosya bozuk geldi, bu yüzden sildik. Lütfen tekrar dene.';
+
+  @override
+  String get vinfraSpeedChecking => 'Cihazını test ediyoruz…';
+
+  @override
+  String vinfraSpeedCheckingBody(String model) {
+    return '$model burada ne kadar akıcı çalışıyor, kısa bir test cümlesiyle bakıyoruz.';
+  }
+
+  @override
+  String get vinfraSpeedGreat => 'Bu cihazda harika çalışıyor';
+
+  @override
+  String get vinfraSpeedGreatBody => 'Hızlı okumada bile takılmadan, akıcı bir şekilde okur.';
+
+  @override
+  String get vinfraSpeedOk => 'Bu cihazda iyi çalışıyor';
+
+  @override
+  String get vinfraSpeedOkBody => 'Normal hızda rahatça yetişir. Çok hızlı okumada arada kısa duraklamalar duyabilirsin.';
+
+  @override
+  String get vinfraSpeedTooSlow => 'Bu cihaz için fazla yavaş';
+
+  @override
+  String vinfraSpeedTooSlowTryModel(String model, String other) {
+    return '$model bu cihazın gücünü aşıyor, bu yüzden cümlelerin arasında duraklamalar duyarsın. $other burada daha akıcı okur.';
+  }
+
+  @override
+  String vinfraSpeedTooSlowTryNeural(String model) {
+    return '$model bu cihazın gücünü aşıyor, bu yüzden cümlelerin arasında duraklamalar duyarsın. Nöral sesler burada daha akıcı okur.';
+  }
+
+  @override
+  String get vinfraSpeedUnknown => 'Bu cihazda ne kadar akıcı?';
+
+  @override
+  String vinfraSpeedUnknownBody(String model) {
+    return '$model bu cihazda ne kadar iyi yetişiyor, kısa bir testle görebilirsin.';
+  }
+
+  @override
+  String get vinfraSpeedFailed => 'Cihazını test edemedik';
+
+  @override
+  String get vinfraSpeedFailedBody => 'Bir şeyler ters gitti. Biraz sonra tekrar dene.';
+
+  @override
+  String get vinfraSpeedCheckAction => 'Hızı test et';
+
+  @override
+  String get vinfraSpeedCheckAgain => 'Tekrar test et';
+
+  @override
+  String get vinfraKokoroHeadsUp => 'Hızlı bir cihaz ister';
+
+  @override
+  String get vinfraKokoroHeadsUpBody => 'Kokoro epey güç ister ve birçok telefonda yavaş kalır. İndirme biter bitmez cihazını test edeceğiz.';
 }

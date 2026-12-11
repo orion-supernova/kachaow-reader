@@ -16,6 +16,7 @@ import '../audio/engines/advanced_voices.dart';
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart';
 import '../audio/engines/voice_tier.dart';
 import '../reader/neural_voices.dart';
+import '../audio/model_downloads/model_download_error_text.dart';
 import '../reader/tts_service.dart';
 import 'voice_tiers/advanced_section.dart';
 import 'voice_tiers/elevenlabs_section.dart';
@@ -389,7 +390,7 @@ class _VoiceSettingsScreenState extends ConsumerState<VoiceSettingsScreen> {
       // identically every time with nothing to go on but a debugPrint
       // stripped from release builds.
       subtitle: status == NeuralVoiceStatus.failed
-          ? store.errorOf(voice.id) ?? l10n.voiceDownloadFailed
+          ? modelDownloadErrorText(l10n, store.errorOf(voice.id))
           : l10n.vo4VoiceSize(
               voice.localeCode == 'tr' ? l10n.vo4LangTr : l10n.vo4LangEn,
               voice.sizeMb,
