@@ -1007,6 +1007,7 @@
   "pv3NarrationKeywords": "ses konuşma seslendirme sesli okuma okuyan dinle",
   "pv3SearchHint": "Ayarlarda ara",
   "pv3SearchClear": "Aramayı temizle",
+  "pv3SearchClose": "Aramayı kapat",
   "pv3SearchResults": "Sonuçlar",
   "pv3SearchEmpty": "“{query}” ile eşleşen bir şey yok.",
   "@pv3SearchEmpty": {

@@ -2501,6 +2501,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pv3SearchClear => 'Aramayı temizle';
 
   @override
+  String get pv3SearchClose => 'Aramayı kapat';
+
+  @override
   String get pv3SearchResults => 'Sonuçlar';
 
   @override

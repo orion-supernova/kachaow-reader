@@ -1381,6 +1381,7 @@
   "pv3NarrationKeywords": "voice speech text to speech tts listen",
   "pv3SearchHint": "Search settings",
   "pv3SearchClear": "Clear search",
+  "pv3SearchClose": "Close search",
   "pv3SearchResults": "Results",
   "pv3SearchEmpty": "Nothing matches “{query}”.",
   "@pv3SearchEmpty": {

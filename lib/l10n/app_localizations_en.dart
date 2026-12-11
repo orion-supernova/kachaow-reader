@@ -2514,6 +2514,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3SearchClear => 'Clear search';
 
   @override
+  String get pv3SearchClose => 'Close search';
+
+  @override
   String get pv3SearchResults => 'Results';
 
   @override

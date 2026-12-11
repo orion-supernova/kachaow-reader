@@ -4577,6 +4577,12 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get pv3SearchClear;
 
+  /// No description provided for @pv3SearchClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get pv3SearchClose;
+
   /// No description provided for @pv3SearchResults.
   ///
   /// In en, this message translates to:
