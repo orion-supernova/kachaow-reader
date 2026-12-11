@@ -17,6 +17,7 @@ import '../../../models/app_settings.dart';
 import '../../../models/highlight_color.dart';
 import '../../../models/token.dart';
 import '../../../providers.dart';
+import '../../highlights_export/export_actions.dart';
 import '../../pro/pro_badge.dart';
 import '../paged/book_layout.dart';
 import '../reader_sheet_kit.dart';
@@ -231,7 +232,7 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
                           return;
                         }
                         if (!context.mounted) return;
-                        final kind = await showReaderChoiceMenu<_ExportKind>(
+                        final kind = await showReaderChoiceMenu<Object>(
                           context,
                           anchor: origin,
                           choices: [
@@ -245,10 +246,33 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
                               l10n.hlExportCopy,
                               icon: context.icons.copy,
                             ),
+                            // Plain text, CSV, Obsidian, Readwise.
+                            for (final c in highlightsExportChoices(context))
+                              ReaderChoice<Object>(
+                                c.value,
+                                c.label,
+                                icon: c.icon,
+                              ),
                           ],
                         );
                         if (kind == null || !mounted) return;
-                        await _export(kind, all, origin);
+                        if (kind is _ExportKind) {
+                          await _export(kind, all, origin);
+                        } else if (kind is HighlightsExportKind &&
+                            context.mounted) {
+                          await runHighlightsExport(
+                            context,
+                            ref,
+                            kind,
+                            bookId: widget.bookId,
+                            title: widget.title,
+                            author: widget.author,
+                            tokens: widget.tokens,
+                            chapters: widget.chapters,
+                            highlights: all,
+                            origin: origin,
+                          );
+                        }
                       },
                     ),
                     const Positioned(

@@ -34,5 +34,8 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IncomingFilesPlugin") {
       IncomingFilesPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ExportFolderPlugin") {
+      ExportFolderPlugin.register(with: registrar)
+    }
   }
 }

@@ -1,5 +1,6 @@
 package com.example.kachaow_reader
 
+import com.kachaow.reader.ExportFolderPlugin
 import com.kachaow.reader.IncomingFilesPlugin
 import com.kachaow.reader.OcrPlugin
 import com.kachaow.reader.ListenMediaPlugin
@@ -20,5 +21,7 @@ class MainActivity : FlutterActivity() {
         // Books shared to / opened with Ka-Chaow from other apps; they
         // arrive through ImportActivity, not this activity's intents.
         flutterEngine.plugins.add(IncomingFilesPlugin())
+        // Highlights export: the remembered Obsidian folder (SAF tree).
+        flutterEngine.plugins.add(ExportFolderPlugin())
     }
 }
