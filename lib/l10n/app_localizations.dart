@@ -7822,6 +7822,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Previous page'**
   String get a11yPreviousPage;
+
+  /// Caption over the recap of the pages read before a break.
+  ///
+  /// In en, this message translates to:
+  /// **'Previously in this book'**
+  String get recapPreviouslyLabel;
+
+  /// Title of the card shown when reopening a book after a break.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get recapWelcomeBack;
+
+  /// Body of the reopen card. days is always 3 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s been {days} days. Want a quick recap of the last pages before you go on?'**
+  String recapWelcomeBackBody(int days);
+
+  /// No description provided for @recapShowRecap.
+  ///
+  /// In en, this message translates to:
+  /// **'Show recap'**
+  String get recapShowRecap;
+
+  /// No description provided for @recapNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get recapNotNow;
+
+  /// No description provided for @recapChapterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter recap'**
+  String get recapChapterLabel;
+
+  /// Shown under a chapter recap that stops at the reader's position.
+  ///
+  /// In en, this message translates to:
+  /// **'So far, up to where you are'**
+  String get recapSoFar;
+
+  /// Small pill shown when the reader finishes a chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter done. Want a recap?'**
+  String get recapChapterEnd;
+
+  /// Button on the chapter-end pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Recap'**
+  String get recapAction;
+
+  /// No description provided for @recapTocTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Recap this chapter'**
+  String get recapTocTooltip;
+
+  /// No description provided for @recapReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the pages ({done}/{total})'**
+  String recapReading(int done, int total);
+
+  /// No description provided for @recapWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing your recap…'**
+  String get recapWriting;
+
+  /// No description provided for @recapPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Written on your device with Apple Intelligence. Nothing leaves your phone, and only pages you’ve read are used.'**
+  String get recapPrivacyNote;
+
+  /// book and used are language names in the app's language, e.g. Türkçe, İngilizce.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Intelligence doesn’t support this book’s language ({book}) yet, so the recap is in {used}.'**
+  String recapLanguageFallback(String book, String used);
+
+  /// No description provided for @recapWriteAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Write again'**
+  String get recapWriteAgain;
+
+  /// No description provided for @recapOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Apple Intelligence'**
+  String get recapOffTitle;
+
+  /// No description provided for @recapOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Recaps are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.'**
+  String get recapOffBody;
+
+  /// No description provided for @recapNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost ready'**
+  String get recapNotReadyTitle;
+
+  /// No description provided for @recapNotReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Intelligence is still getting ready on this device. Try again in a little while.'**
+  String get recapNotReadyBody;
+
+  /// No description provided for @recapCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get recapCheckAgain;
+
+  /// No description provided for @recapErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t write a recap'**
+  String get recapErrorTitle;
+
+  /// No description provided for @recapErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the device. Try again in a moment.'**
+  String get recapErrorBody;
+
+  /// No description provided for @recapErrorSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Intelligence couldn’t summarize these pages. Some passages may be too sensitive for it.'**
+  String get recapErrorSensitive;
+
+  /// No description provided for @recapErrorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Intelligence is busy right now. Try again in a moment.'**
+  String get recapErrorBusy;
+
+  /// No description provided for @recapErrorLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Intelligence can’t write in this language on your device yet.'**
+  String get recapErrorLanguage;
+
+  /// No description provided for @recapTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get recapTryAgain;
+
+  /// No description provided for @recapStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get recapStop;
+
+  /// No description provided for @recapNothingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read a little first'**
+  String get recapNothingTitle;
+
+  /// No description provided for @recapNothingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Recaps only cover what you’ve already read, so there’s nothing to recap here yet.'**
+  String get recapNothingBody;
+
+  /// Pro benefit title.
+  ///
+  /// In en, this message translates to:
+  /// **'Recaps'**
+  String get recapBenefit;
+
+  /// Pro benefit body.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch up on the last pages or any chapter you’ve read. Written on your device by Apple Intelligence, on supported iPhones and iPads.'**
+  String get recapBenefitBody;
+
+  /// Paywall headline when opened from recaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up right where you left off'**
+  String get recapBenefitHeadline;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

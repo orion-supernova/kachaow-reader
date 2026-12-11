@@ -2860,5 +2860,90 @@
   "a11yPreviousPage": "Previous page",
   "@a11yPreviousPage": {
     "description": "Accessibility action: turn to the previous page."
+  },
+  "recapPreviouslyLabel": "Previously in this book",
+  "@recapPreviouslyLabel": {
+    "description": "Caption over the recap of the pages read before a break."
+  },
+  "recapWelcomeBack": "Welcome back",
+  "@recapWelcomeBack": {
+    "description": "Title of the card shown when reopening a book after a break."
+  },
+  "recapWelcomeBackBody": "It’s been {days} days. Want a quick recap of the last pages before you go on?",
+  "@recapWelcomeBackBody": {
+    "description": "Body of the reopen card. days is always 3 or more.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recapShowRecap": "Show recap",
+  "recapNotNow": "Not now",
+  "recapChapterLabel": "Chapter recap",
+  "recapSoFar": "So far, up to where you are",
+  "@recapSoFar": {
+    "description": "Shown under a chapter recap that stops at the reader's position."
+  },
+  "recapChapterEnd": "Chapter done. Want a recap?",
+  "@recapChapterEnd": {
+    "description": "Small pill shown when the reader finishes a chapter."
+  },
+  "recapAction": "Recap",
+  "@recapAction": {
+    "description": "Button on the chapter-end pill."
+  },
+  "recapTocTooltip": "Recap this chapter",
+  "recapReading": "Reading the pages ({done}/{total})",
+  "@recapReading": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "recapWriting": "Writing your recap…",
+  "recapPrivacyNote": "Written on your device with Apple Intelligence. Nothing leaves your phone, and only pages you’ve read are used.",
+  "recapLanguageFallback": "Apple Intelligence doesn’t support this book’s language ({book}) yet, so the recap is in {used}.",
+  "@recapLanguageFallback": {
+    "description": "book and used are language names in the app's language, e.g. Türkçe, İngilizce.",
+    "placeholders": {
+      "book": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "recapWriteAgain": "Write again",
+  "recapOffTitle": "Turn on Apple Intelligence",
+  "recapOffBody": "Recaps are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.",
+  "recapNotReadyTitle": "Almost ready",
+  "recapNotReadyBody": "Apple Intelligence is still getting ready on this device. Try again in a little while.",
+  "recapCheckAgain": "Check again",
+  "recapErrorTitle": "Couldn’t write a recap",
+  "recapErrorBody": "Something went wrong on the device. Try again in a moment.",
+  "recapErrorSensitive": "Apple Intelligence couldn’t summarize these pages. Some passages may be too sensitive for it.",
+  "recapErrorBusy": "Apple Intelligence is busy right now. Try again in a moment.",
+  "recapErrorLanguage": "Apple Intelligence can’t write in this language on your device yet.",
+  "recapTryAgain": "Try again",
+  "recapStop": "Stop",
+  "recapNothingTitle": "Read a little first",
+  "recapNothingBody": "Recaps only cover what you’ve already read, so there’s nothing to recap here yet.",
+  "recapBenefit": "Recaps",
+  "@recapBenefit": {
+    "description": "Pro benefit title."
+  },
+  "recapBenefitBody": "Catch up on the last pages or any chapter you’ve read. Written on your device by Apple Intelligence, on supported iPhones and iPads.",
+  "@recapBenefitBody": {
+    "description": "Pro benefit body."
+  },
+  "recapBenefitHeadline": "Pick up right where you left off",
+  "@recapBenefitHeadline": {
+    "description": "Paywall headline when opened from recaps."
   }
 }

@@ -4400,4 +4400,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get a11yPreviousPage => 'Previous page';
+
+  @override
+  String get recapPreviouslyLabel => 'Previously in this book';
+
+  @override
+  String get recapWelcomeBack => 'Welcome back';
+
+  @override
+  String recapWelcomeBackBody(int days) {
+    return 'It’s been $days days. Want a quick recap of the last pages before you go on?';
+  }
+
+  @override
+  String get recapShowRecap => 'Show recap';
+
+  @override
+  String get recapNotNow => 'Not now';
+
+  @override
+  String get recapChapterLabel => 'Chapter recap';
+
+  @override
+  String get recapSoFar => 'So far, up to where you are';
+
+  @override
+  String get recapChapterEnd => 'Chapter done. Want a recap?';
+
+  @override
+  String get recapAction => 'Recap';
+
+  @override
+  String get recapTocTooltip => 'Recap this chapter';
+
+  @override
+  String recapReading(int done, int total) {
+    return 'Reading the pages ($done/$total)';
+  }
+
+  @override
+  String get recapWriting => 'Writing your recap…';
+
+  @override
+  String get recapPrivacyNote => 'Written on your device with Apple Intelligence. Nothing leaves your phone, and only pages you’ve read are used.';
+
+  @override
+  String recapLanguageFallback(String book, String used) {
+    return 'Apple Intelligence doesn’t support this book’s language ($book) yet, so the recap is in $used.';
+  }
+
+  @override
+  String get recapWriteAgain => 'Write again';
+
+  @override
+  String get recapOffTitle => 'Turn on Apple Intelligence';
+
+  @override
+  String get recapOffBody => 'Recaps are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.';
+
+  @override
+  String get recapNotReadyTitle => 'Almost ready';
+
+  @override
+  String get recapNotReadyBody => 'Apple Intelligence is still getting ready on this device. Try again in a little while.';
+
+  @override
+  String get recapCheckAgain => 'Check again';
+
+  @override
+  String get recapErrorTitle => 'Couldn’t write a recap';
+
+  @override
+  String get recapErrorBody => 'Something went wrong on the device. Try again in a moment.';
+
+  @override
+  String get recapErrorSensitive => 'Apple Intelligence couldn’t summarize these pages. Some passages may be too sensitive for it.';
+
+  @override
+  String get recapErrorBusy => 'Apple Intelligence is busy right now. Try again in a moment.';
+
+  @override
+  String get recapErrorLanguage => 'Apple Intelligence can’t write in this language on your device yet.';
+
+  @override
+  String get recapTryAgain => 'Try again';
+
+  @override
+  String get recapStop => 'Stop';
+
+  @override
+  String get recapNothingTitle => 'Read a little first';
+
+  @override
+  String get recapNothingBody => 'Recaps only cover what you’ve already read, so there’s nothing to recap here yet.';
+
+  @override
+  String get recapBenefit => 'Recaps';
+
+  @override
+  String get recapBenefitBody => 'Catch up on the last pages or any chapter you’ve read. Written on your device by Apple Intelligence, on supported iPhones and iPads.';
+
+  @override
+  String get recapBenefitHeadline => 'Pick up right where you left off';
 }

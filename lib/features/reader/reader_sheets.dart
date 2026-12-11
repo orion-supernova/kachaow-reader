@@ -464,6 +464,7 @@ Future<void> showContentsSheet(
   int? Function(int token)? pageForToken,
   Listenable? pagesChanged,
   ContentsTab initialTab = ContentsTab.contents,
+  Widget? Function(BookChapter chapter)? chapterAccessory,
 }) {
   return showReaderPanel<void>(
     context,
@@ -479,6 +480,7 @@ Future<void> showContentsSheet(
       pageForToken: pageForToken,
       pagesChanged: pagesChanged,
       initialTab: initialTab,
+      chapterAccessory: chapterAccessory,
       onJump: (t) {
         Haptics.tap();
         Navigator.of(sheet).pop();
@@ -501,6 +503,7 @@ class _ContentsSheet extends ConsumerStatefulWidget {
     required this.pageForToken,
     required this.initialTab,
     this.pagesChanged,
+    this.chapterAccessory,
   });
 
   final String bookId;
@@ -519,6 +522,9 @@ class _ContentsSheet extends ConsumerStatefulWidget {
   /// Fires as the page numbers change (background pagination finishing,
   /// a re-flow), so the listed page numbers follow.
   final Listenable? pagesChanged;
+
+  /// An optional control at the end of each chapter row (the recap button).
+  final Widget? Function(BookChapter chapter)? chapterAccessory;
 
   @override
   ConsumerState<_ContentsSheet> createState() => _ContentsSheetState();
@@ -809,6 +815,8 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
                     ],
                   ),
                 ),
+                if (e.isChapter && widget.chapterAccessory != null)
+                  ?widget.chapterAccessory!(widget.chapters[e.chapter]),
                 if (page != null)
                   Padding(
                     padding: const EdgeInsets.only(left: 12),

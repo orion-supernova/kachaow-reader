@@ -45,6 +45,10 @@ enum ProFeature {
 
   /// Unlimited collections.
   unlimitedCollections,
+
+  /// On-device recaps ("Previously in this book", chapter recaps) written
+  /// by Apple Intelligence. iOS only, on eligible devices.
+  recaps,
 }
 
 /// The current entitlement. `lib/features/pro/` overrides this with the
@@ -90,7 +94,8 @@ class ProStatus extends Notifier<bool> {
 ///  * the extended font and page-theme library;
 ///  * full statistics history and charts (today, the week and the streak
 ///    stay free);
-///  * more than three collections.
+///  * more than three collections;
+///  * on-device recaps (iOS with Apple Intelligence).
 bool isProFeatureGated(ProFeature feature) => switch (feature) {
   ProFeature.elevenLabsVoices => true,
   ProFeature.liveActivity => true,
@@ -98,6 +103,7 @@ bool isProFeatureGated(ProFeature feature) => switch (feature) {
   ProFeature.premiumTypography => true,
   ProFeature.advancedStats => true,
   ProFeature.unlimitedCollections => true,
+  ProFeature.recaps => true,
 };
 
 /// Collections a free library may hold ([ProFeature.unlimitedCollections]).

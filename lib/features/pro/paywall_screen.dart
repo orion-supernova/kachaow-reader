@@ -763,7 +763,7 @@ class _Benefits extends StatelessWidget {
     final ka = KaTheme.of(context);
     final order = [
       ?feature,
-      for (final f in kProBenefitOrder)
+      for (final f in proBenefitsHere())
         if (f != feature) f,
     ];
     return LayoutBuilder(

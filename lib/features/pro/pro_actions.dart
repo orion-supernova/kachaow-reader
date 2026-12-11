@@ -139,6 +139,13 @@ ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
         glyph: KaGlyphs.speakerHighFill,
         hue: const Color(0xFF7A828D),
       ),
+      ProFeature.recaps => ProFeatureCopy(
+        title: l10n.recapBenefit,
+        body: l10n.recapBenefitBody,
+        headline: l10n.recapBenefitHeadline,
+        glyph: KaGlyphs.sparkleFill,
+        hue: const Color(0xFF4F7BC8),
+      ),
     };
 
 /// The order benefits are listed in (the opening feature goes first).
@@ -151,4 +158,14 @@ const kProBenefitOrder = [
   ProFeature.premiumTypography,
   ProFeature.liveActivity,
   ProFeature.unlimitedCollections,
+  ProFeature.recaps,
+];
+
+/// [kProBenefitOrder] as this platform lists it: recaps run only on iOS
+/// (Apple Intelligence), so other platforms don't advertise them.
+List<ProFeature> proBenefitsHere() => [
+  for (final f in kProBenefitOrder)
+    if (f != ProFeature.recaps ||
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS))
+      f,
 ];

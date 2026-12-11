@@ -34,6 +34,9 @@ import '../goals/goal_toast.dart';
 import '../audio/engines/elevenlabs/cloud_voice_notices.dart';
 import '../audio/listen_hooks.dart';
 import '../library/cover_art.dart';
+import '../recaps/recap_layer.dart';
+import '../recaps/recap_sheet.dart' show RecapBook;
+import '../recaps/recap_toc_button.dart';
 import 'annotations/reader_selection.dart';
 import 'book_typography.dart';
 import 'audio_narrator.dart';
@@ -1178,6 +1181,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             // and it never takes a touch.
             Positioned.fill(child: ReaderLightOverlay(settings: settings)),
             ReaderWellbeing(controller: _controller, settings: settings),
+            // On-device recaps: "Welcome back" after a break, chapter-end
+            // offer (iOS with Apple Intelligence only; nothing elsewhere).
+            RecapLayer(
+              book: _recapBook,
+              chapters: _chapters,
+              position: _controller.currentIndex,
+              initialPosition: widget.book.currentToken,
+              lastOpenedAt: widget.book.lastOpenedAt,
+            ),
             // Goal / streak / finished-book toasts (and notifications).
             GoalCelebrationLayer(
               bookId: widget.book.id,
@@ -1607,8 +1619,22 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       pageForToken: _normalController.tokenPage,
       pagesChanged: _normalController.status,
       onJump: _jumpTo,
+      chapterAccessory: (c) => RecapChapterButton(
+        book: _recapBook,
+        chapter: c,
+        currentToken: _controller.index,
+      ),
     );
   }
+
+  /// The book as recaps see it (lib/features/recaps/).
+  late final RecapBook _recapBook = RecapBook(
+    id: widget.book.id,
+    title: widget.book.title,
+    language: widget.book.language,
+    tokens: widget.tokens,
+    paragraphs: _paragraphs,
+  );
 
   void _showSearch({String? query}) {
     if (_controller.isPlaying) _controller.pause();
