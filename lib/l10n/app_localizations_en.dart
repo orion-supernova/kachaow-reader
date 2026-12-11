@@ -5032,4 +5032,143 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get socialErrGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get askButton => 'Ask';
+
+  @override
+  String get askTooltip => 'Ask about this book';
+
+  @override
+  String get askGreeting => 'Ask me anything about what you’ve read so far.';
+
+  @override
+  String get askSpoilerNote => 'Only uses the pages you’ve reached';
+
+  @override
+  String get askQuickSummary => 'Summarize what I’ve read so far';
+
+  @override
+  String get askQuickChapter => 'Main points of this chapter';
+
+  @override
+  String get askQuickExplainRead => 'Explain the part I just read';
+
+  @override
+  String get askQuickExplainHeard => 'Explain the part I just heard';
+
+  @override
+  String get askFieldHint => 'Ask about the book…';
+
+  @override
+  String get askSend => 'Send';
+
+  @override
+  String get askStop => 'Stop';
+
+  @override
+  String get askThinking => 'Thinking…';
+
+  @override
+  String get askCopy => 'Copy';
+
+  @override
+  String get askCopied => 'Answer copied';
+
+  @override
+  String get askReadAloud => 'Read aloud';
+
+  @override
+  String get askStopReading => 'Stop reading';
+
+  @override
+  String get askClear => 'Clear conversation';
+
+  @override
+  String get askClearTitle => 'Clear this conversation?';
+
+  @override
+  String get askClearBody => 'The questions and answers for this book will be removed from this device.';
+
+  @override
+  String get askClearAction => 'Clear';
+
+  @override
+  String get askYou => 'You';
+
+  @override
+  String get askAnswer => 'Answer';
+
+  @override
+  String askRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count free questions left today',
+      one: '1 free question left today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askOutTitle => 'That’s today’s free questions';
+
+  @override
+  String askOutBody(int count) {
+    return 'You can ask $count questions a day for free. With Pro you can ask as much as you like.';
+  }
+
+  @override
+  String get askSeePro => 'See Pro';
+
+  @override
+  String get askErrorBody => 'Couldn’t answer that one. Try again in a moment.';
+
+  @override
+  String get askErrorSensitive => 'Couldn’t answer about this part. It may be too sensitive.';
+
+  @override
+  String get askErrorLanguage => 'Answers in this language aren’t available on this device yet.';
+
+  @override
+  String get askErrorBusy => 'It’s busy right now. Try again in a moment.';
+
+  @override
+  String get askErrorNetwork => 'Couldn’t connect. Check your connection and try again.';
+
+  @override
+  String get askTryAgain => 'Try again';
+
+  @override
+  String get askOffTitle => 'Turn on Apple Intelligence';
+
+  @override
+  String get askOffBody => 'Answers are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.';
+
+  @override
+  String get askNotReadyTitle => 'Almost ready';
+
+  @override
+  String get askNotReadyBody => 'The model that writes answers is still getting ready on this device. Try again in a little while.';
+
+  @override
+  String get askLimitTitle => 'That’s all for today';
+
+  @override
+  String get askLimitBody => 'You’ve reached today’s limit on this device. Try again tomorrow.';
+
+  @override
+  String get askUltraTitle => 'Ask needs Ultra on this device';
+
+  @override
+  String get askUltraBody => 'This device can’t write answers on its own. With Ultra, answers come from our servers instead.';
+
+  @override
+  String get askUnsupportedTitle => 'Not on this device yet';
+
+  @override
+  String get askUnsupportedBody => 'Ask needs a phone that can write answers on its own, and this one can’t yet.';
+
+  @override
+  String get askCheckAgain => 'Check again';
 }
