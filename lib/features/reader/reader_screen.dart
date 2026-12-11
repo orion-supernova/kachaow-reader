@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/log/log.dart';
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
@@ -389,6 +390,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       isPlaying: () => _controller.isPlaying,
     );
     final settings = ref.read(settingsProvider);
+    Log.i('reader', 'open', {
+      'book': Log.hash(widget.book.id),
+      'mode': settings.readingMode.name,
+      'style': settings.kaChaowStyle.name,
+      'format': widget.book.format,
+    });
     if (settings.kaChaowStyle != KaChaowStyle.book) {
       _flashStyle = settings.kaChaowStyle;
     }
@@ -648,6 +655,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   @override
   void dispose() {
+    Log.i('reader', 'close', {'book': Log.hash(widget.book.id)});
     WidgetsBinding.instance.removeObserver(this);
     if (_isDesktop) windowManager.removeListener(this);
     if (_fullscreen) {
@@ -1601,6 +1609,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   }
 
   void _setMode(ReaderMode mode, {KaChaowStyle? style}) {
+    final from = ref.read(settingsProvider);
+    Log.i('reader', 'mode', {
+      'from': from.readingMode.name,
+      'to': mode.name,
+      'style': (style ?? from.kaChaowStyle).name,
+    });
     // Leaving Normal: sync the cursor to the scrolled-to spot NOW, while the
     // view is still laid out — during the crossfade the incoming view's
     // initState runs before the outgoing view's dispose, so a dispose-time

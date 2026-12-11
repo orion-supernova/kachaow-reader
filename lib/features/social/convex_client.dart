@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../core/log/logger.dart';
+
 /// Why we talk to Convex over plain HTTP rather than a live-query socket:
 /// the only Dart client (`convex_flutter`) wraps the Rust client through
 /// FFI, which adds a native build step for every platform and is still
@@ -65,6 +67,28 @@ class ConvexHttpClient {
   ]) => _call('action', path, args, token);
 
   Future<Object?> _call(
+    String kind,
+    String path,
+    Map<String, Object?> args,
+    String? token,
+  ) async {
+    try {
+      return await _callWithRetries(kind, path, args, token);
+    } on ConvexException catch (e) {
+      // Method, function path and the kind of failure only: never the
+      // arguments, the token or the server's message (it can quote input).
+      Log.w('convex', 'failed', {
+        'method': kind,
+        'path': path,
+        'kind': e.kind.name,
+        'code': e.code,
+        'cause': e.kind == ConvexErrorKind.network ? e.message : null,
+      });
+      rethrow;
+    }
+  }
+
+  Future<Object?> _callWithRetries(
     String kind,
     String path,
     Map<String, Object?> args,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/log/log.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/ka_tokens.dart';
 import '../../data/db/app_database.dart';
@@ -62,6 +63,8 @@ class ReaderDock extends ChangeNotifier {
 
   void _set(ReaderDockState s) {
     if (_state == s) return;
+    Log.i('dock', 'state', {'from': _state.name, 'to': s.name});
+    TapProbe.noteChange();
     _state = s;
     notifyListeners();
   }
@@ -135,6 +138,9 @@ class _RootObserver extends NavigatorObserver {
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route is _BackGuardRoute) return;
     if (dock.state == ReaderDockState.expanded) {
+      Log.i('dock', 'root push while expanded: minimizing', {
+        'route': LogNavigatorObserver.describe(route),
+      });
       // After this frame: the push is still being processed.
       scheduleMicrotask(dock.minimize);
     }
@@ -154,6 +160,7 @@ class _RootObserver extends NavigatorObserver {
     if (host._guard == route && !host._removingGuard) {
       // Something cleared the app's stack (popUntil first): the reader
       // can't sit over it unseen any more.
+      Log.w('dock', 'guard removed from outside: minimizing');
       host._guard = null;
       scheduleMicrotask(dock.minimize);
     }
@@ -197,6 +204,7 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   );
 
   GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
+
   /// The docked navigator's floor. A route can't outlive its navigator, so
   /// each fresh navigator (each [_open]) gets its own: reusing a disposed one
   /// broke the second open of a book ("Cannot install a route after
@@ -227,6 +235,11 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   // ---- Commands ---------------------------------------------------------
 
   void _open(Book book) {
+    Log.i('dock', 'open', {
+      'book': Log.hash(book.id),
+      'state': _dock._state.name,
+      'generation': _generation + 1,
+    });
     if (_dock._book?.id == book.id && _dock._state != ReaderDockState.idle) {
       _dock._book = book;
       _expand();
@@ -247,15 +260,23 @@ class _ReaderDockHostState extends State<ReaderDockHost>
     _pushGuard();
     final generation = _generation;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted || generation != _generation) {
+        Log.w('dock', 'reader push skipped', {
+          'mounted': mounted,
+          'generation': generation,
+          'current': _generation,
+        });
+        return;
+      }
+      final nav = _navKey.currentState;
+      if (nav == null) Log.w('dock', 'no docked navigator for the reader');
       final build = widget.readerBuilder ?? (b) => ReaderScreen(book: b);
-      _navKey.currentState?.push(
-        KaPageRoute<void>(builder: (_) => build(book)),
-      );
+      nav?.push(KaPageRoute<void>(builder: (_) => build(book)));
     });
   }
 
   void _minimize() {
+    Log.i('dock', 'minimize', {'state': _dock._state.name});
     if (_dock._state != ReaderDockState.expanded) return;
     _removeGuard();
     FocusManager.instance.primaryFocus?.unfocus();
@@ -269,6 +290,10 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   }
 
   void _expand() {
+    Log.i('dock', 'expand', {
+      'state': _dock._state.name,
+      'hasBook': _dock._book != null,
+    });
     if (_dock._book == null) return;
     if (_dock._state == ReaderDockState.expanded) return;
     _dock._set(ReaderDockState.expanded);
@@ -282,6 +307,11 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   }
 
   void _close() {
+    Log.i('dock', 'close', {
+      'state': _dock._state.name,
+      'hasBook': _dock._book != null,
+      'guard': _guard != null,
+    });
     if (_dock._book == null) return;
     _removeGuard();
     setState(() {
@@ -296,6 +326,11 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   /// The docked navigator popped back to its (empty) base: the reader was
   /// closed from inside (its close button, back, a swipe).
   void _readerClosed(int generation) {
+    Log.i('dock', 'reader closed from inside', {
+      'generation': generation,
+      'current': _generation,
+      'mounted': mounted,
+    });
     if (!mounted || generation != _generation) return;
     _close();
   }
@@ -307,7 +342,14 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   /// one the platform talks to) and hands it to the docked navigator.
   void _pushGuard() {
     final root = rootNavigatorKey.currentState;
-    if (root == null || _guard != null) return;
+    if (root == null || _guard != null) {
+      Log.w('dock', 'guard push skipped', {
+        'root': root != null,
+        'guard': _guard != null,
+      });
+      return;
+    }
+    Log.i('dock', 'guard push');
     final guard = _BackGuardRoute(onBack: _handleBack);
     _guard = guard;
     unawaited(root.push(guard));
@@ -318,6 +360,10 @@ class _ReaderDockHostState extends State<ReaderDockHost>
     _guard = null;
     if (guard == null) return;
     final root = rootNavigatorKey.currentState;
+    Log.i('dock', 'guard remove', {
+      'root': root != null,
+      'active': guard.isActive,
+    });
     if (root == null || !guard.isActive) return;
     _removingGuard = true;
     try {
@@ -329,6 +375,7 @@ class _ReaderDockHostState extends State<ReaderDockHost>
 
   void _handleBack() {
     final nav = _navKey.currentState;
+    Log.i('dock', 'system back', {'navigator': nav != null});
     if (nav == null) return;
     unawaited(nav.maybePop());
   }
@@ -367,6 +414,7 @@ class _ReaderDockHostState extends State<ReaderDockHost>
                 child: Navigator(
                   key: _navKey,
                   observers: [
+                    LogNavigatorObserver('dock$generation'),
                     _DockObserver(
                       base: _base,
                       onClosed: () => _readerClosed(generation),

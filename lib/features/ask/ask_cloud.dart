@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../audio/engines/elevenlabs/elevenlabs_auth.dart';
 import 'ask_engine.dart';
 import 'ask_models.dart';
+import '../../core/log/logger.dart';
 
 /// The cloud fallback: `GET|POST /v1/ask` on our server (the same base URL
 /// and customer header as Studio Voices). The server answers in NDJSON:
@@ -53,6 +54,24 @@ class AskCloudClient implements AskCloud {
 
   @override
   Future<String> ask(
+    AskCloudRequest request, {
+    void Function(String text)? onPartial,
+  }) async {
+    try {
+      return await _ask(request, onPartial: onPartial);
+    } on AskException catch (e) {
+      if (e.failure != AskFailure.cancelled) {
+        // The failure only: never the question or the book text.
+        Log.w('ask', 'cloud failed', {
+          'failure': e.failure.name,
+          'status': e.message?.startsWith('HTTP ') == true ? e.message : null,
+        });
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> _ask(
     AskCloudRequest request, {
     void Function(String text)? onPartial,
   }) async {

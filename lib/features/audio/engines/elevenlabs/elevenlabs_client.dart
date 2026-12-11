@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'elevenlabs_alignment.dart';
 import 'elevenlabs_auth.dart';
 import 'elevenlabs_models.dart';
+import '../../../../core/log/logger.dart';
 
 /// Client of OUR cloud-voice proxy (server/tts-proxy), which fronts
 /// ElevenLabs. The app never talks to ElevenLabs' API itself (only to its
@@ -290,6 +291,7 @@ class ElevenLabsClient {
 
   static ElevenLabsException _transportError(Object e) {
     if (e is ElevenLabsException) return e;
+    Log.w('voices', 'request failed', {'error': e.runtimeType});
     if (e is SocketException ||
         e is TimeoutException ||
         e is HandshakeException ||
@@ -316,6 +318,20 @@ class ElevenLabsClient {
   }) => _errorFrom(status, body, retryAfter: retryAfter);
 
   static ElevenLabsException _errorFrom(
+    int status,
+    String body, {
+    String? retryAfter,
+  }) {
+    final error = _parseError(status, body, retryAfter: retryAfter);
+    Log.w('voices', 'server error', {
+      'status': status,
+      'code': error.code,
+      'kind': error.kind.name,
+    });
+    return error;
+  }
+
+  static ElevenLabsException _parseError(
     int status,
     String body, {
     String? retryAfter,
