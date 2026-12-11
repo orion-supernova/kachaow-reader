@@ -69,9 +69,9 @@ class BookDetailScreen extends ConsumerWidget {
       body: Stack(
         children: [
           // Stage light in the cover's own colour, pooling behind the cover
-          // and fading out before the details. The eyebrow under the title
-          // is faint-tier text inside the light, so the faint tier stays
-          // guarded (the default).
+          // and fading out before the details. No faint-tier text sits in
+          // the light (the facts line is muted), so it may glow as far as
+          // muted text allows, like the library hero.
           Positioned(
             left: 0,
             right: 0,
@@ -82,6 +82,7 @@ class BookDetailScreen extends ConsumerWidget {
               builder: (context, tone) => KaAmbientGlow(
                 color: KaAmbientGlow.lightFor(tone, ka),
                 focus: const Alignment(0, -0.35),
+                guardFaint: false,
               ),
             ),
           ),
@@ -141,7 +142,7 @@ class BookDetailScreen extends ConsumerWidget {
                               style: ka.ui(
                                 size: 13,
                                 weight: FontWeight.w500,
-                                color: ka.inkFaint,
+                                color: ka.inkMuted,
                               ),
                             ),
                           ],

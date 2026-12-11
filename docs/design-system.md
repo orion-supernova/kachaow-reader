@@ -266,7 +266,7 @@ picker states.
 | Mode switch | Plain cross-fade | Focus pull (fade through) |
 | Stats chart | "goal" label hidden under today's bar | Legible accent tab |
 | Library at 150%+ text | Shelf titles cut to one line, grid captions "Darkn…" | One column of rows: a small cover beside a title that wraps in full (`librarySingleColumn`) |
-| Book detail | Blurred cover wash, plain display title | Stage light in the cover's tone (`KaAmbientGlow`, faint text guarded), `displayHero` title, details rise in (`KaEntrance`), smaller cover at large text |
+| Book detail | Blurred cover wash, plain display title | Stage light in the cover's tone (`KaAmbientGlow`, as strong as muted text allows; the facts line is muted), `displayHero` title, details rise in (`KaEntrance`), smaller cover at large text |
 | Onboarding | Shared restyle only | Each step lights the room in its own colour (drifts, snaps under reduce motion), `displayHero` headlines, words rise in |
 
 ## Still to do
