@@ -29,7 +29,7 @@ NAV = [
         ("next-steps.html", "Where we are", "Status of the app and what comes next"),
     ]),
     ("Business", [
-        ("premium.html", "Pro plan", "What Pro includes and why"),
+        ("premium.html", "Plans", "Free, Pro and Ultra: what each includes"),
         ("competitors.md", "Competitors and pricing", "Competitor table, voice costs, Pro and Ultra limits"),
         ("ask-ai-plan.md", "Ask AI plan", "Quick, Smart and Deep modes, limits, provider choice"),
         ("terms-lifetime-patch.md", "Lifetime terms patch", "Terms and privacy text for Lifetime and Studio Voices"),
