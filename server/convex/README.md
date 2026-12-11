@@ -5,7 +5,8 @@ deployment at `https://kachaow-api.walhallaa.com`. Today it carries
 **Studio Voices**: an ElevenLabs text-to-speech proxy that lets Pro users
 narrate with cloud voices without any ElevenLabs key in the app. It replaces
 the Firebase Functions proxy in `../tts-proxy` (same HTTP contract, new
-paths). Cloud sync and social will live here too.
+paths). It also carries **accounts and friends** (Convex Auth, usernames,
+friend requests, friend activity); cloud sync will live here too.
 
 ## Layout
 
@@ -22,6 +23,19 @@ convex/
     entitlement.ts        RevenueCat Pro check with a pluggable cache
     elevenlabs.ts         upstream request, curated voice catalog
     types.ts
+  auth.ts, auth.config.ts Convex Auth: native Sign in with Apple / Google
+  social/                 accounts & friends (public functions, auth-checked)
+    profile.ts            me, username check/claim/suggest, setup, privacy, RC link
+    friends.ts            find by handle, invites, requests, mute, block, report, list
+    activity.ts           heartbeat upsert, end, clear, friends' feed
+    account.ts            link a 2nd provider, delete account (batched cascade)
+    http.ts               /v1/add/<code> invite page, Android Apple callback
+    helpers.ts            auth helpers, error codes, rate limits, caps
+  lib/social/             pure logic (unit-tested)
+    username.ts           normalization (Turkish I), shape rules, word lists, suggestions
+    wordlists.ts          reserved names + EN/TR profanity
+    idTokens.ts           Apple / Google ID-token verification, Apple revocation
+  maintenance.ts          nightly retention sweep (crons.ts)
   _generated/             written by `convex deploy` / `convex codegen`
 test/                     vitest (all HTTP mocked; no network, no secrets)
 ```
@@ -68,6 +82,44 @@ Differences from the Firebase version: no Firebase App Check
 RevenueCat answer cache is a table (`entitlementCache`) instead of instance
 memory.
 
+## Accounts and friends
+
+Design: `docs/next-steps.html#accounts` and `#schema`. The app calls the
+public functions over Convex's HTTP API (`POST /api/query|mutation|action`,
+`Authorization: Bearer <jwt>`); there are no extra HTTP routes besides the
+invite page.
+
+- **Sign-in**: the app gets an ID token from the platform sheet and calls
+  `auth:signIn {provider: "apple"|"google", params: {idToken, nonce?, name?}}`.
+  The token is verified (signature, issuer, audience, expiry, nonce) and the
+  account keyed on `sub`. No email is stored. Sessions last up to a year
+  (90 days idle); JWTs an hour, renewed with `auth:signIn {refreshToken}`.
+  A second provider is linked with `social/account:linkProvider`.
+- **Usernames**: `usernames` table with a unique normalized key; the claim
+  is one mutation; availability (`social/profile:checkUsername`) is a
+  mutation only so it can record its rate limit (40/min and 600/day per
+  account, 40/min per device id) and answers available / yours / taken /
+  invalid+reason. Changes once per 30 days; the old name is held 30 days
+  for its owner; deleted accounts' names are held 30 days, then freed.
+- **Friends**: pair rows (`userA < userB`), pending → accepted, cap 200,
+  50 pending outgoing, 30 requests/day, pending expire after 30 days.
+  Blocks hide you completely (lookups answer "not found").
+- **Activity**: one row per user, upserted by a heartbeat every ~2 min
+  (beats closer than 45 s don't write). Only accepted, unmuted friends
+  see it, never strangers; gone 24 h after the last beat.
+  `shareActivity` defaults to on and is set explicitly at profile setup.
+- **Delete account**: `social/account:deleteAccount {appleAuthorizationCode?}`
+  revokes the Apple grant (when the SIWA_* vars are set), marks the user
+  deleted at once, then a scheduled batch mutation removes sessions, refresh
+  tokens, friendships, blocks, activity and auth accounts, anonymizes
+  reports, and finally the user row.
+
+Errors are `ConvexError({code})`: `not_signed_in`, `account_deleted`,
+`age_not_confirmed`, `invalid_username` (+`reason`), `username_taken`,
+`username_cooldown` (+`retryAt`), `not_found`, `not_allowed`, `friend_limit`,
+`their_friend_limit`, `rate_limited` (+`retryAfterMs`), `invalid_argument`,
+`not_configured`, `invalid_token`, `already_linked`.
+
 ## Environment variables
 
 All configuration is Convex deployment env vars (not files):
@@ -82,6 +134,14 @@ All configuration is Convex deployment env vars (not files):
 | `RC_ENTITLEMENT_ID` | | pro | |
 | `CURATED_VOICE_IDS` | | (all premade) | comma-separated ElevenLabs voice ids, display order |
 | `TTS_TEST_BYPASS_TOKEN` | yes | unset | operator smoke tests only, see below; keep unset |
+| `JWT_PRIVATE_KEY` | yes | – | Convex Auth signing key (PKCS#8, newlines as spaces); set |
+| `JWKS` | | – | its public half, served at `/.well-known/jwks.json`; set |
+| `APPLE_BUNDLE_ID` | | com.walhallaa.kachaowReader.v02 | audience of native Apple tokens |
+| `APPLE_SERVICES_ID` | | unset | Services ID for Sign in with Apple on Android (web flow) |
+| `GOOGLE_CLIENT_IDS` | | unset | comma-separated Google OAuth client ids (iOS + web); Google sign-in answers `not_configured` until set |
+| `SIWA_KEY_ID`, `SIWA_TEAM_ID` | | unset | Sign in with Apple key, for revoking at account deletion |
+| `SIWA_PRIVATE_KEY` | yes | unset | that key's `.p8` contents |
+| `APP_STORE_URL` | | store search | App Store page linked from the invite page |
 
 The CLI talks to the self-hosted backend through two env vars; never put
 the admin key in a file in the repo:
