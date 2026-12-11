@@ -501,7 +501,7 @@ void main() {
         home: () => const KaGallery(),
       );
       await _snap(tester, '${t}_50_gallery_1');
-      for (var i = 2; i <= 6; i++) {
+      for (var i = 2; i <= 8; i++) {
         await tester.drag(find.byType(ListView).first, const Offset(0, -700));
         await _settle(tester, 6);
         await _snap(tester, '${t}_50_gallery_$i');

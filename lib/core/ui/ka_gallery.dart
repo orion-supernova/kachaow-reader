@@ -24,13 +24,17 @@ class KaGallery extends StatefulWidget {
 class _KaGalleryState extends State<KaGallery> {
   final _search = TextEditingController(text: 'whale');
   final _emptySearch = TextEditingController();
+  final _field = TextEditingController(text: 'ishmael');
   var _segment = 1;
   var _switch = true;
+  var _words = 'Sepia';
+  var _frame = 0;
 
   @override
   void dispose() {
     _search.dispose();
     _emptySearch.dispose();
+    _field.dispose();
     super.dispose();
   }
 
@@ -200,6 +204,48 @@ class _KaGalleryState extends State<KaGallery> {
                   ],
                 ),
                 gap(),
+                KaChoiceWords<String>(
+                  value: _words,
+                  options: const [
+                    ('Paper', 'Paper'),
+                    ('Sepia', 'Sepia'),
+                    ('Mint', 'Mint'),
+                    ('Night', 'Night'),
+                  ],
+                  onChanged: (v) => setState(() => _words = v),
+                ),
+                gap(),
+                Row(
+                  children: [
+                    for (final (i, name) in ['Literata', 'Atkinson'].indexed)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            end: i == 0 ? KaSpace.m : 0,
+                          ),
+                          child: KaChoiceFrame(
+                            selected: _frame == i,
+                            semanticLabel: name,
+                            label: name,
+                            onTap: () => setState(() => _frame = i),
+                            child: SizedBox(
+                              height: 56,
+                              child: Center(
+                                child: Text('Aa', style: ka.serif(size: 24)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                gap(),
+                TextField(
+                  controller: _field,
+                  style: kaFieldText(ka),
+                  decoration: kaFieldDecoration(ka, prefixText: '@'),
+                ),
+                gap(),
                 const Wrap(
                   spacing: KaSpace.m,
                   children: [
@@ -227,6 +273,81 @@ class _KaGalleryState extends State<KaGallery> {
                   title: 'Middlemarch',
                   subtitle: 'George Eliot',
                   folio: 'New',
+                ),
+              ]),
+              section('Panels & figures', [
+                KaRuledPanel(
+                  eyebrow: 'Today',
+                  child: Text(
+                    'Twenty-two minutes, and a chapter finished.',
+                    style: ka.serif(size: 16),
+                  ),
+                ),
+                gap(),
+                const KaFigureRow(
+                  figures: [
+                    KaFigure(value: '14', label: 'Day streak'),
+                    KaFigure(value: '3', label: 'Books'),
+                    KaFigure(value: '412', label: 'WPM'),
+                  ],
+                ),
+                gap(),
+                Wrap(
+                  spacing: KaSpace.l,
+                  runSpacing: KaSpace.m,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const KaMonogram(text: 'IS', seed: 'ishmael'),
+                    const KaMonogram(text: 'QQ', seed: 'queequeg'),
+                    const KaMonogram(
+                      text: 'SB',
+                      seed: 'starbuck',
+                      highlight: true,
+                    ),
+                    KaSlip(
+                      child: Text(
+                        'Moved to Finished.',
+                        style: ka.serif(size: 15, style: FontStyle.italic),
+                      ),
+                    ),
+                  ],
+                ),
+              ]),
+              section('Menus & bands', [
+                const KaPopover(
+                  child: KaMenu<int>(
+                    items: [
+                      KaMenuItem(value: 0, label: 'Open', selected: true),
+                      KaMenuItem(value: 1, label: 'Add to collection'),
+                      KaMenuItem(value: 2, label: 'Remove', destructive: true),
+                    ],
+                  ),
+                ),
+                gap(),
+                KaBand(
+                  edge: KaBandEdge.top,
+                  padding: const EdgeInsets.symmetric(vertical: KaSpace.xs),
+                  child: Row(
+                    children: [
+                      KaIconButton(
+                        icon: context.icons.contents,
+                        tooltip: 'Contents',
+                        onPressed: () {},
+                      ),
+                      const Spacer(),
+                      KaIconButton(
+                        icon: context.icons.bookmark,
+                        tooltip: 'Bookmark',
+                        selected: true,
+                        onPressed: () {},
+                      ),
+                      KaIconButton(
+                        icon: context.icons.more,
+                        tooltip: 'More',
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
                 ),
               ]),
               section('Lists', [
@@ -293,7 +414,7 @@ class _KaGalleryState extends State<KaGallery> {
               ]),
               section('Sheet', [
                 SizedBox(
-                  height: 270,
+                  height: 330,
                   child: KaSheet(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -304,10 +425,25 @@ class _KaGalleryState extends State<KaGallery> {
                           onClose: () {},
                           closeTooltip: 'Close',
                         ),
-                        const KaIndexRow(title: 'Loomings', folio: '1'),
+                        const KaIndexRow(
+                          title: 'Loomings',
+                          folio: '1',
+                          current: false,
+                          dense: true,
+                        ),
                         const KaIndexRow(
                           title: 'The Carpet-Bag',
                           folio: '9',
+                          current: true,
+                          currentLabel: "You're here",
+                          dense: true,
+                        ),
+                        const KaIndexRow(
+                          title: 'The Spouter-Inn',
+                          folio: '14',
+                          current: false,
+                          depth: 1,
+                          dense: true,
                         ),
                       ],
                     ),

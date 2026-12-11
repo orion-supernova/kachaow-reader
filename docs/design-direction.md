@@ -116,7 +116,7 @@ at the regular icon weight; colour from `IconTheme` unless given.
 
 To change a mark, change its painter in `ka_marks.dart`: every use follows.
 Buttons that take an `IconData` take a `glyph:` widget for marks
-(`KaButton`, `KaIconButton`, `KaGlassIconButton`, `ReaderTopButton`);
+(`KaButton`, `KaIconButton`, `ReaderTopButton`);
 `KaIconBadge` takes `mark:`; `ProFeatureCopy` carries an optional `mark`.
 
 ### Buttons and controls (`ka_controls.dart`, `ka_fields.dart`)
@@ -144,8 +144,18 @@ search uses it: library, settings (with its platform way out as
 `trailing`), the reader's search sheet, licenses.
 
 Results are set as an **index**: `KaIndexRow({title, subtitle, folio,
-leading, onTap, semanticLabel})`, a title, a dotted leader and a folio (a
-page number, a percentage, New), with hairlines between entries.
+leading, trailing, onTap, semanticLabel})`, a title, a dotted leader and a
+folio (a page number, a percentage, New), with hairlines between entries.
+For a table of contents, `current: true/false` reserves a margin and puts
+the pivot dot beside the entry you're in (never a tinted card),
+`currentLabel` adds a small-caps "You're here" under it, `depth` indents
+sub-chapters and `dense` tightens long lists.
+
+Text fields that aren't searches use `kaFieldDecoration(ka, …)` and
+`kaFieldText(ka)` (`ka_text_field.dart`): no fill, a hairline that turns to
+an ink rule on focus, an italic serif hint. Choices with more than three
+options are `KaChoiceWords` (`ka_choice_words.dart`): small-caps words that
+wrap, the pivot dot under the chosen one.
 
 ### Lists and headers (`ka_surfaces.dart`, `ka_states.dart`)
 
@@ -157,6 +167,31 @@ page number, a percentage, New), with hairlines between entries.
 | `KaSectionHeader({title, detail, actionLabel, onAction})` | A section on a page: display title, rule, margin-note detail, small-caps action with the dot |
 | `KaLargeTitle` (`lib/core/widgets/ka_page.dart`) | A page title: display type, the dot, optional double rule |
 | `KaPage` | The page scaffold: paper, lamplight, large title, compact bar on scroll (paper and a rule, no blur), back |
+
+### Panels, figures, slips (`ka_panel.dart`)
+
+| Component | When to use |
+| --- | --- |
+| `KaRuledPanel({child, eyebrow, mark, selected, onTap})` | Instead of a rounded card: a section rule on top (double when `selected`), a small-caps eyebrow led by the dot, a hairline under. Plans, stats sections, the Pro card, social cards |
+| `KaFigure({value, label, note})` / `KaFigureRow({figures})` | A number set as a figure: display numeral over a small-caps label; a row of them divided by vertical hairlines |
+| `KaChoiceFrame({child, selected, label, badge})` | A visual choice (a page theme, a font, a Line Guide style): a hairline frame that turns to an ink rule when chosen, the name under it and the pivot dot under that. Give the child its own height |
+| `KaSlip({child, liveRegion})` | A small piece of raised paper laid on the page: toasts, undo, hints, the search term in the reader, notices |
+| `KaBand({child, edge})` | A paper band with a rule on one edge: the reader's title line and action bar, the library's pinned header |
+| `KaMonogram({text, seed, highlight})` (`ka_monogram.dart`) | A person or club: ink initials (or an emoji) in a ring of a pigment chosen from the seed; `highlight` gives a heavy ring and the dot |
+
+### Menus and popovers (`ka_popover.dart`)
+
+Anything anchored to a button opens with `showKaPopover(context, anchor:,
+builder:)` or, for a list of choices, `showKaMenu(context, anchor:,
+items:)`. The material is `KaPopover`: raised paper with square shoulders
+(`KaSheet(deckle: false)`) and a float shadow. A menu is `KaMenu` of
+`KaMenuItem({value, label, icon, selected, destructive})`: serif rows with
+hairlines between, the pivot dot on the chosen one, a section rule before
+destructive ones. `KaMenuRow` is one row for hand-built menus.
+`KaAnchoredLayout` places the panel: it grows away from the anchor (above
+it in the lower half of the screen, aligned to its nearer edge). Used by
+the reader's choice menus, the Line Guide menu, the mode picker and the
+library's menus. Reduce motion shows them at once.
 
 ### States (`ka_states.dart`)
 
@@ -240,46 +275,66 @@ progress line with time left; one primary action; a plain "Add to
 collection"; collections as words with dots; "Your reading" as display
 numerals between hairlines; About with a drop cap; Details as a ruled list.
 
-## Guidance for phase 2
+## The reader
 
-Use the components above; don't rebuild them. In particular:
+The reading surface stays as it is: no grain on the page, nothing moving
+while you read. The chrome is set like a book's running head and foot:
 
-- **Reader modes.** The reading surface itself stays as it is (no grain on
-  the page, nothing moving while reading). Restyle the chrome: the glass
-  circles (`ReaderTopButton`, `KaGlassIconButton`) become bare ink glyphs
-  on a paper band with a rule, the mode picker and Aa sheet become
-  `KaSheet` panels with `KaSheetHeader`, `KaSegmented` and `KaSwitch`.
-  The contents list should be a `KaIndexRow` index with folios (today the
-  current chapter is a tinted rounded card: make it the dot plus ink
-  instead). In Read mode, move the "more" (…) button from the top right
-  to the bottom right, into the action bar beside full screen.
-- **Stats.** Big numbers in `ka.displayNumeral`, labels in small caps,
-  charts drawn as ink lines ending in the dot, hairlines instead of cards.
-  The streak badge's ring is already a hairline.
-- **Onboarding.** Book objects and drop caps; `KaButton` primary for the
-  one way forward; no illustrations with gradients.
-- **Paywall.** The hero capsule and the tier picker already use the seal.
-  Replace the rounded tinted tier cards with ruled panels; feature lists
-  with `KaIconBadge`. The night panel takes the ink theme for its
-  contents (`NightPanel` wraps them in it).
-- **Settings.** Groups are already `KaGroup` and rows `KaListRow`; the Pro
-  card is still a rounded night card; make it a ruled panel with the seal.
-  `SettingChoiceChips` should become `KaSegmented` or small-caps words.
-- **Social and clubs.** Avatars as ink monograms in a ring; lists as
-  `KaGroup`; invitations as `KaSheet` with `KaSheetHeader`.
-- **Sheets and dialogs.** All through `showKaSheet` / `showReaderPanel`
-  and `showKaDialog`. Menus anchored to a button (`showReaderChoiceMenu`,
-  `showLineGuideMenu`, the mode picker, `showLibraryMenu`) are still their
-  own popovers: give them the `KaSheet(deckle: false)` material.
-- Before adding a widget to a feature, check the gallery. If a pattern
-  appears twice, it belongs in `lib/core/ui/`.
+- **Title line.** A paper band with a rule under it: the book's title in
+  small caps, a small dot, the chapter in italic serif. Bare ink glyphs at
+  the ends (no glass circles), a few points down so a drag from the very
+  top edge still turns the page.
+- **Action bar.** A paper band with a rule over it, the same in every mode.
+  The mode (glyph, small-caps name and a chevron) on the left; contents,
+  Aa, bookmark, full screen and **more (…)** on the right, the more glyph
+  last. The scrubber is a hairline with ink fill and the pivot dot as its
+  knob (hollow when locked); the readout is italic serif figures.
+- **Mode picker, choice menus, Line Guide menu** are popovers (above).
+- **Aa, the reader menu, contents, search** are `KaSheet` panels with
+  `KaSheetHeader`, `KaSegmented`, `KaSwitch` and `KaChoiceFrame`. Contents
+  is a `KaIndexRow` index with the dot in the margin beside the current
+  chapter and "You're here" under it; bookmarks and notes are ruled index
+  entries, never tinted cards. Notes filter by small-caps "All" and the
+  ink dots, ringed in ink when chosen.
+- **Listen and Speed** follow the same bands and glyphs. The narrated
+  sentence sits between two rules on the page; the cover is the book
+  object, turned a little on its spine. Notices (Take a break, the
+  screen-reader notice, undo, hints) are `KaSlip`s.
+
+## Other screens
+
+- **Library.** The pinned header turns to solid paper within a few points
+  of scrolling, with a band rule under it, so books never show through.
+- **Stats.** Sections are `KaRuledPanel`s; numbers are figures; the goal
+  ring is an ink ring with the dot; the 7/14-day chart is stems ending in
+  dots with a dotted goal line labelled in the margin; the heatmap is a
+  dot calendar.
+- **Paywall and Pro.** Plans, tiers and notices are ruled panels with the
+  seal; the compare table uses filled and hollow dots; benefits use
+  `KaIconBadge`. The Pro card in Settings is a ruled panel with the seal.
+- **Settings.** Category pages open with their blurb; values are italic
+  serif; choices are `KaSegmented` (up to three) or `KaChoiceWords`.
+- **Onboarding.** Paper plates with hairline frames for the demos, choices
+  as ruled rows with the dot, a dotted progress line, drop caps on the
+  welcome and first-book steps, the sample book standing on a shelf.
+- **Social and clubs.** `KaMonogram` avatars and badges, ruled panels for
+  cards, writing-line fields, the dot plus a number for unread counts.
+- **Ask** is a note in the margin: a writing line with the dot, your
+  question in italic serif ruled off at the side, quick prompts as an index.
+- **Toasts** are slips; dialogs use the shared field style.
+
+Before adding a widget to a feature, check the gallery. If a pattern
+appears twice, it belongs in `lib/core/ui/`.
 
 ## What is not migrated yet
 
-- Literals: the baseline lists them per file (colours mostly in covers,
-  charts, celebration art and the paywall; durations in reader motion).
-- The reader chrome (glass buttons, action bar, mode picker, Aa sheet,
-  contents rows), stats, onboarding, paywall layout, settings previews,
-  social and clubs layouts: they compose the new components where they
-  use shared ones, but their own layouts are unchanged.
-- Anchored popover menus (listed above) keep their own rounded cards.
+- Literals: 43 remain (from 451). They are timers in logic (playback,
+  notifications, the page-turn physics), book typography sizes that follow
+  the reader's own settings, and text painted at fixed sizes inside the
+  settings previews and celebration art.
+- `GoalHistoryCard` (Milestones), `TryItPill` and `PreviewCard` in the
+  settings previews are still rounded.
+- The account, profile-setup and club screens use the shared pieces but
+  keep their own layouts.
+- `KaGlass` is left only on the mini player, which floats over moving
+  content. The glass button (`KaGlassIconButton`) is gone.

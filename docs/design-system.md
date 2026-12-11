@@ -186,8 +186,8 @@ Everything below is in `lib/core/ui/`, exported by `ka_ui.dart`.
   optional quiet count, an optional text action.
 * **`KaTag`**: small label pills ("New", "Finished", formats), with tones
   for sitting on paper or on cover art.
-* **`KaGlass`**, **`KaGlassIconButton`**: glass panes and round glass
-  buttons.
+* **`KaGlass`**: a glass pane, left only on the mini player (see
+  [Design direction](design-direction.html) for its replacements).
 * **`KaButton`** (primary, ink, tonal, plain): the primary is lit from
   above (its fill settles a shade deeper toward the foot, never lighter
   than `accentFill`, so white text keeps AA) and glows softly in the
