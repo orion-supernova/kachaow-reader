@@ -161,6 +161,12 @@ void main() {
 
     expect(find.textContaining('photo.jpg'), findsOneWidget);
     expect(channel.queue, isEmpty);
+    // Handled, so its copy (the folder the native side made) is removed:
+    // that's what takes it off the native queue.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    expect(dir.existsSync(), isFalse);
 
     // Let the toast time out before the tree goes away.
     await tester.pump(const Duration(seconds: 6));
