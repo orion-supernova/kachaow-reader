@@ -9124,6 +9124,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can change your username again on {date}.'**
   String socialErrCooldownUntil(String date);
+
+  /// No description provided for @vo4CloudUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {limit} characters left this month'**
+  String vo4CloudUsage(String left, String limit);
+
+  /// No description provided for @vo4CloudAllowanceLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {limit} characters left · renews {date}'**
+  String vo4CloudAllowanceLeft(String left, String limit, String date);
+
+  /// No description provided for @vo4CloudModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get vo4CloudModel;
+
+  /// No description provided for @vo4CloudModelQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Best quality'**
+  String get vo4CloudModelQuality;
+
+  /// No description provided for @vo4CloudModelFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster start'**
+  String get vo4CloudModelFast;
+
+  /// Reader top bar button that opens Ask, a chat about the current book.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get askButton;
+
+  /// No description provided for @askTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about this book'**
+  String get askTooltip;
+
+  /// No description provided for @askGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask me anything about what you’ve read so far.'**
+  String get askGreeting;
+
+  /// Quiet line in the Ask sheet: answers never use pages past the reader's position.
+  ///
+  /// In en, this message translates to:
+  /// **'Only uses the pages you’ve reached'**
+  String get askSpoilerNote;
+
+  /// No description provided for @askQuickSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize what I’ve read so far'**
+  String get askQuickSummary;
+
+  /// No description provided for @askQuickChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Main points of this chapter'**
+  String get askQuickChapter;
+
+  /// No description provided for @askQuickExplainRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain the part I just read'**
+  String get askQuickExplainRead;
+
+  /// No description provided for @askQuickExplainHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain the part I just heard'**
+  String get askQuickExplainHeard;
+
+  /// No description provided for @askFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about the book…'**
+  String get askFieldHint;
+
+  /// No description provided for @askSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get askSend;
+
+  /// No description provided for @askStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get askStop;
+
+  /// No description provided for @askThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get askThinking;
+
+  /// No description provided for @askCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get askCopy;
+
+  /// No description provided for @askCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer copied'**
+  String get askCopied;
+
+  /// No description provided for @askReadAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get askReadAloud;
+
+  /// No description provided for @askStopReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get askStopReading;
+
+  /// No description provided for @askClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear conversation'**
+  String get askClear;
+
+  /// No description provided for @askClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this conversation?'**
+  String get askClearTitle;
+
+  /// No description provided for @askClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The questions and answers for this book will be removed from this device.'**
+  String get askClearBody;
+
+  /// No description provided for @askClearAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get askClearAction;
+
+  /// No description provided for @askYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get askYou;
+
+  /// No description provided for @askAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get askAnswer;
+
+  /// Free questions left today in Ask.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 free question left today} other{{count} free questions left today}}'**
+  String askRemaining(int count);
+
+  /// No description provided for @askOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s today’s free questions'**
+  String get askOutTitle;
+
+  /// Free daily Ask allowance used up.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask {count} questions a day for free. With Pro you can ask as much as you like.'**
+  String askOutBody(int count);
+
+  /// No description provided for @askSeePro.
+  ///
+  /// In en, this message translates to:
+  /// **'See Pro'**
+  String get askSeePro;
+
+  /// No description provided for @askErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t answer that one. Try again in a moment.'**
+  String get askErrorBody;
+
+  /// No description provided for @askErrorSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t answer about this part. It may be too sensitive.'**
+  String get askErrorSensitive;
+
+  /// No description provided for @askErrorLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers in this language aren’t available on this device yet.'**
+  String get askErrorLanguage;
+
+  /// No description provided for @askErrorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'It’s busy right now. Try again in a moment.'**
+  String get askErrorBusy;
+
+  /// No description provided for @askErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t connect. Check your connection and try again.'**
+  String get askErrorNetwork;
+
+  /// No description provided for @askTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get askTryAgain;
+
+  /// No description provided for @askOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Apple Intelligence'**
+  String get askOffTitle;
+
+  /// No description provided for @askOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.'**
+  String get askOffBody;
+
+  /// No description provided for @askNotReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost ready'**
+  String get askNotReadyTitle;
+
+  /// No description provided for @askNotReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The model that writes answers is still getting ready on this device. Try again in a little while.'**
+  String get askNotReadyBody;
+
+  /// No description provided for @askLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s all for today'**
+  String get askLimitTitle;
+
+  /// No description provided for @askLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve reached today’s limit on this device. Try again tomorrow.'**
+  String get askLimitBody;
+
+  /// No description provided for @askUltraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask needs Ultra on this device'**
+  String get askUltraTitle;
+
+  /// No description provided for @askUltraBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can’t write answers on its own. With Ultra, answers come from our servers instead.'**
+  String get askUltraBody;
+
+  /// No description provided for @askUnsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this device yet'**
+  String get askUnsupportedTitle;
+
+  /// No description provided for @askUnsupportedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask needs a phone that can write answers on its own, and this one can’t yet.'**
+  String get askUnsupportedBody;
+
+  /// No description provided for @askCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get askCheckAgain;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -62,6 +62,8 @@ URL is `https://kachaow-api.walhallaa.com/v1` (it appends `/voices`, `/tts`,
 | `/v1/quota` | GET | Pro | `{plan, unit: "credits", limit, used, remaining, resetsAt, periodStart, maxCharsPerRequest, charsPerMinute, defaultTier, tiers: [{id, weight, minutesLeft, minutesTotal}]}` |
 | `/v1/devices` | GET | Pro | `{devices: [{id, name, lastSeenAt, current}], max, activeWindowDays}` (works for a refused device too) |
 | `/v1/devices/remove` | POST | Pro + active device | `{id}` → `{devices, max}` |
+| `/v1/ask` | GET | none | `{available: true}`, or 503 `ask_unavailable` when `ANTHROPIC_API_KEY` is unset (the app then hides the cloud option) |
+| `/v1/ask` | POST | Pro for now (Ultra planned, see `lib/ask/handlers.ts`) | `{question, context, book: {title, author?}, history?: [{role, text}]}` → NDJSON stream of `{"type":"text","text"}` lines, then `{"type":"done"}` or `{"type":"error","code"}`. Ask's cloud fallback (`claude-haiku-5-5`); `context` is the spoiler-safe book text the app built |
 
 Headers: `X-RC-App-User-Id: <Purchases.appUserID>` (required for `tts`,
 `quota`, `devices`), `X-Device-Id: <random install id>` and
@@ -141,6 +143,7 @@ All configuration is Convex deployment env vars (not files):
 
 | Name | Secret | Default | |
 |---|---|---|---|
+| `ANTHROPIC_API_KEY` | no | – | Ask's cloud fallback (`/v1/ask`); unset turns it off (503) |
 | `ELEVENLABS_API_KEY` | yes | – | company key restricted to *Text to Speech* + *Voices (read)*, with a monthly credit limit |
 | `REVENUECAT_SECRET_KEY` | yes | – | RevenueCat **secret** v1 key (`sk_…`), Project settings → API keys (fallback when v2 isn't set) |
 | `REVENUECAT_V2_SECRET_KEY` | yes | – | v2 secret key (read-only: customer_information subscriptions / purchases / entitlements read). Needed for per-purchase allowances of subscriptions |

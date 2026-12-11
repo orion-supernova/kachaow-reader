@@ -56,5 +56,8 @@ import UserNotifications
         result(["model": machine, "kind": UIDevice.current.model])
       }
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AskPlugin") {
+      AskPlugin.register(with: registrar)
+    }
   }
 }

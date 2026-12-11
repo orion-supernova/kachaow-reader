@@ -5091,4 +5091,161 @@ class AppLocalizationsTr extends AppLocalizations {
   String socialErrCooldownUntil(String date) {
     return 'Kullanıcı adını $date tarihinde yeniden değiştirebilirsin.';
   }
+
+  @override
+  String vo4CloudUsage(String left, String limit) {
+    return 'Bu ay $limit karakterden $left kaldı';
+  }
+
+  @override
+  String vo4CloudAllowanceLeft(String left, String limit, String date) {
+    return 'Bu ay $limit karakterden $left kaldı · $date tarihinde yenilenir';
+  }
+
+  @override
+  String get vo4CloudModel => 'Model';
+
+  @override
+  String get vo4CloudModelQuality => 'En iyi kalite';
+
+  @override
+  String get vo4CloudModelFast => 'Daha hızlı başlar';
+
+  @override
+  String get askButton => 'Sor';
+
+  @override
+  String get askTooltip => 'Bu kitapla ilgili soru sor';
+
+  @override
+  String get askGreeting => 'Şimdiye kadar okuduğun kısımla ilgili bana istediğini sorabilirsin.';
+
+  @override
+  String get askSpoilerNote => 'Yalnızca ulaştığın sayfaları kullanır';
+
+  @override
+  String get askQuickSummary => 'Şimdiye kadar okuduklarımı özetle';
+
+  @override
+  String get askQuickChapter => 'Bu bölümün ana noktaları';
+
+  @override
+  String get askQuickExplainRead => 'Az önce okuduğum kısmı açıkla';
+
+  @override
+  String get askQuickExplainHeard => 'Az önce dinlediğim kısmı açıkla';
+
+  @override
+  String get askFieldHint => 'Kitapla ilgili bir şey sor…';
+
+  @override
+  String get askSend => 'Gönder';
+
+  @override
+  String get askStop => 'Durdur';
+
+  @override
+  String get askThinking => 'Düşünüyor…';
+
+  @override
+  String get askCopy => 'Kopyala';
+
+  @override
+  String get askCopied => 'Yanıt kopyalandı';
+
+  @override
+  String get askReadAloud => 'Sesli oku';
+
+  @override
+  String get askStopReading => 'Okumayı durdur';
+
+  @override
+  String get askClear => 'Sohbeti temizle';
+
+  @override
+  String get askClearTitle => 'Bu sohbet silinsin mi?';
+
+  @override
+  String get askClearBody => 'Bu kitapla ilgili sorular ve yanıtlar bu cihazdan silinecek.';
+
+  @override
+  String get askClearAction => 'Temizle';
+
+  @override
+  String get askYou => 'Sen';
+
+  @override
+  String get askAnswer => 'Yanıt';
+
+  @override
+  String askRemaining(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bugün $count ücretsiz soru hakkın kaldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get askOutTitle => 'Bugünkü ücretsiz soruların bitti';
+
+  @override
+  String askOutBody(int count) {
+    return 'Her gün $count soruyu ücretsiz sorabilirsin. Pro ile dilediğin kadar soru sorabilirsin.';
+  }
+
+  @override
+  String get askSeePro => 'Pro’ya göz at';
+
+  @override
+  String get askErrorBody => 'Bu soruya yanıt veremedim. Birazdan yeniden dene.';
+
+  @override
+  String get askErrorSensitive => 'Bu kısımla ilgili yanıt veremedim. Fazla hassas bir içerik olabilir.';
+
+  @override
+  String get askErrorLanguage => 'Bu dilde yanıtlar bu cihazda henüz kullanılamıyor.';
+
+  @override
+  String get askErrorBusy => 'Şu an yoğunluk var. Birazdan yeniden dene.';
+
+  @override
+  String get askErrorNetwork => 'Bağlantı kurulamadı. İnternet bağlantını kontrol edip yeniden dene.';
+
+  @override
+  String get askTryAgain => 'Yeniden dene';
+
+  @override
+  String get askOffTitle => 'Apple Intelligence’ı aç';
+
+  @override
+  String get askOffBody => 'Yanıtları cihazında Apple Intelligence yazar. Ayarlar › Apple Intelligence ve Siri bölümünden aç, sonra buraya dön.';
+
+  @override
+  String get askNotReadyTitle => 'Neredeyse hazır';
+
+  @override
+  String get askNotReadyBody => 'Yanıtları yazacak model bu cihazda hâlâ hazırlanıyor. Biraz sonra yeniden dene.';
+
+  @override
+  String get askLimitTitle => 'Bugünlük bu kadar';
+
+  @override
+  String get askLimitBody => 'Bu cihazdaki günlük sınıra ulaştın. Yarın yeniden dene.';
+
+  @override
+  String get askUltraTitle => 'Bu cihazda Sor özelliği için Ultra gerekiyor';
+
+  @override
+  String get askUltraBody => 'Bu cihaz yanıtları kendi başına yazamıyor. Ultra ile yanıtlar sunucularımızdan gelir.';
+
+  @override
+  String get askUnsupportedTitle => 'Bu cihazda henüz yok';
+
+  @override
+  String get askUnsupportedBody => 'Sor özelliği, yanıtları kendi başına yazabilen bir telefon gerektiriyor. Bu cihaz henüz bunu yapamıyor.';
+
+  @override
+  String get askCheckAgain => 'Yeniden kontrol et';
 }

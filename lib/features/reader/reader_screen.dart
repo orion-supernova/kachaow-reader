@@ -65,6 +65,8 @@ import 'reader_icons.dart';
 import 'reader_light.dart';
 import 'reader_sheets.dart';
 import 'reader_wellbeing.dart';
+import '../ask/ask_controller.dart' show AskBook;
+import '../ask/ask_sheet.dart' show openAskSheet;
 import 'sentence_flash_view.dart';
 import 'sentence_window.dart';
 import 'session_recorder.dart';
@@ -375,8 +377,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       bookId: widget.book.id,
       title: widget.book.title,
       author: widget.book.author,
-      isAudio: () =>
-          ref.read(settingsProvider).readingMode == ReaderMode.audio,
+      isAudio: () => ref.read(settingsProvider).readingMode == ReaderMode.audio,
       isPlaying: () => _controller.isPlaying,
     );
     final settings = ref.read(settingsProvider);
@@ -722,6 +723,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     final isBook = settings.isGuidedBook;
     final isNormal = settings.readingMode == ReaderMode.normal;
     final isAudio = settings.readingMode == ReaderMode.audio;
+    // Ask runs on the phone's own model (or, for Ultra, our servers): iOS
+    // and Android only.
+    final askOffered =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android);
     // Focus Mode hides the chrome while playing — in flash modes it leaves
     // just the word; in Book mode it leaves the page + moving highlight, and a
     // tap anywhere on the page pauses and brings the chrome back. Normal mode
@@ -1044,6 +1051,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                           : chapterTitleAt(_chapters, index),
                       onLineGuide: isNormal && settings.lineGuideEnabled
                           ? _showLineGuideMenu
+                          : null,
+                      onAsk: askOffered && (isNormal || isAudio)
+                          ? () => _showAsk(listening: isAudio)
                           : null,
                     ),
                   ),
@@ -1651,6 +1661,41 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         chapter: c,
         currentToken: _controller.index,
       ),
+    );
+  }
+
+  /// The book as Ask sees it (lib/features/ask/).
+  late final AskBook _askBook = AskBook(
+    id: widget.book.id,
+    title: widget.book.title,
+    author: widget.book.author,
+    language: widget.book.language,
+    tokens: widget.tokens,
+    paragraphs: _paragraphs,
+    chapters: _chapters,
+    cover: widget.book,
+  );
+
+  /// Where Ask's reach ends: the last word on the visible page in Read
+  /// mode, else the word being spoken. Never beyond it.
+  int _askPosition() {
+    if (ref.read(settingsProvider).readingMode == ReaderMode.normal) {
+      final end = _normalController.status.value?.endToken;
+      if (end != null) return end;
+    }
+    return _controller.index;
+  }
+
+  void _showAsk({required bool listening}) {
+    _normalController.flushPosition();
+    openAskSheet(
+      context,
+      book: _askBook,
+      position: _askPosition,
+      listening: listening,
+      onBeforeSpeak: () {
+        if (_controller.isPlaying) _controller.pause();
+      },
     );
   }
 

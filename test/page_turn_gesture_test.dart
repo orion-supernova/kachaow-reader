@@ -8,6 +8,7 @@ import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
+import 'package:kachaow_reader/features/ask/ask_sheet.dart';
 import 'package:kachaow_reader/features/reader/normal_book_view.dart';
 import 'package:kachaow_reader/features/reader/paged/page_turn.dart';
 import 'package:kachaow_reader/features/reader/paged/paged_book_view.dart';
@@ -373,6 +374,20 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('a tap on Ask opens it and leaves the page alone', (
+      tester,
+    ) async {
+      await _pumpReader(tester, PageTurnStyle.curl);
+      final ask = find.byTooltip('Ask about this book');
+      expect(ask, findsOneWidget);
+      final before = _status(tester).page;
+      await tester.tap(ask);
+      await _settle(tester);
+      expect(find.byType(AskSheet), findsOneWidget);
+      expect(_turn(tester), isNull);
+      expect(_status(tester).page, before);
+    });
 
     testWidgets('a vertical swipe never starts a curl', (tester) async {
       await _pumpReader(tester, PageTurnStyle.curl);

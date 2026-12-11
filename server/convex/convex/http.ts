@@ -6,6 +6,7 @@
  */
 import { httpRouter } from 'convex/server';
 
+import * as ask from './ask/routes';
 import { auth } from './auth';
 import * as social from './social/http';
 import * as tts from './tts/routes';
@@ -20,6 +21,8 @@ for (const method of ['GET', 'POST'] as const) {
   http.route({ path: '/v1/quota', method, handler: tts.quota });
   http.route({ path: '/v1/devices', method, handler: tts.devices });
   http.route({ path: '/v1/devices/remove', method, handler: tts.removeDevice });
+  // Ask about the book (cloud fallback; see convex/ask/routes.ts).
+  http.route({ path: '/v1/ask', method, handler: ask.ask });
 }
 
 // Social: invite links / QR codes, and Android's Sign in with Apple bounce.

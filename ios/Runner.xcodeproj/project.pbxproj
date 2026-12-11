@@ -32,6 +32,7 @@
 		A1F0C0DE2F00000100000001 /* IncomingFilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0C0DE2F00000100000002 /* IncomingFilesPlugin.swift */; };
 		A99130FCC18CBFA90249BA7C /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C817EC36B3D6054B3D79D4BF /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1B2C3D42F0000000000C002 /* RecapsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F0000000000C001 /* RecapsPlugin.swift */; };
+		A1B2C3D42F0000000000C004 /* AskPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F0000000000C003 /* AskPlugin.swift */; };
 		AA917867427BA939893595E3 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BA6924D61CEDB15403B940EA /* SwiftUI.framework */; };
 		AD7AC3BDBB09AD9C489E1DFA /* ListenWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B94D69A89403E9977C7747DB /* ListenWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B4A5303B9CF5B50BD8BCB66E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BA8EDE4FDFF1C4C69A4DB9EF /* Foundation.framework */; };
@@ -138,6 +139,7 @@
 		A1B2C3D42F0000000000B001 /* VoiceCatalogPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceCatalogPlugin.swift; sourceTree = "<group>"; };
 		A1F0C0DE2F00000100000002 /* IncomingFilesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingFilesPlugin.swift; sourceTree = "<group>"; };
 		A1B2C3D42F0000000000C001 /* RecapsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapsPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D42F0000000000C003 /* AskPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskPlugin.swift; sourceTree = "<group>"; };
 		B94D69A89403E9977C7747DB /* ListenWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ListenWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BA6924D61CEDB15403B940EA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		BA8EDE4FDFF1C4C69A4DB9EF /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -279,6 +281,7 @@
 				7884E86B2EC3CC0A00C636F5 /* OcrPlugin.swift */,
 				A1B2C3D42F0000000000A001 /* LookupPlugin.swift */,
 				A1B2C3D42F0000000000C001 /* RecapsPlugin.swift */,
+				A1B2C3D42F0000000000C003 /* AskPlugin.swift */,
 				A1B2C3D42F0000000000B001 /* VoiceCatalogPlugin.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				4A9180DA0A979D1A26AF1F4F /* Runner.entitlements */,
@@ -643,6 +646,7 @@
 				7884E86C2EC3CC0A00C636F6 /* OcrPlugin.swift in Sources */,
 				A1B2C3D42F0000000000A002 /* LookupPlugin.swift in Sources */,
 				A1B2C3D42F0000000000C002 /* RecapsPlugin.swift in Sources */,
+				A1B2C3D42F0000000000C004 /* AskPlugin.swift in Sources */,
 				5CF121EBF488228A676DC146 /* LiveActivityPlugin.swift in Sources */,
 				C63AA2469D1FCC60F7A372C1 /* ListenActivityShared.swift in Sources */,
 				A1B2C3D42F0000000000B002 /* VoiceCatalogPlugin.swift in Sources */,

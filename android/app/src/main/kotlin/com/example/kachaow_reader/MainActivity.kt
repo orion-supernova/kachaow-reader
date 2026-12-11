@@ -1,5 +1,6 @@
 package com.example.kachaow_reader
 
+import com.kachaow.reader.AskPlugin
 import com.kachaow.reader.ExportFolderPlugin
 import com.kachaow.reader.HomeWidgetPlugin
 import com.kachaow.reader.IncomingFilesPlugin
@@ -36,5 +37,7 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        // Ask about the book: Gemini Nano on device, where available.
+        flutterEngine.plugins.add(AskPlugin())
     }
 }

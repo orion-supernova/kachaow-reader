@@ -125,11 +125,9 @@ function entitlementCache(ctx: ActionCtx): EntitlementCache {
   };
 }
 
-function depsFor(ctx: ActionCtx): ProxyDeps {
-  return {
-    fetch: fetchFn,
-    elevenLabsKey: () => env('ELEVENLABS_API_KEY'),
-    entitlements: new EntitlementChecker({
+/** The RevenueCat check shared by Studio Voices and Ask (Pro/Ultra, purchase key, cached). */
+export function entitlementCheckerFor(ctx: ActionCtx): EntitlementChecker {
+  return new EntitlementChecker({
       fetch: fetchFn,
       apiKey: () => env('REVENUECAT_SECRET_KEY'),
       entitlementId: env('RC_ENTITLEMENT_ID') || 'pro',
@@ -146,7 +144,14 @@ function depsFor(ctx: ActionCtx): ProxyDeps {
         const ids = env('RC_LIFETIME_PRODUCT_IDS').split(',').map((s) => s.trim()).filter(Boolean);
         return ids.length ? ids : DEFAULT_LIFETIME_PRODUCT_IDS;
       },
-    }),
+    });
+}
+
+function depsFor(ctx: ActionCtx): ProxyDeps {
+  return {
+    fetch: fetchFn,
+    elevenLabsKey: () => env('ELEVENLABS_API_KEY'),
+    entitlements: entitlementCheckerFor(ctx),
     quota: quotaStore(ctx),
     voices,
     // Credits per month by tier (PRO_MONTHLY_CREDITS, ULTRA_MONTHLY_CREDITS),
