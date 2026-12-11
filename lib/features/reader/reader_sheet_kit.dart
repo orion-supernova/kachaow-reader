@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
 import '../../core/format/letter_case.dart';
-import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 
@@ -298,43 +297,17 @@ class _PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    const radius = BorderRadius.all(Radius.circular(22));
+    // The same sheet material as on phones ([KaSheet]), lifted off the
+    // page: a straight, ruled top instead of the deckle.
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.5 : 0.14),
-            blurRadius: 40,
-            offset: const Offset(0, 18),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.3 : 0.05),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(KaRadius.xs),
+        boxShadow: KaShadows.float(ka),
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Material(
-          type: MaterialType.canvas,
-          color: ka.surfaceRaised,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.07),
-                width: 0.6,
-              ),
-            ),
-            child: child,
-          ),
-        ),
+      child: KaSheet(
+        deckle: false,
+        grabber: false,
+        child: Material(type: MaterialType.transparency, child: child),
       ),
     );
   }
@@ -759,15 +732,9 @@ class ReaderCloseButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return KaIconButton(
-      icon: context.icons.close,
-      tooltip: tooltip,
-      size: 30,
-      iconSize: 15,
-      color: ka.inkMuted,
-      onPressed: onTap ?? () => Navigator.of(context).maybePop(),
-    );
-  }
+  Widget build(BuildContext context) => KaCloseButton(
+    tooltip: tooltip,
+    size: 14,
+    onPressed: onTap ?? () => Navigator.of(context).maybePop(),
+  );
 }

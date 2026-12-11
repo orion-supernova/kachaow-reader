@@ -1120,10 +1120,11 @@ class _SearchSheetState extends State<_SearchSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _SearchField(
+                    child: KaSearchField(
                       controller: _field,
                       hint: l10n.readerSearchHint,
                       clearLabel: l10n.rs2ClearSearch,
+                      autofocus: true,
                       onChanged: _onChanged,
                       onSubmitted: _run,
                       onClear: _clear,
@@ -1152,93 +1153,6 @@ class _SearchSheetState extends State<_SearchSheet> {
 
 /// The kit's search field: a recessed rounded well, a glass glyph, no
 /// underline, a clear button once there's text.
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.controller,
-    required this.hint,
-    required this.clearLabel,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-  });
-
-  final TextEditingController controller;
-  final String hint;
-  final String clearLabel;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Container(
-      height: 44,
-      decoration: BoxDecoration(
-        color: ka.fill,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      padding: const EdgeInsets.only(left: 12),
-      child: Row(
-        children: [
-          Icon(context.icons.search, size: 18, color: ka.inkMuted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              onChanged: onChanged,
-              onSubmitted: onSubmitted,
-              cursorColor: ka.accent,
-              style: ka.ui(size: 16),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: ka.ui(size: 16, color: ka.inkFaint),
-                filled: false,
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          if (controller.text.isNotEmpty)
-            KaPressable(
-              onTap: onClear,
-              tooltip: clearLabel,
-              semanticLabel: clearLabel,
-              pressedScale: 0.85,
-              hoverColor: Colors.transparent,
-              child: SizedBox(
-                width: 40,
-                height: 44,
-                child: Center(
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: ka.inkFaint.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      context.icons.close,
-                      size: 11,
-                      color: ka.surfaceRaised,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: 12),
-        ],
-      ),
-    );
-  }
-}
-
 class _SearchRow extends StatelessWidget {
   const _SearchRow({
     required this.hit,

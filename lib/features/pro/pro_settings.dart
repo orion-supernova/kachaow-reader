@@ -67,10 +67,12 @@ class ProSettingsCard extends ConsumerWidget {
                       color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Icon(
-                      pro ? KaGlyphs.sealCheckFill : KaGlyphs.crownFill,
-                      color: const Color(0xFFE23F3F),
-                      size: 24,
+                    child: Center(
+                      child: KaMark.seal(
+                        size: 26,
+                        filled: pro,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -101,25 +103,29 @@ class ProSettingsCard extends ConsumerWidget {
                   const SizedBox(width: 10),
                   // Buying Pro swaps the CTA for a quiet chevron with a
                   // short cross-fade rather than a jump.
-                  AnimatedSwitcher(
-                    duration: Duration(
-                      milliseconds: MediaQuery.disableAnimationsOf(context)
-                          ? 0
-                          : 240,
+                  // Gives way (the label shortens) before the row overflows at
+                  // large text.
+                  Flexible(
+                    child: AnimatedSwitcher(
+                      duration: Duration(
+                        milliseconds: MediaQuery.disableAnimationsOf(context)
+                            ? 0
+                            : 240,
+                      ),
+                      child: !pro
+                          ? KaButton(
+                              key: const ValueKey('settings-pro-try'),
+                              label: l10n.ob4ProCardCta,
+                              onPressed: () =>
+                                  ProPaywall.presenter(context, null),
+                            )
+                          : Icon(
+                              KaGlyphs.caretRight,
+                              key: const ValueKey('settings-pro-caret'),
+                              size: 16,
+                              color: ink.withValues(alpha: 0.5),
+                            ),
                     ),
-                    child: !pro
-                        ? KaButton(
-                            key: const ValueKey('settings-pro-try'),
-                            label: l10n.ob4ProCardCta,
-                            onPressed: () =>
-                                ProPaywall.presenter(context, null),
-                          )
-                        : Icon(
-                            KaGlyphs.caretRight,
-                            key: const ValueKey('settings-pro-caret'),
-                            size: 16,
-                            color: ink.withValues(alpha: 0.5),
-                          ),
                   ),
                 ],
               ),
@@ -218,11 +224,7 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    pro ? KaGlyphs.sealCheckFill : KaGlyphs.crownFill,
-                    size: 30,
-                    color: pro ? const Color(0xFF3B9878) : ka.accent,
-                  ),
+                  KaMark.seal(size: 32, filled: pro, color: ka.ink),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -304,6 +306,7 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                 KaListRow(
                   leading: KaIconBadge(
                     icon: proFeatureCopy(l10n, f).glyph,
+                    mark: proFeatureCopy(l10n, f).mark,
                     color: proFeatureCopy(l10n, f).hue,
                   ),
                   title: proFeatureCopy(l10n, f).title,

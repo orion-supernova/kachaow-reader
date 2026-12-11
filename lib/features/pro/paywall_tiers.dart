@@ -142,14 +142,13 @@ class PaywallTierSwitch extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                KaMark(
                                   t == PaywallTier.pro
-                                      ? KaGlyphs.crownFill
-                                      : KaGlyphs.sparkleFill,
-                                  size: 16,
-                                  color: t == PaywallTier.pro
-                                      ? ka.accent
-                                      : kUltraGold,
+                                      ? KaMarkKind.seal
+                                      : KaMarkKind.ultraSeal,
+                                  size: 18,
+                                  filled: t == value,
+                                  color: t == value ? ka.ink : ka.inkMuted,
                                 ),
                                 const SizedBox(width: 7),
                                 Text(
@@ -180,7 +179,7 @@ class PaywallTierSwitch extends StatelessWidget {
 }
 
 /// One line of a tier's checklist.
-typedef _Feat = (IconData glyph, String text, bool strong);
+typedef _Feat = (IconData glyph, String text, bool strong, KaMarkKind? mark);
 
 /// What the chosen tier brings: a tagline and a checklist, cross-fading
 /// as the tier changes. Ultra opens with "Everything in Pro" and lists
@@ -196,20 +195,21 @@ class PaywallTierSummary extends StatelessWidget {
   static List<_Feat> features(AppLocalizations l10n, PaywallTier t) =>
       switch (t) {
         PaywallTier.pro => [
-          (KaGlyphs.headphonesFill, l10n.uxFeatStudioPreview, false),
-          (KaGlyphs.sparkleFill, l10n.uxFeatAskDevice, false),
+          (KaGlyphs.headphonesFill, l10n.uxFeatStudioPreview, false, null),
+          (KaGlyphs.fileTextFill, l10n.uxFeatAskDevice, false, KaMarkKind.ask),
           for (final f in proBenefitsHere())
             if (f != ProFeature.elevenLabsVoices)
               (
                 proFeatureCopy(l10n, f).glyph,
                 proFeatureCopy(l10n, f).title,
                 false,
+                proFeatureCopy(l10n, f).mark,
               ),
         ],
         PaywallTier.ultra => [
-          (KaGlyphs.crownFill, l10n.uxFeatEverythingInPro, true),
-          (KaGlyphs.speakerHighFill, l10n.uxFeatStudioHours, false),
-          (KaGlyphs.sparkleFill, l10n.uxFeatAskCloud, false),
+          (KaGlyphs.sealCheckFill, l10n.uxFeatEverythingInPro, true, KaMarkKind.seal),
+          (KaGlyphs.speakerHighFill, l10n.uxFeatStudioHours, false, null),
+          (KaGlyphs.fileTextFill, l10n.uxFeatAskCloud, false, KaMarkKind.ask),
         ],
       };
 
@@ -270,7 +270,7 @@ class PaywallTierSummary extends StatelessWidget {
             style: ka.callout,
           ),
           const SizedBox(height: 12),
-          for (final (glyph, text, strong) in features(l10n, tier))
+          for (final (glyph, text, strong, drawn) in features(l10n, tier))
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
@@ -283,7 +283,9 @@ class PaywallTierSummary extends StatelessWidget {
                       color: mark.withValues(alpha: ka.isDark ? 0.2 : 0.13),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(glyph, size: 14, color: mark),
+                    child: drawn != null
+                        ? Center(child: KaMark(drawn, size: 16, color: mark))
+                        : Icon(glyph, size: 14, color: mark),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -245,6 +245,7 @@ class MiniPlayer extends ConsumerWidget {
                             ],
                             KaIconButton(
                               icon: context.icons.close,
+                              glyph: const KaMark.close(size: 15),
                               tooltip: l10n.uxStopListening,
                               filled: false,
                               size: 32,

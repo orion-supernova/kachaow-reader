@@ -40,7 +40,7 @@ class TourSettingsGroup extends ConsumerWidget {
         KaListRow(
           key: const ValueKey('settings-replay-tour'),
           leading: KaIconBadge(
-            icon: KaGlyphs.sparkleFill,
+            icon: KaGlyphs.handPointingFill,
             color: const Color(0xFFE0703F),
           ),
           title: l10n.ob4ReplayTour,

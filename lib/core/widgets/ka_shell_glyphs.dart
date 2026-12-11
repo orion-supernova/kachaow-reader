@@ -110,10 +110,6 @@ class ShellGlyphs {
     const IconData(0xe10a, fontFamily: _r, fontPackage: _pkg),
     Icons.calendar_today_rounded,
   );
-  IconData get sparkle => _pick(
-    const IconData(0xe6a2, fontFamily: _f, fontPackage: _pkg),
-    Icons.auto_awesome_rounded,
-  );
   IconData get check => _pick(
     const IconData(0xe182, fontFamily: _r, fontPackage: _pkg),
     Icons.check_rounded,

@@ -13,6 +13,7 @@ import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_surfaces.dart' show KaSheetHeader, showKaSheet;
 import '../../data/db/app_database.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -1859,14 +1860,9 @@ Future<void> showBookmarksSheet(
 }) {
   final ka = KaTheme.of(context);
   final l10n = AppLocalizations.of(context)!;
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: ka.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+  return showKaSheet<void>(
+    context,
+    maxHeightFraction: 0.7,
     builder: (sheetContext) => SafeArea(
       child: Consumer(
         builder: (context, ref, _) {
@@ -1880,15 +1876,7 @@ Future<void> showBookmarksSheet(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text(
-                    l10n.bookmarksHeader,
-                    style: ka
-                        .ui(size: 11, weight: FontWeight.w600)
-                        .copyWith(color: ka.inkFaint, letterSpacing: 2.4),
-                  ),
-                ),
+                KaSheetHeader(title: l10n.readerBookmarks),
                 if (bookmarks.isEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),

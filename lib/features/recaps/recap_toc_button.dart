@@ -44,7 +44,8 @@ class RecapChapterButton extends ConsumerWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return KaIconButton(
-      icon: KaGlyphs.sparkle,
+      icon: KaGlyphs.fileText,
+      glyph: const KaMark.ask(size: 17),
       tooltip: l10n.recapTocTooltip,
       size: 30,
       iconSize: 15,

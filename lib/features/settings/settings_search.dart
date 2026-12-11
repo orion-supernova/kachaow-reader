@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_icons.dart';
+import '../../core/format/letter_case.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
@@ -183,7 +183,6 @@ class SettingsSearchField extends StatelessWidget {
               key: const ValueKey('settings-search-clear'),
               label: l10n.pv3SearchClear,
               onTap: controller.text.clear,
-              filledCircle: true,
             )
           : const SizedBox(width: 12);
     } else {
@@ -194,54 +193,24 @@ class SettingsSearchField extends StatelessWidget {
                   ? l10n.pv3SearchClear
                   : l10n.pv3SearchClose,
               onTap: controller.clearOrClose,
-              filledCircle: false,
             )
           : const SizedBox(width: 12);
     }
 
-    final field = Container(
-      // A floor, not a fixed height: large text grows the field.
-      constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),
-      decoration: BoxDecoration(
-        color: ka.fill,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      padding: const EdgeInsets.only(left: 12),
-      child: Row(
-        children: [
-          Icon(context.icons.search, size: 18, color: ka.inkMuted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller.text,
-              focusNode: controller.focus,
-              textInputAction: TextInputAction.search,
-              // Flutter leaves the keyboard up on a touch outside the
-              // field on phones; Settings wants it gone.
-              onTapOutside: (_) => controller.dismissKeyboard(),
-              onSubmitted: (v) {
-                controller.dismissKeyboard();
-                onSubmitted?.call(v);
-              },
-              cursorColor: ka.accent,
-              style: ka.ui(size: 16),
-              decoration: InputDecoration(
-                hintText: hint ?? l10n.pv3SearchHint,
-                // inkMuted: the faint tier dips under AA on the field's
-                // tinted fill.
-                hintStyle: ka.ui(size: 16, color: ka.inkMuted),
-                filled: false,
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          trailing,
-        ],
-      ),
+    // The shared editorial search line ([KaSearchField]); Settings only
+    // brings its platform-specific way out.
+    final field = KaSearchField(
+      controller: controller.text,
+      focusNode: controller.focus,
+      hint: hint ?? l10n.pv3SearchHint,
+      trailing: trailing,
+      // Flutter leaves the keyboard up on a touch outside the field on
+      // phones; Settings wants it gone.
+      onTapOutside: (_) => controller.dismissKeyboard(),
+      onSubmitted: (v) {
+        controller.dismissKeyboard();
+        onSubmitted?.call(v);
+      },
     );
 
     final cancel = apple && controller.isActive
@@ -262,8 +231,8 @@ class SettingsSearchField extends StatelessWidget {
                   widthFactor: 1,
                   child: ExcludeSemantics(
                     child: Text(
-                      l10n.cancel,
-                      style: ka.ui(size: 16, color: ka.accent),
+                      context.upper(l10n.cancel),
+                      style: ka.smallCaps(size: 14, color: ka.ink),
                     ),
                   ),
                 ),
@@ -292,53 +261,20 @@ class SettingsSearchField extends StatelessWidget {
   }
 }
 
-/// The small round button at the end of the field: a filled grey circle
-/// with an x (iOS clear) or a bare close glyph (Material).
+/// The way out at the end of the field: the system close mark.
 class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({
     super.key,
     required this.label,
     required this.onTap,
-    required this.filledCircle,
   });
 
   final String label;
   final VoidCallback onTap;
-  final bool filledCircle;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final target = KaA11y.minTarget(context);
-    return KaPressable(
-      onTap: onTap,
-      tooltip: label,
-      semanticLabel: label,
-      pressedScale: 0.85,
-      hoverColor: Colors.transparent,
-      child: SizedBox(
-        width: target,
-        height: target,
-        child: Center(
-          child: filledCircle
-              ? Container(
-                  width: 18,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: ka.inkFaint.withValues(alpha: 0.55),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    context.icons.close,
-                    size: 11,
-                    color: ka.surfaceRaised,
-                  ),
-                )
-              : Icon(context.icons.close, size: 20, color: ka.inkMuted),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      KaCloseButton(tooltip: label, size: 12, onPressed: onTap);
 }
 
 /// Briefly lights up the row a search jumped to: a soft accent wash that

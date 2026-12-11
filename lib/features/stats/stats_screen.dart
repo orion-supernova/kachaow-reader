@@ -19,7 +19,6 @@ import '../../providers.dart';
 import '../goals/goal_history_card.dart';
 import '../goals/goal_wheel_picker.dart';
 import '../pro/pro_badge.dart';
-import '../pro/pro_glyphs.dart';
 import 'stats_painters.dart';
 
 /// The reading dashboard: today's goal ring, streaks, a 14-day chart,
@@ -1133,7 +1132,7 @@ class _ProStatsTeaser extends ConsumerWidget {
                   KaButton(
                     key: const ValueKey('stats-see-with-pro'),
                     label: l10n.stProTeaserCta,
-                    icon: KaGlyphs.sparkleFill,
+                    glyph: const KaMark.seal(size: 17),
                     onPressed: () => ProPaywall.ensure(
                       context,
                       ref,

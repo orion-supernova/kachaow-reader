@@ -160,11 +160,9 @@ class _ReaderWellbeingState extends State<ReaderWellbeing> {
                     ],
                   ),
                 ),
-                KaIconButton(
-                  icon: context.icons.close,
+                KaCloseButton(
                   tooltip: AppLocalizations.of(context)!.rc2Dismiss,
-                  size: 30,
-                  iconSize: 14,
+                  size: 13,
                   color: ka.inkMuted,
                   onPressed: () => setState(() => _nudge = null),
                 ),

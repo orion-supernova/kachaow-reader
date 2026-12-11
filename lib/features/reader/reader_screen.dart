@@ -1131,7 +1131,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                           ),
                         if (askOffered && (isNormal || isAudio))
                           ReaderTopButton(
-                            icon: context.glyphs.sparkle,
+                            glyph: const KaMark.ask(),
                             tooltip: l10n.askTooltip,
                             onPressed: () => _showAsk(listening: isAudio),
                           ),
@@ -1398,7 +1398,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       );
     }
     return ReaderTopButton(
-      icon: context.icons.close,
+      glyph: const KaMark.close(),
       tooltip: l10n.rc2CloseBook,
       onPressed: () => Navigator.of(context).maybePop(),
     );
@@ -2833,17 +2833,11 @@ class _SearchTermPill extends StatelessWidget {
               ),
             ),
           ),
-          KaPressable(
-            onTap: onClear,
+          KaCloseButton(
             tooltip: l10n.rs2ClearSearch,
-            semanticLabel: l10n.rs2ClearSearch,
-            pressedScale: 0.85,
-            hoverColor: Colors.transparent,
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Icon(context.icons.close, size: 18, color: ka.inkMuted),
-            ),
+            size: 14,
+            color: ka.inkMuted,
+            onPressed: onClear,
           ),
         ],
       ),

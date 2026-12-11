@@ -13,16 +13,6 @@ abstract final class KaGlyphs {
   static const _f = 'PhosphorFill';
   static const _pkg = 'phosphor_flutter';
 
-  static const crown = IconData(0xe614, fontFamily: _r, fontPackage: _pkg);
-  static const crownFill = IconData(0xe614, fontFamily: _f, fontPackage: _pkg);
-  static const sparkle = IconData(0xe6a2, fontFamily: _r, fontPackage: _pkg);
-  static const sparkleFill = IconData(
-    0xe6a2,
-    fontFamily: _f,
-    fontPackage: _pkg,
-  );
-  static const star = IconData(0xe46a, fontFamily: _r, fontPackage: _pkg);
-  static const starFill = IconData(0xe46a, fontFamily: _f, fontPackage: _pkg);
   static const lightning = IconData(0xe2de, fontFamily: _r, fontPackage: _pkg);
   static const lightningFill = IconData(
     0xe2de,

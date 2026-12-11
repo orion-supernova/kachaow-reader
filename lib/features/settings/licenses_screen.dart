@@ -254,8 +254,10 @@ class _LicensesScreenState extends State<LicensesScreen> {
             else ...[
               Padding(
                 padding: const EdgeInsets.only(top: 18),
-                child: _LicenseSearchField(
+                child: KaSearchField(
                   controller: _search,
+                  hint: l10n.fx4LicensesSearchHint,
+                  clearLabel: l10n.fx4LicensesSearchClear,
                   onChanged: (v) => setState(() => _query = v),
                 ),
               ),
@@ -385,88 +387,6 @@ class _CountPill extends StatelessWidget {
   }
 }
 
-/// The recessed search well (mirrors Settings' own search field).
-class _LicenseSearchField extends StatelessWidget {
-  const _LicenseSearchField({
-    required this.controller,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
-      decoration: BoxDecoration(
-        color: ka.fill,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      padding: const EdgeInsetsDirectional.only(start: 12),
-      child: Row(
-        children: [
-          Icon(context.icons.search, size: 18, color: ka.inkMuted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textInputAction: TextInputAction.search,
-              onChanged: onChanged,
-              cursorColor: ka.accent,
-              style: ka.ui(size: 16),
-              decoration: InputDecoration(
-                hintText: l10n.fx4LicensesSearchHint,
-                hintStyle: ka.ui(size: 16, color: ka.inkFaint),
-                hintMaxLines: 1,
-                filled: false,
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          if (controller.text.isNotEmpty)
-            KaPressable(
-              onTap: () {
-                controller.clear();
-                onChanged('');
-              },
-              tooltip: l10n.fx4LicensesSearchClear,
-              semanticLabel: l10n.fx4LicensesSearchClear,
-              pressedScale: 0.85,
-              hoverColor: Colors.transparent,
-              child: SizedBox(
-                width: 40,
-                height: 44,
-                child: Center(
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: ka.inkFaint.withValues(alpha: 0.55),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      context.icons.close,
-                      size: 11,
-                      color: ka.surfaceRaised,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(width: 12),
-        ],
-      ),
-    );
-  }
-}
 
 /// The leading tile: "Aa" set in the typeface itself for fonts, the
 /// package's initial for code.

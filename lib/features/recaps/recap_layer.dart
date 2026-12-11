@@ -9,7 +9,6 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../pro/pro_badge.dart';
-import '../pro/pro_glyphs.dart';
 import '../reader/paged/book_layout.dart';
 import '../reader/reader_sheet_kit.dart';
 import 'recap_channel.dart';
@@ -309,7 +308,7 @@ class _WelcomeBackCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: ka.accent.withValues(alpha: dark ? 0.18 : 0.1),
                   ),
-                  child: Icon(KaGlyphs.sparkleFill, size: 17, color: ka.accent),
+                  child: Center(child: KaMark.ask(size: 19, color: ka.ink)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -353,7 +352,7 @@ class _WelcomeBackCard extends StatelessWidget {
                 children: [
                   KaButton(
                     label: primary,
-                    icon: KaGlyphs.sparkle,
+                    glyph: const KaMark.ask(size: 17),
                     onPressed: onPrimary,
                   ),
                   KaButton(
@@ -409,7 +408,7 @@ class _ChapterEndPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(KaGlyphs.sparkleFill, size: 15, color: ka.accent),
+          KaMark.ask(size: 17, color: ka.ink),
           const SizedBox(width: 8),
           Flexible(
             child: Text(

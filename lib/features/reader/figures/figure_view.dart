@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/haptics.dart';
-import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
+import '../../../core/ui/ka_marks.dart';
 import '../../../l10n/app_localizations.dart';
 import '../book_typography.dart';
 import '../paged/book_layout.dart';
@@ -367,7 +367,7 @@ class _FigureViewerState extends State<FigureViewer>
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.black.withValues(alpha: 0.45),
                       ),
-                      icon: Icon(context.icons.close),
+                      icon: const KaMark.close(),
                     ),
                   ),
                 ),

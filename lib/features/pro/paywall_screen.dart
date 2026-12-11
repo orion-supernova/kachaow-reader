@@ -432,13 +432,21 @@ class NightPanel extends StatelessWidget {
   final Widget child;
   final double bottomRadius;
 
+  /// The panel is night in every theme, so what sits on it takes the ink
+  /// (dark) theme: a primary button is a cream block here even when the
+  /// app is on paper.
+  static final ThemeData _night = buildThemeData(KaTheme.obsidian);
+
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.vertical(
         bottom: Radius.circular(bottomRadius),
       ),
-      child: CustomPaint(painter: const NightGlowPainter(), child: child),
+      child: CustomPaint(
+        painter: const NightGlowPainter(),
+        child: Theme(data: _night, child: child),
+      ),
     );
   }
 }
@@ -548,7 +556,7 @@ class _PaywallHero extends StatelessWidget {
   }
 }
 
-/// The paywall hero's "KA-CHAOW PRO" capsule: crown + wordmark. (Feature
+/// The paywall hero's "KA-CHAOW PRO" capsule: the seal + wordmark. (Feature
 /// markers use `ProBadge` from pro_badge.dart.)
 class ProWordmark extends StatelessWidget {
   const ProWordmark({super.key, this.onDark = false, this.small = false});
@@ -581,7 +589,7 @@ class ProWordmark extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(KaGlyphs.crownFill, size: small ? 12 : 14, color: red),
+          KaMark.seal(size: small ? 14 : 16, filled: true, color: red),
           SizedBox(width: small ? 4 : 6),
           Text(
             'KA-CHAOW PRO',
@@ -785,7 +793,7 @@ class _CloseButton extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: text == null
-                ? Icon(context.icons.close, size: 16, color: fg)
+                ? KaMark.close(size: 15, color: fg)
                 : Text(
                     text,
                     style: KaTheme.of(
@@ -902,7 +910,12 @@ class _BenefitRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (highlighted) const SizedBox(width: 6),
-          KaIconBadge(icon: copy.glyph, color: copy.hue, size: 32),
+          KaIconBadge(
+            icon: copy.glyph,
+            mark: copy.mark,
+            color: copy.hue,
+            size: 32,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
