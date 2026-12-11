@@ -3623,6 +3623,12 @@ abstract class AppLocalizations {
   /// **'Tap the screen to show controls'**
   String get rc2FullscreenHintAny;
 
+  /// No description provided for @rc2FullscreenHintGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the highlighted line to show controls'**
+  String get rc2FullscreenHintGuide;
+
   /// No description provided for @rc2CloseBook.
   ///
   /// In en, this message translates to:

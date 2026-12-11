@@ -213,9 +213,20 @@ class NormalBookView extends ConsumerStatefulWidget {
     this.onActivity,
     this.annotationHost,
     this.headerVisible = true,
+    this.chromeVisible = true,
+    this.onGuidePlayback,
   });
 
   final Book book;
+
+  /// Whether the reader's controls are showing. With them away, a tap on
+  /// the Line Guide's band brings them back before it does anything else,
+  /// so the guide can never trap the reader (in full screen above all).
+  final bool chromeVisible;
+
+  /// The Line Guide's auto-pace started (true) or stopped (false) at the
+  /// reader's hand — the host tucks its chrome away or brings it back.
+  final ValueChanged<bool>? onGuidePlayback;
 
   /// Whether the running head shows in the header band (the reader's own
   /// title line takes its place while the chrome is up).
@@ -791,6 +802,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     }
     Haptics.tap();
     setState(() {});
+    widget.onGuidePlayback?.call(ticker.isActive);
   }
 
   /// The average auto-pace speed, in pixels a second, for the guide's WPM.
@@ -845,6 +857,8 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     if (delta == null || delta <= 0 || pos.pixels >= pos.maxScrollExtent) {
       _guideTicker?.stop();
       setState(() {});
+      // The end of the book: the controls come back with the pause.
+      widget.onGuidePlayback?.call(false);
       return;
     }
     final to = math.min(pos.pixels + delta, pos.maxScrollExtent);
@@ -872,7 +886,11 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
     } else if (y > bandTop + bandHeight + 4) {
       Haptics.tick();
       _step(1);
-    } else if (ref.read(settingsProvider).lineGuideAutoPace) {
+    } else if (ref.read(settingsProvider).lineGuideAutoPace &&
+        (widget.chromeVisible || _autoScrolling)) {
+      // Playing: the tap pauses (and the controls come back). Paused with
+      // the controls showing: it plays. Paused with them away: it only
+      // brings them back — the band is always a way to the controls.
       _toggleAutoScroll();
     } else {
       widget.onSurfaceTap?.call();

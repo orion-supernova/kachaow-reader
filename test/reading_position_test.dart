@@ -11,6 +11,7 @@ import 'package:kachaow_reader/features/reader/book_typography.dart';
 import 'package:kachaow_reader/features/reader/cruise_mode.dart';
 import 'package:kachaow_reader/features/reader/normal_book_view.dart';
 import 'package:kachaow_reader/features/reader/sentence_flash_view.dart';
+import 'package:kachaow_reader/features/reader/sentence_window.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
 import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
@@ -239,11 +240,17 @@ void main() {
         ),
       );
       final stage = tester.getRect(find.byType(SentenceFlashView));
+      // Too long to shrink legibly: a window onto the sentence that
+      // follows the current word (the text inside it scrolls and is
+      // clipped to it), or else the whole sentence, scaled down.
+      final window = find.byType(SentenceWindow);
       final text = tester.getRect(
-        find.descendant(
-          of: find.byType(SentenceFlashView),
-          matching: find.byType(RichText),
-        ),
+        window.evaluate().isNotEmpty
+            ? window
+            : find.descendant(
+                of: find.byType(SentenceFlashView),
+                matching: find.byType(RichText),
+              ),
       );
       expect(text.top, greaterThanOrEqualTo(stage.top));
       expect(text.bottom, lessThanOrEqualTo(stage.bottom));

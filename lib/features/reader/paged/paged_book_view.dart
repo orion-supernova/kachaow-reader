@@ -69,6 +69,8 @@ class PagedBookView extends ConsumerStatefulWidget {
     this.onCycleReadout,
     this.highlightQuery,
     this.annotationHost,
+    this.chromeVisible = true,
+    this.onGuidePlayback,
   });
 
   final Book book;
@@ -91,6 +93,15 @@ class PagedBookView extends ConsumerStatefulWidget {
 
   /// Search and chrome hooks for the selection menu.
   final AnnotationHost? annotationHost;
+
+  /// Whether the reader's controls are showing. With them away, a tap on
+  /// the Line Guide's band brings them back before it does anything else,
+  /// so the guide can never trap the reader (in full screen above all).
+  final bool chromeVisible;
+
+  /// The Line Guide's auto-pace started (true) or stopped (false) at the
+  /// reader's hand — the host tucks its chrome away or brings it back.
+  final ValueChanged<bool>? onGuidePlayback;
 
   @override
   ConsumerState<PagedBookView> createState() => _PagedBookViewState();
@@ -866,6 +877,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     } else {
       _guideTimer?.cancel();
     }
+    widget.onGuidePlayback?.call(_guidePlaying);
   }
 
   void _armGuideTimer() {
@@ -1159,7 +1171,10 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
           _moveGuide(1);
           return;
         }
-        if (s.lineGuideAutoPace) {
+        // Playing: the tap pauses (and the controls come back). Paused
+        // with the controls showing: it plays. Paused with them away: it
+        // only brings them back — the band is always a way to them.
+        if (s.lineGuideAutoPace && (widget.chromeVisible || _guidePlaying)) {
           _toggleGuidePlayback();
         } else {
           widget.onSurfaceTap?.call();

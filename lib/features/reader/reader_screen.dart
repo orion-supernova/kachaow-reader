@@ -53,6 +53,7 @@ import 'reader_light.dart';
 import 'reader_sheets.dart';
 import 'reader_wellbeing.dart';
 import 'sentence_flash_view.dart';
+import 'sentence_window.dart';
 import 'session_recorder.dart';
 import 'sleep_timer.dart';
 import 'tts_service.dart';
@@ -627,6 +628,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             onActivity: _recorder.touch,
             onPageTurned: _onPageTurned,
             onCycleReadout: _cycleReadout,
+            chromeVisible: chromeVisible,
+            onGuidePlayback: _onGuidePlayback,
           )
         : isNormal
         ? SafeArea(
@@ -652,6 +655,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 onActivity: _recorder.touch,
                 annotationHost: _annotationHost,
                 headerVisible: !chromeVisible,
+                chromeVisible: chromeVisible,
+                onGuidePlayback: _onGuidePlayback,
               ),
             ),
           )
@@ -698,7 +703,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
     final l10n = AppLocalizations.of(context)!;
 
-    return CallbackShortcuts(
+    final Widget reader = CallbackShortcuts(
       bindings: {
         // Playback keys are meaningless in Normal mode (nothing plays) —
         // an invisible engine kicking off under a static page would be
@@ -1013,11 +1018,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               bottom: chromeClearance,
               child: Builder(
                 builder: (context) {
-                  final hint = _hintVisible
-                      ? (isNormal
-                            ? l10n.rc2FullscreenHintPage
-                            : l10n.rc2FullscreenHintAny)
-                      : null;
+                  final hint = !_hintVisible
+                      ? null
+                      : _guideTaps(settings)
+                      ? l10n.rc2FullscreenHintGuide
+                      : isNormal
+                      ? l10n.rc2FullscreenHintPage
+                      : l10n.rc2FullscreenHintAny;
                   Widget actions(bool nowReading) => ReaderFloatingActions(
                     hint: hint,
                     showNowReading: nowReading,
@@ -1050,6 +1057,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           ],
         ),
       ),
+    );
+    // The system back (Android's button or gesture, the predictive back)
+    // steps out of full screen before it leaves the book, as Esc does.
+    return PopScope(
+      canPop: !_fullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _fullscreen) _setFullscreen(false);
+      },
+      child: reader,
     );
   }
 
@@ -1142,12 +1158,27 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     if (_fullscreen) _setFullscreen(false, native: false);
   }
 
-  /// First full screen ever: say how the controls come back, once.
+  /// Read mode with the Line Guide's tap zones on: a tap above or below
+  /// the band steps the guide, so only the band itself brings the
+  /// controls back.
+  static bool _guideTaps(AppSettings s) =>
+      s.readingMode == ReaderMode.normal &&
+      s.lineGuideEnabled &&
+      s.lineGuideTapToMove;
+
+  /// First full screen ever: say how the controls come back, once (and
+  /// once more for the Line Guide, where the way back is its band).
   void _maybeShowFullscreenHint() {
-    if (ref.read(settingsProvider).fullscreenHintSeen) return;
+    final s = ref.read(settingsProvider);
+    final guide = _guideTaps(s);
+    if (guide ? s.fullscreenGuideHintSeen : s.fullscreenHintSeen) return;
     ref
         .read(settingsProvider.notifier)
-        .update((s) => s.copyWith(fullscreenHintSeen: true));
+        .update(
+          (s) => guide
+              ? s.copyWith(fullscreenGuideHintSeen: true)
+              : s.copyWith(fullscreenHintSeen: true),
+        );
     setState(() => _hintVisible = true);
     _hintTimer?.cancel();
     _hintTimer = Timer(const Duration(milliseconds: 4200), () {
@@ -1335,6 +1366,18 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _recorder.touch();
     setState(() {
       _normalFocus = !_normalFocus;
+      _hintVisible = false;
+    });
+  }
+
+  /// The Line Guide's auto-pace started or stopped by hand: playing tucks
+  /// the chrome away (you're reading again, as a page turn does), pausing
+  /// brings it back — the same as the pacing surfaces' play / pause.
+  void _onGuidePlayback(bool playing) {
+    _recorder.touch();
+    if (!mounted) return;
+    setState(() {
+      _normalFocus = playing;
       _hintVisible = false;
     });
   }
@@ -1853,21 +1896,14 @@ class AudioReaderView extends StatelessWidget {
                         ),
                       ),
                   ],
-                  const SizedBox(height: 16),
+                  if (showCover || showTitle) const SizedBox(height: 16),
                   // Whatever height is left decides how many lines the
-                  // sentence may take, so a short phone never overflows.
+                  // sentence may show at once, so a short phone never
+                  // overflows; the card then follows the spoken word.
                   Flexible(
-                    child: LayoutBuilder(
-                      builder: (context, box) => ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 560),
-                        child: _SpokenSentenceCard(
-                          controller: controller,
-                          maxLines: ((box.maxHeight - 36) / 25).floor().clamp(
-                            1,
-                            6,
-                          ),
-                        ),
-                      ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: _SpokenSentenceCard(controller: controller),
                     ),
                   ),
                   if (!showCover) const Spacer(),
@@ -1883,12 +1919,16 @@ class AudioReaderView extends StatelessWidget {
 
 /// The sentence being narrated, the spoken word lit, words already heard
 /// settling to ink and those to come waiting in a softer tone. Colour is
-/// the only change, so the sentence never reflows as the voice moves.
+/// the only change, so the sentence never reflows as the voice moves. A
+/// sentence longer than the card shows a window of it that follows the
+/// spoken word, so the lit word is never cut off.
 class _SpokenSentenceCard extends StatelessWidget {
-  const _SpokenSentenceCard({required this.controller, this.maxLines = 6});
+  const _SpokenSentenceCard({required this.controller});
 
   final RsvpController controller;
-  final int maxLines;
+
+  /// The most lines the card grows to, however tall the room.
+  static const int maxLines = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -1910,30 +1950,36 @@ class _SpokenSentenceCard extends StatelessWidget {
         final base = ka
             .ui(size: 16.5, weight: FontWeight.w500, color: ka.inkMuted)
             .copyWith(height: 1.5);
+        final spans = <TextSpan>[];
+        var offset = 0;
+        var focus = TextRange.empty;
+        for (var i = start; i < end; i++) {
+          final word = tokens[i].text;
+          if (i == at) {
+            focus = TextRange(start: offset, end: offset + word.length);
+          }
+          final text = i == end - 1 ? word : '$word ';
+          offset += text.length;
+          spans.add(
+            TextSpan(
+              text: text,
+              style: i == at
+                  ? base.copyWith(color: ka.accent)
+                  : i < at
+                  ? base.copyWith(color: ka.ink)
+                  : base,
+            ),
+          );
+        }
         return KaGlass(
           borderRadius: BorderRadius.circular(22),
           opacity: 0.62,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  for (var i = start; i < end; i++)
-                    TextSpan(
-                      text: i == end - 1
-                          ? tokens[i].text
-                          : '${tokens[i].text} ',
-                      style: i == at
-                          ? base.copyWith(color: ka.accent)
-                          : i < at
-                          ? base.copyWith(color: ka.ink)
-                          : base,
-                    ),
-                ],
-              ),
-              textAlign: TextAlign.center,
+            child: SentenceWindow(
+              text: TextSpan(children: spans),
+              focus: focus,
               maxLines: maxLines,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         );
