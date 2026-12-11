@@ -2,8 +2,11 @@
  * Ask (cloud fallback) HTTP endpoint, wired to the pure handler in
  * lib/ask/handlers.ts. Routed in convex/http.ts as GET|POST /v1/ask.
  *
- * Env: ANTHROPIC_API_KEY (unset: 503, the app hides the cloud option) and
- * the RevenueCat variables the Studio Voices routes already use.
+ * Env: ASK_PROVIDER (anthropic | gemini | openai | auto), the keys
+ * ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY (none set: 503, the app
+ * hides the cloud option), optional ASK_MODEL_ANTHROPIC / ASK_MODEL_GEMINI /
+ * ASK_MODEL_OPENAI, and the RevenueCat variables the Studio Voices routes
+ * already use.
  */
 import { httpAction, type ActionCtx } from '../_generated/server';
 import { handleAsk, type AskDeps } from '../lib/ask/handlers';
@@ -29,6 +32,14 @@ function depsFor(ctx: ActionCtx): AskDeps {
   return {
     fetch: fetchFn,
     anthropicKey: () => env('ANTHROPIC_API_KEY'),
+    geminiKey: () => env('GEMINI_API_KEY'),
+    openaiKey: () => env('OPENAI_API_KEY'),
+    providerChoice: () => env('ASK_PROVIDER'),
+    models: () => ({
+      anthropic: env('ASK_MODEL_ANTHROPIC'),
+      gemini: env('ASK_MODEL_GEMINI'),
+      openai: env('ASK_MODEL_OPENAI'),
+    }),
     // Ultra only: the same RevenueCat check as Studio Voices (tier + purchase key).
     entitlements: entitlementCheckerFor(ctx),
     // Monthly questions per purchase (ULTRA_MONTHLY_ASKS).

@@ -26,14 +26,30 @@ import {
 } from '../tts/entitlement';
 import type { ProxyRequest, ProxyResponse } from '../tts/handlers';
 import { Clock, errorBody, FetchLike, Logger, timeoutSignal } from '../tts/types';
+import {
+  ANTHROPIC_URL,
+  ANTHROPIC_VERSION,
+  anthropicParser,
+  askTurns,
+  buildGeminiRequest,
+  buildOpenAIRequest,
+  chooseProvider,
+  contextBlock,
+  isBusy,
+  parserFor,
+  type AskProvider,
+  type AskProviderName,
+  type EventParser,
+  type UpstreamRequest,
+} from './providers';
+
+export { ANTHROPIC_URL, ANTHROPIC_VERSION };
 
 export const APP_USER_HEADER = 'X-RC-App-User-Id';
 export const TEST_BYPASS_HEADER = 'X-Test-Bypass';
 
 /** The model behind the cloud fallback (never named in the app's UI). */
 export const ASK_MODEL = 'claude-haiku-5-5';
-export const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
-export const ANTHROPIC_VERSION = '2026-10-21';
 
 /** Request size limits (the app trims to these before sending). */
 export const MAX_QUESTION_CHARS = 2_000;
@@ -47,8 +63,17 @@ const MIN_BYPASS_TOKEN_LENGTH = 16;
 
 export interface AskDeps {
   fetch: FetchLike;
-  /** env ANTHROPIC_API_KEY; empty means the cloud fallback is off (503). */
+  /** env ANTHROPIC_API_KEY. With no provider key at all, the cloud
+   * fallback is off (503). */
   anthropicKey: () => string;
+  /** env GEMINI_API_KEY. */
+  geminiKey?: () => string;
+  /** env OPENAI_API_KEY. */
+  openaiKey?: () => string;
+  /** env ASK_PROVIDER: anthropic | gemini | openai | auto (default). */
+  providerChoice?: () => string;
+  /** env ASK_MODEL_ANTHROPIC / ASK_MODEL_GEMINI / ASK_MODEL_OPENAI. */
+  models?: () => Partial<Record<AskProviderName, string>>;
   entitlements: EntitlementChecker;
   /** Uses one cloud question of the purchase's monthly allowance. */
   consumeAsk: (key: string, tier: ProTier) => Promise<{ ok: boolean; resetsAt?: string | number }>;
@@ -199,42 +224,47 @@ export function systemPrompt(title: string, author?: string): string {
  * same position reuse it); the conversation alternates user/assistant and
  * ends with the new question.
  */
-export function buildAnthropicRequest(input: AskInput): Record<string, unknown> {
-  const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [];
-  for (const t of input.history) {
-    const last = messages[messages.length - 1];
-    if (!last && t.role === 'assistant') continue; // must start with the reader
-    if (last && last.role === t.role) {
-      last.content = `${last.content}\n\n${t.text}`;
-    } else {
-      messages.push({ role: t.role, content: t.text });
-    }
-  }
-  const last = messages[messages.length - 1];
-  if (last && last.role === 'user') {
-    last.content = `${last.content}\n\n${input.question}`;
-  } else {
-    messages.push({ role: 'user', content: input.question });
-  }
+export function buildAnthropicRequest(
+  input: AskInput,
+  model: string = ASK_MODEL,
+): Record<string, unknown> {
   const system: Array<Record<string, unknown>> = [
     { type: 'text', text: systemPrompt(input.title, input.author) },
   ];
-  if (input.context.trim()) {
-    system.push({
-      type: 'text',
-      text: `THE BOOK SO FAR (up to the reader's position):\n\n${input.context}`,
-      cache_control: { type: 'ephemeral' },
-    });
+  const ctx = contextBlock(input);
+  if (ctx) {
+    system.push({ type: 'text', text: ctx, cache_control: { type: 'ephemeral' } });
   }
   return {
-    model: ASK_MODEL,
+    model,
     max_tokens: MAX_ANSWER_TOKENS,
     stream: true,
     // Chat about a book: quick answers matter more than deep reasoning.
     output_config: { effort: 'low' },
     system,
-    messages,
+    messages: askTurns(input),
   };
+}
+
+/** The upstream request for [p]. */
+export function buildUpstreamRequest(p: AskProvider, input: AskInput): UpstreamRequest {
+  const system = systemPrompt(input.title, input.author);
+  switch (p.name) {
+    case 'anthropic':
+      return {
+        url: ANTHROPIC_URL,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': p.key,
+          'anthropic-version': ANTHROPIC_VERSION,
+        },
+        body: buildAnthropicRequest(input, p.model),
+      };
+    case 'gemini':
+      return buildGeminiRequest(p, input, system, MAX_ANSWER_TOKENS);
+    case 'openai':
+      return buildOpenAIRequest(p, input, system, MAX_ANSWER_TOKENS);
+  }
 }
 
 const encoder = new TextEncoder();
@@ -247,11 +277,11 @@ const line = (o: unknown) => encoder.encode(`${JSON.stringify(o)}\n`);
 export function sseToNdjson(
   upstream: ReadableStream<Uint8Array>,
   logger: Logger,
+  parse: EventParser = anthropicParser(),
 ): ReadableStream<Uint8Array> {
   const reader = upstream.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
-  let stopReason: string | null = null;
   let finished = false;
   let sent = 0;
   const emit = (out: ReadableStreamDefaultController<Uint8Array>, chunk: Uint8Array) => {
@@ -260,49 +290,23 @@ export function sseToNdjson(
   };
 
   const handleEvent = (data: string, out: ReadableStreamDefaultController<Uint8Array>) => {
-    let event: Record<string, unknown>;
-    try {
-      event = JSON.parse(data) as Record<string, unknown>;
-    } catch {
-      return;
-    }
-    switch (event.type) {
-      case 'content_block_delta': {
-        const delta = event.delta as { type?: string; text?: string } | undefined;
-        if (delta?.type === 'text_delta' && delta.text) {
-          emit(out, line({ type: 'text', text: delta.text }));
-        }
-        break;
-      }
-      case 'message_delta': {
-        const d = event.delta as { stop_reason?: string | null } | undefined;
-        if (d?.stop_reason) stopReason = d.stop_reason;
-        break;
-      }
-      case 'message_stop':
+    if (finished) return;
+    for (const e of parse(data)) {
+      if (finished) return;
+      if (e.text) emit(out, line({ type: 'text', text: e.text }));
+      if (e.error) {
+        logger.warn('ask: upstream stream error', { code: e.error });
+        finished = true;
+        emit(out, line({ type: 'error', code: e.error }));
+      } else if (e.stop) {
         finished = true;
         emit(
           out,
-          stopReason === 'refusal'
+          e.stop === 'refusal'
             ? line({ type: 'error', code: 'refusal' })
-            : line({ type: 'done', stopReason: stopReason ?? 'end_turn' }),
+            : line({ type: 'done', stopReason: e.stop }),
         );
-        break;
-      case 'error': {
-        const err = event.error as { type?: string } | undefined;
-        logger.warn('ask: upstream stream error', { type: err?.type });
-        finished = true;
-        emit(
-          out,
-          line({
-            type: 'error',
-            code: err?.type === 'overloaded_error' ? 'busy' : 'upstream_error',
-          }),
-        );
-        break;
       }
-      default:
-        break;
     }
   };
 
@@ -362,8 +366,16 @@ export async function handleAsk(req: ProxyRequest, deps: AskDeps): Promise<Proxy
     });
   }
   // No key: the cloud fallback is off and the app hides it.
-  const key = deps.anthropicKey().trim();
-  if (!key) {
+  const provider = chooseProvider(
+    deps.providerChoice?.(),
+    {
+      anthropic: deps.anthropicKey(),
+      gemini: deps.geminiKey?.() ?? '',
+      openai: deps.openaiKey?.() ?? '',
+    },
+    deps.models?.() ?? {},
+  );
+  if (!provider) {
     return json(503, errorBody('ask_unavailable', 'Ask in the cloud is not available.'), {
       'Retry-After': '3600',
     });
@@ -378,16 +390,13 @@ export async function handleAsk(req: ProxyRequest, deps: AskDeps): Promise<Proxy
   const auth = await authorize(req, deps);
   if ('error' in auth) return auth.error;
 
+  const request = buildUpstreamRequest(provider, input);
   let upstream: Response;
   try {
-    upstream = await deps.fetch(ANTHROPIC_URL, {
+    upstream = await deps.fetch(request.url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': ANTHROPIC_VERSION,
-      },
-      body: JSON.stringify(buildAnthropicRequest(input)),
+      headers: request.headers,
+      body: JSON.stringify(request.body),
       signal: timeoutSignal(60_000),
     });
   } catch (e) {
@@ -400,25 +409,25 @@ export async function handleAsk(req: ProxyRequest, deps: AskDeps): Promise<Proxy
   if (!upstream.ok || !upstream.body) {
     const status = upstream.status;
     const detail = await upstream.text().catch(() => '');
-    let type = '';
-    try {
-      type = String((JSON.parse(detail) as { error?: { type?: string } }).error?.type ?? '');
-    } catch {
-      // not JSON
-    }
-    if (status === 429 || status === 529 || type === 'overloaded_error') {
+    if (isBusy(provider.name, status, detail)) {
       return json(503, errorBody('busy', 'The answer service is busy. Try again shortly.'), {
         'Retry-After': '10',
       });
     }
     // 400/401/403/404: our request, key or account, never the reader's fault.
-    deps.logger.error('ask: upstream error', { status, type });
+    deps.logger.error('ask: upstream error', {
+      provider: provider.name,
+      status,
+      detail: detail.slice(0, 300),
+    });
     return json(502, errorBody('upstream_error', 'The answer service failed.'), {
       'Retry-After': '30',
     });
   }
 
   deps.logger.info('ask', {
+    provider: provider.name,
+    model: provider.model,
     contextChars: input.context.length,
     historyTurns: input.history.length,
   });
@@ -428,6 +437,6 @@ export async function handleAsk(req: ProxyRequest, deps: AskDeps): Promise<Proxy
       'Content-Type': 'application/x-ndjson',
       'Cache-Control': 'no-store',
     },
-    stream: sseToNdjson(upstream.body, deps.logger),
+    stream: sseToNdjson(upstream.body, deps.logger, parserFor(provider.name)),
   };
 }
