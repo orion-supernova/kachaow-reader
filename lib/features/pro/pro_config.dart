@@ -32,10 +32,15 @@ abstract final class ProConfig {
   /// The project's App Store public SDK key.
   static const kDefaultAppleKey = 'appl_TIDYJLSaJfZPKqpXAvHDVasvMFq';
 
-  /// RevenueCat public SDK key for Google Play. Empty for now (no Play
-  /// account yet), so Android runs in the store-unavailable mode until a
-  /// `goog_…` key is set here or with `--dart-define=RC_GOOGLE_KEY=…`.
-  static const googleKey = String.fromEnvironment('RC_GOOGLE_KEY');
+  /// RevenueCat public SDK key for Google Play, same override rules as
+  /// [appleKey] (`--dart-define=RC_GOOGLE_KEY=…`).
+  static const googleKey = String.fromEnvironment(
+    'RC_GOOGLE_KEY',
+    defaultValue: kDefaultGoogleKey,
+  );
+
+  /// The project's Play Store public SDK key.
+  static const kDefaultGoogleKey = 'goog_KsFcBSxTPxqcUxQDRTsiMFnhCaH';
 
   /// The RevenueCat offering the paywall shows. When it is missing the app
   /// falls back to the offering marked *current* in the dashboard.
