@@ -1664,5 +1664,6 @@
   "lgmDimMedium": "Orta",
   "lgmDimLow": "Düşük",
   "lgmDimNone": "Yok",
-  "lgmTurnOff": "Satır kılavuzunu kapat"
+  "lgmTurnOff": "Satır kılavuzunu kapat",
+  "lgmMoreSettings": "Diğer ayarlar"
 }
