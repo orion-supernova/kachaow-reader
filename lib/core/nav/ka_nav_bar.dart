@@ -71,19 +71,12 @@ class KaNavBar extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(height / 2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: ka.brightness == Brightness.dark ? 0.4 : 0.1,
-                  ),
-                  blurRadius: 24,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              boxShadow: KaShadows.of(ka, KaElevation.floating),
             ),
-            child: KaGlass(
+            child: KaGlass.recipe(
+              KaGlassRecipe.panel,
+              ka: ka,
               borderRadius: BorderRadius.circular(height / 2),
-              opacity: ka.brightness == Brightness.dark ? 0.72 : 0.8,
               child: Padding(
                 padding: const EdgeInsets.all(_pad),
                 child: LayoutBuilder(
@@ -93,21 +86,15 @@ class KaNavBar extends StatelessWidget {
                       children: [
                         // The selection pill, gliding between slots.
                         AnimatedPositioned(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 320),
-                          curve: Curves.easeOutBack,
+                          duration: KaMotion.duration(context, KaMotion.slow),
+                          curve: KaMotion.glide,
                           left: slot * selectedIndex,
                           top: 0,
                           bottom: 0,
                           width: slot,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: ka.accent.withValues(
-                                alpha: ka.brightness == Brightness.dark
-                                    ? 0.2
-                                    : 0.11,
-                              ),
+                              color: ka.accentSoft,
                               borderRadius: BorderRadius.circular(
                                 (height - _pad * 2) / 2,
                               ),
@@ -178,8 +165,8 @@ class _KaNavButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                switchInCurve: Curves.easeOutBack,
+                duration: KaMotion.duration(context, KaMotion.quick),
+                switchInCurve: KaMotion.pop,
                 transitionBuilder: (child, a) =>
                     ScaleTransition(scale: a, child: child),
                 child: Icon(
@@ -191,7 +178,7 @@ class _KaNavButton extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 180),
+                duration: KaMotion.duration(context, KaMotion.quick),
                 // The small label sits on the accent pill, where accent
                 // text falls under AA: the filled accent glyph marks the
                 // selection, the label stays in ink.

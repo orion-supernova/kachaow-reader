@@ -1,12 +1,13 @@
-// UI review harness for the Dec 2026 design pass: Home (library), search,
-// the mini-player over the tabs, the paywall (Pro alone, Pro and Ultra),
-// and the first-run onboarding, on a phone, in Obsidian (dark) and Atelier
-// (light), with the real fonts.
+// UI review harness for the design system: Home (library), search, the
+// mini-player over the tabs, book detail, stats, the paywall (Pro alone,
+// Pro and Ultra), the first-run onboarding and the reader (Read, Speed,
+// Listen, the mode picker, chrome away), on a phone, in Obsidian (dark) and
+// Atelier (light), with the real fonts. Stress states too: an iPhone SE
+// width (320pt) and 200% text.
 //
 //   flutter test tool/screenshots/ui_review_shots_test.dart
 //
-// Output lands in docs/ui-review/<theme>_<surface>.png. The reader surfaces
-// come from reader_shots_test.dart (copied over by hand).
+// Output lands in docs/ui-review/<theme>_<surface>.png.
 //
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:convert';
@@ -23,6 +24,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
+import 'package:kachaow_reader/data/repositories/stats_repository.dart';
+import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
+import 'package:kachaow_reader/features/library/book_detail_screen.dart';
+import 'package:kachaow_reader/features/reader/reader_screen.dart';
+import 'package:kachaow_reader/features/stats/stats_screen.dart';
+import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
+import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
+import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
+import 'package:kachaow_reader/models/token.dart';
 import 'package:kachaow_reader/features/onboarding/goal_reminders.dart';
 import 'package:kachaow_reader/features/onboarding/onboarding_flow.dart';
 import 'package:kachaow_reader/features/onboarding/onboarding_state.dart';
@@ -98,14 +108,23 @@ Future<ProviderContainer> _boot(
   required Widget Function() home,
   FakePurchasesGateway? gateway,
   bool books = true,
+  bool sessions = false,
+  Size size = const Size(390, 844),
+  FakeViewPadding padding = const FakeViewPadding(top: 59, bottom: 34),
+  double textScale = 1,
+  TokenCacheStore? tokens,
+  AppSettings Function(AppSettings)? tweak,
+  Future<void> Function(ProviderContainer c)? beforePump,
 }) async {
   debugDisableShadows = false;
   addTearDown(() => debugDisableShadows = true);
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
-  tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
-  tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
+  tester.view.padding = padding;
+  tester.view.viewPadding = padding;
   addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -117,11 +136,14 @@ Future<ProviderContainer> _boot(
         gateway ?? FakePurchasesGateway(),
       ),
       goalReminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
+      if (tokens != null) tokenCacheStoreProvider.overrideWithValue(tokens),
     ],
   );
-  container
-      .read(settingsProvider.notifier)
-      .update((s) => s.copyWith(themeId: theme, readingMode: ReaderMode.audio));
+  container.read(settingsProvider.notifier).update((s) {
+    final base = s.copyWith(themeId: theme, readingMode: ReaderMode.audio);
+    return tweak == null ? base : tweak(base);
+  });
+  if (sessions) await _seedSessions(db);
   if (books) {
     final repo = container.read(libraryRepositoryProvider);
     for (final (i, (t, a, f, p, opened)) in _books.indexed) {
@@ -145,6 +167,7 @@ Future<ProviderContainer> _boot(
       );
     }
   }
+  if (beforePump != null) await beforePump(container);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -174,6 +197,80 @@ Future<ProviderContainer> _boot(
   });
   await _settle(tester);
   return container;
+}
+
+/// A week of reading ending today, today past a 20-minute goal.
+Future<void> _seedSessions(AppDatabase db) async {
+  final stats = StatsRepository(db);
+  final now = DateTime.now();
+  const minutes = [18, 9, 26, 31, 0, 24, 22];
+  for (var i = 0; i < minutes.length; i++) {
+    if (minutes[i] == 0) continue;
+    final d = DateTime(now.year, now.month, now.day - (6 - i), 9);
+    final id = await stats.startSession(bookId: 'b0', startedAt: d);
+    await stats.updateSession(id, seconds: minutes[i] * 60, words: 5200);
+  }
+}
+
+class _MemoryTokenCache extends TokenCacheStore {
+  _MemoryTokenCache(this.tokens);
+  final List<Token> tokens;
+  @override
+  Future<List<Token>> read(String bookId) async => tokens;
+  @override
+  Future<void> write(String bookId, List<Token> t) async {}
+}
+
+const _prose =
+    'It was a bright cold day in April, and the clocks were striking '
+    'thirteen. The hallway smelt of boiled cabbage and old rag mats. At one '
+    'end of it a coloured poster, too large for indoor display, had been '
+    'tacked to the wall. It depicted simply an enormous face, more than a '
+    'metre wide: the face of a man of about forty-five, with a heavy black '
+    'moustache and ruggedly handsome features.';
+
+List<Token> _readerTokens() =>
+    Tokenizer(FrequencySet(const ['the', 'a'])).tokenize([
+      for (final t in const ['The Coming of Winter', 'Orgoreyn', 'On the Ice'])
+        ...[
+          RawBlock(t, kind: BlockKind.heading),
+          for (var p = 0; p < 10; p++) RawBlock(_prose),
+        ],
+    ]);
+
+/// Boots the reader on a 42%-read book in [mode].
+Future<void> _openReader(
+  WidgetTester tester, {
+  required KaThemeId theme,
+  required AppSettings Function(AppSettings) tweak,
+}) async {
+  final tokens = _readerTokens();
+  late Book book;
+  await _boot(
+    tester,
+    theme: theme,
+    books: false,
+    tokens: _MemoryTokenCache(tokens),
+    tweak: tweak,
+    home: () => ReaderScreen(book: book),
+    beforePump: (c) async {
+      final repo = c.read(libraryRepositoryProvider);
+      await repo.insertBook(
+        BooksCompanion.insert(
+          id: 'r0',
+          title: 'The Left Hand of Darkness',
+          author: const Value('Ursula K. Le Guin'),
+          format: 'epub',
+          tokenCount: tokens.length,
+          sentenceCount: 40,
+          paragraphCount: 33,
+          importedAt: DateTime(2026),
+          currentToken: Value((tokens.length * 0.42).round()),
+        ),
+      );
+      book = (await repo.getBook('r0'))!;
+    },
+  );
 }
 
 Future<void> _reset(WidgetTester tester) async {
@@ -287,6 +384,112 @@ void main() {
       await c.read(proStoreProvider.notifier).init();
       await _settle(tester, 6);
       await _snap(tester, '${t}_14_paywall_top');
+    });
+
+    testWidgets('$t book detail', (tester) async {
+      await _boot(
+        tester,
+        theme: theme,
+        home: () => const BookDetailScreen(bookId: 'b0'),
+      );
+      await _snap(tester, '${t}_08_book_detail');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -420));
+      await _settle(tester);
+      await _snap(tester, '${t}_09_book_detail_scrolled');
+    });
+
+    testWidgets('$t stats', (tester) async {
+      await _boot(
+        tester,
+        theme: theme,
+        sessions: true,
+        home: () => const StatsScreen(),
+      );
+      await _settle(tester, 10);
+      await _snap(tester, '${t}_15_stats');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -520));
+      await _settle(tester);
+      await _snap(tester, '${t}_16_stats_scrolled');
+    });
+
+    testWidgets('$t small phone', (tester) async {
+      await _boot(
+        tester,
+        theme: theme,
+        size: const Size(320, 568),
+        padding: const FakeViewPadding(top: 20),
+        home: () => const HomeShell(),
+      );
+      await _snap(tester, '${t}_17_home_se');
+    });
+
+    testWidgets('$t large text', (tester) async {
+      await _boot(
+        tester,
+        theme: theme,
+        textScale: 2,
+        home: () => const HomeShell(),
+      );
+      await _snap(tester, '${t}_18_home_text200');
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+      await _settle(tester);
+      await _snap(tester, '${t}_19_home_text200_grid');
+    });
+
+    AppSettings Function(AppSettings) mode(
+      ReaderMode m, {
+      KaChaowStyle style = KaChaowStyle.word,
+    }) =>
+        (s) => s.copyWith(
+          readingMode: m,
+          kaChaowStyle: style,
+          pageTurnStyle: PageTurnStyle.curl,
+        );
+
+    testWidgets('$t reader read', (tester) async {
+      await _openReader(tester, theme: theme, tweak: mode(ReaderMode.normal));
+      await _snap(tester, '${t}_30_reader_read');
+      await tester.tapAt(const Offset(195, 430));
+      await _settle(tester, 6);
+      await _snap(tester, '${t}_34_reader_read_bare');
+    });
+
+    testWidgets('$t reader listen', (tester) async {
+      await _openReader(tester, theme: theme, tweak: mode(ReaderMode.audio));
+      await _snap(tester, '${t}_31_reader_listen');
+    });
+
+    testWidgets('$t reader speed', (tester) async {
+      await _openReader(tester, theme: theme, tweak: mode(ReaderMode.kaChaow));
+      await _snap(tester, '${t}_32_reader_speed');
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      await tester.tap(find.byTooltip(l10n.tooltipReadingMode));
+      await _settle(tester, 6);
+      await _snap(tester, '${t}_33_reader_mode_picker');
+    });
+
+    testWidgets('$t reader speed playing', (tester) async {
+      await _openReader(
+        tester,
+        theme: theme,
+        tweak: (s) => mode(ReaderMode.kaChaow)(
+          s,
+        ).copyWith(fullscreenHintSeen: true, focusModeOnPlay: true),
+      );
+      await tester.tapAt(const Offset(195, 430));
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await _snap(tester, '${t}_35_reader_speed_playing');
+    });
+
+    testWidgets('$t reader sentence', (tester) async {
+      await _openReader(
+        tester,
+        theme: theme,
+        tweak: mode(ReaderMode.kaChaow, style: KaChaowStyle.sentence),
+      );
+      await _snap(tester, '${t}_36_reader_sentence');
     });
 
     testWidgets('$t onboarding', (tester) async {

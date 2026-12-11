@@ -48,10 +48,10 @@ class KaGlassIconButton extends StatelessWidget {
           alpha: onPressed == null ? 0.35 : 1,
         );
     final text = label;
-    final glass = KaGlass(
+    final glass = KaGlass.recipe(
+      KaGlassRecipe.chrome,
+      ka: ka,
       borderRadius: BorderRadius.circular(size / 2),
-      opacity: ka.isDark ? 0.62 : 0.74,
-      blur: 18,
       shadow: true,
       tint: selected ? Color.alphaBlend(ka.accentSoft, ka.surfaceRaised) : null,
       child: SizedBox(

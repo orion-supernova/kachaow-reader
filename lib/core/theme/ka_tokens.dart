@@ -17,6 +17,11 @@ import 'ka_theme.dart';
 ///    small spring ([KaMotion.pop]) only for things that appear under the
 ///    finger. Always go through [KaMotion.duration] so reduce-motion turns
 ///    movement off.
+///  * Depth comes in four steps ([KaElevation]): flat paper, a resting
+///    card, chrome floating over content, and overlays (sheets, menus).
+///    Glass ([KaGlassRecipe]) is only for things that float over content.
+///
+/// The full spec, with the reasons behind it, is `docs/design-system.md`.
 abstract final class KaSpace {
   static const double xxs = 2;
   static const double xs = 4;
@@ -85,6 +90,91 @@ abstract final class KaShadows {
       offset: const Offset(0, 8),
     ),
   ];
+
+  /// The shadow for an [elevation] step.
+  static List<BoxShadow>? of(KaTheme ka, KaElevation elevation) =>
+      switch (elevation) {
+        KaElevation.flat => null,
+        KaElevation.raised => card(ka),
+        KaElevation.floating => float(ka),
+        KaElevation.overlay => [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: ka.isDark ? 0.5 : 0.16),
+            blurRadius: 40,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      };
+
+  /// A printed book's shadow: a tight contact shadow at the foot plus a
+  /// long soft one, so a cover sits *on* the page rather than hovering.
+  static List<BoxShadow> book(KaTheme ka, {double lift = 1}) => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: (ka.isDark ? 0.5 : 0.18) * lift),
+      blurRadius: 4,
+      offset: Offset(0, 2 * lift),
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: (ka.isDark ? 0.45 : 0.16) * lift),
+      blurRadius: 30 * lift,
+      offset: Offset(0, 16 * lift),
+    ),
+  ];
+}
+
+/// The four depths of the interface. Each step up is rarer than the one
+/// below: most of a screen is [flat].
+enum KaElevation {
+  /// Paper: the canvas and things printed on it.
+  flat,
+
+  /// Resting cards and tiles.
+  raised,
+
+  /// Chrome that floats over content (tab bar, mini-player, reader chrome).
+  floating,
+
+  /// Sheets, menus and dialogs above everything.
+  overlay,
+}
+
+/// How a piece of glass is made: blur of what's behind, how much of the
+/// tint shows, and whether the rim catches light. Floating chrome uses
+/// [chrome]; larger panels that hold controls use [panel].
+class KaGlassRecipe {
+  const KaGlassRecipe({
+    required this.blur,
+    required this.lightOpacity,
+    required this.darkOpacity,
+  });
+
+  final double blur;
+  final double lightOpacity;
+  final double darkOpacity;
+
+  double opacity(KaTheme ka) => ka.isDark ? darkOpacity : lightOpacity;
+
+  /// Round buttons and capsules over content: thin and bright.
+  static const chrome = KaGlassRecipe(
+    blur: 18,
+    lightOpacity: 0.74,
+    darkOpacity: 0.62,
+  );
+
+  /// The tab bar and control cards: denser, so labels stay crisp over
+  /// busy covers.
+  static const panel = KaGlassRecipe(
+    blur: 26,
+    lightOpacity: 0.82,
+    darkOpacity: 0.74,
+  );
+
+  /// Bars that span the screen edge to edge (the compact title bar).
+  static const bar = KaGlassRecipe(
+    blur: 24,
+    lightOpacity: 0.82,
+    darkOpacity: 0.8,
+  );
 }
 
 /// Durations and curves. [duration] returns zero under reduce motion.
@@ -107,6 +197,30 @@ abstract final class KaMotion {
   /// A small spring for things popping in under the finger.
   static const Curve pop = Curves.easeOutBack;
 
+  /// A softer spring than [pop]: overshoots by a hair, for selection
+  /// indicators gliding between places (tab pill, segment thumb).
+  static const Curve glide = Cubic(0.3, 1.25, 0.4, 1);
+
+  /// Reader chrome arriving (a touch slower than it leaves: it should feel
+  /// summoned, then get out of the way).
+  static const Duration chromeIn = Duration(milliseconds: 280);
+  static const Duration chromeOut = Duration(milliseconds: 200);
+
+  /// Ambient colour drifting (a cover's glow changing with the book).
+  static const Duration ambient = Duration(milliseconds: 900);
+
+  /// The delay between neighbours in a staggered entrance.
+  static const Duration staggerStep = Duration(milliseconds: 45);
+
+  /// Most a stagger may add up to, so long lists don't trickle in.
+  static const Duration staggerMax = Duration(milliseconds: 360);
+
+  /// The stagger delay of item [index].
+  static Duration stagger(int index) {
+    final ms = staggerStep.inMilliseconds * index;
+    return Duration(milliseconds: ms.clamp(0, staggerMax.inMilliseconds));
+  }
+
   /// Whether the user asked the system to reduce motion.
   static bool reduced(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -126,6 +240,11 @@ extension KaTypeScale on KaTheme {
   TextStyle get largeTitle =>
       display(size: 34).copyWith(height: 1.08, letterSpacing: -0.4);
 
+  /// The biggest words in the app: a book on its own stage (the home
+  /// hero, an onboarding headline).
+  TextStyle get displayHero =>
+      display(size: 30).copyWith(height: 1.06, letterSpacing: -0.5);
+
   /// Hero titles (a book on the continue-reading card, the paywall).
   TextStyle get title1 =>
       display(size: 26).copyWith(height: 1.12, letterSpacing: -0.2);
@@ -136,6 +255,9 @@ extension KaTypeScale on KaTheme {
 
   /// Card titles, sheet titles.
   TextStyle get headline => ui(size: 17, weight: FontWeight.w600);
+
+  /// Sub-section titles inside a card ("Milestones", "Last 7 days").
+  TextStyle get title3 => ui(size: 17, weight: FontWeight.w700);
 
   TextStyle get body => ui(size: 16).copyWith(height: 1.4);
 
@@ -158,6 +280,12 @@ extension KaTypeScale on KaTheme {
   /// Numbers that tick (times, percentages) without jittering.
   TextStyle tabular(TextStyle s) =>
       s.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
+  /// A big figure (a streak, minutes today, words per minute): heavy UI
+  /// face, tabular, tightly set.
+  TextStyle numeral(double size, {Color? color}) => tabular(
+    ui(size: size, weight: FontWeight.w700, color: color),
+  ).copyWith(height: 1.0, letterSpacing: -size * 0.025);
 
   /// The wash behind a pressed / selected row.
   Color get pressWash => ink.withValues(alpha: isDark ? 0.08 : 0.05);
