@@ -232,6 +232,17 @@ class AudioNarrator {
     }
   }
 
+  /// The speech rate may have moved without the controller noticing (the
+  /// listening speed lives outside it): apply it like a speed change.
+  void rateChanged() => _checkRate();
+
+  /// The voice changed while speaking: cut the old voice off and carry on
+  /// from the cursor with the new one. No-op when idle.
+  void restartForNewVoice() {
+    if (!_speaking || !isActive() || !controller.isPlaying) return;
+    _restart();
+  }
+
   /// Stops without the end-of-utterance advance (a re-speak from the
   /// cursor follows immediately).
   void _restart() {

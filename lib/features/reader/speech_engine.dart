@@ -8,8 +8,6 @@ import '../../providers.dart';
 import '../audio/speech_rate.dart';
 import '../audio/engines/advanced_voices.dart';
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart';
-import '../audio/engines/sherpa_tts_isolate.dart';
-import '../audio/engines/voice_pace.dart';
 import '../audio/engines/voice_tier.dart';
 import 'neural_speech_engine.dart';
 import 'neural_voices.dart';
@@ -110,6 +108,22 @@ abstract interface class SpeechPrefetch {
   });
 }
 
+/// Optional capability (additive to [SpeechEngine]): the voice's natural
+/// pace — the words a minute it speaks at its own "normal" (1.0×) — as the
+/// engine itself converts rates. Listen mode's speed is a multiplier of
+/// this (see `lib/features/audio/listening_speed.dart`), so asking for
+/// `speechRateForWpm(speed * naturalWpm)` makes the engine play exactly
+/// `speed` times its natural pace.
+abstract interface class NaturalPace {
+  double get naturalWpm;
+}
+
+/// [engine]'s natural pace, or the app's reference (175 WPM, the pace the
+/// audio engines treat as 1.0×) when it doesn't say.
+double naturalWpmOf(SpeechEngine engine) => engine is NaturalPace
+    ? (engine as NaturalPace).naturalWpm
+    : kReferenceWpm / 2;
+
 /// The app's rate convention is `wpm / 350`, so 0.5 is natural speech
 /// (~175 wpm, AVSpeechSynthesizer's default). Audio engines with a natural
 /// speed of 1.0 (Piper, Kokoro, ElevenLabs playback) multiply by this.
@@ -119,7 +133,7 @@ double naturalSpeedForRate(double rate) => (rate * 2).clamp(0.5, 2.5);
 /// System TTS backend. When no explicit voice is selected it prefers the
 /// best-quality installed voice for the locale (premium > enhanced >
 /// default) — iOS defaults to the lowest-quality compact voice otherwise.
-class SystemSpeechEngine implements SpeechEngine {
+class SystemSpeechEngine implements SpeechEngine, NaturalPace {
   SystemSpeechEngine({
     required this.tts,
     required this.selectedVoiceId,
@@ -205,6 +219,19 @@ class SystemSpeechEngine implements SpeechEngine {
     }());
   }
 
+  /// The resolved voice's natural pace: measured when known, else the
+  /// platform's measured default — the same figure [nativeRateFor] uses.
+  @override
+  double get naturalWpm {
+    final measured = calibration.naturalWpm(_calibrationKey);
+    if (measured != null) return measured;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => kIosNaturalWpm,
+      TargetPlatform.android => kAndroidNaturalWpm,
+      _ => kReferenceWpm / 2,
+    };
+  }
+
   /// Native rate for the engine-neutral [rate] on this platform.
   double nativeRateFor(double rate) {
     final measured = calibration.naturalWpm(_calibrationKey);
@@ -269,7 +296,8 @@ class NarrationRouter
         SpeechEngine,
         LiveRateControl,
         SpeechPrefetch,
-        UtterancePlanning {
+        UtterancePlanning,
+        NaturalPace {
   NarrationRouter({required this.engines, required this.activeEngine});
 
   /// All engines whose events should reach the narrator.
@@ -309,6 +337,10 @@ class NarrationRouter
       breakAfter: breakAfter,
     );
   }
+
+  /// The natural pace of the engine that would speak now.
+  @override
+  double get naturalWpm => naturalWpmOf(activeEngine());
 
   @override
   bool get groupsShortSentences {
@@ -414,43 +446,3 @@ final systemSpeechEngineProvider = Provider<SystemSpeechEngine>((ref) {
     },
   );
 });
-
-/// The fastest pace (WPM) the voice Listen mode speaks with right now can
-/// say cleanly, or null when it isn't one of the on-device models (system
-/// and cloud voices keep the full range). Mirrors the routing of
-/// [narrationEngineProvider]: a model that isn't downloaded falls back to
-/// the system voice, so it sets no ceiling either.
-final narrationMaxWpmProvider = Provider<int?>((ref) {
-  final (voice, locale) = ref.watch(
-    settingsProvider.select((s) => (s.narrationVoice, s.localeCode)),
-  );
-  final selection = VoiceSelection.parse(voice);
-  final id = selection.id;
-  if (id == null) return null;
-  SherpaModelSpec? spec;
-  switch (selection.tier) {
-    case VoiceTier.neural:
-      final dir = ref.watch(neuralVoiceStoreProvider).modelDirOf(id);
-      spec = dir == null ? null : SherpaModelSpec.vits(dir, id);
-    case VoiceTier.advanced:
-      spec = ref.watch(advancedVoiceStoreProvider).specFor(id);
-    case VoiceTier.system || VoiceTier.elevenLabs:
-      spec = null;
-  }
-  if (spec == null) return null;
-  return voicePaceFor(spec.family, voiceLanguage(spec, locale)).maxWpm;
-});
-
-/// The pace Listen mode actually reads at: the reader's target WPM, held
-/// to the voice's ceiling ([narrationMaxWpmProvider]). The target itself is
-/// left alone, so the other modes keep their own speed.
-int listenWpm(int targetWpm, int? maxWpm) =>
-    maxWpm == null ? targetWpm : (targetWpm < maxWpm ? targetWpm : maxWpm);
-
-/// The target WPM after a Listen-mode request for [requested] WPM: held to
-/// [maxWpm]. Null when nothing should change — a "faster" at the ceiling
-/// leaves a higher target (set in another mode) alone.
-int? listenTargetFor(int requested, {required int target, int? maxWpm}) {
-  if (maxWpm == null || requested < maxWpm) return requested;
-  return target < maxWpm ? maxWpm : null;
-}

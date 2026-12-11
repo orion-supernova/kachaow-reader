@@ -34,6 +34,9 @@ import '../../providers.dart';
 import '../goals/goal_toast.dart';
 import '../audio/engines/elevenlabs/cloud_voice_notices.dart';
 import '../audio/listen_hooks.dart';
+import '../audio/listen_speed_control.dart';
+import '../audio/listen_voice_sheet.dart';
+import '../audio/listening_speed.dart' show kListenSpeedStep;
 import '../library/cover_art.dart';
 import '../recaps/recap_layer.dart';
 import '../recaps/recap_sheet.dart' show RecapBook;
@@ -45,12 +48,7 @@ import 'audio_narrator.dart';
 import 'cruise_mode.dart';
 import 'figures/book_figures.dart';
 import 'line_guide_menu.dart';
-import 'speech_engine.dart'
-    show
-        listenTargetFor,
-        listenWpm,
-        narrationEngineProvider,
-        narrationMaxWpmProvider;
+import 'speech_engine.dart' show narrationEngineProvider;
 import 'normal_book_view.dart';
 import 'paged/book_layout.dart';
 import 'paged/paged_book_view.dart';
@@ -260,7 +258,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Audio mode's sleep timer; pauses playback when it fires.
   late final SleepTimerController _sleepTimer;
 
-  /// Listen mode's lock-screen surfaces (Live Activity, media notification).
+  /// Listen mode's lock-screen player (Android media notification; iOS
+  /// uses the system Now Playing card).
   late final ListenSession _listen;
 
   /// True only between an interruption's start and end, and only if WE were
@@ -402,9 +401,8 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       engine: ref.read(narrationEngineProvider),
       isActive: () =>
           ref.read(settingsProvider).readingMode == ReaderMode.audio,
-      // Held to what the voice can say cleanly (the target itself stays,
-      // for the other modes).
-      speechRate: () => speechRateForWpm(_listenWpm()),
+      // Listen's own speed (per voice), never the reading WPM.
+      speechRate: () => speechRateForWpm(listenPaceWpm(ref)),
       locale: () => ref.read(settingsProvider).localeCode,
       onSentenceAdvanced: _updateNowPlaying,
     );
@@ -496,33 +494,32 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     if (mounted) setState(() {});
   }
 
-  /// The pace Listen mode reads at: the target WPM held to the voice's
-  /// ceiling ([narrationMaxWpmProvider]).
-  int _listenWpm() => listenWpm(
-    ref.read(settingsProvider).targetWpm,
-    ref.read(narrationMaxWpmProvider),
-  );
-
-  /// A speed step from the keyboard. In Listen it moves from the pace
-  /// actually heard and stops at the voice's ceiling.
+  /// A speed step from the keyboard. In Listen it steps the listening
+  /// speed (its own setting), never the reading WPM.
   void _stepWpm(int delta) {
     if (ref.read(settingsProvider).readingMode != ReaderMode.audio) {
       _controller.adjustWpm(delta);
       return;
     }
-    final next = listenTargetFor(
-      _listenWpm() + delta,
-      target: _controller.settings.targetWpm,
-      maxWpm: ref.read(narrationMaxWpmProvider),
+    setListenSpeed(
+      ref,
+      ref.read(listenSpeedProvider) +
+          (delta > 0 ? kListenSpeedStep : -kListenSpeedStep),
     );
-    if (next != null) _controller.setTargetWpm(next);
   }
 
-  /// Seconds to speak [tokens] words at the target pace — the approximation
-  /// behind the lock-screen position/duration readout.
+  /// Seconds to speak [tokens] words at the listening pace — the
+  /// approximation behind the lock-screen position/duration readout.
   double _spokenSeconds(int tokens) {
-    final wpm = _listenWpm();
-    return tokens / (wpm <= 0 ? 250 : wpm) * 60.0;
+    final wpm = listenPaceWpm(ref);
+    return tokens / (wpm <= 0 ? 175 : wpm) * 60.0;
+  }
+
+  /// Listen's voice sheet (voice, speed, Studio quality). A preview there
+  /// pauses the narration so two voices never overlap.
+  void _showVoiceSheet() {
+    Haptics.tap();
+    unawaited(showListenVoiceSheet(context, onWillPreview: _controller.pause));
   }
 
   void _configureNowPlaying() {
@@ -690,8 +687,25 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       (_, next) => _normalController.pace.seed(next.value?.avgWpm),
     );
     _normalController.pace.seed(ref.read(readingStatsProvider).value?.avgWpm);
-    // Pro unlocks the Live Activity / lock-screen sleep edit live.
+    // Pro unlocks the lock-screen sleep edit (Android) live.
     ref.listen(proStatusProvider, (_, _) => _listen.refresh());
+    // Listen's speed moved (the speed card, the voice sheet, a key, the lock
+    // screen): retime the sentence being spoken and the lock-screen times.
+    ref.listen(listenSpeedProvider, (_, _) {
+      _narrator.rateChanged();
+      if (ref.read(settingsProvider).readingMode == ReaderMode.audio) {
+        _updateNowPlaying();
+        _listen.refresh();
+      }
+    });
+    // A new voice mid-sentence: carry on from the cursor in the new voice.
+    ref.listen(settingsProvider.select((s) => s.narrationVoice), (_, _) {
+      _narrator.restartForNewVoice();
+      if (ref.read(settingsProvider).readingMode == ReaderMode.audio) {
+        _updateNowPlaying();
+        _listen.refresh();
+      }
+    });
     // Live-apply settings changes to the running engine and audio bed.
     ref.listen(settingsProvider, (prev, next) {
       // Pages ⇄ Scroll, whoever flipped it (the bar, a key, the sheet):
@@ -1061,6 +1075,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                           : null,
                       leading: _topLeading(context, isAudio),
                       trailing: [
+                        // Listen: the voice and its speed, one tap away.
+                        if (isAudio)
+                          ReaderTopButton(
+                            key: const ValueKey('listen-voice-button'),
+                            icon: context.glyphs.voice,
+                            label: l10n.listenVoiceButton,
+                            tooltip: l10n.listenVoiceSheetTitle,
+                            onPressed: _showVoiceSheet,
+                          ),
                         if (askOffered && (isNormal || isAudio))
                           ReaderTopButton(
                             icon: context.glyphs.sparkle,
@@ -1151,8 +1174,17 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                               audioMode: isAudio,
                               positionLocked: _positionLocked,
                               sleepTimer: isAudio ? _sleepTimer : null,
-                              maxWpm: isAudio
-                                  ? ref.watch(narrationMaxWpmProvider)
+                              // Listen has its own speed (a multiplier of
+                              // the voice's pace), not the reading WPM.
+                              speedControl: isAudio
+                                  ? ListenSpeedControl(
+                                      showSlider:
+                                          MediaQuery.sizeOf(context).height >=
+                                          700,
+                                    )
+                                  : null,
+                              paceWpm: isAudio
+                                  ? () => listenPaceWpm(ref).round()
                                   : null,
                             ),
                           Center(

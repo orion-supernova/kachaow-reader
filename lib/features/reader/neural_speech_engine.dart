@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers.dart';
 import '../audio/engines/advanced_voices.dart';
+import '../audio/speech_rate.dart' show kNeuralNaturalWpm;
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart'
     show audioOutputProvider;
 import '../audio/engines/sherpa_tts_isolate.dart';
@@ -47,7 +48,8 @@ class NeuralSpeechEngine
         SpeechEngine,
         LiveRateControl,
         SpeechPrefetch,
-        UtterancePlanning {
+        UtterancePlanning,
+        NaturalPace {
   NeuralSpeechEngine({
     required this.store,
     required this.selectedVoiceId,
@@ -137,6 +139,15 @@ class NeuralSpeechEngine
 
   @override
   bool get groupsShortSentences => true;
+
+  /// The model's natural pace in the book's language ([VoicePace]); the
+  /// Piper default before a voice resolves.
+  @override
+  double get naturalWpm {
+    final spec = _spec ?? _resolveSpec();
+    if (spec == null) return kNeuralNaturalWpm;
+    return voicePaceFor(spec.family, _voiceLang(spec)).naturalWpm;
+  }
 
   /// The language the voice reads in.
   String _voiceLang(SherpaModelSpec spec) => voiceLanguage(spec, _locale);
