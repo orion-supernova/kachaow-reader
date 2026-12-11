@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../social/social_settings_group.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../core/constants.dart';
@@ -348,6 +349,7 @@ class _SettingsIndex extends ConsumerWidget {
             appLanguageSetting(context, ref, s),
           ],
         ),
+        const SocialSettingsGroup(),
         TourSettingsGroup(
           header: l10n.setSecGettingStarted,
           includeReminder: false,

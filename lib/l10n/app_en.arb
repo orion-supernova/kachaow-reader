@@ -2945,5 +2945,311 @@
   "recapBenefitHeadline": "Pick up right where you left off",
   "@recapBenefitHeadline": {
     "description": "Paywall headline when opened from recaps."
-  }
+  },
+  "socialFriends": "Friends",
+  "@socialFriends": {
+    "description": "Friends tab and screen title."
+  },
+  "socialSignedOutIntro": "See what your friends are reading right now. Optional, and private by design.",
+  "socialPointNowTitle": "Reading now",
+  "socialPointNowBody": "Friends see the book you have open, and you see theirs. Nothing else leaves your phone.",
+  "socialPointAddTitle": "Only people you accept",
+  "socialPointAddBody": "Add friends by link, QR code or username. Both of you have to say yes.",
+  "socialPointPrivacyTitle": "You decide",
+  "socialPointPrivacyBody": "Turn sharing off any time, keep a book private, or read in a private session.",
+  "socialContinueApple": "Continue with Apple",
+  "socialContinueGoogle": "Continue with Google",
+  "socialSigningIn": "Signing in…",
+  "socialSignInOptional": "An account is optional. Reading and listening work the same without one.",
+  "socialFinishSetupIntro": "One more step: pick a name and a username so friends can find you.",
+  "socialFinishSetup": "Set up my profile",
+  "socialSetupTitle": "Your profile",
+  "socialSetupIntro": "This is how friends see you. You can change it later.",
+  "socialDisplayName": "Name",
+  "socialDisplayNameHint": "Your name",
+  "socialDisplayNameNote": "Up to 40 characters. It doesn't have to be unique.",
+  "socialUsername": "Username",
+  "socialUsernameHint": "username",
+  "socialUsernameRules": "3 to 20 characters: letters a–z, numbers, dot and underscore.",
+  "socialUsernameChecking": "Checking…",
+  "socialUsernameAvailable": "Available",
+  "socialUsernameYours": "This is your username",
+  "socialUsernameTaken": "Already taken",
+  "socialUsernameTooShort": "Use at least 3 characters.",
+  "socialUsernameTooLong": "Use at most 20 characters.",
+  "socialUsernameChars": "Only letters a–z, numbers, dot and underscore.",
+  "socialUsernameDotEdge": "A username can't start or end with a dot.",
+  "socialUsernameDotDouble": "Use one dot at a time.",
+  "socialUsernameReserved": "This name is reserved.",
+  "socialUsernameNotAllowed": "This name isn't allowed.",
+  "socialShareActivity": "Share my activity",
+  "socialShareActivityDesc": "Friends see the book you're reading now",
+  "socialShareActivitySetupDesc": "Friends can see the book you're reading now. Only friends you accept.",
+  "socialAgeConfirm": "I'm 16 or older",
+  "socialAgeConfirmDesc": "Friends is for readers aged 16 and up.",
+  "socialAgeRequired": "Friends is available from age 16.",
+  "socialSetupDone": "Done",
+  "socialSaving": "Saving…",
+  "socialSave": "Save",
+  "socialRetry": "Try again",
+  "socialRequests": "Friend requests",
+  "socialWantsToBeFriends": "wants to be friends",
+  "socialAccept": "Accept",
+  "socialDecline": "Decline",
+  "socialNow": "Now",
+  "socialEarlierToday": "Earlier today",
+  "socialReadingNow": "Reading now",
+  "socialListeningNow": "Listening now",
+  "socialFinished": "Finished",
+  "socialReadMinutes": "Read {minutes} min",
+  "@socialReadMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "socialListenedMinutes": "Listened {minutes} min",
+  "@socialListenedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "socialAgoNow": "now",
+  "socialAgoMinutes": "{minutes}m",
+  "@socialAgoMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "socialAgoHours": "{hours}h",
+  "@socialAgoHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "socialNotInLibrary": "\"{title}\" isn't in your library yet.",
+  "@socialNotInLibrary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "socialEmptyNoFriends": "No friends yet",
+  "socialEmptyNoFriendsBody": "Send a friend your invite link or show them your QR code.",
+  "socialEmptyQuiet": "All quiet for now",
+  "socialEmptyQuietBody": "When a friend opens a book, you'll see it here.",
+  "socialAddFriend": "Add a friend",
+  "socialYourFriends": "Your friends",
+  "socialFriendCount": "{count} of {cap} friends",
+  "@socialFriendCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "socialAccount": "Account",
+  "socialFind": "Find",
+  "socialFindNote": "Type the exact username. Nobody can browse the list of readers.",
+  "socialAdd": "Add",
+  "socialAddNamed": "Add {name}",
+  "@socialAddNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialRequested": "Request sent",
+  "socialAlreadyFriends": "You're already friends",
+  "socialThatsYou": "That's you",
+  "socialRequestSent": "Request sent to {name}",
+  "@socialRequestSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialNowFriends": "You and {name} are now friends",
+  "@socialNowFriends": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialInviteHeader": "Invite link",
+  "socialInviteFooter": "Anyone with your link can send you a request. You still decide who to accept.",
+  "socialShareInvite": "Share invite link",
+  "socialShowQr": "Show QR code",
+  "socialHideQr": "Hide QR code",
+  "socialInviteShareText": "Let's be friends on Ka-Chaow and see what each other is reading: {url}",
+  "@socialInviteShareText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "socialInviteBody": "Wants to be friends on Ka-Chaow. Friends only see the book you're reading now.",
+  "socialInviteExpired": "This invite has expired",
+  "socialInviteExpiredBody": "Ask your friend for a new link.",
+  "socialClose": "Close",
+  "socialMuted": "muted",
+  "socialSentRequests": "Sent requests",
+  "socialCancelRequest": "Cancel",
+  "socialBlocked": "Blocked",
+  "socialBlockedFooter": "Blocked people can't find you or add you, and they aren't told.",
+  "socialUnblock": "Unblock",
+  "socialMute": "Mute",
+  "socialUnmute": "Unmute",
+  "socialMuteDesc": "Hide their reading from your list. They aren't told.",
+  "socialMutedToast": "{name} is muted",
+  "@socialMutedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUnmutedToast": "{name} is unmuted",
+  "@socialUnmutedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialRemoveFriend": "Remove friend",
+  "socialRemoveDesc": "You stop seeing each other's reading. They aren't told.",
+  "socialRemoveConfirmTitle": "Remove {name}?",
+  "@socialRemoveConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialRemovedToast": "{name} is no longer a friend",
+  "@socialRemovedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialBlock": "Block",
+  "socialBlockDesc": "They can't find you or add you again, and they aren't told.",
+  "socialBlockConfirmTitle": "Block {name}?",
+  "@socialBlockConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialBlockedToast": "{name} is blocked",
+  "@socialBlockedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialReport": "Report",
+  "socialReportTitle": "Report {name}",
+  "@socialReportTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialReportName": "Offensive name or username",
+  "socialReportSpam": "Spam",
+  "socialReportHarassment": "Harassment",
+  "socialReportImpersonation": "Pretending to be someone else",
+  "socialReportOther": "Something else",
+  "socialReportDetailsHint": "Anything we should know? (optional)",
+  "socialReportAlsoBlock": "Also block them",
+  "socialReportSend": "Send report",
+  "socialReportSent": "Thanks. We'll take a look.",
+  "socialProfile": "Profile",
+  "socialPrivacy": "Privacy",
+  "socialPrivacyFooter": "Only friends you accept ever see your activity. To hide one book, use \"Keep this one private\" in its menu. For a single sitting, start a private session from the reader menu.",
+  "socialSignInMethods": "Sign-in methods",
+  "socialLinked": "Linked",
+  "socialLinkApple": "Link Apple",
+  "socialLinkGoogle": "Link Google",
+  "socialLinkFooter": "Link both to sign in either way, on any phone.",
+  "socialLinkedToast": "Linked to your account",
+  "socialResetInvite": "Make a new invite link",
+  "socialResetInviteFooter": "Your old link and QR code stop working.",
+  "socialResetInviteConfirm": "Make new link",
+  "socialResetInviteDone": "New invite link ready",
+  "socialHelp": "Help",
+  "socialContactDesc": "Report a problem or ask anything",
+  "socialSignOut": "Sign out",
+  "socialSignOutConfirmTitle": "Sign out?",
+  "socialSignOutConfirmBody": "Your books and progress stay on this device. Friends just won't see your activity until you sign in again.",
+  "socialDeleteAccount": "Delete account",
+  "socialDeleteConfirmTitle": "Delete your account?",
+  "socialDeleteConfirmBody": "This removes your profile, friends and activity for good. Your books and reading stay on this device.",
+  "socialDeleteNeedsApple": "Confirm with Apple to delete your account.",
+  "socialDeletedToast": "Your account is deleted",
+  "socialUsernameChangeIntro": "You can change your username once every 30 days. Your old one stays yours for 30 days, so nobody else can take it.",
+  "socialUsernameHeld": "@{username} is held for you until {date}. You can take it back until then.",
+  "@socialUsernameHeld": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUsernameNextChange": "You can change it again on {date}.",
+  "@socialUsernameNextChange": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUsernameSaved": "Username saved",
+  "socialSettingsHeader": "Account & friends",
+  "socialSettingsSignedOut": "Sign in to add friends",
+  "socialKeepBookPrivate": "Keep this one private",
+  "socialShowBookToFriends": "Show to friends",
+  "socialBookPrivateToast": "Friends won't see this book",
+  "socialBookSharedToast": "Friends can see this book again",
+  "socialPrivateSession": "Private session",
+  "socialPrivateSessionOffDesc": "Read without appearing to friends",
+  "socialPrivateSessionOnDesc": "On until you close this book",
+  "socialPrivateSessionOnToast": "Private session on. Friends won't see this book until you close it.",
+  "socialPrivateSessionOffToast": "Private session off",
+  "socialErrOffline": "Can't reach the server. Check your connection and try again.",
+  "socialErrSignedOut": "You've been signed out. Sign in again to continue.",
+  "socialErrCooldown": "You can change your username once every 30 days.",
+  "socialErrNotFound": "No one found with that username.",
+  "socialErrFriendLimit": "You've reached the friend limit.",
+  "socialErrTheirFriendLimit": "They've reached the friend limit.",
+  "socialErrRateLimited": "That's a lot at once. Try again in a little while.",
+  "socialErrAlreadyLinked": "That account is already linked to another profile.",
+  "socialErrNotConfigured": "This sign-in method isn't available yet.",
+  "socialErrSignIn": "Sign-in didn't work. Please try again.",
+  "socialErrGeneric": "Something went wrong. Please try again."
 }

@@ -1,0 +1,7 @@
+// Accounts (Friends). Google Sign-In returns to the app through its iOS
+// client's reversed id, registered as a URL scheme in Info.plist. Replace
+// the placeholder with the real value from Google Cloud Console
+// (OAuth client "iOS": com.googleusercontent.apps.<numbers>-<id>) and pass
+// the client id itself with --dart-define=GOOGLE_IOS_CLIENT_ID=… .
+// Until then the Google button is not shown on iOS.
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured

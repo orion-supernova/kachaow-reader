@@ -37,6 +37,7 @@ import '../library/cover_art.dart';
 import '../recaps/recap_layer.dart';
 import '../recaps/recap_sheet.dart' show RecapBook;
 import '../recaps/recap_toc_button.dart';
+import '../social/activity_reporter.dart';
 import 'annotations/reader_selection.dart';
 import 'book_typography.dart';
 import 'audio_narrator.dart';
@@ -182,6 +183,11 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   // Captured in initState so dispose() never touches `ref` after unmount.
   late final LibraryRepository _library;
   late final SessionRecorder _recorder;
+
+  // Friend activity: heartbeats while this book is open (and the reporter
+  // captured here so dispose never touches `ref`).
+  late final ActivitySession _activity;
+  late final FriendActivityReporter _activityReporter;
   late final TtsService _tts;
 
   /// Manual scrub lock (position gestures also lock automatically while
@@ -362,6 +368,16 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _recorder = SessionRecorder(
       stats: ref.read(statsRepositoryProvider),
       bookId: widget.book.id,
+    );
+    _activityReporter = ref.read(friendActivityReporterProvider);
+    _activity = startReaderActivity(
+      ref,
+      bookId: widget.book.id,
+      title: widget.book.title,
+      author: widget.book.author,
+      isAudio: () =>
+          ref.read(settingsProvider).readingMode == ReaderMode.audio,
+      isPlaying: () => _controller.isPlaying,
     );
     final settings = ref.read(settingsProvider);
     if (settings.kaChaowStyle != KaChaowStyle.book) {
@@ -636,6 +652,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     _bookController.dispose();
     _normalController.dispose();
     _recorder.dispose();
+    endReaderActivity(
+      _activityReporter,
+      _activity,
+      progress: widget.tokens.isEmpty
+          ? 0
+          : (_controller.index + 1) / widget.tokens.length,
+    );
     _library.savePosition(widget.book.id, _controller.index);
     _controller.removeListener(_onPlaybackChanged);
     _controller.currentIndex.removeListener(_onAdvance);
@@ -1573,6 +1596,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             : null,
         onToggleFullscreen: _toggleFullscreen,
         fullscreen: _fullscreen,
+        onTogglePrivateSession: _activity.sharingEnabled
+            ? () => togglePrivateSession(context, _activity)
+            : null,
+        privateSession: _activity.privateSession,
       ),
     );
   }

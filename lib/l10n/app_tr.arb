@@ -1817,5 +1817,308 @@
   "recapNothingBody": "Özetler yalnızca okuduğun kısmı kapsar. Burada henüz özetlenecek bir şey yok.",
   "recapBenefit": "Özetler",
   "recapBenefitBody": "Son sayfaları ya da okuduğun herhangi bir bölümü hatırla. Destekleyen iPhone ve iPad’lerde Apple Intelligence ile cihazında yazılır.",
-  "recapBenefitHeadline": "Kaldığın yerden kolayca devam et"
+  "recapBenefitHeadline": "Kaldığın yerden kolayca devam et",
+  "socialFriends": "Arkadaşlar",
+  "socialSignedOutIntro": "Arkadaşlarının şu an ne okuduğunu gör. İsteğe bağlı ve gizliliğe önem verir.",
+  "socialPointNowTitle": "Şu an okuyor",
+  "socialPointNowBody": "Arkadaşların açık olan kitabını görür, sen de onlarınkini. Telefonundan başka hiçbir şey çıkmaz.",
+  "socialPointAddTitle": "Yalnızca kabul ettiğin kişiler",
+  "socialPointAddBody": "Arkadaşlarını bağlantıyla, QR koduyla ya da kullanıcı adıyla ekle. İkinizin de onaylaması gerekir.",
+  "socialPointPrivacyTitle": "Karar senin",
+  "socialPointPrivacyBody": "Paylaşımı istediğin an kapat, bir kitabı gizli tut ya da gizli oturumda oku.",
+  "socialContinueApple": "Apple ile devam et",
+  "socialContinueGoogle": "Google ile devam et",
+  "socialSigningIn": "Giriş yapılıyor…",
+  "socialSignInOptional": "Hesap açmak isteğe bağlı. Okuma ve dinleme hesapsız da aynı şekilde çalışır.",
+  "socialFinishSetupIntro": "Bir adım kaldı. Arkadaşlarının seni bulabilmesi için bir ad ve kullanıcı adı seç.",
+  "socialFinishSetup": "Profilimi oluştur",
+  "socialSetupTitle": "Profilin",
+  "socialSetupIntro": "Arkadaşların seni böyle görecek. Sonra değiştirebilirsin.",
+  "socialDisplayName": "Ad",
+  "socialDisplayNameHint": "Adın",
+  "socialDisplayNameNote": "En fazla 40 karakter. Başkasıyla aynı olabilir.",
+  "socialUsername": "Kullanıcı adı",
+  "socialUsernameHint": "kullaniciadi",
+  "socialUsernameRules": "3 ile 20 karakter arası: a–z harfler, rakamlar, nokta ve alt çizgi.",
+  "socialUsernameChecking": "Bakılıyor…",
+  "socialUsernameAvailable": "Kullanılabilir",
+  "socialUsernameYours": "Bu senin kullanıcı adın",
+  "socialUsernameTaken": "Bu ad alınmış",
+  "socialUsernameTooShort": "En az 3 karakter kullan.",
+  "socialUsernameTooLong": "En fazla 20 karakter kullan.",
+  "socialUsernameChars": "Yalnızca a–z harfler, rakamlar, nokta ve alt çizgi kullanılabilir.",
+  "socialUsernameDotEdge": "Kullanıcı adı nokta ile başlayamaz ya da bitemez.",
+  "socialUsernameDotDouble": "Art arda iki nokta kullanılamaz.",
+  "socialUsernameReserved": "Bu ad ayrılmış.",
+  "socialUsernameNotAllowed": "Bu ada izin verilmiyor.",
+  "socialShareActivity": "Etkinliğimi paylaş",
+  "socialShareActivityDesc": "Arkadaşların şu an okuduğun kitabı görür",
+  "socialShareActivitySetupDesc": "Arkadaşların şu an okuduğun kitabı görebilir. Yalnızca kabul ettiğin arkadaşların.",
+  "socialAgeConfirm": "16 yaşından büyüğüm",
+  "socialAgeConfirmDesc": "Arkadaşlar özelliği 16 yaş ve üstü okurlar için.",
+  "socialAgeRequired": "Arkadaşlar özelliği 16 yaşından itibaren kullanılabilir.",
+  "socialSetupDone": "Tamam",
+  "socialSaving": "Kaydediliyor…",
+  "socialSave": "Kaydet",
+  "socialRetry": "Tekrar dene",
+  "socialRequests": "Arkadaşlık istekleri",
+  "socialWantsToBeFriends": "arkadaş olmak istiyor",
+  "socialAccept": "Kabul et",
+  "socialDecline": "Reddet",
+  "socialNow": "Şimdi",
+  "socialEarlierToday": "Bugün daha önce",
+  "socialReadingNow": "Şu an okuyor",
+  "socialListeningNow": "Şu an dinliyor",
+  "socialFinished": "Bitirdi",
+  "socialReadMinutes": "{minutes} dk okudu",
+  "@socialReadMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "socialListenedMinutes": "{minutes} dk dinledi",
+  "@socialListenedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "socialAgoNow": "şimdi",
+  "socialAgoMinutes": "{minutes} dk",
+  "@socialAgoMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "socialAgoHours": "{hours} sa",
+  "@socialAgoHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "socialNotInLibrary": "\"{title}\" henüz kitaplığında yok.",
+  "@socialNotInLibrary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "socialEmptyNoFriends": "Henüz arkadaşın yok",
+  "socialEmptyNoFriendsBody": "Bir arkadaşına davet bağlantını gönder ya da QR kodunu göster.",
+  "socialEmptyQuiet": "Şimdilik sessiz",
+  "socialEmptyQuietBody": "Bir arkadaşın kitap açtığında burada göreceksin.",
+  "socialAddFriend": "Arkadaş ekle",
+  "socialYourFriends": "Arkadaşların",
+  "socialFriendCount": "{count}/{cap} arkadaş",
+  "@socialFriendCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "socialAccount": "Hesap",
+  "socialFind": "Bul",
+  "socialFindNote": "Kullanıcı adını tam olarak yaz. Okur listesine kimse göz atamaz.",
+  "socialAdd": "Ekle",
+  "socialAddNamed": "{name} ekle",
+  "@socialAddNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialRequested": "İstek gönderildi",
+  "socialAlreadyFriends": "Zaten arkadaşsınız",
+  "socialThatsYou": "Bu sensin",
+  "socialRequestSent": "{name} kişisine istek gönderildi",
+  "@socialRequestSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialNowFriends": "{name} ile artık arkadaşsınız",
+  "@socialNowFriends": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialInviteHeader": "Davet bağlantısı",
+  "socialInviteFooter": "Bağlantına sahip olan herkes sana istek gönderebilir. Kimi kabul edeceğine yine sen karar verirsin.",
+  "socialShareInvite": "Davet bağlantısını paylaş",
+  "socialShowQr": "QR kodunu göster",
+  "socialHideQr": "QR kodunu gizle",
+  "socialInviteShareText": "Ka-Chaow'da arkadaş olalım, birbirimizin ne okuduğunu görelim: {url}",
+  "@socialInviteShareText": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "socialInviteBody": "Ka-Chaow'da arkadaş olmak istiyor. Arkadaşlar yalnızca şu an okuduğun kitabı görür.",
+  "socialInviteExpired": "Bu davetin süresi dolmuş",
+  "socialInviteExpiredBody": "Arkadaşından yeni bir bağlantı iste.",
+  "socialClose": "Kapat",
+  "socialMuted": "sessizde",
+  "socialSentRequests": "Gönderilen istekler",
+  "socialCancelRequest": "Vazgeç",
+  "socialBlocked": "Engellenenler",
+  "socialBlockedFooter": "Engellediğin kişiler seni bulamaz ve ekleyemez. Bu onlara bildirilmez.",
+  "socialUnblock": "Engeli kaldır",
+  "socialMute": "Sessize al",
+  "socialUnmute": "Sesini aç",
+  "socialMuteDesc": "Okuduklarını listende gizle. Bu onlara bildirilmez.",
+  "socialMutedToast": "{name} sessize alındı",
+  "@socialMutedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUnmutedToast": "{name} artık sessizde değil",
+  "@socialUnmutedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialRemoveFriend": "Arkadaşlıktan çıkar",
+  "socialRemoveDesc": "Artık birbirinizin okuduklarını görmezsiniz. Bu onlara bildirilmez.",
+  "socialRemoveConfirmTitle": "{name} arkadaşlıktan çıkarılsın mı?",
+  "@socialRemoveConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialRemovedToast": "{name} artık arkadaşın değil",
+  "@socialRemovedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialBlock": "Engelle",
+  "socialBlockDesc": "Seni bir daha bulamaz ve ekleyemez. Bu onlara bildirilmez.",
+  "socialBlockConfirmTitle": "{name} engellensin mi?",
+  "@socialBlockConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialBlockedToast": "{name} engellendi",
+  "@socialBlockedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialReport": "Bildir",
+  "socialReportTitle": "{name} kişisini bildir",
+  "@socialReportTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialReportName": "Rahatsız edici ad ya da kullanıcı adı",
+  "socialReportSpam": "Spam",
+  "socialReportHarassment": "Taciz",
+  "socialReportImpersonation": "Başkasının kimliğine bürünme",
+  "socialReportOther": "Başka bir şey",
+  "socialReportDetailsHint": "Bilmemiz gereken bir şey var mı? (isteğe bağlı)",
+  "socialReportAlsoBlock": "Ayrıca engelle",
+  "socialReportSend": "Bildirimi gönder",
+  "socialReportSent": "Teşekkürler. İnceleyeceğiz.",
+  "socialProfile": "Profil",
+  "socialPrivacy": "Gizlilik",
+  "socialPrivacyFooter": "Etkinliğini yalnızca kabul ettiğin arkadaşların görür. Bir kitabı gizlemek için menüsünden \"Bu kitabı gizli tut\" seçeneğini kullan. Tek bir okuma için okuma menüsünden gizli oturum başlat.",
+  "socialSignInMethods": "Giriş yöntemleri",
+  "socialLinked": "Bağlı",
+  "socialLinkApple": "Apple hesabını bağla",
+  "socialLinkGoogle": "Google hesabını bağla",
+  "socialLinkFooter": "İkisini de bağlarsan hangi telefonda olursan ol iki yolla da giriş yapabilirsin.",
+  "socialLinkedToast": "Hesabına bağlandı",
+  "socialResetInvite": "Yeni davet bağlantısı oluştur",
+  "socialResetInviteFooter": "Eski bağlantın ve QR kodun artık çalışmaz.",
+  "socialResetInviteConfirm": "Yeni bağlantı oluştur",
+  "socialResetInviteDone": "Yeni davet bağlantın hazır",
+  "socialHelp": "Yardım",
+  "socialContactDesc": "Bir sorunu bildir ya da merak ettiğini sor",
+  "socialSignOut": "Çıkış yap",
+  "socialSignOutConfirmTitle": "Çıkış yapılsın mı?",
+  "socialSignOutConfirmBody": "Kitapların ve ilerlemen bu cihazda kalır. Tekrar giriş yapana kadar arkadaşların etkinliğini görmez.",
+  "socialDeleteAccount": "Hesabı sil",
+  "socialDeleteConfirmTitle": "Hesabın silinsin mi?",
+  "socialDeleteConfirmBody": "Bu işlem profilini, arkadaşlarını ve etkinliğini kalıcı olarak siler. Kitapların ve okuma geçmişin bu cihazda kalır.",
+  "socialDeleteNeedsApple": "Hesabını silmek için Apple ile onayla.",
+  "socialDeletedToast": "Hesabın silindi",
+  "socialUsernameChangeIntro": "Kullanıcı adını 30 günde bir değiştirebilirsin. Eski adın 30 gün boyunca sana ayrılır, böylece kimse onu alamaz.",
+  "socialUsernameHeld": "@{username} {date} tarihine kadar sana ayrıldı. O zamana kadar geri alabilirsin.",
+  "@socialUsernameHeld": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUsernameNextChange": "{date} tarihinde yeniden değiştirebilirsin.",
+  "@socialUsernameNextChange": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUsernameSaved": "Kullanıcı adı kaydedildi",
+  "socialSettingsHeader": "Hesap ve arkadaşlar",
+  "socialSettingsSignedOut": "Arkadaş eklemek için giriş yap",
+  "socialKeepBookPrivate": "Bu kitabı gizli tut",
+  "socialShowBookToFriends": "Arkadaşlarıma göster",
+  "socialBookPrivateToast": "Arkadaşların bu kitabı görmeyecek",
+  "socialBookSharedToast": "Arkadaşların bu kitabı yeniden görebilir",
+  "socialPrivateSession": "Gizli oturum",
+  "socialPrivateSessionOffDesc": "Arkadaşlarına görünmeden oku",
+  "socialPrivateSessionOnDesc": "Bu kitabı kapatana kadar açık",
+  "socialPrivateSessionOnToast": "Gizli oturum açık. Bu kitabı kapatana kadar arkadaşların onu görmeyecek.",
+  "socialPrivateSessionOffToast": "Gizli oturum kapandı",
+  "socialErrOffline": "Sunucuya ulaşılamıyor. Bağlantını kontrol edip tekrar dene.",
+  "socialErrSignedOut": "Oturumun kapandı. Devam etmek için yeniden giriş yap.",
+  "socialErrCooldown": "Kullanıcı adını 30 günde bir değiştirebilirsin.",
+  "socialErrNotFound": "Bu kullanıcı adıyla kimse bulunamadı.",
+  "socialErrFriendLimit": "Arkadaş sınırına ulaştın.",
+  "socialErrTheirFriendLimit": "Bu kişi arkadaş sınırına ulaşmış.",
+  "socialErrRateLimited": "Kısa sürede çok fazla deneme oldu. Biraz sonra tekrar dene.",
+  "socialErrAlreadyLinked": "Bu hesap zaten başka bir profile bağlı.",
+  "socialErrNotConfigured": "Bu giriş yöntemi henüz kullanılamıyor.",
+  "socialErrSignIn": "Giriş yapılamadı. Lütfen tekrar dene.",
+  "socialErrGeneric": "Bir şeyler ters gitti. Lütfen tekrar dene."
 }

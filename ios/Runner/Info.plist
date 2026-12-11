@@ -16,6 +16,32 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Ka-Chaow</string>
+	<!-- App links, all on one kachaow:// scheme, each host owned by one
+	     handler: kachaow://add/<code> friend invites (app_links),
+	     kachaow://widget/… home-screen widget taps (HomeWidgetPlugin),
+	     kachaow://import share-extension handoff (IncomingFilesPlugin).
+	     Plus Google Sign-In's return (the iOS client's reversed id, set in
+	     Flutter/Social.xcconfig). Keep ONE CFBundleURLTypes key: duplicate
+	     keys silently drop all but the last. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.walhallaa.kachaowReader</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kachaow</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.walhallaa.kachaowReader.google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
 	<!-- "Open in…" / "Copy to Ka-Chaow": other apps (Files, Mail, Safari
 	     downloads, chat apps) offer Ka-Chaow for these formats. Alternate
 	     rank: never the default viewer. The file is copied in
@@ -181,17 +207,6 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
-	</array>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.walhallaa.kachaowReader.widget</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>kachaow</string>
-			</array>
-		</dict>
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
@@ -515,17 +530,6 @@
 					<string>application/vnd.oasis.opendocument.text-flat-xml</string>
 				</array>
 			</dict>
-		</dict>
-	</array>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLName</key>
-			<string>com.walhallaa.kachaowReader.import</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>kachaow</string>
-			</array>
 		</dict>
 	</array>
 </dict>

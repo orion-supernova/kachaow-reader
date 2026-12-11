@@ -1,8 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The home shell's top-level destinations, in bar order.
-enum HomeTab { library, stats, settings }
+/// The home shell's top-level destinations, in bar order. Friends is shown
+/// only where accounts are available (see `SocialConfig.supported`).
+enum HomeTab { library, stats, friends, settings }
 
 /// Which [HomeTab] the shell shows. Session state only — the app always
 /// opens on the library.

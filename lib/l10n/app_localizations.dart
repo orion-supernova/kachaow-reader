@@ -8014,6 +8014,990 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick up right where you left off'**
   String get recapBenefitHeadline;
+
+  /// Friends tab and screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get socialFriends;
+
+  /// No description provided for @socialSignedOutIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'See what your friends are reading right now. Optional, and private by design.'**
+  String get socialSignedOutIntro;
+
+  /// No description provided for @socialPointNowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get socialPointNowTitle;
+
+  /// No description provided for @socialPointNowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends see the book you have open, and you see theirs. Nothing else leaves your phone.'**
+  String get socialPointNowBody;
+
+  /// No description provided for @socialPointAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people you accept'**
+  String get socialPointAddTitle;
+
+  /// No description provided for @socialPointAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friends by link, QR code or username. Both of you have to say yes.'**
+  String get socialPointAddBody;
+
+  /// No description provided for @socialPointPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You decide'**
+  String get socialPointPrivacyTitle;
+
+  /// No description provided for @socialPointPrivacyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sharing off any time, keep a book private, or read in a private session.'**
+  String get socialPointPrivacyBody;
+
+  /// No description provided for @socialContinueApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get socialContinueApple;
+
+  /// No description provided for @socialContinueGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get socialContinueGoogle;
+
+  /// No description provided for @socialSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get socialSigningIn;
+
+  /// No description provided for @socialSignInOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'An account is optional. Reading and listening work the same without one.'**
+  String get socialSignInOptional;
+
+  /// No description provided for @socialFinishSetupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'One more step: pick a name and a username so friends can find you.'**
+  String get socialFinishSetupIntro;
+
+  /// No description provided for @socialFinishSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up my profile'**
+  String get socialFinishSetup;
+
+  /// No description provided for @socialSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get socialSetupTitle;
+
+  /// No description provided for @socialSetupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how friends see you. You can change it later.'**
+  String get socialSetupIntro;
+
+  /// No description provided for @socialDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get socialDisplayName;
+
+  /// No description provided for @socialDisplayNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get socialDisplayNameHint;
+
+  /// No description provided for @socialDisplayNameNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 40 characters. It doesn\'t have to be unique.'**
+  String get socialDisplayNameNote;
+
+  /// No description provided for @socialUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get socialUsername;
+
+  /// No description provided for @socialUsernameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'username'**
+  String get socialUsernameHint;
+
+  /// No description provided for @socialUsernameRules.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 20 characters: letters a–z, numbers, dot and underscore.'**
+  String get socialUsernameRules;
+
+  /// No description provided for @socialUsernameChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get socialUsernameChecking;
+
+  /// No description provided for @socialUsernameAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get socialUsernameAvailable;
+
+  /// No description provided for @socialUsernameYours.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your username'**
+  String get socialUsernameYours;
+
+  /// No description provided for @socialUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Already taken'**
+  String get socialUsernameTaken;
+
+  /// No description provided for @socialUsernameTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 3 characters.'**
+  String get socialUsernameTooShort;
+
+  /// No description provided for @socialUsernameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 20 characters.'**
+  String get socialUsernameTooLong;
+
+  /// No description provided for @socialUsernameChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Only letters a–z, numbers, dot and underscore.'**
+  String get socialUsernameChars;
+
+  /// No description provided for @socialUsernameDotEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'A username can\'t start or end with a dot.'**
+  String get socialUsernameDotEdge;
+
+  /// No description provided for @socialUsernameDotDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one dot at a time.'**
+  String get socialUsernameDotDouble;
+
+  /// No description provided for @socialUsernameReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is reserved.'**
+  String get socialUsernameReserved;
+
+  /// No description provided for @socialUsernameNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This name isn\'t allowed.'**
+  String get socialUsernameNotAllowed;
+
+  /// No description provided for @socialShareActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my activity'**
+  String get socialShareActivity;
+
+  /// No description provided for @socialShareActivityDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends see the book you\'re reading now'**
+  String get socialShareActivityDesc;
+
+  /// No description provided for @socialShareActivitySetupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends can see the book you\'re reading now. Only friends you accept.'**
+  String get socialShareActivitySetupDesc;
+
+  /// No description provided for @socialAgeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m 16 or older'**
+  String get socialAgeConfirm;
+
+  /// No description provided for @socialAgeConfirmDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends is for readers aged 16 and up.'**
+  String get socialAgeConfirmDesc;
+
+  /// No description provided for @socialAgeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends is available from age 16.'**
+  String get socialAgeRequired;
+
+  /// No description provided for @socialSetupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get socialSetupDone;
+
+  /// No description provided for @socialSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get socialSaving;
+
+  /// No description provided for @socialSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get socialSave;
+
+  /// No description provided for @socialRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get socialRetry;
+
+  /// No description provided for @socialRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend requests'**
+  String get socialRequests;
+
+  /// No description provided for @socialWantsToBeFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'wants to be friends'**
+  String get socialWantsToBeFriends;
+
+  /// No description provided for @socialAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get socialAccept;
+
+  /// No description provided for @socialDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get socialDecline;
+
+  /// No description provided for @socialNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get socialNow;
+
+  /// No description provided for @socialEarlierToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier today'**
+  String get socialEarlierToday;
+
+  /// No description provided for @socialReadingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get socialReadingNow;
+
+  /// No description provided for @socialListeningNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening now'**
+  String get socialListeningNow;
+
+  /// No description provided for @socialFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get socialFinished;
+
+  /// No description provided for @socialReadMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Read {minutes} min'**
+  String socialReadMinutes(int minutes);
+
+  /// No description provided for @socialListenedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Listened {minutes} min'**
+  String socialListenedMinutes(int minutes);
+
+  /// No description provided for @socialAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get socialAgoNow;
+
+  /// No description provided for @socialAgoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String socialAgoMinutes(int minutes);
+
+  /// No description provided for @socialAgoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h'**
+  String socialAgoHours(int hours);
+
+  /// No description provided for @socialNotInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" isn\'t in your library yet.'**
+  String socialNotInLibrary(String title);
+
+  /// No description provided for @socialEmptyNoFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet'**
+  String get socialEmptyNoFriends;
+
+  /// No description provided for @socialEmptyNoFriendsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a friend your invite link or show them your QR code.'**
+  String get socialEmptyNoFriendsBody;
+
+  /// No description provided for @socialEmptyQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'All quiet for now'**
+  String get socialEmptyQuiet;
+
+  /// No description provided for @socialEmptyQuietBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a friend opens a book, you\'ll see it here.'**
+  String get socialEmptyQuietBody;
+
+  /// No description provided for @socialAddFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a friend'**
+  String get socialAddFriend;
+
+  /// No description provided for @socialYourFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friends'**
+  String get socialYourFriends;
+
+  /// No description provided for @socialFriendCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {cap} friends'**
+  String socialFriendCount(int count, int cap);
+
+  /// No description provided for @socialAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get socialAccount;
+
+  /// No description provided for @socialFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get socialFind;
+
+  /// No description provided for @socialFindNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the exact username. Nobody can browse the list of readers.'**
+  String get socialFindNote;
+
+  /// No description provided for @socialAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get socialAdd;
+
+  /// No description provided for @socialAddNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name}'**
+  String socialAddNamed(String name);
+
+  /// No description provided for @socialRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get socialRequested;
+
+  /// No description provided for @socialAlreadyFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already friends'**
+  String get socialAlreadyFriends;
+
+  /// No description provided for @socialThatsYou.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s you'**
+  String get socialThatsYou;
+
+  /// No description provided for @socialRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent to {name}'**
+  String socialRequestSent(String name);
+
+  /// No description provided for @socialNowFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} are now friends'**
+  String socialNowFriends(String name);
+
+  /// No description provided for @socialInviteHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link'**
+  String get socialInviteHeader;
+
+  /// No description provided for @socialInviteFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with your link can send you a request. You still decide who to accept.'**
+  String get socialInviteFooter;
+
+  /// No description provided for @socialShareInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite link'**
+  String get socialShareInvite;
+
+  /// No description provided for @socialShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get socialShowQr;
+
+  /// No description provided for @socialHideQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide QR code'**
+  String get socialHideQr;
+
+  /// No description provided for @socialInviteShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s be friends on Ka-Chaow and see what each other is reading: {url}'**
+  String socialInviteShareText(String url);
+
+  /// No description provided for @socialInviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants to be friends on Ka-Chaow. Friends only see the book you\'re reading now.'**
+  String get socialInviteBody;
+
+  /// No description provided for @socialInviteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite has expired'**
+  String get socialInviteExpired;
+
+  /// No description provided for @socialInviteExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your friend for a new link.'**
+  String get socialInviteExpiredBody;
+
+  /// No description provided for @socialClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get socialClose;
+
+  /// No description provided for @socialMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'muted'**
+  String get socialMuted;
+
+  /// No description provided for @socialSentRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent requests'**
+  String get socialSentRequests;
+
+  /// No description provided for @socialCancelRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get socialCancelRequest;
+
+  /// No description provided for @socialBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get socialBlocked;
+
+  /// No description provided for @socialBlockedFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked people can\'t find you or add you, and they aren\'t told.'**
+  String get socialBlockedFooter;
+
+  /// No description provided for @socialUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get socialUnblock;
+
+  /// No description provided for @socialMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get socialMute;
+
+  /// No description provided for @socialUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get socialUnmute;
+
+  /// No description provided for @socialMuteDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide their reading from your list. They aren\'t told.'**
+  String get socialMuteDesc;
+
+  /// No description provided for @socialMutedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is muted'**
+  String socialMutedToast(String name);
+
+  /// No description provided for @socialUnmutedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is unmuted'**
+  String socialUnmutedToast(String name);
+
+  /// No description provided for @socialRemoveFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove friend'**
+  String get socialRemoveFriend;
+
+  /// No description provided for @socialRemoveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You stop seeing each other\'s reading. They aren\'t told.'**
+  String get socialRemoveDesc;
+
+  /// No description provided for @socialRemoveConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String socialRemoveConfirmTitle(String name);
+
+  /// No description provided for @socialRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is no longer a friend'**
+  String socialRemovedToast(String name);
+
+  /// No description provided for @socialBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get socialBlock;
+
+  /// No description provided for @socialBlockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t find you or add you again, and they aren\'t told.'**
+  String get socialBlockDesc;
+
+  /// No description provided for @socialBlockConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}?'**
+  String socialBlockConfirmTitle(String name);
+
+  /// No description provided for @socialBlockedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked'**
+  String socialBlockedToast(String name);
+
+  /// No description provided for @socialReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get socialReport;
+
+  /// No description provided for @socialReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String socialReportTitle(String name);
+
+  /// No description provided for @socialReportName.
+  ///
+  /// In en, this message translates to:
+  /// **'Offensive name or username'**
+  String get socialReportName;
+
+  /// No description provided for @socialReportSpam.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get socialReportSpam;
+
+  /// No description provided for @socialReportHarassment.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment'**
+  String get socialReportHarassment;
+
+  /// No description provided for @socialReportImpersonation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pretending to be someone else'**
+  String get socialReportImpersonation;
+
+  /// No description provided for @socialReportOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get socialReportOther;
+
+  /// No description provided for @socialReportDetailsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything we should know? (optional)'**
+  String get socialReportDetailsHint;
+
+  /// No description provided for @socialReportAlsoBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Also block them'**
+  String get socialReportAlsoBlock;
+
+  /// No description provided for @socialReportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get socialReportSend;
+
+  /// No description provided for @socialReportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. We\'ll take a look.'**
+  String get socialReportSent;
+
+  /// No description provided for @socialProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get socialProfile;
+
+  /// No description provided for @socialPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get socialPrivacy;
+
+  /// No description provided for @socialPrivacyFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Only friends you accept ever see your activity. To hide one book, use \"Keep this one private\" in its menu. For a single sitting, start a private session from the reader menu.'**
+  String get socialPrivacyFooter;
+
+  /// No description provided for @socialSignInMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in methods'**
+  String get socialSignInMethods;
+
+  /// No description provided for @socialLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get socialLinked;
+
+  /// No description provided for @socialLinkApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Apple'**
+  String get socialLinkApple;
+
+  /// No description provided for @socialLinkGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link Google'**
+  String get socialLinkGoogle;
+
+  /// No description provided for @socialLinkFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Link both to sign in either way, on any phone.'**
+  String get socialLinkFooter;
+
+  /// No description provided for @socialLinkedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to your account'**
+  String get socialLinkedToast;
+
+  /// No description provided for @socialResetInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new invite link'**
+  String get socialResetInvite;
+
+  /// No description provided for @socialResetInviteFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Your old link and QR code stop working.'**
+  String get socialResetInviteFooter;
+
+  /// No description provided for @socialResetInviteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make new link'**
+  String get socialResetInviteConfirm;
+
+  /// No description provided for @socialResetInviteDone.
+  ///
+  /// In en, this message translates to:
+  /// **'New invite link ready'**
+  String get socialResetInviteDone;
+
+  /// No description provided for @socialHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get socialHelp;
+
+  /// No description provided for @socialContactDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem or ask anything'**
+  String get socialContactDesc;
+
+  /// No description provided for @socialSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get socialSignOut;
+
+  /// No description provided for @socialSignOutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get socialSignOutConfirmTitle;
+
+  /// No description provided for @socialSignOutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your books and progress stay on this device. Friends just won\'t see your activity until you sign in again.'**
+  String get socialSignOutConfirmBody;
+
+  /// No description provided for @socialDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get socialDeleteAccount;
+
+  /// No description provided for @socialDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get socialDeleteConfirmTitle;
+
+  /// No description provided for @socialDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes your profile, friends and activity for good. Your books and reading stay on this device.'**
+  String get socialDeleteConfirmBody;
+
+  /// No description provided for @socialDeleteNeedsApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with Apple to delete your account.'**
+  String get socialDeleteNeedsApple;
+
+  /// No description provided for @socialDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is deleted'**
+  String get socialDeletedToast;
+
+  /// No description provided for @socialUsernameChangeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your username once every 30 days. Your old one stays yours for 30 days, so nobody else can take it.'**
+  String get socialUsernameChangeIntro;
+
+  /// No description provided for @socialUsernameHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'@{username} is held for you until {date}. You can take it back until then.'**
+  String socialUsernameHeld(String username, String date);
+
+  /// No description provided for @socialUsernameNextChange.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it again on {date}.'**
+  String socialUsernameNextChange(String date);
+
+  /// No description provided for @socialUsernameSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Username saved'**
+  String get socialUsernameSaved;
+
+  /// No description provided for @socialSettingsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & friends'**
+  String get socialSettingsHeader;
+
+  /// No description provided for @socialSettingsSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to add friends'**
+  String get socialSettingsSignedOut;
+
+  /// No description provided for @socialKeepBookPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this one private'**
+  String get socialKeepBookPrivate;
+
+  /// No description provided for @socialShowBookToFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Show to friends'**
+  String get socialShowBookToFriends;
+
+  /// No description provided for @socialBookPrivateToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends won\'t see this book'**
+  String get socialBookPrivateToast;
+
+  /// No description provided for @socialBookSharedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends can see this book again'**
+  String get socialBookSharedToast;
+
+  /// No description provided for @socialPrivateSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Private session'**
+  String get socialPrivateSession;
+
+  /// No description provided for @socialPrivateSessionOffDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read without appearing to friends'**
+  String get socialPrivateSessionOffDesc;
+
+  /// No description provided for @socialPrivateSessionOnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'On until you close this book'**
+  String get socialPrivateSessionOnDesc;
+
+  /// No description provided for @socialPrivateSessionOnToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Private session on. Friends won\'t see this book until you close it.'**
+  String get socialPrivateSessionOnToast;
+
+  /// No description provided for @socialPrivateSessionOffToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Private session off'**
+  String get socialPrivateSessionOffToast;
+
+  /// No description provided for @socialErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check your connection and try again.'**
+  String get socialErrOffline;
+
+  /// No description provided for @socialErrSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve been signed out. Sign in again to continue.'**
+  String get socialErrSignedOut;
+
+  /// No description provided for @socialErrCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your username once every 30 days.'**
+  String get socialErrCooldown;
+
+  /// No description provided for @socialErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No one found with that username.'**
+  String get socialErrNotFound;
+
+  /// No description provided for @socialErrFriendLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the friend limit.'**
+  String get socialErrFriendLimit;
+
+  /// No description provided for @socialErrTheirFriendLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'ve reached the friend limit.'**
+  String get socialErrTheirFriendLimit;
+
+  /// No description provided for @socialErrRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s a lot at once. Try again in a little while.'**
+  String get socialErrRateLimited;
+
+  /// No description provided for @socialErrAlreadyLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'That account is already linked to another profile.'**
+  String get socialErrAlreadyLinked;
+
+  /// No description provided for @socialErrNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method isn\'t available yet.'**
+  String get socialErrNotConfigured;
+
+  /// No description provided for @socialErrSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in didn\'t work. Please try again.'**
+  String get socialErrSignIn;
+
+  /// No description provided for @socialErrGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get socialErrGeneric;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

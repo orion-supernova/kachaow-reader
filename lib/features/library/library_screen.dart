@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../social/social_config.dart';
+import '../social/social_glyphs.dart';
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/home_tab.dart';
@@ -616,6 +618,13 @@ class LibrarySidebar extends ConsumerWidget {
                         context.icons.navStats,
                         context.icons.navStatsActive,
                         l10n.uiNavStats,
+                      ),
+                    if (inShell && SocialConfig.supported)
+                      nav(
+                        HomeTab.friends,
+                        context.navFriends,
+                        context.navFriendsActive,
+                        l10n.socialFriends,
                       ),
                     nav(
                       HomeTab.settings,
