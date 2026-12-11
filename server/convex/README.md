@@ -40,6 +40,16 @@ convex/
     username.ts           normalization (Turkish I), shape rules, word lists, suggestions
     wordlists.ts          reserved names + EN/TR profanity
     idTokens.ts           Apple / Google ID-token verification, Apple revocation
+  clubs/                  book clubs (public functions, membership-checked)
+    clubs.ts              mine, preview, create, join, leave, rename, setBook,
+                          resetInvite, roles, remove, delete, progress
+    posts.ts              page (spoiler filter runs here), create, remove,
+                          markRead, report
+    http.ts               /v1/club/<code> invite page (rate-limited per IP)
+    shared.ts             caps, membership checks, ownership hand-over, purge
+  lib/clubs/              pure logic (unit-tested)
+    spoilers.ts           positions, visible limit, reply position, ahead groups
+    text.ts               name / post / book text rules
   maintenance.ts          nightly retention sweep (crons.ts)
   _generated/             written by `convex deploy` / `convex codegen`
 test/                     vitest (all HTTP mocked; no network, no secrets)

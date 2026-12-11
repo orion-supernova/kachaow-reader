@@ -7,6 +7,7 @@ import { v } from 'convex/values';
 
 import { internal } from './_generated/api';
 import { internalMutation } from './_generated/server';
+import { stalledPurges } from './clubs/clubs';
 
 const DAY = 24 * 60 * 60 * 1000;
 const BATCH = 200;
@@ -23,6 +24,8 @@ export const PENDING_FRIEND_TTL_MS = 30 * DAY;
 export const ACTIVITY_TTL_MS = DAY;
 /** Resolved reports are kept a year. */
 export const RESOLVED_REPORT_TTL_MS = 365 * DAY;
+/** A deleted club should be purged within minutes; the sweep retries after an hour. */
+export const CLUB_PURGE_GRACE_MS = 60 * 60 * 1000;
 /** Rate-limit windows are at most a day long. */
 export const RATE_LIMIT_TTL_MS = 2 * DAY;
 
@@ -120,6 +123,13 @@ export const sweep = internalMutation({
       await ctx.db.delete(row._id);
     }
 
+    // ---- Book clubs ----
+    // Deleting a club purges it at once; this catches any purge that stopped.
+    const stalledClubs = await stalledPurges(ctx, now - CLUB_PURGE_GRACE_MS);
+    for (const club of stalledClubs) {
+      await ctx.scheduler.runAfter(0, internal.clubs.clubs.purge, { clubId: club._id });
+    }
+
     const counts = {
       entitlements: staleEntitlements.length,
       usage: idleUsage.length,
@@ -134,6 +144,7 @@ export const sweep = internalMutation({
       rateLimits: staleLimits.length,
       refreshTokens: expiredTokens.length,
       sessions: expiredSessions.length,
+      clubPurges: stalledClubs.length,
     };
     const more = Object.values(counts).some((n) => n === BATCH);
     if (more) await ctx.scheduler.runAfter(1000, internal.maintenance.sweep, { nowMs: now });

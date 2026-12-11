@@ -16,8 +16,8 @@ import { httpAction, internalQuery } from '../_generated/server';
 
 const ANDROID_PACKAGE = 'com.walhallaa.kachaowReader.v02';
 /** Set APP_STORE_URL (env) to the app's page once it is public; until then a store search. */
-const appStoreUrl = () => process.env.APP_STORE_URL || 'https://apps.apple.com/search?term=Ka-Chaow%20Reader';
-const PLAY_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
+export const appStoreUrl = () => process.env.APP_STORE_URL || 'https://apps.apple.com/search?term=Ka-Chaow%20Reader';
+export const PLAY_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
 
 export const inviteOwner = internalQuery({
   args: { code: v.string() },
@@ -32,7 +32,7 @@ export const inviteOwner = internalQuery({
   },
 });
 
-function escapeHtml(s: string): string {
+export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
