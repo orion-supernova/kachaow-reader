@@ -98,11 +98,26 @@ class TokenCacheStore {
       if (await f.exists()) await f.delete();
       return;
     }
-    await Isolate.run(() {
-      final tmp = File('$path.tmp');
-      tmp.writeAsBytesSync(FigureCodec.encode(figures), flush: true);
-      tmp.renameSync(path);
-    });
+    // Streamed straight from the figures' own buffers with async I/O on
+    // this isolate: no concatenated copy of the pack, and no copy of every
+    // picture into a worker isolate (an illustrated book's pictures run
+    // to hundreds of MB). Only the small index is built in memory.
+    final tmp = File('$path.tmp');
+    final raf = await tmp.open(mode: FileMode.write);
+    try {
+      for (final chunk in FigureCodec.encodeChunks(figures)) {
+        await raf.writeFrom(chunk);
+      }
+      await raf.flush();
+    } catch (_) {
+      await raf.close();
+      try {
+        await tmp.delete();
+      } catch (_) {}
+      rethrow;
+    }
+    await raf.close();
+    await tmp.rename(path);
   }
 
   /// The figures stored for [bookId]: only their index is read — each

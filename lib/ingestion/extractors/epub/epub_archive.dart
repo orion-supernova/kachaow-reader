@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../txt_extractor.dart' show decodeTextBytes;
 
@@ -44,15 +45,44 @@ class EpubArchive {
     return _lower[p.toLowerCase()];
   }
 
+  /// The entry's uncompressed size as the zip's central directory
+  /// declares it, without decompressing anything; null if absent. The
+  /// declaration can lie (a damaged or hostile zip): use it to skip work
+  /// early, and still check what [bytes] actually returns.
+  int? declaredSize(String path) {
+    final name = find(path);
+    return name == null ? null : _files[name]!.size;
+  }
+
+  /// The entry's decompressed bytes, or null if absent or corrupt.
+  ///
+  /// The archive package caches every decompressed entry on its
+  /// [ArchiveFile]; that cache is dropped again at once, so an entry's
+  /// bytes stay in memory only as long as the caller keeps them (a whole
+  /// illustrated book is never resident at once). Reading the same entry
+  /// twice decompresses it twice — callers that need it again keep it.
   Uint8List? bytes(String path) {
     final name = find(path);
     if (name == null) return null;
+    final file = _files[name]!;
+    debugReads.add(name);
     try {
-      return _files[name]!.content;
+      return file.content;
     } catch (_) {
       return null; // corrupt entry
+    } finally {
+      // Drops the cached decompressed copy; the compressed data (a view
+      // into the book's bytes) stays, so the entry can be read again.
+      try {
+        file.closeSync();
+      } catch (_) {}
     }
   }
+
+  /// Every entry [bytes] has decompressed, in order (tests: proves what
+  /// was, and wasn't, read).
+  @visibleForTesting
+  final List<String> debugReads = [];
 
   /// Text content, decoded by BOM / UTF-8 / legacy code page.
   String? text(String path) {
