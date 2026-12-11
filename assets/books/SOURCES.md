@@ -46,8 +46,8 @@ Downloaded on 2026-12-11 from the official sources listed below.
   footnote and bibliography boxes, categories) and editors' footnotes were
   removed, wiki markup was turned into Markdown, and a short Turkish
   introduction and the "Bu kitap hakkında" attribution were added. The
-  story text is unchanged. Built with a one-off script; nothing in the app
-  fetches these pages.
+  story text is unchanged. Built once with a script; the bundled copy is
+  never re-fetched.
 - Note: the Latin-script text on Vikikaynak is a transcription of stories
   first printed in Ottoman script (first-publication details are kept after
   each story where Vikikaynak gives them).
@@ -59,13 +59,20 @@ Downloaded on 2026-12-11 from the official sources listed below.
 
 ## Free classics catalog (downloaded on demand, not bundled)
 
-- English and other languages: Project Gutenberg's official OPDS feeds
-  (https://www.gutenberg.org/ebooks.opds/). Books are public domain in the
-  USA; the app shows each book's rights line and asks readers outside the
-  USA to check their local law before sharing. Requests are made only when
-  the reader searches or taps a book, results are cached, and the app
-  identifies itself with a generic `KaChaowReader/1.0` User-Agent.
-- Turkish: Vikikaynak via the MediaWiki API; downloaded texts end with an
-  attribution line naming the page.
+- English: Project Gutenberg's official OPDS feeds
+  (https://www.gutenberg.org/ebooks.opds/). Before downloading, the app
+  reads the book's rights line and refuses anything not marked "Public
+  domain in the USA"; the screen tells readers outside the USA to check
+  their local law before sharing.
+- Turkish: Vikikaynak via the MediaWiki API, limited to five curated
+  categories of public-domain authors (Ömer Seyfettin, Dede Korkut,
+  folk tales, Tevfik Fikret, Ahmet Haşim). Downloads are converted to
+  Markdown and end with a "Kaynak" attribution to Vikikaynak (with the page
+  URL for single stories).
+- Both: requests are made only when the screen opens, the reader searches
+  or taps a book (no crawling or prefetching); listings are cached for 24
+  hours in memory and on disk; every request carries the generic
+  `KaChaowReader/1.0 (+https://walhallaa.com)` User-Agent and nothing
+  personal.
 - Standard Ebooks' OPDS feed now requires a Patrons Circle login, so the
   app does not query it.
