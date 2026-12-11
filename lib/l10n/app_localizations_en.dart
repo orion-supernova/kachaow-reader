@@ -4746,6 +4746,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialHideQr => 'Hide QR code';
 
   @override
+  String get socialInviteFriends => 'Invite friends';
+
+  @override
+  String get socialInviteScanHint => 'A friend can scan this with their phone\'s camera to add you.';
+
+  @override
   String socialInviteShareText(String url) {
     return 'Let\'s be friends on Ka-Chaow and see what each other is reading: $url';
   }

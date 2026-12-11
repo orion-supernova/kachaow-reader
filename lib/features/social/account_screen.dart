@@ -14,6 +14,7 @@ import '../../core/widgets/ka_page.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/contact_us.dart';
 import 'friends_list_screen.dart';
+import 'invite_share.dart';
 import 'sign_in_panel.dart';
 import 'social_api.dart';
 import 'social_auth.dart';
@@ -83,6 +84,23 @@ class AccountScreen extends ConsumerWidget {
       if (SocialConfig.googleAvailable && !p.providers.contains('google'))
         'google',
     ];
+
+    final resetInvite = KaListRow(
+      title: l10n.socialResetInvite,
+      onTap: () async {
+        final ok = await showKaDialog(
+          context,
+          title: l10n.socialResetInvite,
+          message: l10n.socialResetInviteFooter,
+          confirmLabel: l10n.socialResetInviteConfirm,
+        );
+        if (ok) {
+          await guarded(() async {
+            await api.resetInviteCode();
+          }, l10n.socialResetInviteDone);
+        }
+      },
+    );
 
     return KaPage(
       title: l10n.socialAccount,
@@ -195,28 +213,19 @@ class AccountScreen extends ConsumerWidget {
               ),
           ],
         ),
-        KaGroup(
-          header: l10n.socialInviteHeader,
-          footer: l10n.socialResetInviteFooter,
-          children: [
-            KaListRow(
-              title: l10n.socialResetInvite,
-              onTap: () async {
-                final ok = await showKaDialog(
-                  context,
-                  title: l10n.socialResetInvite,
-                  message: l10n.socialResetInviteFooter,
-                  confirmLabel: l10n.socialResetInviteConfirm,
-                );
-                if (ok) {
-                  await guarded(() async {
-                    await api.resetInviteCode();
-                  }, l10n.socialResetInviteDone);
-                }
-              },
-            ),
-          ],
-        ),
+        if (p.inviteCode case final code?)
+          InviteLinkGroup(
+            code: code,
+            footer:
+                '${l10n.socialInviteFooter} ${l10n.socialResetInviteFooter}',
+            extra: [resetInvite],
+          )
+        else
+          KaGroup(
+            header: l10n.socialInviteHeader,
+            footer: l10n.socialResetInviteFooter,
+            children: [resetInvite],
+          ),
         KaGroup(
           header: l10n.socialHelp,
           children: [

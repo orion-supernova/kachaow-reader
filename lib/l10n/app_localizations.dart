@@ -8471,6 +8471,18 @@ abstract class AppLocalizations {
   /// **'Hide QR code'**
   String get socialHideQr;
 
+  /// No description provided for @socialInviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get socialInviteFriends;
+
+  /// No description provided for @socialInviteScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A friend can scan this with their phone\'s camera to add you.'**
+  String get socialInviteScanHint;
+
   /// No description provided for @socialInviteShareText.
   ///
   /// In en, this message translates to:

@@ -3068,6 +3068,8 @@
   "socialShareInvite": "Share invite link",
   "socialShowQr": "Show QR code",
   "socialHideQr": "Hide QR code",
+  "socialInviteFriends": "Invite friends",
+  "socialInviteScanHint": "A friend can scan this with their phone's camera to add you.",
   "socialInviteShareText": "Let's be friends on Ka-Chaow and see what each other is reading: {url}",
   "@socialInviteShareText": {
     "placeholders": {

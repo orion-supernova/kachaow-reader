@@ -1950,6 +1950,8 @@
   "socialShareInvite": "Davet bağlantısını paylaş",
   "socialShowQr": "QR kodunu göster",
   "socialHideQr": "QR kodunu gizle",
+  "socialInviteFriends": "Arkadaşlarını davet et",
+  "socialInviteScanHint": "Arkadaşın bu kodu telefonunun kamerasıyla okutarak seni ekleyebilir.",
   "socialInviteShareText": "Ka-Chaow'da arkadaş olalım, birbirimizin ne okuduğunu görelim: {url}",
   "@socialInviteShareText": {
     "placeholders": {

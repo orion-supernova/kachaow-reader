@@ -4722,6 +4722,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get socialHideQr => 'QR kodunu gizle';
 
   @override
+  String get socialInviteFriends => 'Arkadaşlarını davet et';
+
+  @override
+  String get socialInviteScanHint => 'Arkadaşın bu kodu telefonunun kamerasıyla okutarak seni ekleyebilir.';
+
+  @override
   String socialInviteShareText(String url) {
     return 'Ka-Chaow\'da arkadaş olalım, birbirimizin ne okuduğunu görelim: $url';
   }
