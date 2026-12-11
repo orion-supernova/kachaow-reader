@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../classics/starter_books_sheet.dart';
 import '../social/social_config.dart';
 import '../social/social_glyphs.dart';
 import '../../core/constants.dart';
@@ -118,7 +119,8 @@ List<Book> _sortBooks(List<Book> books, LibrarySort sort) {
 }
 
 /// The add menu, hanging from the button in [context]: a book file
-/// (picker → progress → preview → commit) or a web article from a link.
+/// (picker → progress → preview → commit), a web article from a link, or
+/// the Free classics catalog.
 Future<void> _startImport(BuildContext context, WidgetRef ref) async {
   Haptics.tap();
   final l10n = AppLocalizations.of(context)!;
@@ -135,6 +137,11 @@ Future<void> _startImport(BuildContext context, WidgetRef ref) async {
         label: l10n.webImportAddLink,
         icon: context.icons.globe,
       ),
+      LibraryMenuItem(
+        value: _AddSource.classics,
+        label: l10n.clsTitle,
+        icon: context.icons.download,
+      ),
     ],
   );
   if (choice == null || !context.mounted) return;
@@ -143,10 +150,12 @@ Future<void> _startImport(BuildContext context, WidgetRef ref) async {
       await runImportFlow(context, ref);
     case _AddSource.link:
       await promptAndImportWebLink(context, ref);
+    case _AddSource.classics:
+      await openFreeClassics(context);
   }
 }
 
-enum _AddSource { file, link }
+enum _AddSource { file, link, classics }
 
 /// The library tab: a large-title header with round actions, the
 /// collection pills, an optional "Continue reading" hero, and the book
@@ -1005,7 +1014,13 @@ class _EmptyLibrary extends ConsumerWidget {
                   onPressed: () => _startImport(anchor, ref),
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 10),
+              KaButton(
+                label: l10n.clsEmptyTry,
+                style: KaButtonStyle.plain,
+                onPressed: () => showStarterBooksSheet(context),
+              ),
+              const SizedBox(height: 22),
               Text(
                 l10n.lib2WorksWith,
                 style: ka.ui(

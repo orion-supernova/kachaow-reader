@@ -9676,6 +9676,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Results'**
   String get uxSearchResults;
+
+  /// No description provided for @clsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free classics'**
+  String get clsTitle;
+
+  /// No description provided for @clsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Public-domain books you can download and keep for free.'**
+  String get clsIntro;
+
+  /// No description provided for @clsSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search titles and authors'**
+  String get clsSearchHint;
+
+  /// No description provided for @clsLangEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get clsLangEnglish;
+
+  /// No description provided for @clsLangTurkish.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish'**
+  String get clsLangTurkish;
+
+  /// No description provided for @clsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Book language'**
+  String get clsLanguage;
+
+  /// No description provided for @clsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to read, no download needed'**
+  String get clsReady;
+
+  /// No description provided for @clsPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular on Project Gutenberg'**
+  String get clsPopular;
+
+  /// No description provided for @clsCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections from Vikikaynak'**
+  String get clsCollections;
+
+  /// No description provided for @clsCollectionLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} · the whole collection in one book'**
+  String clsCollectionLine(String author);
+
+  /// No description provided for @clsNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No free books match “{query}”. Try an author\'s name or a shorter word.'**
+  String clsNoResults(String query);
+
+  /// No description provided for @clsOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline right now. The books that come with the app are still here, and the catalog will be back once you reconnect.'**
+  String get clsOffline;
+
+  /// No description provided for @clsError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach the catalog. Please try again in a moment.'**
+  String get clsError;
+
+  /// No description provided for @clsDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading “{title}”…'**
+  String clsDownloading(String title);
+
+  /// No description provided for @clsNotFree.
+  ///
+  /// In en, this message translates to:
+  /// **'This book isn\'t marked as public domain, so we can\'t offer it here.'**
+  String get clsNotFree;
+
+  /// No description provided for @clsTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This book is too large to download in the app.'**
+  String get clsTooLarge;
+
+  /// No description provided for @clsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get clsAdd;
+
+  /// No description provided for @clsAddBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {title} to your library'**
+  String clsAddBook(String title);
+
+  /// No description provided for @clsInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In library'**
+  String get clsInLibrary;
+
+  /// No description provided for @clsGutenbergNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Project Gutenberg books are public domain in the USA. If you live elsewhere, please check your local copyright law before sharing them.'**
+  String get clsGutenbergNote;
+
+  /// No description provided for @clsWikisourceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.'**
+  String get clsWikisourceNote;
+
+  /// No description provided for @clsEmptyTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a free sample book'**
+  String get clsEmptyTry;
+
+  /// No description provided for @clsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a free book'**
+  String get clsSheetTitle;
+
+  /// No description provided for @clsSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These classic stories come with the app. Nothing is added to your library until you pick one.'**
+  String get clsSheetBody;
+
+  /// No description provided for @clsBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse free classics'**
+  String get clsBrowse;
+
+  /// No description provided for @clsBrowseLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Thousands of public-domain books to download'**
+  String get clsBrowseLine;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

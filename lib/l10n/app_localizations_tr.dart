@@ -5392,4 +5392,90 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get uxSearchResults => 'Sonuçlar';
+
+  @override
+  String get clsTitle => 'Ücretsiz klasikler';
+
+  @override
+  String get clsIntro => 'Telif süresi dolmuş kitapları ücretsiz indirip kitaplığında saklayabilirsin.';
+
+  @override
+  String get clsSearchHint => 'Kitap ya da yazar ara';
+
+  @override
+  String get clsLangEnglish => 'İngilizce';
+
+  @override
+  String get clsLangTurkish => 'Türkçe';
+
+  @override
+  String get clsLanguage => 'Kitap dili';
+
+  @override
+  String get clsReady => 'İndirmeden hemen okuyabileceğin kitaplar';
+
+  @override
+  String get clsPopular => 'Project Gutenberg\'de en çok okunanlar';
+
+  @override
+  String get clsCollections => 'Vikikaynak\'tan derlemeler';
+
+  @override
+  String clsCollectionLine(String author) {
+    return '$author · bütün derleme tek kitapta';
+  }
+
+  @override
+  String clsNoResults(String query) {
+    return '“$query” ile eşleşen ücretsiz bir kitap bulamadık. Yazar adıyla ya da daha kısa bir kelimeyle aramayı dene.';
+  }
+
+  @override
+  String get clsOffline => 'Şu an internete bağlı değilsin. Uygulamayla gelen kitaplar yine burada, bağlantın gelince katalog da geri gelir.';
+
+  @override
+  String get clsError => 'Kataloğa ulaşamadık. Lütfen biraz sonra tekrar dene.';
+
+  @override
+  String clsDownloading(String title) {
+    return '“$title” indiriliyor…';
+  }
+
+  @override
+  String get clsNotFree => 'Bu kitap kamu malı olarak işaretlenmemiş, bu yüzden onu burada sunamıyoruz.';
+
+  @override
+  String get clsTooLarge => 'Bu kitap uygulamada indirilemeyecek kadar büyük.';
+
+  @override
+  String get clsAdd => 'Ekle';
+
+  @override
+  String clsAddBook(String title) {
+    return '$title kitabını kitaplığına ekle';
+  }
+
+  @override
+  String get clsInLibrary => 'Kitaplığında';
+
+  @override
+  String get clsGutenbergNote => 'Project Gutenberg\'deki kitaplar ABD\'de kamu malıdır. Başka bir ülkede yaşıyorsan paylaşmadan önce oradaki telif kurallarına göz atmanı öneririz.';
+
+  @override
+  String get clsWikisourceNote => 'Türkçe metinler, gönüllülerin emeğiyle büyüyen Vikikaynak\'tan geliyor. Burada yalnızca eserleri kamu malı olan yazarlara yer veriyoruz.';
+
+  @override
+  String get clsEmptyTry => 'Ücretsiz bir örnek kitapla başla';
+
+  @override
+  String get clsSheetTitle => 'Ücretsiz bir kitapla başla';
+
+  @override
+  String get clsSheetBody => 'Bu klasik öyküler uygulamayla birlikte geliyor. Sen seçmeden kitaplığına hiçbir şey eklenmez.';
+
+  @override
+  String get clsBrowse => 'Ücretsiz klasiklere göz at';
+
+  @override
+  String get clsBrowseLine => 'İndirebileceğin binlerce telifsiz kitap';
 }

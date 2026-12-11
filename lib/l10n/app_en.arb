@@ -3521,5 +3521,59 @@
     }
   },
   "uxNewBadge": "New",
-  "uxSearchResults": "Results"
+  "uxSearchResults": "Results",
+  "clsTitle": "Free classics",
+  "clsIntro": "Public-domain books you can download and keep for free.",
+  "clsSearchHint": "Search titles and authors",
+  "clsLangEnglish": "English",
+  "clsLangTurkish": "Turkish",
+  "clsLanguage": "Book language",
+  "clsReady": "Ready to read, no download needed",
+  "clsPopular": "Popular on Project Gutenberg",
+  "clsCollections": "Collections from Vikikaynak",
+  "clsCollectionLine": "{author} · the whole collection in one book",
+  "@clsCollectionLine": {
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "clsNoResults": "No free books match “{query}”. Try an author's name or a shorter word.",
+  "@clsNoResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "clsOffline": "You're offline right now. The books that come with the app are still here, and the catalog will be back once you reconnect.",
+  "clsError": "We couldn't reach the catalog. Please try again in a moment.",
+  "clsDownloading": "Downloading “{title}”…",
+  "@clsDownloading": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "clsNotFree": "This book isn't marked as public domain, so we can't offer it here.",
+  "clsTooLarge": "This book is too large to download in the app.",
+  "clsAdd": "Add",
+  "clsAddBook": "Add {title} to your library",
+  "@clsAddBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "clsInLibrary": "In library",
+  "clsGutenbergNote": "Project Gutenberg books are public domain in the USA. If you live elsewhere, please check your local copyright law before sharing them.",
+  "clsWikisourceNote": "Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.",
+  "clsEmptyTry": "Try a free sample book",
+  "clsSheetTitle": "Start with a free book",
+  "clsSheetBody": "These classic stories come with the app. Nothing is added to your library until you pick one.",
+  "clsBrowse": "Browse free classics",
+  "clsBrowseLine": "Thousands of public-domain books to download"
 }

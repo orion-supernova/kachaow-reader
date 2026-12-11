@@ -140,9 +140,20 @@ class SettingsSearchController extends ChangeNotifier {
 /// * Android and the rest: one close icon at the end of the field — the
 ///   first tap clears the text, the next closes search and the keyboard.
 class SettingsSearchField extends StatelessWidget {
-  const SettingsSearchField({super.key, required this.controller});
+  const SettingsSearchField({
+    super.key,
+    required this.controller,
+    this.hint,
+    this.onSubmitted,
+  });
 
   final SettingsSearchController controller;
+
+  /// Placeholder; defaults to "Search settings".
+  final String? hint;
+
+  /// The keyboard's search key (after the keyboard is dropped).
+  final ValueChanged<String>? onSubmitted;
 
   static bool _apple(BuildContext context) => switch (Theme.of(
     context,
@@ -208,11 +219,14 @@ class SettingsSearchField extends StatelessWidget {
               // Flutter leaves the keyboard up on a touch outside the
               // field on phones; Settings wants it gone.
               onTapOutside: (_) => controller.dismissKeyboard(),
-              onSubmitted: (_) => controller.dismissKeyboard(),
+              onSubmitted: (v) {
+                controller.dismissKeyboard();
+                onSubmitted?.call(v);
+              },
               cursorColor: ka.accent,
               style: ka.ui(size: 16),
               decoration: InputDecoration(
-                hintText: l10n.pv3SearchHint,
+                hintText: hint ?? l10n.pv3SearchHint,
                 // inkMuted: the faint tier dips under AA on the field's
                 // tinted fill.
                 hintStyle: ka.ui(size: 16, color: ka.inkMuted),

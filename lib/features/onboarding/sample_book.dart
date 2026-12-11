@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -15,9 +14,10 @@ String sampleBookAsset(String localeCode) => localeCode == 'tr'
 /// Loads a sample asset's bytes. Swappable in tests.
 typedef SampleBytesLoader = Future<Uint8List> Function(String asset);
 
+/// The asset's raw bytes (binary-safe: the starter books include EPUBs).
 Future<Uint8List> _loadAsset(String asset) async {
-  final text = await rootBundle.loadString(asset);
-  return Uint8List.fromList(utf8.encode(text));
+  final data = await rootBundle.load(asset);
+  return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
 }
 
 final sampleBytesLoaderProvider = Provider<SampleBytesLoader>(

@@ -5417,4 +5417,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uxSearchResults => 'Results';
+
+  @override
+  String get clsTitle => 'Free classics';
+
+  @override
+  String get clsIntro => 'Public-domain books you can download and keep for free.';
+
+  @override
+  String get clsSearchHint => 'Search titles and authors';
+
+  @override
+  String get clsLangEnglish => 'English';
+
+  @override
+  String get clsLangTurkish => 'Turkish';
+
+  @override
+  String get clsLanguage => 'Book language';
+
+  @override
+  String get clsReady => 'Ready to read, no download needed';
+
+  @override
+  String get clsPopular => 'Popular on Project Gutenberg';
+
+  @override
+  String get clsCollections => 'Collections from Vikikaynak';
+
+  @override
+  String clsCollectionLine(String author) {
+    return '$author · the whole collection in one book';
+  }
+
+  @override
+  String clsNoResults(String query) {
+    return 'No free books match “$query”. Try an author\'s name or a shorter word.';
+  }
+
+  @override
+  String get clsOffline => 'You\'re offline right now. The books that come with the app are still here, and the catalog will be back once you reconnect.';
+
+  @override
+  String get clsError => 'We couldn\'t reach the catalog. Please try again in a moment.';
+
+  @override
+  String clsDownloading(String title) {
+    return 'Downloading “$title”…';
+  }
+
+  @override
+  String get clsNotFree => 'This book isn\'t marked as public domain, so we can\'t offer it here.';
+
+  @override
+  String get clsTooLarge => 'This book is too large to download in the app.';
+
+  @override
+  String get clsAdd => 'Add';
+
+  @override
+  String clsAddBook(String title) {
+    return 'Add $title to your library';
+  }
+
+  @override
+  String get clsInLibrary => 'In library';
+
+  @override
+  String get clsGutenbergNote => 'Project Gutenberg books are public domain in the USA. If you live elsewhere, please check your local copyright law before sharing them.';
+
+  @override
+  String get clsWikisourceNote => 'Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.';
+
+  @override
+  String get clsEmptyTry => 'Try a free sample book';
+
+  @override
+  String get clsSheetTitle => 'Start with a free book';
+
+  @override
+  String get clsSheetBody => 'These classic stories come with the app. Nothing is added to your library until you pick one.';
+
+  @override
+  String get clsBrowse => 'Browse free classics';
+
+  @override
+  String get clsBrowseLine => 'Thousands of public-domain books to download';
 }
