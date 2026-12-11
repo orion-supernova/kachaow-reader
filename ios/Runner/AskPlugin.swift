@@ -104,6 +104,13 @@ public class AskPlugin: NSObject, FlutterPlugin {
 
   @available(iOS 27.0, *)
   private func privateCloudAvailability() async -> [String: Any] {
+    // PCC needs Apple's managed entitlement com.apple.developer.private-cloud-compute.
+    // Without it the model still reports .available but every request fails, so
+    // it stays off until Info.plist KCPrivateCloudCompute is true (set it together
+    // with the entitlement in Runner.entitlements once Apple grants it).
+    guard Bundle.main.object(forInfoDictionaryKey: "KCPrivateCloudCompute") as? Bool == true else {
+      return ["status": "unsupported", "contextSize": 0]
+    }
     let model = await MainActor.run { self.privateCloud() }
     let status: String
     switch model.availability {

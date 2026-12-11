@@ -8,10 +8,12 @@
  * @module
  */
 
+import type * as ask_routes from "../ask/routes.js";
 import type * as auth from "../auth.js";
 import type * as cloud_asks from "../cloud/asks.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as lib_ask_handlers from "../lib/ask/handlers.js";
 import type * as lib_cloud_asks from "../lib/cloud/asks.js";
 import type * as lib_cloud_plans from "../lib/cloud/plans.js";
 import type * as lib_social_idTokens from "../lib/social/idTokens.js";
@@ -46,10 +48,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "ask/routes": typeof ask_routes;
   auth: typeof auth;
   "cloud/asks": typeof cloud_asks;
   crons: typeof crons;
   http: typeof http;
+  "lib/ask/handlers": typeof lib_ask_handlers;
   "lib/cloud/asks": typeof lib_cloud_asks;
   "lib/cloud/plans": typeof lib_cloud_plans;
   "lib/social/idTokens": typeof lib_social_idTokens;
