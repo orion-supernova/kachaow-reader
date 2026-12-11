@@ -59,7 +59,7 @@ void main() {
         tr,
         const ImportIssue(ImportIssueCode.pdfOcrPages, count: 12),
       ),
-      '12 sayfa metin tanımayla okundu; ara sıra yanlış okunmuş kelimeler '
+      '12 sayfa metin tanımayla okundu. Arada yanlış okunmuş kelimeler '
       'olabilir.',
     );
   });

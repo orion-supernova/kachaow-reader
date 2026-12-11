@@ -118,7 +118,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Tek kelime, tam odak.',
-      'Kelimeler tek tek, kırmızı bir odak harfiyle gelir. Gözlerin sabit kalır, sen sadece okursun.',
+      'Kelimeler tek tek, kırmızı odak harfinin üstünde belirir. Gözün kıpırdamaz, sen sadece okursun.',
     ),
     run: (tester, d, locale) async {
       await openReader(
@@ -165,7 +165,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Bırak, sayfa yol göstersin.',
-      'Rehberli modda vurgu senin hızınla ilerler, sayfayı da kendisi çevirir.',
+      'Rehberli modda vurgu senin hızında ilerler, sayfayı da kendisi çevirir.',
     ),
     run: (tester, d, locale) async {
       await openReader(
@@ -191,7 +191,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Kâğıt gibi sayfalar.',
-      'Sayfa çevirerek ya da kaydırarak oku. Özenli heceleme ve uzun okumalara uygun sakin temalar.',
+      'Sayfaları çevir ya da kaydır. Özenli heceleme ve sakin temalarla saatlerce rahat oku.',
     ),
     run: (tester, d, locale) async {
       await openReader(
@@ -239,7 +239,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Sayfanı kendine göre ayarla.',
-      'Yazı tipi, boyut, satır aralığı, kenar boşlukları, sayfa temaları. Değişikliği anında gör.',
+      'Yazı tipini, boyutu, aralıkları ve sayfa temasını değiştir, sonucu anında gör.',
     ),
     run: (tester, d, locale) async {
       await openReader(
@@ -297,7 +297,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Tüm kitapların tek yerde.',
-      'EPUB, PDF, DOCX, TXT, MOBI ve dahası. Hepsi rahat okunacak şekilde düzenlenir.',
+      'EPUB, PDF, DOCX, TXT, MOBI ve dahasını ekle. Ka-Chaow hepsini rahat okunur hâle getirir.',
     ),
     run: (tester, d, locale) async {
       await bootApp(
