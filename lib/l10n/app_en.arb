@@ -2478,5 +2478,13 @@
   "figureClose": "Close",
   "@figureClose": {
     "description": "Tooltip of the button that closes the full-screen picture viewer."
-  }
+  },
+  "widgetContinue": "Continue",
+  "widgetEmptyTitle": "Nothing open yet",
+  "widgetEmptyBody": "Open a book and it waits for you here.",
+  "widgetOpenLibrary": "Library",
+  "widgetMinuteUnit": "min",
+  "widgetGoalMet": "Goal met",
+  "widgetNoStreak": "Read today to start a streak",
+  "widgetBookGone": "That book is no longer in your library."
 }

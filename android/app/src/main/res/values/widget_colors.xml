@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen reading widget, light: Ka-Chaow Atelier (warm paper,
+     ink, letterpress red). values-night holds Obsidian. -->
+<resources>
+    <color name="widget_canvas">#FDFAF3</color>
+    <color name="widget_raised">#F1EADD</color>
+    <color name="widget_ink">#1F1B16</color>
+    <color name="widget_ink_muted">#5F584E</color>
+    <color name="widget_ink_faint">#736B5E</color>
+    <color name="widget_accent">#C93030</color>
+    <color name="widget_track">#12000000</color>
+    <color name="widget_hairline">#DDD4C3</color>
+</resources>

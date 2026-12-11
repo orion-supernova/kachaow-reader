@@ -7228,6 +7228,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get figureClose;
+
+  /// No description provided for @widgetContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get widgetContinue;
+
+  /// No description provided for @widgetEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing open yet'**
+  String get widgetEmptyTitle;
+
+  /// No description provided for @widgetEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a book and it waits for you here.'**
+  String get widgetEmptyBody;
+
+  /// No description provided for @widgetOpenLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get widgetOpenLibrary;
+
+  /// No description provided for @widgetMinuteUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get widgetMinuteUnit;
+
+  /// No description provided for @widgetGoalMet.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal met'**
+  String get widgetGoalMet;
+
+  /// No description provided for @widgetNoStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Read today to start a streak'**
+  String get widgetNoStreak;
+
+  /// No description provided for @widgetBookGone.
+  ///
+  /// In en, this message translates to:
+  /// **'That book is no longer in your library.'**
+  String get widgetBookGone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

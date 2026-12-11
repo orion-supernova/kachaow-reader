@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The streak flame, unlit (no streak). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="25">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="@color/widget_ink_faint"
+        android:strokeWidth="1.6"
+        android:strokeLineJoin="round"
+        android:pathData="M10,0.8C12.4,7 19,9.5 16.6,18C15.5,22.4 12.3,24.2 10,24.2C6.2,24.2 3.4,21 3.8,15.5C4.2,11.6 7.4,10.5 7.4,6C8.4,4.2 9.3,2.4 10,0.8Z" />
+</vector>

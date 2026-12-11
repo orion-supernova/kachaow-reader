@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reading widget's picker text, and what it shows before the app
+     has written anything (afterwards its text comes from the app, in the
+     app's language). -->
+<resources>
+    <string name="widget_reading_label">Reading</string>
+    <string name="widget_reading_description">Your daily goal, your streak and the book you\'re reading. Tap to pick up where you left off.</string>
+    <string name="widget_continue">Continue</string>
+    <string name="widget_empty_title">Nothing open yet</string>
+    <string name="widget_empty_body">Open a book and it waits for you here.</string>
+    <string name="widget_open_library">Library</string>
+    <string name="widget_minute_unit">min</string>
+    <string name="widget_goal_met">Goal met</string>
+</resources>

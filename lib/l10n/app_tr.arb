@@ -1686,5 +1686,13 @@
   },
   "figureLabel": "Resim",
   "figureOpenHint": "Resmi tam ekranda açar",
-  "figureClose": "Kapat"
+  "figureClose": "Kapat",
+  "widgetContinue": "Devam et",
+  "widgetEmptyTitle": "Henüz açık kitap yok",
+  "widgetEmptyBody": "Bir kitap aç, seni burada beklesin.",
+  "widgetOpenLibrary": "Kitaplık",
+  "widgetMinuteUnit": "dk",
+  "widgetGoalMet": "Hedefe ulaştın",
+  "widgetNoStreak": "Seriye başlamak için bugün oku",
+  "widgetBookGone": "Bu kitap artık kitaplığında değil."
 }

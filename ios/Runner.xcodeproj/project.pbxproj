@@ -34,6 +34,10 @@
 		DCA226B56F4D6871B9B0A7F3 /* ActivityKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 13389A61920A8572111F12C6 /* ActivityKit.framework */; };
 		EADEE9078BD78B32C85E6923 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C8FCF757F81B4F7AE599894A /* Pods_Runner.framework */; };
 		FF9FAF4B247579EF963E043A /* ListenWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BAFB0A6EC7501E01247477 /* ListenWidgetBundle.swift */; };
+		B0A1D9E12F00000000000002 /* ReadingWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A1D9E12F00000000000001 /* ReadingWidgetShared.swift */; };
+		B0A1D9E12F00000000000003 /* ReadingWidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A1D9E12F00000000000001 /* ReadingWidgetShared.swift */; };
+		B0A1D9E12F00000000000005 /* ReadingWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A1D9E12F00000000000004 /* ReadingWidget.swift */; };
+		B0A1D9E12F00000000000007 /* HomeWidgetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0A1D9E12F00000000000006 /* HomeWidgetPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -122,6 +126,9 @@
 		EFE9207B1F8D0C6B8549AAA8 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		F266A0FE5C3A5CE882E8DDCE /* ListenWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ListenWidget.entitlements; sourceTree = "<group>"; };
 		F76933E353D80260D9CF0010 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
+		B0A1D9E12F00000000000001 /* ReadingWidgetShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReadingWidgetShared.swift; sourceTree = "<group>"; };
+		B0A1D9E12F00000000000004 /* ReadingWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReadingWidget.swift; sourceTree = "<group>"; };
+		B0A1D9E12F00000000000006 /* HomeWidgetPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeWidgetPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -227,6 +234,7 @@
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				4A9180DA0A979D1A26AF1F4F /* Runner.entitlements */,
 				C2EB121CC2BCEEDF0754AD8B /* LiveActivityPlugin.swift */,
+				B0A1D9E12F00000000000006 /* HomeWidgetPlugin.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -237,6 +245,8 @@
 				08F235AA0BA609B26828C2C5 /* ListenActivityShared.swift */,
 				7E88FA7AAD45EBC9808FAF65 /* ListenLiveActivity.swift */,
 				65BAFB0A6EC7501E01247477 /* ListenWidgetBundle.swift */,
+				B0A1D9E12F00000000000001 /* ReadingWidgetShared.swift */,
+				B0A1D9E12F00000000000004 /* ReadingWidget.swift */,
 				5E4BA7C7145F440B4963CC42 /* Info.plist */,
 				F266A0FE5C3A5CE882E8DDCE /* ListenWidget.entitlements */,
 				E74179F66CFB3FB3945484BE /* ListenWidget.xcconfig */,
@@ -517,6 +527,8 @@
 				8FCAB29A4613CBC4DC72D5A5 /* ListenActivityShared.swift in Sources */,
 				2C600A2AB164E7C8F4CAF193 /* ListenLiveActivity.swift in Sources */,
 				FF9FAF4B247579EF963E043A /* ListenWidgetBundle.swift in Sources */,
+				B0A1D9E12F00000000000002 /* ReadingWidgetShared.swift in Sources */,
+				B0A1D9E12F00000000000005 /* ReadingWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -542,6 +554,8 @@
 				5CF121EBF488228A676DC146 /* LiveActivityPlugin.swift in Sources */,
 				C63AA2469D1FCC60F7A372C1 /* ListenActivityShared.swift in Sources */,
 				A1B2C3D42F0000000000B002 /* VoiceCatalogPlugin.swift in Sources */,
+				B0A1D9E12F00000000000003 /* ReadingWidgetShared.swift in Sources */,
+				B0A1D9E12F00000000000007 /* HomeWidgetPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

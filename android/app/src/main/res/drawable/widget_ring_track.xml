@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Goal ring track. Thickness = size / 11, inner radius = size / 2.6:
+     ReadingWidget.kt draws the arc on the same circle. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:innerRadiusRatio="2.6"
+    android:shape="ring"
+    android:thicknessRatio="11"
+    android:useLevel="false">
+    <solid android:color="@color/widget_track" />
+</shape>

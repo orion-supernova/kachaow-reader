@@ -1,5 +1,6 @@
 package com.example.kachaow_reader
 
+import com.kachaow.reader.HomeWidgetPlugin
 import com.kachaow.reader.IncomingFilesPlugin
 import com.kachaow.reader.OcrPlugin
 import com.kachaow.reader.ListenMediaPlugin
@@ -20,5 +21,7 @@ class MainActivity : FlutterActivity() {
         // Books shared to / opened with Ka-Chaow from other apps; they
         // arrive through ImportActivity, not this activity's intents.
         flutterEngine.plugins.add(IncomingFilesPlugin())
+        // Home-screen reading widget: snapshot in, taps out.
+        flutterEngine.plugins.add(HomeWidgetPlugin())
     }
 }

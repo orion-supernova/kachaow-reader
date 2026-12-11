@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_reading_label">Okuma</string>
+    <string name="widget_reading_description">Günlük hedefin, serin ve okuduğun kitap. Dokun, kaldığın yerden devam et.</string>
+    <string name="widget_continue">Devam et</string>
+    <string name="widget_empty_title">Henüz açık kitap yok</string>
+    <string name="widget_empty_body">Bir kitap aç, seni burada beklesin.</string>
+    <string name="widget_open_library">Kitaplık</string>
+    <string name="widget_minute_unit">dk</string>
+    <string name="widget_goal_met">Hedefe ulaştın</string>
+</resources>

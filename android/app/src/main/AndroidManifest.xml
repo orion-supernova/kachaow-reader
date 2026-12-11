@@ -203,6 +203,31 @@
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <!-- Home-screen reading widget (com.kachaow.reader.ReadingWidget):
+             goal ring, streak and Continue. Taps land on the trampoline
+             below, which queues the link and brings the app up like the
+             launcher. The time broadcasts redraw it when the day changes. -->
+        <receiver
+            android:name="com.kachaow.reader.ReadingWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_reading_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/reading_widget_info" />
+        </receiver>
+        <activity
+            android:name="com.kachaow.reader.WidgetLaunchActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- flutter_local_notifications: deliver the scheduled reminder and
              re-arm it after a reboot or app update. -->
         <receiver
