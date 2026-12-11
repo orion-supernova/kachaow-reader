@@ -5053,6 +5053,142 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4CloudDevices => 'Your devices';
 
   @override
+  String get listenSpeedTitle => 'Listening speed';
+
+  @override
+  String get listenSpeedSuggested => 'Suggested';
+
+  @override
+  String listenSpeedSuggestedValue(String speed) {
+    return 'Suggested speed for this voice: $speed';
+  }
+
+  @override
+  String listenSpeedBackToSuggested(String speed) {
+    return 'Back to suggested ($speed)';
+  }
+
+  @override
+  String listenSpeedVoiceMax(String speed) {
+    return 'This voice sounds clearest up to $speed.';
+  }
+
+  @override
+  String get listenSpeedPerVoice => 'Each voice remembers its own speed, separate from your reading speed.';
+
+  @override
+  String get listenVoiceButton => 'Voice';
+
+  @override
+  String get listenVoiceSheetTitle => 'Voice and speed';
+
+  @override
+  String get listenVoiceNow => 'Reading now';
+
+  @override
+  String get listenVoiceKindDevice => 'Device voice';
+
+  @override
+  String get listenVoiceKindOnDevice => 'On-device voice';
+
+  @override
+  String listenVoiceKindStudio(String quality) {
+    return 'Studio Voice · $quality';
+  }
+
+  @override
+  String get listenVoiceSwitch => 'Switch voice';
+
+  @override
+  String get listenVoiceAll => 'All voices';
+
+  @override
+  String get listenVoiceAllBody => 'Download more voices and manage them';
+
+  @override
+  String listenVoiceStudioLeft(String time) {
+    return 'Studio listening left this month: $time';
+  }
+
+  @override
+  String get studioQualityIntro => 'Quality changes how the narrator sounds, not which voices you can choose. Every Studio Voice reads in both.';
+
+  @override
+  String get studioQualityStandardBody => 'Clear and natural. The best value for long listening.';
+
+  @override
+  String get studioQualityPremiumBody => 'Richer and more expressive. It uses your allowance twice as fast.';
+
+  @override
+  String studioQualityTimeLeft(String time) {
+    return 'About $time left';
+  }
+
+  @override
+  String studioQualityHear(String voice, String quality) {
+    return 'Hear $voice in $quality';
+  }
+
+  @override
+  String get studioQualityPickVoice => 'Choose a Studio Voice to hear the difference.';
+
+  @override
+  String studioVoiceStyle(String style) {
+    String _temp0 = intl.Intl.selectLogic(
+      style,
+      {
+        'warmStoryteller': 'Warm storyteller',
+        'clearEducator': 'Clear educator',
+        'deepComforting': 'Deep and comforting',
+        'calmReassuring': 'Calm and reassuring',
+        'steadyBroadcaster': 'Steady broadcaster',
+        'velvetyActress': 'Velvety and expressive',
+        'warmBright': 'Warm and bright',
+        'knowledgeable': 'Knowledgeable and professional',
+        'wiseMature': 'Wise and mature',
+        'smoothTrustworthy': 'Smooth and trustworthy',
+        'playfulWarm': 'Playful and warm',
+        'energetic': 'Energetic',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studioVoiceAccent(String accent) {
+    String _temp0 = intl.Intl.selectLogic(
+      accent,
+      {
+        'british': 'British',
+        'american': 'American',
+        'australian': 'Australian',
+        'irish': 'Irish',
+        'scottish': 'Scottish',
+        'indian': 'Indian',
+        'swedish': 'Swedish',
+        'transatlantic': 'Transatlantic',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studioVoiceGender(String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'male': 'Male',
+        'female': 'Female',
+        'neutral': 'Neutral',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
   String vo4ErrDeviceLimit(int max) {
     return 'Studio Voices are already in use on $max devices. Narration continues with the device voice.';
   }

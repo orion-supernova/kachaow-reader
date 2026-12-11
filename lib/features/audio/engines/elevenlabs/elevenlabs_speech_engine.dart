@@ -38,7 +38,7 @@ class ElevenLabsHealth extends ValueNotifier<ElevenLabsException?> {
 /// allowance waits for its reset date; transient ones (offline, busy)
 /// retry after a pause.
 class ElevenLabsSpeechEngine
-    implements SpeechEngine, LiveRateControl, SpeechPrefetch {
+    implements SpeechEngine, LiveRateControl, SpeechPrefetch, NaturalPace {
   ElevenLabsSpeechEngine({
     required this.client,
     required this.cache,
@@ -60,6 +60,7 @@ class ElevenLabsSpeechEngine
 
   /// The selected ElevenLabs voice id (bare), or null.
   final String? Function() selectedVoiceId;
+
   /// The quality tier (Standard / Premium); part of the cache key.
   final StudioVoiceTier Function() tier;
   final ElevenLabsHealth health;
@@ -610,18 +611,25 @@ class ElevenLabsSpeechEngine
   Future<Uint8List?> previewSynthesizedBytes({
     required String voiceId,
     required String text,
+    StudioVoiceTier? tier,
   }) async {
     final pcm = BytesBuilder(copy: false);
     await for (final chunk in client().streamWithTimestamps(
       voiceId: voiceId,
       text: text,
-      tier: tier(),
+      tier: tier ?? this.tier(),
     )) {
       pcm.add(chunk.audio);
     }
     if (pcm.isEmpty) return null;
     return wrapPcm16AsWav(pcm.toBytes(), ElevenLabsClient.pcmSampleRate);
   }
+
+  /// Studio audio is synthesized at natural speed and played at
+  /// `naturalSpeedForRate(rate)`, which is 1.0× at the narrator's rate 0.5:
+  /// 175 words a minute.
+  @override
+  double get naturalWpm => 175;
 
   @visibleForTesting
   bool get isOnFallback => _onFallback;

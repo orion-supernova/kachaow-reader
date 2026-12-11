@@ -9029,6 +9029,156 @@ abstract class AppLocalizations {
   /// **'Your devices'**
   String get vo4CloudDevices;
 
+  /// No description provided for @listenSpeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening speed'**
+  String get listenSpeedTitle;
+
+  /// No description provided for @listenSpeedSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get listenSpeedSuggested;
+
+  /// No description provided for @listenSpeedSuggestedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested speed for this voice: {speed}'**
+  String listenSpeedSuggestedValue(String speed);
+
+  /// No description provided for @listenSpeedBackToSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to suggested ({speed})'**
+  String listenSpeedBackToSuggested(String speed);
+
+  /// No description provided for @listenSpeedVoiceMax.
+  ///
+  /// In en, this message translates to:
+  /// **'This voice sounds clearest up to {speed}.'**
+  String listenSpeedVoiceMax(String speed);
+
+  /// No description provided for @listenSpeedPerVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Each voice remembers its own speed, separate from your reading speed.'**
+  String get listenSpeedPerVoice;
+
+  /// No description provided for @listenVoiceButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get listenVoiceButton;
+
+  /// No description provided for @listenVoiceSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice and speed'**
+  String get listenVoiceSheetTitle;
+
+  /// No description provided for @listenVoiceNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get listenVoiceNow;
+
+  /// No description provided for @listenVoiceKindDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device voice'**
+  String get listenVoiceKindDevice;
+
+  /// No description provided for @listenVoiceKindOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'On-device voice'**
+  String get listenVoiceKindOnDevice;
+
+  /// No description provided for @listenVoiceKindStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Voice · {quality}'**
+  String listenVoiceKindStudio(String quality);
+
+  /// No description provided for @listenVoiceSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch voice'**
+  String get listenVoiceSwitch;
+
+  /// No description provided for @listenVoiceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All voices'**
+  String get listenVoiceAll;
+
+  /// No description provided for @listenVoiceAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Download more voices and manage them'**
+  String get listenVoiceAllBody;
+
+  /// No description provided for @listenVoiceStudioLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio listening left this month: {time}'**
+  String listenVoiceStudioLeft(String time);
+
+  /// No description provided for @studioQualityIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality changes how the narrator sounds, not which voices you can choose. Every Studio Voice reads in both.'**
+  String get studioQualityIntro;
+
+  /// No description provided for @studioQualityStandardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear and natural. The best value for long listening.'**
+  String get studioQualityStandardBody;
+
+  /// No description provided for @studioQualityPremiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Richer and more expressive. It uses your allowance twice as fast.'**
+  String get studioQualityPremiumBody;
+
+  /// No description provided for @studioQualityTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'About {time} left'**
+  String studioQualityTimeLeft(String time);
+
+  /// No description provided for @studioQualityHear.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear {voice} in {quality}'**
+  String studioQualityHear(String voice, String quality);
+
+  /// No description provided for @studioQualityPickVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Studio Voice to hear the difference.'**
+  String get studioQualityPickVoice;
+
+  /// No description provided for @studioVoiceStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'{style, select, warmStoryteller{Warm storyteller} clearEducator{Clear educator} deepComforting{Deep and comforting} calmReassuring{Calm and reassuring} steadyBroadcaster{Steady broadcaster} velvetyActress{Velvety and expressive} warmBright{Warm and bright} knowledgeable{Knowledgeable and professional} wiseMature{Wise and mature} smoothTrustworthy{Smooth and trustworthy} playfulWarm{Playful and warm} energetic{Energetic} other{}}'**
+  String studioVoiceStyle(String style);
+
+  /// No description provided for @studioVoiceAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'{accent, select, british{British} american{American} australian{Australian} irish{Irish} scottish{Scottish} indian{Indian} swedish{Swedish} transatlantic{Transatlantic} other{}}'**
+  String studioVoiceAccent(String accent);
+
+  /// No description provided for @studioVoiceGender.
+  ///
+  /// In en, this message translates to:
+  /// **'{gender, select, male{Male} female{Female} neutral{Neutral} other{}}'**
+  String studioVoiceGender(String gender);
+
   /// No description provided for @vo4ErrDeviceLimit.
   ///
   /// In en, this message translates to:

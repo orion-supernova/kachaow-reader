@@ -3268,6 +3268,104 @@
   "vo4CloudTierPremium": "Premium",
   "vo4CloudTierNote": "Premium sounds richer and uses your allowance twice as fast.",
   "vo4CloudDevices": "Your devices",
+  "listenSpeedTitle": "Listening speed",
+  "listenSpeedSuggested": "Suggested",
+  "listenSpeedSuggestedValue": "Suggested speed for this voice: {speed}",
+  "@listenSpeedSuggestedValue": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpeedBackToSuggested": "Back to suggested ({speed})",
+  "@listenSpeedBackToSuggested": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpeedVoiceMax": "This voice sounds clearest up to {speed}.",
+  "@listenSpeedVoiceMax": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "listenSpeedPerVoice": "Each voice remembers its own speed, separate from your reading speed.",
+  "listenVoiceButton": "Voice",
+  "listenVoiceSheetTitle": "Voice and speed",
+  "listenVoiceNow": "Reading now",
+  "listenVoiceKindDevice": "Device voice",
+  "listenVoiceKindOnDevice": "On-device voice",
+  "listenVoiceKindStudio": "Studio Voice · {quality}",
+  "@listenVoiceKindStudio": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "listenVoiceSwitch": "Switch voice",
+  "listenVoiceAll": "All voices",
+  "listenVoiceAllBody": "Download more voices and manage them",
+  "listenVoiceStudioLeft": "Studio listening left this month: {time}",
+  "@listenVoiceStudioLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "studioQualityIntro": "Quality changes how the narrator sounds, not which voices you can choose. Every Studio Voice reads in both.",
+  "studioQualityStandardBody": "Clear and natural. The best value for long listening.",
+  "studioQualityPremiumBody": "Richer and more expressive. It uses your allowance twice as fast.",
+  "studioQualityTimeLeft": "About {time} left",
+  "@studioQualityTimeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "studioQualityHear": "Hear {voice} in {quality}",
+  "@studioQualityHear": {
+    "placeholders": {
+      "voice": {
+        "type": "String"
+      },
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "studioQualityPickVoice": "Choose a Studio Voice to hear the difference.",
+  "studioVoiceStyle": "{style, select, warmStoryteller{Warm storyteller} clearEducator{Clear educator} deepComforting{Deep and comforting} calmReassuring{Calm and reassuring} steadyBroadcaster{Steady broadcaster} velvetyActress{Velvety and expressive} warmBright{Warm and bright} knowledgeable{Knowledgeable and professional} wiseMature{Wise and mature} smoothTrustworthy{Smooth and trustworthy} playfulWarm{Playful and warm} energetic{Energetic} other{}}",
+  "@studioVoiceStyle": {
+    "placeholders": {
+      "style": {
+        "type": "String"
+      }
+    }
+  },
+  "studioVoiceAccent": "{accent, select, british{British} american{American} australian{Australian} irish{Irish} scottish{Scottish} indian{Indian} swedish{Swedish} transatlantic{Transatlantic} other{}}",
+  "@studioVoiceAccent": {
+    "placeholders": {
+      "accent": {
+        "type": "String"
+      }
+    }
+  },
+  "studioVoiceGender": "{gender, select, male{Male} female{Female} neutral{Neutral} other{}}",
+  "@studioVoiceGender": {
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      }
+    }
+  },
   "vo4ErrDeviceLimit": "Studio Voices are already in use on {max} devices. Narration continues with the device voice.",
   "@vo4ErrDeviceLimit": {
     "placeholders": {
