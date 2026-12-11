@@ -11,6 +11,7 @@ import 'package:kachaow_reader/data/db/app_database.dart';
 void main() {
   _v5ToV6();
   _v6ToV7();
+  _v7ToV8();
   test('migrating a v4 database to v5 keeps books and adds new tables',
       () async {
     final dir = await Directory.systemTemp.createTemp('kachow_migration');
@@ -176,8 +177,57 @@ void _v5ToV6() {
 /// Removes the v7 content-hash column (and its index) from a freshly
 /// created database, rewinding the books table to its v6 shape.
 Future<void> _dropContentHash(AppDatabase db) async {
+  await _dropSourceUrl(db);
   await db.customStatement('DROP INDEX IF EXISTS idx_books_content_hash');
   await db.customStatement('ALTER TABLE books DROP COLUMN content_hash');
+}
+
+/// Removes the v8 source-URL column, rewinding books to its v7 shape.
+Future<void> _dropSourceUrl(AppDatabase db) async {
+  await db.customStatement('ALTER TABLE books DROP COLUMN source_url');
+}
+
+/// v7 → v8 adds the nullable books.source_url column for saved web
+/// articles; existing books keep every field and have no source.
+void _v7ToV8() {
+  test('migrating a v7 database to v8 adds the source URL', () async {
+    final dir = await Directory.systemTemp.createTemp('kachow_migration8');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v7.sqlite');
+
+    final fresh = AppDatabase.forTesting(NativeDatabase(file));
+    await fresh
+        .into(fresh.books)
+        .insert(
+          BooksCompanion.insert(
+            id: 'b1',
+            title: 'Kept book',
+            format: 'epub',
+            tokenCount: 100,
+            sentenceCount: 10,
+            paragraphCount: 5,
+            contentHash: const Value('abc'),
+            importedAt: DateTime(2026, 7, 1),
+          ),
+        );
+    await _dropSourceUrl(fresh);
+    await fresh.customStatement('PRAGMA user_version = 7');
+    await fresh.close();
+
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    final book = (await db.select(db.books).get()).single;
+    expect(book.contentHash, 'abc');
+    expect(book.sourceUrl, isNull);
+    await (db.update(db.books)..where((b) => b.id.equals('b1'))).write(
+      const BooksCompanion(sourceUrl: Value('https://example.com/a')),
+    );
+    expect(
+      (await db.select(db.books).get()).single.sourceUrl,
+      'https://example.com/a',
+    );
+    expect(db.schemaVersion, 8);
+    await db.close();
+  });
 }
 
 /// v6 → v7 adds the nullable books.content_hash column (plus its index)
@@ -242,7 +292,7 @@ void _v6ToV7() {
         )
         .get();
     expect(index, hasLength(1));
-    expect(db.schemaVersion, 7);
+    expect(db.schemaVersion, greaterThanOrEqualTo(7));
     await db.close();
   });
 }

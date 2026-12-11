@@ -245,7 +245,10 @@ class BookCoverArt extends StatelessWidget {
           // a missing file just falls through via errorBuilder.
           GeneratedCover(
             title: book.title,
-            author: book.author,
+            // A saved web article wears its site's name, like a magazine.
+            author: book.format == 'web' && (book.publisher ?? '').isNotEmpty
+                ? book.publisher!
+                : book.author,
             seed: book.coverSeed,
             format: book.format,
           ),

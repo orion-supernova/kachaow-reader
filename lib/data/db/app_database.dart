@@ -51,6 +51,10 @@ class Books extends Table {
   /// Null for books imported before schema v7.
   TextColumn get contentHash => text().nullable()();
 
+  /// The web page a saved article was fetched from (format `web`); null
+  /// for books imported from files. Added in schema v8.
+  TextColumn get sourceUrl => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -157,7 +161,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   static const _highlightsIndex =
       'CREATE INDEX IF NOT EXISTS idx_highlights_book '
@@ -200,6 +204,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(books, books.contentHash);
         await customStatement(_contentHashIndex);
       }
+      if (from < 8) await m.addColumn(books, books.sourceUrl);
     },
   );
 }

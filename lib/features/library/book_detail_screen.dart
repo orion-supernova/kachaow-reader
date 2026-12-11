@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
+import '../../core/links/open_link.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -484,6 +487,19 @@ class _MetadataGroup extends StatelessWidget {
               _DetailRow(label: label, value: value),
           ],
         ),
+        if (Uri.tryParse(book.sourceUrl ?? '') case final source?
+            when source.hasScheme && source.host.isNotEmpty)
+          KaGroup(
+            header: l10n.webSourceLabel,
+            margin: const EdgeInsets.only(top: 28),
+            children: [
+              KaListRow(
+                title: l10n.webOpenOriginal,
+                subtitle: source.host.replaceFirst(RegExp(r'^www\.'), ''),
+                onTap: () => unawaited(openLink(source)),
+              ),
+            ],
+          ),
       ],
     );
   }

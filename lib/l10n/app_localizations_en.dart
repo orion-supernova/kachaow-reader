@@ -4081,4 +4081,207 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get figureClose => 'Close';
+
+  @override
+  String get hxShareText => 'Share as text';
+
+  @override
+  String get hxCsv => 'Export as CSV';
+
+  @override
+  String get hxObsidian => 'Save to Obsidian';
+
+  @override
+  String get hxReadwise => 'Send to Readwise';
+
+  @override
+  String get hxNotePrefix => 'Note';
+
+  @override
+  String hxByAuthor(String author) {
+    return 'by $author';
+  }
+
+  @override
+  String hxObsidianSaved(String folder) {
+    return 'Saved to $folder';
+  }
+
+  @override
+  String get hxObsidianLost => 'That folder can\'t be reached anymore. Choose it again.';
+
+  @override
+  String get hxObsidianFailed => 'The note couldn\'t be saved. Try again.';
+
+  @override
+  String get hxSending => 'Sending to Readwise…';
+
+  @override
+  String hxReadwiseSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count highlights sent to Readwise',
+      one: '1 highlight sent to Readwise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hxReadwiseUpToDate => 'Readwise already has all of these';
+
+  @override
+  String get hxReadwiseNotConnected => 'Connect Readwise first to send highlights';
+
+  @override
+  String get hxReadwiseBadToken => 'Readwise didn\'t accept your token. Check it in Settings.';
+
+  @override
+  String get hxReadwiseRateLimited => 'Readwise is busy right now. Try again in a minute.';
+
+  @override
+  String get hxOffline => 'No connection. Try again when you\'re online.';
+
+  @override
+  String get hxReadwiseServer => 'Readwise couldn\'t take the highlights just now. Try again later.';
+
+  @override
+  String get hxConnect => 'Connect';
+
+  @override
+  String get hxSettingsRow => 'Highlights export';
+
+  @override
+  String get hxSettingsRowDesc => 'Readwise and Obsidian';
+
+  @override
+  String get hxSettingsTitle => 'Highlights export';
+
+  @override
+  String get hxSettingsIntro => 'Send your highlights and notes to the apps you keep them in.';
+
+  @override
+  String get hxReadwiseStatus => 'Account';
+
+  @override
+  String get hxReadwiseConnected => 'Connected';
+
+  @override
+  String get hxReadwiseNotConnectedShort => 'Not connected';
+
+  @override
+  String get hxReadwiseAddToken => 'Add access token';
+
+  @override
+  String get hxReadwiseTokenHint => 'Paste your token';
+
+  @override
+  String get hxReadwiseGetToken => 'Get your token';
+
+  @override
+  String get hxReadwiseHelp => 'Your token is on readwise.io/access_token. It\'s kept in this device\'s keychain, and each highlight is sent only once unless you change it.';
+
+  @override
+  String get hxReadwiseVerifying => 'Checking your token…';
+
+  @override
+  String get hxReadwiseTokenSaved => 'Readwise connected';
+
+  @override
+  String get hxReadwiseTokenInvalid => 'That token didn\'t work. Copy it again from Readwise.';
+
+  @override
+  String get hxReadwiseSaveFailed => 'The token couldn\'t be saved on this device.';
+
+  @override
+  String get hxReadwiseDisconnect => 'Disconnect';
+
+  @override
+  String get hxReadwiseDisconnected => 'Readwise disconnected';
+
+  @override
+  String get hxObsidianFolder => 'Folder';
+
+  @override
+  String get hxObsidianNoFolderSet => 'Not chosen';
+
+  @override
+  String get hxObsidianChoose => 'Choose folder';
+
+  @override
+  String get hxObsidianChange => 'Folder';
+
+  @override
+  String get hxObsidianForget => 'Forget folder';
+
+  @override
+  String get hxObsidianHelp => 'Pick your vault or a folder inside it. Each book becomes one note, updated every time you export it.';
+
+  @override
+  String get hxObsidianUnsupported => 'On this device the note is shared as a Markdown file. Save it into your vault from the share sheet.';
+
+  @override
+  String get hxObsidianShareFallback => 'Share sheet';
+
+  @override
+  String get webImportChooseFile => 'Choose a file';
+
+  @override
+  String get webImportAddLink => 'Add a web article';
+
+  @override
+  String get webLinkDialogTitle => 'Add a web article';
+
+  @override
+  String get webLinkDialogHint => 'Paste a link';
+
+  @override
+  String get webLinkDialogAction => 'Add';
+
+  @override
+  String get webLinkInvalid => 'That doesn’t look like a web link.';
+
+  @override
+  String get webSharedNoLink => 'There was no web link in what you shared.';
+
+  @override
+  String get webFetching => 'Fetching the article…';
+
+  @override
+  String webSavingPictures(int done, int total) {
+    return 'Saving pictures ($done of $total)…';
+  }
+
+  @override
+  String get webErrOffline => 'Couldn’t reach the page. Check your connection and try again.';
+
+  @override
+  String get webErrNotFound => 'That page doesn’t exist anymore.';
+
+  @override
+  String get webErrBlocked => 'This site doesn’t let apps read its pages.';
+
+  @override
+  String get webErrServer => 'The site is having trouble right now. Try again in a little while.';
+
+  @override
+  String get webErrTooLarge => 'This page is too large to add.';
+
+  @override
+  String get webErrUnsupported => 'This link isn’t an article or a book Ka-Chaow can open.';
+
+  @override
+  String get webErrNotArticle => 'Couldn’t find an article on this page.';
+
+  @override
+  String get webErrPaywall => 'This article looks like it’s for subscribers only, so there wasn’t enough text to add.';
+
+  @override
+  String get webErrJavascript => 'This page builds its text inside the browser, so Ka-Chaow can’t read it. Saving it as a PDF and adding that works instead.';
+
+  @override
+  String get webSourceLabel => 'Source';
+
+  @override
+  String get webOpenOriginal => 'Open original';
 }

@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../pro/pro_badge.dart';
 import '../settings/settings_screen.dart';
+import '../web_import/web_import_flow.dart';
 import '../stats/streak_badge.dart';
 import 'book_card.dart';
 import 'book_detail_screen.dart';
@@ -114,11 +115,36 @@ List<Book> _sortBooks(List<Book> books, LibrarySort sort) {
   return list;
 }
 
-/// Starts the import flow (picker → progress → preview → commit).
+/// The add menu, hanging from the button in [context]: a book file
+/// (picker → progress → preview → commit) or a web article from a link.
 Future<void> _startImport(BuildContext context, WidgetRef ref) async {
   Haptics.tap();
-  await runImportFlow(context, ref);
+  final l10n = AppLocalizations.of(context)!;
+  final choice = await showLibraryMenu<_AddSource>(
+    context,
+    items: [
+      LibraryMenuItem(
+        value: _AddSource.file,
+        label: l10n.webImportChooseFile,
+        icon: context.icons.book,
+      ),
+      LibraryMenuItem(
+        value: _AddSource.link,
+        label: l10n.webImportAddLink,
+        icon: context.icons.globe,
+      ),
+    ],
+  );
+  if (choice == null || !context.mounted) return;
+  switch (choice) {
+    case _AddSource.file:
+      await runImportFlow(context, ref);
+    case _AddSource.link:
+      await promptAndImportWebLink(context, ref);
+  }
 }
+
+enum _AddSource { file, link }
 
 /// The library tab: a large-title header with round actions, the
 /// collection pills, an optional "Continue reading" hero, and the book
@@ -360,10 +386,12 @@ class _LargeTitleHeader extends ConsumerWidget {
           ),
           if (!desktop) const StreakBadge(),
           const _SortButton(),
-          KaIconButton(
-            icon: context.icons.add,
-            tooltip: l10n.lib2AddBook,
-            onPressed: () => _startImport(context, ref),
+          Builder(
+            builder: (anchor) => KaIconButton(
+              icon: context.icons.add,
+              tooltip: l10n.lib2AddBook,
+              onPressed: () => _startImport(anchor, ref),
+            ),
           ),
           if (showSettings)
             KaIconButton(
@@ -608,12 +636,14 @@ class LibrarySidebar extends ConsumerWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
-                child: KaButton(
-                  label: l10n.importBook,
-                  icon: context.icons.add,
-                  style: KaButtonStyle.tonal,
-                  expand: true,
-                  onPressed: () => _startImport(context, ref),
+                child: Builder(
+                  builder: (anchor) => KaButton(
+                    label: l10n.importBook,
+                    icon: context.icons.add,
+                    style: KaButtonStyle.tonal,
+                    expand: true,
+                    onPressed: () => _startImport(anchor, ref),
+                  ),
                 ),
               ),
             ],
@@ -891,11 +921,13 @@ class _EmptyLibrary extends ConsumerWidget {
                     .copyWith(height: 1.5),
               ),
               const SizedBox(height: 26),
-              KaButton(
-                label: l10n.lib2AddFirstBook,
-                icon: context.icons.add,
-                large: true,
-                onPressed: () => _startImport(context, ref),
+              Builder(
+                builder: (anchor) => KaButton(
+                  label: l10n.lib2AddFirstBook,
+                  icon: context.icons.add,
+                  large: true,
+                  onPressed: () => _startImport(anchor, ref),
+                ),
               ),
               const SizedBox(height: 30),
               Text(

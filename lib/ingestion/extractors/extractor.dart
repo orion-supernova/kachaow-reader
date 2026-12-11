@@ -16,6 +16,7 @@ class ExtractionResult {
     this.language,
     this.publisher,
     this.description,
+    this.sourceUrl,
     this.warnings = const [],
   });
 
@@ -34,6 +35,9 @@ class ExtractionResult {
   final String? language;
   final String? publisher;
   final String? description;
+
+  /// Where the text came from, for web articles (the page's address).
+  final String? sourceUrl;
 
   /// Extractor-level caveats for the import report (e.g. a fixed-layout
   /// book whose text had to be pieced together), as codes the UI

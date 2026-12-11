@@ -4058,4 +4058,206 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get figureClose => 'Kapat';
+
+  @override
+  String get hxShareText => 'Metin olarak paylaş';
+
+  @override
+  String get hxCsv => 'CSV olarak dışa aktar';
+
+  @override
+  String get hxObsidian => 'Obsidian\'a kaydet';
+
+  @override
+  String get hxReadwise => 'Readwise\'a gönder';
+
+  @override
+  String get hxNotePrefix => 'Not';
+
+  @override
+  String hxByAuthor(String author) {
+    return 'Yazar: $author';
+  }
+
+  @override
+  String hxObsidianSaved(String folder) {
+    return '$folder klasörüne kaydedildi';
+  }
+
+  @override
+  String get hxObsidianLost => 'Bu klasöre artık ulaşılamıyor. Lütfen yeniden seç.';
+
+  @override
+  String get hxObsidianFailed => 'Not kaydedilemedi. Bir daha dene.';
+
+  @override
+  String get hxSending => 'Readwise\'a gönderiliyor…';
+
+  @override
+  String hxReadwiseSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vurgu Readwise\'a gönderildi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hxReadwiseUpToDate => 'Bunların hepsi zaten Readwise\'ta';
+
+  @override
+  String get hxReadwiseNotConnected => 'Vurguları göndermek için önce Readwise\'ı bağla';
+
+  @override
+  String get hxReadwiseBadToken => 'Readwise anahtarını kabul etmedi. Ayarlar\'dan kontrol et.';
+
+  @override
+  String get hxReadwiseRateLimited => 'Readwise şu an çok yoğun. Bir dakika sonra tekrar dene.';
+
+  @override
+  String get hxOffline => 'İnternet bağlantısı yok. Çevrimiçi olunca tekrar dene.';
+
+  @override
+  String get hxReadwiseServer => 'Readwise vurguları şu an alamadı. Biraz sonra tekrar dene.';
+
+  @override
+  String get hxConnect => 'Bağla';
+
+  @override
+  String get hxSettingsRow => 'Vurguları dışa aktar';
+
+  @override
+  String get hxSettingsRowDesc => 'Readwise ve Obsidian';
+
+  @override
+  String get hxSettingsTitle => 'Vurguları dışa aktar';
+
+  @override
+  String get hxSettingsIntro => 'Vurgularını ve notlarını sakladığın uygulamalara gönder.';
+
+  @override
+  String get hxReadwiseStatus => 'Hesap';
+
+  @override
+  String get hxReadwiseConnected => 'Bağlı';
+
+  @override
+  String get hxReadwiseNotConnectedShort => 'Bağlı değil';
+
+  @override
+  String get hxReadwiseAddToken => 'Erişim anahtarı ekle';
+
+  @override
+  String get hxReadwiseTokenHint => 'Anahtarını buraya yapıştır';
+
+  @override
+  String get hxReadwiseGetToken => 'Anahtarını al';
+
+  @override
+  String get hxReadwiseHelp => 'Anahtarını readwise.io/access_token adresinde bulabilirsin. Anahtar bu cihazın anahtar zincirinde saklanır. Her vurgu, sen değiştirmedikçe yalnızca bir kez gönderilir.';
+
+  @override
+  String get hxReadwiseVerifying => 'Anahtarın kontrol ediliyor…';
+
+  @override
+  String get hxReadwiseTokenSaved => 'Readwise bağlandı';
+
+  @override
+  String get hxReadwiseTokenInvalid => 'Bu anahtar işe yaramadı. Readwise\'tan yeniden kopyala.';
+
+  @override
+  String get hxReadwiseSaveFailed => 'Anahtar bu cihaza kaydedilemedi.';
+
+  @override
+  String get hxReadwiseDisconnect => 'Bağlantıyı kes';
+
+  @override
+  String get hxReadwiseDisconnected => 'Readwise bağlantısı kesildi';
+
+  @override
+  String get hxObsidianFolder => 'Klasör';
+
+  @override
+  String get hxObsidianNoFolderSet => 'Seçilmedi';
+
+  @override
+  String get hxObsidianChoose => 'Klasör seç';
+
+  @override
+  String get hxObsidianChange => 'Klasör';
+
+  @override
+  String get hxObsidianForget => 'Klasörü unut';
+
+  @override
+  String get hxObsidianHelp => 'Kasanı ya da içindeki bir klasörü seç. Her kitap tek bir not olur ve her dışa aktarışta güncellenir.';
+
+  @override
+  String get hxObsidianUnsupported => 'Bu cihazda not, Markdown dosyası olarak paylaşılır. Paylaşım ekranından kasana kaydedebilirsin.';
+
+  @override
+  String get hxObsidianShareFallback => 'Paylaşım ekranı';
+
+  @override
+  String get webImportChooseFile => 'Dosya seç';
+
+  @override
+  String get webImportAddLink => 'Web’den makale ekle';
+
+  @override
+  String get webLinkDialogTitle => 'Web’den makale ekle';
+
+  @override
+  String get webLinkDialogHint => 'Bir bağlantı yapıştır';
+
+  @override
+  String get webLinkDialogAction => 'Ekle';
+
+  @override
+  String get webLinkInvalid => 'Bu bir web bağlantısına benzemiyor.';
+
+  @override
+  String get webSharedNoLink => 'Paylaştığın içerikte bir web bağlantısı yoktu.';
+
+  @override
+  String get webFetching => 'Makale getiriliyor…';
+
+  @override
+  String webSavingPictures(int done, int total) {
+    return 'Görseller kaydediliyor ($done/$total)…';
+  }
+
+  @override
+  String get webErrOffline => 'Sayfaya ulaşılamadı. Bağlantını kontrol edip yeniden dene.';
+
+  @override
+  String get webErrNotFound => 'Bu sayfa artık yok.';
+
+  @override
+  String get webErrBlocked => 'Bu site, sayfalarının uygulamalarla okunmasına izin vermiyor.';
+
+  @override
+  String get webErrServer => 'Site şu anda sorun yaşıyor. Biraz sonra yeniden dene.';
+
+  @override
+  String get webErrTooLarge => 'Bu sayfa eklemek için fazla büyük.';
+
+  @override
+  String get webErrUnsupported => 'Bu bağlantı, Ka-Chaow’un açabileceği bir makale ya da kitap değil.';
+
+  @override
+  String get webErrNotArticle => 'Bu sayfada bir makale bulunamadı.';
+
+  @override
+  String get webErrPaywall => 'Bu makale yalnızca abonelere açık görünüyor. Eklenecek kadar metin bulunamadı.';
+
+  @override
+  String get webErrJavascript => 'Bu sayfa metnini tarayıcının içinde oluşturuyor, bu yüzden Ka-Chaow okuyamıyor. Sayfayı PDF olarak kaydedip onu ekleyebilirsin.';
+
+  @override
+  String get webSourceLabel => 'Kaynak';
+
+  @override
+  String get webOpenOriginal => 'Orijinalini aç';
 }

@@ -2478,5 +2478,280 @@
   "figureClose": "Close",
   "@figureClose": {
     "description": "Tooltip of the button that closes the full-screen picture viewer."
+  },
+  "hxShareText": "Share as text",
+  "@hxShareText": {
+    "description": "Notebook export menu: share highlights as plain text (for Notes and similar apps)."
+  },
+  "hxCsv": "Export as CSV",
+  "@hxCsv": {
+    "description": "Notebook export menu: export highlights as a CSV spreadsheet file."
+  },
+  "hxObsidian": "Save to Obsidian",
+  "@hxObsidian": {
+    "description": "Notebook export menu: write a Markdown note into the user's Obsidian folder."
+  },
+  "hxReadwise": "Send to Readwise",
+  "@hxReadwise": {
+    "description": "Notebook export menu: send highlights to the user's Readwise account."
+  },
+  "hxNotePrefix": "Note",
+  "@hxNotePrefix": {
+    "description": "Label before a highlight's note in the plain-text export (\"Note: …\")."
+  },
+  "hxByAuthor": "by {author}",
+  "@hxByAuthor": {
+    "description": "Author line in the plain-text export.",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "hxObsidianSaved": "Saved to {folder}",
+  "@hxObsidianSaved": {
+    "description": "Toast after the Obsidian note was written; folder is the chosen folder's name.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "hxObsidianLost": "That folder can't be reached anymore. Choose it again.",
+  "@hxObsidianLost": {
+    "description": "Toast when the remembered Obsidian folder was moved, deleted or its permission revoked."
+  },
+  "hxObsidianFailed": "The note couldn't be saved. Try again.",
+  "@hxObsidianFailed": {
+    "description": "Toast when writing the Obsidian note failed."
+  },
+  "hxSending": "Sending to Readwise…",
+  "@hxSending": {
+    "description": "Progress card while highlights upload to Readwise."
+  },
+  "hxReadwiseSent": "{count, plural, =1{1 highlight sent to Readwise} other{{count} highlights sent to Readwise}}",
+  "@hxReadwiseSent": {
+    "description": "Toast after highlights were sent to Readwise.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hxReadwiseUpToDate": "Readwise already has all of these",
+  "@hxReadwiseUpToDate": {
+    "description": "Toast when every highlight was already sent and nothing changed."
+  },
+  "hxReadwiseNotConnected": "Connect Readwise first to send highlights",
+  "@hxReadwiseNotConnected": {
+    "description": "Toast when no Readwise token is saved; has a Connect action."
+  },
+  "hxReadwiseBadToken": "Readwise didn't accept your token. Check it in Settings.",
+  "@hxReadwiseBadToken": {
+    "description": "Toast when the saved Readwise token was refused."
+  },
+  "hxReadwiseRateLimited": "Readwise is busy right now. Try again in a minute.",
+  "@hxReadwiseRateLimited": {
+    "description": "Toast when Readwise rate-limits the upload."
+  },
+  "hxOffline": "No connection. Try again when you're online.",
+  "@hxOffline": {
+    "description": "Toast when an export needs the internet and there is none."
+  },
+  "hxReadwiseServer": "Readwise couldn't take the highlights just now. Try again later.",
+  "@hxReadwiseServer": {
+    "description": "Toast for an unexpected Readwise error."
+  },
+  "hxConnect": "Connect",
+  "@hxConnect": {
+    "description": "Button / toast action to connect Readwise."
+  },
+  "hxSettingsRow": "Highlights export",
+  "@hxSettingsRow": {
+    "description": "Settings row that opens the highlights export settings."
+  },
+  "hxSettingsRowDesc": "Readwise and Obsidian",
+  "@hxSettingsRowDesc": {
+    "description": "Description under the highlights export settings row."
+  },
+  "hxSettingsTitle": "Highlights export",
+  "@hxSettingsTitle": {
+    "description": "Title of the highlights export settings page."
+  },
+  "hxSettingsIntro": "Send your highlights and notes to the apps you keep them in.",
+  "@hxSettingsIntro": {
+    "description": "Intro line of the highlights export settings page."
+  },
+  "hxReadwiseStatus": "Account",
+  "@hxReadwiseStatus": {
+    "description": "Readwise section: label of the connection status row."
+  },
+  "hxReadwiseConnected": "Connected",
+  "@hxReadwiseConnected": {
+    "description": "Readwise status: a token is saved."
+  },
+  "hxReadwiseNotConnectedShort": "Not connected",
+  "@hxReadwiseNotConnectedShort": {
+    "description": "Readwise status: no token saved."
+  },
+  "hxReadwiseAddToken": "Add access token",
+  "@hxReadwiseAddToken": {
+    "description": "Row / dialog title to paste a Readwise access token."
+  },
+  "hxReadwiseTokenHint": "Paste your token",
+  "@hxReadwiseTokenHint": {
+    "description": "Hint in the Readwise token field."
+  },
+  "hxReadwiseGetToken": "Get your token",
+  "@hxReadwiseGetToken": {
+    "description": "Row that opens the Readwise access token page."
+  },
+  "hxReadwiseHelp": "Your token is on readwise.io/access_token. It's kept in this device's keychain, and each highlight is sent only once unless you change it.",
+  "@hxReadwiseHelp": {
+    "description": "Footer of the Readwise section."
+  },
+  "hxReadwiseVerifying": "Checking your token…",
+  "@hxReadwiseVerifying": {
+    "description": "Progress card while the Readwise token is checked."
+  },
+  "hxReadwiseTokenSaved": "Readwise connected",
+  "@hxReadwiseTokenSaved": {
+    "description": "Toast after a valid Readwise token was saved."
+  },
+  "hxReadwiseTokenInvalid": "That token didn't work. Copy it again from Readwise.",
+  "@hxReadwiseTokenInvalid": {
+    "description": "Toast when the pasted Readwise token was refused."
+  },
+  "hxReadwiseSaveFailed": "The token couldn't be saved on this device.",
+  "@hxReadwiseSaveFailed": {
+    "description": "Toast when the keychain refused to store the token."
+  },
+  "hxReadwiseDisconnect": "Disconnect",
+  "@hxReadwiseDisconnect": {
+    "description": "Row that removes the saved Readwise token."
+  },
+  "hxReadwiseDisconnected": "Readwise disconnected",
+  "@hxReadwiseDisconnected": {
+    "description": "Toast after the Readwise token was removed."
+  },
+  "hxObsidianFolder": "Folder",
+  "@hxObsidianFolder": {
+    "description": "Obsidian section: the export folder row label."
+  },
+  "hxObsidianNoFolderSet": "Not chosen",
+  "@hxObsidianNoFolderSet": {
+    "description": "Obsidian folder value when none is chosen."
+  },
+  "hxObsidianChoose": "Choose folder",
+  "@hxObsidianChoose": {
+    "description": "Row that opens the folder picker for Obsidian exports."
+  },
+  "hxObsidianChange": "Folder",
+  "@hxObsidianChange": {
+    "description": "Row showing the chosen Obsidian folder; tapping changes it."
+  },
+  "hxObsidianForget": "Forget folder",
+  "@hxObsidianForget": {
+    "description": "Row that forgets the Obsidian export folder."
+  },
+  "hxObsidianHelp": "Pick your vault or a folder inside it. Each book becomes one note, updated every time you export it.",
+  "@hxObsidianHelp": {
+    "description": "Footer of the Obsidian section."
+  },
+  "hxObsidianUnsupported": "On this device the note is shared as a Markdown file. Save it into your vault from the share sheet.",
+  "@hxObsidianUnsupported": {
+    "description": "Footer of the Obsidian section where folders can't be remembered."
+  },
+  "hxObsidianShareFallback": "Share sheet",
+  "@hxObsidianShareFallback": {
+    "description": "Obsidian folder value where the note is shared as a file instead."
+  },
+  "webImportChooseFile": "Choose a file",
+  "@webImportChooseFile": {
+    "description": "Import menu: pick a book file."
+  },
+  "webImportAddLink": "Add a web article",
+  "@webImportAddLink": {
+    "description": "Import menu: add an article from a link."
+  },
+  "webLinkDialogTitle": "Add a web article",
+  "@webLinkDialogTitle": {
+    "description": "Title of the paste-a-link dialog."
+  },
+  "webLinkDialogHint": "Paste a link",
+  "@webLinkDialogHint": {
+    "description": "Hint in the link field."
+  },
+  "webLinkDialogAction": "Add",
+  "@webLinkDialogAction": {
+    "description": "Confirm button of the link dialog."
+  },
+  "webLinkInvalid": "That doesn’t look like a web link.",
+  "@webLinkInvalid": {
+    "description": "Toast when the pasted text has no link."
+  },
+  "webSharedNoLink": "There was no web link in what you shared.",
+  "@webSharedNoLink": {
+    "description": "Toast when shared text has no link."
+  },
+  "webFetching": "Fetching the article…",
+  "@webFetching": {
+    "description": "Progress while downloading a web page."
+  },
+  "webSavingPictures": "Saving pictures ({done} of {total})…",
+  "@webSavingPictures": {
+    "description": "Progress while downloading pictures.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "webErrOffline": "Couldn’t reach the page. Check your connection and try again.",
+  "@webErrOffline": {
+    "description": "Network failure."
+  },
+  "webErrNotFound": "That page doesn’t exist anymore.",
+  "@webErrNotFound": {
+    "description": "HTTP 404."
+  },
+  "webErrBlocked": "This site doesn’t let apps read its pages.",
+  "@webErrBlocked": {
+    "description": "HTTP 401/403/429."
+  },
+  "webErrServer": "The site is having trouble right now. Try again in a little while.",
+  "@webErrServer": {
+    "description": "HTTP 5xx."
+  },
+  "webErrTooLarge": "This page is too large to add.",
+  "@webErrTooLarge": {
+    "description": "Page over the size cap."
+  },
+  "webErrUnsupported": "This link isn’t an article or a book Ka-Chaow can open.",
+  "@webErrUnsupported": {
+    "description": "Link to an unsupported file type."
+  },
+  "webErrNotArticle": "Couldn’t find an article on this page.",
+  "@webErrNotArticle": {
+    "description": "No article text found."
+  },
+  "webErrPaywall": "This article looks like it’s for subscribers only, so there wasn’t enough text to add.",
+  "@webErrPaywall": {
+    "description": "Paywalled page."
+  },
+  "webErrJavascript": "This page builds its text inside the browser, so Ka-Chaow can’t read it. Saving it as a PDF and adding that works instead.",
+  "@webErrJavascript": {
+    "description": "Script-built page."
+  },
+  "webSourceLabel": "Source",
+  "@webSourceLabel": {
+    "description": "Book details: where a web article came from."
+  },
+  "webOpenOriginal": "Open original",
+  "@webOpenOriginal": {
+    "description": "Book details: open the article in the browser."
   }
 }
