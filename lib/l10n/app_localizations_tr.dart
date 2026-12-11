@@ -1215,7 +1215,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiBionicStrengthDesc => 'Her kelimenin ne kadarı kalın yazılsın.';
 
   @override
-  String get uiPagePreviewText => 'Masadaki lamba sönmeye yüz tutmuştu ama o okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekti; sonunda dışarıdaki şehir, yağmur ve geç saat silinip gitti, geriye yalnızca hikâye kaldı.';
+  String get uiPagePreviewText => 'Masadaki lamba sönmeye yüz tutmuştu ama o okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekti. Sonunda dışarıdaki şehir, yağmur ve geç saat silinip gitti, geriye yalnızca hikâye kaldı.';
 
   @override
   String get hlHighlight => 'Vurgula';
@@ -2145,7 +2145,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ty3SampleText1 => 'Masadaki lamba iyice kısılmıştı ama okumayı sürdürdü. Her satır onu sessiz odadan biraz daha uzağa çekiyordu.';
 
   @override
-  String get ty3SampleText2 => 'Dışarıdaki yağmur da geç saat de silinip gitmişti; geriye yalnızca bir ses kadar yakın ve berrak öykü kalmıştı.';
+  String get ty3SampleText2 => 'Dışarıdaki yağmur da geç saat de çoktan silinip gitmişti. Geriye yalnızca bir fısıltı kadar yakın ve berrak bir öykü kalmıştı.';
 
   @override
   String get ty3TypeGroup => 'Yazı';
@@ -2276,7 +2276,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lg3SoftEdges => 'Yumuşak kenarlar';
 
   @override
-  String get lg3SoftEdgesDesc => 'Yumuşak geçiş ya da keskin kenar.';
+  String get lg3SoftEdgesDesc => 'Bandın kenarları yumuşak bir geçişle ya da keskin bir çizgiyle biter.';
 
   @override
   String get lg3Padding => 'Bant boşluğu';
@@ -2426,7 +2426,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pv3TurnFadeBlurb => 'Sayfa yavaşça solup yerini bir sonrakine bırakır. En sakini bu.';
 
   @override
-  String get pv3TurnScrollBlurb => 'Hiç çevirmeden kaydırdığın tek, uzun bir sayfa.';
+  String get pv3TurnScrollBlurb => 'Sayfa çevirmezsin, tek ve uzun bir sayfayı aşağı doğru kaydırırsın.';
 
   @override
   String get pv3GroupPauses => 'Noktalamada duraklama';
@@ -2845,7 +2845,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get gl4NotifChannel => 'Okuma hedefleri';
 
   @override
-  String get gl4NotifChannelDesc => 'Günlük hedefine ulaştığında, serin yeni bir eşiği geçtiğinde ya da bir kitabı bitirdiğinde';
+  String get gl4NotifChannelDesc => 'Günlük hedefine ulaştığında, serin yeni bir eşiği geçtiğinde ya da bir kitabı bitirdiğinde sana haber verir.';
 
   @override
   String get gl4CardMinToday => 'dk bugün';
@@ -3183,14 +3183,14 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get ob4CalibrationText => 'Deniz feneri bekçisi her akşam aynı saatte döner merdiveni tırmanırdı. Basamakları ihtiyaçtan değil alışkanlıktan sayar, yarı yoldaki küçük pencerede durup denize bakardı. Bazı geceler deniz sakin ve gümüş rengindeydi; bazı geceler ise acele bir işi varmış gibi kendini kayalara çarpardı. Tepeye varınca saat mekanizmasını kurar, fitili düzeltir ve büyük lambayı yakardı. Sonra sabaha kadar elinde bir kitapla oturur, birkaç sayfa okuyup arada bir başını kaldırarak ışığın hâlâ döndüğünden emin olurdu.';
+  String get ob4CalibrationText => 'Deniz feneri bekçisi her akşam aynı saatte döner merdiveni tırmanırdı. Basamakları ihtiyaçtan değil alışkanlıktan sayar, yarı yoldaki küçük pencerede durup denize bakardı. Bazı geceler deniz sakin ve gümüş rengindeydi. Bazı geceler ise acele bir işi varmış gibi kendini kayalara çarpardı. Tepeye varınca saat mekanizmasını kurar, fitili düzeltir ve büyük lambayı yakardı. Sonra sabaha kadar elinde bir kitapla oturur, birkaç sayfa okuyup arada bir başını kaldırarak ışığın hâlâ döndüğünden emin olurdu.';
 
   @override
   String get ob4ReminderTitle => 'Her gün hatırlatalım mı?';
 
   @override
   String ob4ReminderBody(int minutes) {
-    return '$minutes dakikalık hedefine ulaşman için günde tek bir hatırlatma. Bunun dışında hiçbir bildirim göndermeyiz, söz.';
+    return '$minutes dakikalık hedefine ulaşman için sana günde yalnızca bir kez hatırlatma göndeririz. Başka hiçbir bildirim göndermeyiz, söz.';
   }
 
   @override
@@ -3279,31 +3279,31 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PaywallHeadline => 'Daha çok oku, daha keyifli dinle.';
 
   @override
-  String get ob4PaywallSub => 'Pro\'yla Stüdyo Sesler\'i, bütün yazı tiplerini, okuma geçmişinin tamamını ve dışa aktarmayı kullanabilirsin. Okumak ve indirilebilir sesler hep ücretsiz.';
+  String get ob4PaywallSub => 'Pro\'yla Stüdyo Sesler\'i her ay deneyebilir, bütün yazı tiplerini, okuma geçmişinin tamamını ve dışa aktarmayı kullanabilirsin. Okumak ve indirilebilir sesler hep ücretsiz kalır.';
 
   @override
   String get ob4WhatYouGet => 'Pro\'da neler var';
 
   @override
-  String get ob4FreeStaysFree => 'Dört okuma modu, kitap ekleme, vurgular ve indirilebilir sesler hep ücretsiz.';
+  String get ob4FreeStaysFree => 'Okumak hep ücretsiz. Ka-Chaow hızlı okuma dahil dört okuma biçimini, kitap eklemeyi, vurguları ve indirilebilir seslerin hepsini ücretsiz kullanabilirsin.';
 
   @override
   String get ob4BenefitElevenLabs => 'Stüdyo Sesler';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Kitaplarını gerçeğe çok yakın seslerle dinleyebilirsin. Pro\'yla her ay kısa bir deneme hakkın olur. Ultra\'yla her ay saatlerce dinleyebilirsin.';
+  String get ob4BenefitElevenLabsBody => 'Kitaplarını gerçek bir insan sesine çok yakın seslerle dinleyebilirsin. Pro\'yla bu sesleri her ay biraz deneyebilir, Ultra\'yla her ay saatlerce dinleyebilirsin.';
 
   @override
   String get ob4BenefitExport => 'Vurgularını dışa aktar';
 
   @override
-  String get ob4BenefitExportBody => 'Vurgularını ve notlarını Markdown olarak ya da sevdiğin not uygulamasına aktar.';
+  String get ob4BenefitExportBody => 'Vurgularını ve notlarını Markdown dosyası olarak kaydedebilir ya da sevdiğin not uygulamasına gönderebilirsin.';
 
   @override
   String get ob4BenefitStats => 'Okuma geçmişinin tamamı';
 
   @override
-  String get ob4BenefitStatsBody => 'Okumaya ayırdığın süreleri gör, haftaları karşılaştır, ne kadar geliştiğini izle. Bugün, son 7 gün ve serin her zaman ücretsiz.';
+  String get ob4BenefitStatsBody => 'Okumaya ne kadar zaman ayırdığını görebilir, haftalarını karşılaştırabilir ve ne kadar geliştiğini izleyebilirsin. Bugünü, son 7 günü ve serini her zaman ücretsiz görürsün.';
 
   @override
   String get ob4BenefitType => 'Tüm yazı tipleri ve sayfa renkleri';
@@ -3323,10 +3323,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4BenefitLive => 'Canlı Etkinlik';
 
   @override
-  String get ob4BenefitLiveBody => 'Kitabını ve uyku zamanlayıcını Kilit Ekranı\'ndan ve Dynamic Island\'dan takip et.';
+  String get ob4BenefitLiveBody => 'Dinlediğin kitabı ve uyku zamanlayıcısını Kilit Ekranı\'nda ve Dynamic Island\'da görebilirsin.';
 
   @override
-  String get ob4HeadlineElevenLabs => 'Her kitaba stüdyo kalitesinde ses';
+  String get ob4HeadlineElevenLabs => 'Her kitabı gerçeğe yakın seslerle dinle';
 
   @override
   String get ob4HeadlineExport => 'Vurgularını her yere götür';
@@ -3341,7 +3341,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4HeadlineCollections => 'Raflarına sınır yok';
 
   @override
-  String get ob4HeadlineLive => 'Kitabın Kilit Ekranı\'nda';
+  String get ob4HeadlineLive => 'Kitabın Kilit Ekranı\'nda da seninle olsun';
 
   @override
   String get ob4PlanMonthly => 'Aylık';
@@ -3363,14 +3363,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String ob4PerMonthEquivalent(String price) {
-    return 'Ayda $price, yıllık ödenir';
+    return 'Ayda $price eder, yılda bir kez ödenir';
   }
 
   @override
-  String get ob4MonthlyLine => 'İstediğin zaman iptal et';
+  String get ob4MonthlyLine => 'İstediğin zaman iptal edebilirsin.';
 
   @override
-  String get ob4LifetimeLine => 'Bir kez öde, cihazdaki Pro özellikleri hep senin';
+  String get ob4LifetimeLine => 'Bir kez ödersin, cihazda çalışan bütün Pro özelliklerini süresiz kullanırsın.';
 
   @override
   String ob4Save(int percent) {
@@ -3383,7 +3383,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get ob4IntroBadge => 'Tanışma fırsatı';
+  String get ob4IntroBadge => 'Tanışma indirimi';
 
   @override
   String ob4CtaTrial(int days) {
@@ -3401,32 +3401,32 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String ob4TermsTrial(int days, String price, String period, String store) {
-    return '$days gün ücretsiz, ardından $period $price. İptal edilene kadar otomatik yenilenir. Deneme bitmeden en az 24 saat önce $store üzerinden iptal edersen ücret alınmaz.';
+    return 'İlk $days gün ücretsiz, sonrasında $period $price ödersin. Aboneliğin sen iptal edene kadar otomatik olarak yenilenir. Deneme bitmeden en az 24 saat önce $store üzerinden iptal edersen senden hiçbir ücret alınmaz.';
   }
 
   @override
   String ob4TermsIntro(String introPrice, int days, String price, String period, String store) {
-    return 'İlk $days gün $introPrice, ardından $period $price. İptal edilene kadar otomatik yenilenir. İstediğin zaman $store üzerinden iptal edebilirsin.';
+    return 'İlk $days gün $introPrice, sonrasında $period $price ödersin. Aboneliğin sen iptal edene kadar otomatik olarak yenilenir. Bir sonraki ödemenin alınmasını istemiyorsan yenilemeden en az 24 saat önce $store üzerinden iptal etmelisin.';
   }
 
   @override
   String ob4TermsRenew(String price, String period, String store) {
-    return '$period $price. İptal edilene kadar otomatik yenilenir. Yenilemeden en az 24 saat önce $store üzerinden iptal edebilirsin.';
+    return '$period $price ödersin. Aboneliğin sen iptal edene kadar otomatik olarak yenilenir. Bir sonraki ödemenin alınmasını istemiyorsan yenilemeden en az 24 saat önce $store üzerinden iptal etmelisin.';
   }
 
   @override
   String ob4TermsLifetime(String price) {
-    return 'Tek seferlik $price ödeme. Abonelik yok, hiçbir şey yenilenmez. Cihazda çalışan bütün Pro özellikleri hep senin kalır. Sunulduğu sürece her ay Stüdyo Sesler\'i deneme hakkın da olur. Daha geniş Stüdyo Sesler hakkı Ultra\'yla gelir.';
+    return '$price tutarını yalnızca bir kez ödersin. Abonelik yoktur ve hiçbir ödeme yenilenmez. Cihazında çalışan bütün Pro özelliklerini süresiz kullanabilirsin. Biz sunduğumuz sürece Stüdyo Sesler\'i her ay biraz deneyebilirsin. Stüdyo Sesler\'le her ay saatlerce dinlemek istersen Ultra\'yı seçebilirsin.';
   }
 
   @override
-  String get ob4StoreApple => 'App Store ayarların';
+  String get ob4StoreApple => 'App Store ayarları';
 
   @override
   String get ob4StoreGoogle => 'Google Play';
 
   @override
-  String get ob4StoreGeneric => 'mağaza ayarların';
+  String get ob4StoreGeneric => 'mağaza ayarları';
 
   @override
   String get ob4Restore => 'Satın alımları geri yükle';
@@ -3435,7 +3435,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4Restoring => 'Geri yükleniyor…';
 
   @override
-  String get ob4RestoreLine => 'Daha önce Pro aldın mı? Geri getir.';
+  String get ob4RestoreLine => 'Daha önce Pro aldıysan buradan geri yükleyebilirsin.';
 
   @override
   String get ob4RestoreDone => 'Pro geri yüklendi. Tekrar hoş geldin!';
@@ -3486,7 +3486,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PurchasePending => 'Satın alımın onay bekliyor. Onaylanır onaylanmaz Pro\'yu kullanmaya başlayabilirsin.';
 
   @override
-  String get ob4PurchaseOwned => 'Pro zaten senin. Geri yükleniyor…';
+  String get ob4PurchaseOwned => 'Pro zaten sende. Hemen geri yüklüyoruz…';
 
   @override
   String get ob4PurchaseNotAllowed => 'Bu cihazda satın almalar kapalı.';
@@ -3504,13 +3504,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4AlreadyPro => 'Zaten Pro\'sun';
 
   @override
-  String get ob4WelcomeProBody => 'Bu hesapta her şey açık. Ka-Chaow\'u desteklediğin için teşekkürler.';
+  String get ob4WelcomeProBody => 'Bütün Pro özellikleri artık senin. Ka-Chaow\'u desteklediğin için çok teşekkür ederiz.';
 
   @override
   String get ob4ProCardTitle => 'Ka-Chaow Pro';
 
   @override
-  String get ob4ProCardBody => 'Stüdyo Sesler, dışa aktarma, ayrıntılı istatistikler ve daha fazlası.';
+  String get ob4ProCardBody => 'Stüdyo Sesler\'i dene, vurgularını dışa aktar, okuma geçmişinin tamamını gör.';
 
   @override
   String get ob4ProCardCta => 'Pro\'yu dene';
@@ -3546,7 +3546,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4Manage => 'Aboneliği yönet';
 
   @override
-  String get ob4ManageLine => 'Mağazada planı değiştir ya da iptal et';
+  String get ob4ManageLine => 'Planını mağazadan değiştirebilir ya da iptal edebilirsin.';
 
   @override
   String get ob4DevTitle => 'Geliştirici';
@@ -3671,7 +3671,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4TierCloud => 'Stüdyo Sesler';
 
   @override
-  String get vo4TierCloudDesc => 'Kitabını profesyonel bir seslendirmen gibi okuyan sesler. Pro\'yla her ay kısa bir deneme hakkın, Ultra\'yla geniş bir dinleme hakkın olur. İnternet bağlantısı gerekir.';
+  String get vo4TierCloudDesc => 'Bu sesler kitabını profesyonel bir seslendirmen gibi okur. Pro\'yla her ay kısa bir süre deneyebilir, Ultra\'yla her ay saatlerce dinleyebilirsin. Bu seslerle dinlemek için internet bağlantısı gerekir.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3801,7 +3801,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4CloudPausedTitle => 'Stüdyo Sesler kısa bir mola verdi';
 
   @override
-  String get vo4CloudPausedBody => 'Kısa süre içinde geri dönecek. Bu arada kitaplarını bu sayfadaki diğer seslerle dinleyebilirsin.';
+  String get vo4CloudPausedBody => 'Sesler kısa süre içinde geri gelecek. Bu arada kitaplarını bu sayfadaki diğer seslerle dinleyebilirsin.';
 
   @override
   String get vo4CloudPrivacy => 'Stüdyo Sesler\'le dinlerken okunan cümleler, sese dönüştürülmek için sunucumuza ve ses iş ortağımıza gönderilir. Kitaplığındaki başka hiçbir şey paylaşılmaz.';
@@ -3814,7 +3814,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String vo4CloudCacheSize(String size) {
-    return 'Tekrar dinlemek için $size MB kayıtlı';
+    return 'Tekrar dinleyebilmen için $size MB ses kayıtlı';
   }
 
   @override
@@ -4091,7 +4091,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vinfraSpeedFailed => 'Cihazını test edemedik';
 
   @override
-  String get vinfraSpeedFailedBody => 'Bir şeyler ters gitti. Biraz sonra tekrar dene.';
+  String get vinfraSpeedFailedBody => 'Bir şeyler ters gitti. Lütfen biraz sonra tekrar dene.';
 
   @override
   String get vinfraSpeedCheckAction => 'Hızı test et';
@@ -4134,7 +4134,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hxObsidianLost => 'Bu klasöre artık ulaşılamıyor. Lütfen yeniden seç.';
 
   @override
-  String get hxObsidianFailed => 'Not kaydedilemedi. Bir daha dene.';
+  String get hxObsidianFailed => 'Not kaydedilemedi. Lütfen tekrar dene.';
 
   @override
   String get hxSending => 'Readwise\'a gönderiliyor…';
@@ -4431,7 +4431,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recapErrorTitle => 'Özet yazılamadı';
 
   @override
-  String get recapErrorBody => 'Cihazda bir sorun çıktı. Birazdan yeniden dene.';
+  String get recapErrorBody => 'Cihazda bir sorun çıktı. Lütfen birazdan tekrar dene.';
 
   @override
   String get recapErrorSensitive => 'Apple Intelligence bu sayfaları özetleyemedi. Bazı bölümler onun için fazla hassas olabilir.';
@@ -4458,7 +4458,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recapBenefit => 'Özetler';
 
   @override
-  String get recapBenefitBody => 'Son sayfaları ya da okuduğun herhangi bir bölümü hatırla. Destekleyen iPhone ve iPad’lerde Apple Intelligence ile cihazında yazılır.';
+  String get recapBenefitBody => 'Son okuduğun sayfaların ya da bitirdiğin herhangi bir bölümün kısa özetini alabilirsin. Özetleri, destekleyen iPhone ve iPad\'lerde Apple Intelligence doğrudan cihazında hazırlar.';
 
   @override
   String get recapBenefitHeadline => 'Kaldığın yerden kolayca devam et';
@@ -4467,13 +4467,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get socialFriends => 'Arkadaşlar';
 
   @override
-  String get socialSignedOutIntro => 'Arkadaşlarının şu an ne okuduğunu gör. İsteğe bağlı ve gizliliğe önem verir.';
+  String get socialSignedOutIntro => 'Arkadaşlarının şu an ne okuduğunu görebilirsin. Hesap açmak isteğe bağlıdır ve gizliliğin her zaman önce gelir.';
 
   @override
   String get socialPointNowTitle => 'Şu an okuyor';
 
   @override
-  String get socialPointNowBody => 'Arkadaşların açık olan kitabını görür, sen de onlarınkini. Telefonundan başka hiçbir şey çıkmaz.';
+  String get socialPointNowBody => 'Arkadaşların şu an açık olan kitabını görür, sen de onlarınkini görürsün. Telefonundan başka hiçbir şey çıkmaz.';
 
   @override
   String get socialPointAddTitle => 'Yalnızca kabul ettiğin kişiler';
@@ -4569,7 +4569,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get socialShareActivityDesc => 'Arkadaşların şu an okuduğun kitabı görür';
 
   @override
-  String get socialShareActivitySetupDesc => 'Arkadaşların şu an okuduğun kitabı görebilir. Yalnızca kabul ettiğin arkadaşların.';
+  String get socialShareActivitySetupDesc => 'Arkadaşların şu an okuduğun kitabı görebilir. Bunu yalnızca kabul ettiğin arkadaşların görür.';
 
   @override
   String get socialAgeConfirm => '16 yaşından büyüğüm';
@@ -4698,7 +4698,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String socialRequestSent(String name) {
-    return '$name kişisine istek gönderildi';
+    return '$name adlı kişiye arkadaşlık isteği gönderdin';
   }
 
   @override
@@ -4818,7 +4818,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String socialReportTitle(String name) {
-    return '$name kişisini bildir';
+    return '$name adlı kişiyi bildir';
   }
 
   @override
@@ -5001,7 +5001,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String vo4CloudAllowanceMinutes(String standard, String premium) {
-    return 'Bu ay kalan: $standard Standart ya da $premium Üstün';
+    return 'Bu ay $standard Standart ya da $premium Premium dinleme hakkın kaldı';
   }
 
   @override
@@ -5029,10 +5029,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4CloudTierStandard => 'Standart';
 
   @override
-  String get vo4CloudTierPremium => 'Üstün';
+  String get vo4CloudTierPremium => 'Premium';
 
   @override
-  String get vo4CloudTierNote => 'Üstün kalite daha zengin duyulur ama dinleme hakkını iki kat hızlı harcar.';
+  String get vo4CloudTierNote => 'Premium ses daha zengin ve canlı duyulur ama aylık dinleme hakkını iki kat hızlı tüketir.';
 
   @override
   String get vo4CloudDevices => 'Cihazların';
@@ -5136,7 +5136,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get askQuickSummary => 'Şimdiye kadar okuduklarımı özetle';
 
   @override
-  String get askQuickChapter => 'Bu bölümün ana noktaları';
+  String get askQuickChapter => 'Bu bölümün ana noktalarını anlat';
 
   @override
   String get askQuickExplainRead => 'Az önce okuduğum kısmı açıkla';
@@ -5208,7 +5208,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get askSeePro => 'Pro’ya göz at';
 
   @override
-  String get askErrorBody => 'Bu soruya yanıt veremedim. Birazdan yeniden dene.';
+  String get askErrorBody => 'Bu soruya yanıt veremedim. Lütfen birazdan tekrar dene.';
 
   @override
   String get askErrorSensitive => 'Bu kısımla ilgili yanıt veremedim. Fazla hassas bir içerik olabilir.';
@@ -5290,49 +5290,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uxTierUltra => 'Ultra';
 
   @override
-  String get uxTierPicker => 'Plan seç';
+  String get uxTierPicker => 'Planını seç';
 
   @override
-  String get uxTierProTagline => 'Her şey cihazında çalışır';
+  String get uxTierProTagline => 'Daha çok okuman ve dinlemen için gereken her şey';
 
   @override
-  String get uxTierUltraTagline => 'Pro\'daki her şey ve bulutun gücü';
+  String get uxTierUltraTagline => 'Pro\'daki her şeye ek olarak Stüdyo Sesler\'le saatlerce dinlersin';
 
   @override
-  String get uxPaywallSubTiers => 'Pro\'da her şey cihazında çalışır. Ultra buna saatlerce Stüdyo Sesler ve buluttan daha derin yanıtlar ekler.';
-
-  @override
-  String get uxFeatAdvancedVoices => 'Gelişmiş sesler';
-
-  @override
-  String get uxFeatSpeedReading => 'Hızlı okuma';
+  String get uxPaywallSubTiers => 'Pro\'yla Stüdyo Sesler\'i her ay deneyebilir, kitabına istediğin kadar soru sorabilir, bütün yazı tiplerini ve okuma geçmişinin tamamını kullanabilirsin. Ultra\'yla Stüdyo Sesler\'i her ay saatlerce dinler, sorularına buluttan daha kapsamlı yanıtlar alırsın.';
 
   @override
   String get uxFeatRecaps => 'Özetler';
 
   @override
-  String get uxFeatAskDevice => 'Kitabın hakkında cihazında soru sor';
+  String get uxFeatAskDevice => 'Kitabına istediğin kadar soru sorabilirsin';
 
   @override
-  String get uxFeatSync => 'Cihazların arasında eşitleme';
-
-  @override
-  String get uxFeatUnlimitedListening => 'Sınırsız dinleme';
-
-  @override
-  String get uxFeatStudioPreview => 'Denemen için ayda 30 dakika Stüdyo Sesler';
+  String get uxFeatStudioPreview => 'Stüdyo Sesler\'i her ay 30 dakika deneyebilirsin';
 
   @override
   String get uxFeatEverythingInPro => 'Pro\'daki her şey';
 
   @override
-  String get uxFeatStudioHours => 'Ayda 5 saat Stüdyo Sesler';
+  String get uxFeatStudioHours => 'Stüdyo Sesler\'le her ay 5 saat dinleyebilirsin';
 
   @override
-  String get uxFeatPremiumVoices => 'Premium sesler';
-
-  @override
-  String get uxFeatAskCloud => 'Daha derin yanıtlar için bulutta sor';
+  String get uxFeatAskCloud => 'Sorularına buluttan daha kapsamlı yanıtlar alırsın';
 
   @override
   String get uxCompareTitle => 'Planları karşılaştır';
@@ -5347,19 +5332,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uxCmpStudioUltra => 'Ayda 5 saat';
 
   @override
-  String get uxCmpAsk => 'Sor';
+  String get uxCmpAsk => 'Kitabına sor';
 
   @override
-  String get uxCmpOnDevice => 'Cihazda';
+  String get uxCmpOnDevice => 'Cihazda, sınırsız';
 
   @override
-  String get uxCmpCloud => 'Bulutta';
-
-  @override
-  String get uxCmpListening => 'Dinleme';
-
-  @override
-  String get uxCmpUnlimited => 'Sınırsız';
+  String get uxCmpCloud => 'Cihazda ve bulutta';
 
   @override
   String get uxCmpIncluded => 'Dahil';
@@ -5368,7 +5347,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uxCmpNotIncluded => 'Dahil değil';
 
   @override
-  String get uxUltraBadge => 'En güçlü';
+  String get uxUltraBadge => 'En kapsamlı';
 
   @override
   String uxPlanFor(String tier, String plan) {

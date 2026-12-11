@@ -1893,16 +1893,16 @@
   "ob4RedoPersonal": "Redo personalisation",
   "ob4RedoPersonalLine": "Goal, favourite mode, look, speed",
   "ob4PaywallHeadline": "Read more. Enjoy every listen.",
-  "ob4PaywallSub": "Pro brings Studio Voices, exports, your whole reading story and every font. Reading and all downloadable voices stay free.",
+  "ob4PaywallSub": "Pro adds a monthly taste of Studio Voices, exports, your whole reading story and every font. Reading and every downloadable voice stay free.",
   "ob4WhatYouGet": "What you get",
-  "ob4FreeStaysFree": "All four reading modes, imports, highlights and downloadable voices stay free.",
+  "ob4FreeStaysFree": "Reading stays free: all four modes, Ka-Chaow speed reading included, plus imports, highlights and every downloadable voice.",
   "ob4BenefitElevenLabs": "Studio Voices",
   "ob4BenefitElevenLabsBody": "Listen to any book in voices that sound truly human. Pro includes a monthly preview, and Ultra brings hours of listening every month.",
   "ob4BenefitExport": "Export highlights",
-  "ob4BenefitExportBody": "Send highlights and notebooks to Markdown, notes apps and more.",
+  "ob4BenefitExportBody": "Save highlights and notes as Markdown, or send them to your favourite notes app.",
   "ob4BenefitStats": "Your whole reading story",
   "ob4BenefitStatsBody": "See where your reading time goes, compare your weeks and watch yourself improve. Today, the last 7 days and your streak are always free.",
-  "ob4BenefitType": "All 10 fonts, every page",
+  "ob4BenefitType": "All 10 fonts and page colours",
   "ob4BenefitTypeBody": "4 fonts are free, including OpenDyslexic and Atkinson. Pro adds 6 more, plus the Ivory, Calm and Gray pages.",
   "ob4BenefitCollections": "Unlimited collections",
   "ob4BenefitCollectionsBody": "Organise your library beyond {count} shelves.",
@@ -1914,13 +1914,13 @@
     }
   },
   "ob4BenefitLive": "Live Activity",
-  "ob4BenefitLiveBody": "Your book and sleep timer on the Lock Screen and Dynamic Island.",
-  "ob4HeadlineElevenLabs": "Studio-quality voices for every book",
+  "ob4BenefitLiveBody": "See the book you're listening to and your sleep timer on the Lock Screen and in the Dynamic Island.",
+  "ob4HeadlineElevenLabs": "Hear every book in a voice that sounds human",
   "ob4HeadlineExport": "Take your highlights anywhere",
   "ob4HeadlineStats": "See your whole reading story",
   "ob4HeadlineType": "Every font, every page",
   "ob4HeadlineCollections": "Shelves without limits",
-  "ob4HeadlineLive": "Your book on the Lock Screen",
+  "ob4HeadlineLive": "Your book, right on the Lock Screen",
   "ob4PlanMonthly": "Monthly",
   "ob4PlanYearly": "Yearly",
   "ob4PlanLifetime": "Lifetime",
@@ -1935,8 +1935,8 @@
       }
     }
   },
-  "ob4MonthlyLine": "Cancel any time",
-  "ob4LifetimeLine": "Pay once. On-device Pro features stay yours for good",
+  "ob4MonthlyLine": "Cancel any time.",
+  "ob4LifetimeLine": "Pay once and keep every on-device Pro feature for good.",
   "ob4Save": "Save {percent}%",
   "@ob4Save": {
     "placeholders": {
@@ -1965,7 +1965,7 @@
   "ob4CtaSubscribe": "Subscribe",
   "ob4CtaLifetime": "Pay once, get Pro",
   "ob4ContinueFree": "Continue with the free app",
-  "ob4TermsTrial": "{days} days free, then {price} {period}. Renews automatically until cancelled. Cancel any time in {store} at least 24 hours before the trial ends and you won't be charged.",
+  "ob4TermsTrial": "{days} days free, then {price} {period}. Your subscription renews automatically until you cancel. Cancel in {store} at least 24 hours before the trial ends and you won't be charged.",
   "@ob4TermsTrial": {
     "placeholders": {
       "days": {
@@ -1982,7 +1982,7 @@
       }
     }
   },
-  "ob4TermsIntro": "{introPrice} for the first {days} days, then {price} {period}. Renews automatically until cancelled; cancel any time in {store}.",
+  "ob4TermsIntro": "{introPrice} for the first {days} days, then {price} {period}. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in {store} at least 24 hours before it renews.",
   "@ob4TermsIntro": {
     "placeholders": {
       "introPrice": {
@@ -2002,7 +2002,7 @@
       }
     }
   },
-  "ob4TermsRenew": "{price} {period}. Renews automatically until cancelled; cancel any time in {store} at least 24 hours before renewal.",
+  "ob4TermsRenew": "{price} {period}. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in {store} at least 24 hours before it renews.",
   "@ob4TermsRenew": {
     "placeholders": {
       "price": {
@@ -2016,7 +2016,7 @@
       }
     }
   },
-  "ob4TermsLifetime": "One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good, plus a monthly Studio Voices preview for as long as we offer it. The larger Studio Voices allowance comes with Ultra.",
+  "ob4TermsLifetime": "A single payment of {price}. There's no subscription and nothing renews. Every on-device Pro feature stays yours for good. While we offer it, you also get a monthly Studio Voices preview. For hours of Studio Voices every month, choose Ultra.",
   "@ob4TermsLifetime": {
     "placeholders": {
       "price": {
@@ -2029,7 +2029,7 @@
   "ob4StoreGeneric": "your store settings",
   "ob4Restore": "Restore purchases",
   "ob4Restoring": "Restoring…",
-  "ob4RestoreLine": "Bought Pro before? Bring it back.",
+  "ob4RestoreLine": "Bought Pro before? Restore it here.",
   "ob4RestoreDone": "Pro restored. Welcome back!",
   "ob4RestoreNothing": "No previous Pro purchase was found for this account.",
   "ob4RestoreFailed": "Restoring didn't work. Please try again.",
@@ -2052,9 +2052,9 @@
   "ob4PurchaseFailed": "The purchase didn't go through. You haven't been charged.",
   "ob4WelcomePro": "Welcome to Pro",
   "ob4AlreadyPro": "You're Pro",
-  "ob4WelcomeProBody": "Everything is unlocked on this account. Thank you for supporting Ka-Chaow.",
+  "ob4WelcomeProBody": "Every Pro feature is now yours. Thank you for supporting Ka-Chaow.",
   "ob4ProCardTitle": "Ka-Chaow Pro",
-  "ob4ProCardBody": "Studio Voices, exports, full stats and more.",
+  "ob4ProCardBody": "Try Studio Voices, export your highlights and see your whole reading story.",
   "ob4ProCardCta": "Try Pro",
   "ob4ProActive": "Ka-Chaow Pro is active",
   "ob4ProInactive": "You're on the free app",
@@ -2094,7 +2094,7 @@
   },
   "ob4SeePlans": "See plans",
   "ob4Manage": "Manage subscription",
-  "ob4ManageLine": "Change plan or cancel in the store",
+  "ob4ManageLine": "Change your plan or cancel in the store.",
   "ob4DevTitle": "Developer",
   "ob4DevStore": "Store status: {status}",
   "@ob4DevStore": {
@@ -3460,29 +3460,22 @@
   "uxTierPro": "Pro",
   "uxTierUltra": "Ultra",
   "uxTierPicker": "Choose a plan",
-  "uxTierProTagline": "Everything runs on your device",
-  "uxTierUltraTagline": "Everything in Pro, plus the cloud",
-  "uxPaywallSubTiers": "Pro keeps everything on your device. Ultra adds hours of Studio Voices and deeper answers from the cloud.",
-  "uxFeatAdvancedVoices": "Advanced voices",
-  "uxFeatSpeedReading": "Speed reading",
+  "uxTierProTagline": "Everything you need to read and listen more",
+  "uxTierUltraTagline": "Everything in Pro, plus hours of Studio Voices",
+  "uxPaywallSubTiers": "Pro adds Studio Voices to try each month, unlimited questions, every font and your whole reading story. Ultra adds hours of Studio Voices and deeper answers from the cloud.",
   "uxFeatRecaps": "Recaps",
-  "uxFeatAskDevice": "Ask about your book, on device",
-  "uxFeatSync": "Sync across your devices",
-  "uxFeatUnlimitedListening": "Unlimited listening",
-  "uxFeatStudioPreview": "30 minutes of Studio Voices a month to try",
+  "uxFeatAskDevice": "Ask your book as much as you like",
+  "uxFeatStudioPreview": "Try Studio Voices for 30 minutes a month",
   "uxFeatEverythingInPro": "Everything in Pro",
   "uxFeatStudioHours": "5 hours of Studio Voices a month",
-  "uxFeatPremiumVoices": "Premium voices",
-  "uxFeatAskCloud": "Ask in the cloud, for deeper answers",
+  "uxFeatAskCloud": "Deeper answers from the cloud",
   "uxCompareTitle": "Compare plans",
   "uxCmpStudio": "Studio Voices",
   "uxCmpStudioPro": "30 min a month",
   "uxCmpStudioUltra": "5 h a month",
-  "uxCmpAsk": "Ask",
-  "uxCmpOnDevice": "On device",
-  "uxCmpCloud": "Cloud",
-  "uxCmpListening": "Listening",
-  "uxCmpUnlimited": "Unlimited",
+  "uxCmpAsk": "Ask your book",
+  "uxCmpOnDevice": "On device, unlimited",
+  "uxCmpCloud": "Device + cloud",
   "uxCmpIncluded": "Included",
   "uxCmpNotIncluded": "Not included",
   "uxUltraBadge": "Most powerful",

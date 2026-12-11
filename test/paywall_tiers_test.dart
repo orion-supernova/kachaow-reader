@@ -8,6 +8,8 @@ import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/features/pro/paywall_screen.dart';
 import 'package:kachaow_reader/features/pro/paywall_tiers.dart';
+import 'package:kachaow_reader/features/pro/pro_actions.dart';
+import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/features/pro/pro_store.dart';
 import 'package:kachaow_reader/features/pro/purchases_gateway.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
@@ -136,5 +138,26 @@ void main() {
     expect(find.byKey(const ValueKey('plan-ultraYearly')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan-yearly')), findsNothing);
     expect(find.byKey(const ValueKey('paywall-welcome')), findsNothing);
+  });
+
+  test('the Pro list sells only what is gated; reading stays free', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    final pro = PaywallTierSummary.features(
+      l10n,
+      PaywallTier.pro,
+    ).map((f) => f.$2).toList();
+    // Every gated feature but Studio Voices (its own allowance line) is
+    // listed by its benefit title...
+    for (final f in proBenefitsHere()) {
+      if (f == ProFeature.elevenLabsVoices) continue;
+      expect(pro, contains(proFeatureCopy(l10n, f).title), reason: '$f');
+    }
+    // ...plus the Studio Voices allowance and unlimited Ask, nothing else.
+    expect(pro.length, proBenefitsHere().length + 1);
+    for (final line in pro) {
+      expect(line.toLowerCase(), isNot(contains('speed')));
+      expect(line.toLowerCase(), isNot(contains('advanced voices')));
+    }
+    expect(l10n.ob4FreeStaysFree, contains('speed reading'));
   });
 }

@@ -6,6 +6,7 @@ import '../../core/pro/pro.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
+import 'pro_actions.dart';
 import 'pro_glyphs.dart';
 import 'pro_store.dart';
 import 'purchases_gateway.dart';
@@ -189,21 +190,25 @@ class PaywallTierSummary extends StatelessWidget {
 
   final PaywallTier tier;
 
+  /// Only what each tier really unlocks (see `isProFeatureGated` and the
+  /// Ask tiers): reading modes, speed reading and every downloadable voice
+  /// are free and never listed here.
   static List<_Feat> features(AppLocalizations l10n, PaywallTier t) =>
       switch (t) {
         PaywallTier.pro => [
-          (KaGlyphs.waveformFill, l10n.uxFeatAdvancedVoices, false),
-          (KaGlyphs.lightningFill, l10n.uxFeatSpeedReading, false),
-          (KaGlyphs.bookOpenTextFill, l10n.uxFeatRecaps, false),
+          (KaGlyphs.headphonesFill, l10n.uxFeatStudioPreview, false),
           (KaGlyphs.sparkleFill, l10n.uxFeatAskDevice, false),
-          (KaGlyphs.cloudFill, l10n.uxFeatSync, false),
-          (KaGlyphs.infinityFill, l10n.uxFeatUnlimitedListening, false),
-          (KaGlyphs.speakerHighFill, l10n.uxFeatStudioPreview, false),
+          for (final f in proBenefitsHere())
+            if (f != ProFeature.elevenLabsVoices)
+              (
+                proFeatureCopy(l10n, f).glyph,
+                proFeatureCopy(l10n, f).title,
+                false,
+              ),
         ],
         PaywallTier.ultra => [
           (KaGlyphs.crownFill, l10n.uxFeatEverythingInPro, true),
           (KaGlyphs.speakerHighFill, l10n.uxFeatStudioHours, false),
-          (KaGlyphs.starFill, l10n.uxFeatPremiumVoices, false),
           (KaGlyphs.sparkleFill, l10n.uxFeatAskCloud, false),
         ],
       };
@@ -325,14 +330,11 @@ class PaywallCompareTable extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     // null = a check / a dash; a string = a value.
     final rows = <(String, Object, Object)>[
-      (l10n.uxFeatAdvancedVoices, true, true),
-      (l10n.uxFeatSpeedReading, true, true),
-      (l10n.uxFeatRecaps, true, true),
-      (l10n.uxCmpListening, l10n.uxCmpUnlimited, l10n.uxCmpUnlimited),
-      (l10n.uxCmpAsk, l10n.uxCmpOnDevice, l10n.uxCmpCloud),
       (l10n.uxCmpStudio, l10n.uxCmpStudioPro, l10n.uxCmpStudioUltra),
-      (l10n.uxFeatPremiumVoices, false, true),
-      (l10n.uxFeatSync, true, true),
+      (l10n.uxCmpAsk, l10n.uxCmpOnDevice, l10n.uxCmpCloud),
+      for (final f in proBenefitsHere())
+        if (f != ProFeature.elevenLabsVoices)
+          (proFeatureCopy(l10n, f).title, true, true),
     ];
     Widget cell(Object v, PaywallTier col) {
       final on = col == highlight;
@@ -463,6 +465,30 @@ class PaywallCompareTable extends StatelessWidget {
                         ),
                       ),
                   ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        // The same promise as the Pro-only list: reading itself is free.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  KaGlyphs.sealCheckFill,
+                  size: 15,
+                  color: Color(0xFF3B9878),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.ob4FreeStaysFree,
+                  style: ka.ui(size: 13, color: ka.inkMuted),
                 ),
               ),
             ],

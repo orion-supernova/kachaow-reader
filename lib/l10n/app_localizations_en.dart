@@ -3296,13 +3296,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4PaywallHeadline => 'Read more. Enjoy every listen.';
 
   @override
-  String get ob4PaywallSub => 'Pro brings Studio Voices, exports, your whole reading story and every font. Reading and all downloadable voices stay free.';
+  String get ob4PaywallSub => 'Pro adds a monthly taste of Studio Voices, exports, your whole reading story and every font. Reading and every downloadable voice stay free.';
 
   @override
   String get ob4WhatYouGet => 'What you get';
 
   @override
-  String get ob4FreeStaysFree => 'All four reading modes, imports, highlights and downloadable voices stay free.';
+  String get ob4FreeStaysFree => 'Reading stays free: all four modes, Ka-Chaow speed reading included, plus imports, highlights and every downloadable voice.';
 
   @override
   String get ob4BenefitElevenLabs => 'Studio Voices';
@@ -3314,7 +3314,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitExport => 'Export highlights';
 
   @override
-  String get ob4BenefitExportBody => 'Send highlights and notebooks to Markdown, notes apps and more.';
+  String get ob4BenefitExportBody => 'Save highlights and notes as Markdown, or send them to your favourite notes app.';
 
   @override
   String get ob4BenefitStats => 'Your whole reading story';
@@ -3323,7 +3323,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitStatsBody => 'See where your reading time goes, compare your weeks and watch yourself improve. Today, the last 7 days and your streak are always free.';
 
   @override
-  String get ob4BenefitType => 'All 10 fonts, every page';
+  String get ob4BenefitType => 'All 10 fonts and page colours';
 
   @override
   String get ob4BenefitTypeBody => '4 fonts are free, including OpenDyslexic and Atkinson. Pro adds 6 more, plus the Ivory, Calm and Gray pages.';
@@ -3340,10 +3340,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitLive => 'Live Activity';
 
   @override
-  String get ob4BenefitLiveBody => 'Your book and sleep timer on the Lock Screen and Dynamic Island.';
+  String get ob4BenefitLiveBody => 'See the book you\'re listening to and your sleep timer on the Lock Screen and in the Dynamic Island.';
 
   @override
-  String get ob4HeadlineElevenLabs => 'Studio-quality voices for every book';
+  String get ob4HeadlineElevenLabs => 'Hear every book in a voice that sounds human';
 
   @override
   String get ob4HeadlineExport => 'Take your highlights anywhere';
@@ -3358,7 +3358,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4HeadlineCollections => 'Shelves without limits';
 
   @override
-  String get ob4HeadlineLive => 'Your book on the Lock Screen';
+  String get ob4HeadlineLive => 'Your book, right on the Lock Screen';
 
   @override
   String get ob4PlanMonthly => 'Monthly';
@@ -3384,10 +3384,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ob4MonthlyLine => 'Cancel any time';
+  String get ob4MonthlyLine => 'Cancel any time.';
 
   @override
-  String get ob4LifetimeLine => 'Pay once. On-device Pro features stay yours for good';
+  String get ob4LifetimeLine => 'Pay once and keep every on-device Pro feature for good.';
 
   @override
   String ob4Save(int percent) {
@@ -3418,22 +3418,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ob4TermsTrial(int days, String price, String period, String store) {
-    return '$days days free, then $price $period. Renews automatically until cancelled. Cancel any time in $store at least 24 hours before the trial ends and you won\'t be charged.';
+    return '$days days free, then $price $period. Your subscription renews automatically until you cancel. Cancel in $store at least 24 hours before the trial ends and you won\'t be charged.';
   }
 
   @override
   String ob4TermsIntro(String introPrice, int days, String price, String period, String store) {
-    return '$introPrice for the first $days days, then $price $period. Renews automatically until cancelled; cancel any time in $store.';
+    return '$introPrice for the first $days days, then $price $period. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in $store at least 24 hours before it renews.';
   }
 
   @override
   String ob4TermsRenew(String price, String period, String store) {
-    return '$price $period. Renews automatically until cancelled; cancel any time in $store at least 24 hours before renewal.';
+    return '$price $period. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in $store at least 24 hours before it renews.';
   }
 
   @override
   String ob4TermsLifetime(String price) {
-    return 'One payment of $price. No subscription, nothing renews. Every on-device Pro feature stays yours for good, plus a monthly Studio Voices preview for as long as we offer it. The larger Studio Voices allowance comes with Ultra.';
+    return 'A single payment of $price. There\'s no subscription and nothing renews. Every on-device Pro feature stays yours for good. While we offer it, you also get a monthly Studio Voices preview. For hours of Studio Voices every month, choose Ultra.';
   }
 
   @override
@@ -3452,7 +3452,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4Restoring => 'Restoring…';
 
   @override
-  String get ob4RestoreLine => 'Bought Pro before? Bring it back.';
+  String get ob4RestoreLine => 'Bought Pro before? Restore it here.';
 
   @override
   String get ob4RestoreDone => 'Pro restored. Welcome back!';
@@ -3521,13 +3521,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4AlreadyPro => 'You\'re Pro';
 
   @override
-  String get ob4WelcomeProBody => 'Everything is unlocked on this account. Thank you for supporting Ka-Chaow.';
+  String get ob4WelcomeProBody => 'Every Pro feature is now yours. Thank you for supporting Ka-Chaow.';
 
   @override
   String get ob4ProCardTitle => 'Ka-Chaow Pro';
 
   @override
-  String get ob4ProCardBody => 'Studio Voices, exports, full stats and more.';
+  String get ob4ProCardBody => 'Try Studio Voices, export your highlights and see your whole reading story.';
 
   @override
   String get ob4ProCardCta => 'Try Pro';
@@ -3563,7 +3563,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4Manage => 'Manage subscription';
 
   @override
-  String get ob4ManageLine => 'Change plan or cancel in the store';
+  String get ob4ManageLine => 'Change your plan or cancel in the store.';
 
   @override
   String get ob4DevTitle => 'Developer';
@@ -5318,34 +5318,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uxTierPicker => 'Choose a plan';
 
   @override
-  String get uxTierProTagline => 'Everything runs on your device';
+  String get uxTierProTagline => 'Everything you need to read and listen more';
 
   @override
-  String get uxTierUltraTagline => 'Everything in Pro, plus the cloud';
+  String get uxTierUltraTagline => 'Everything in Pro, plus hours of Studio Voices';
 
   @override
-  String get uxPaywallSubTiers => 'Pro keeps everything on your device. Ultra adds hours of Studio Voices and deeper answers from the cloud.';
-
-  @override
-  String get uxFeatAdvancedVoices => 'Advanced voices';
-
-  @override
-  String get uxFeatSpeedReading => 'Speed reading';
+  String get uxPaywallSubTiers => 'Pro adds Studio Voices to try each month, unlimited questions, every font and your whole reading story. Ultra adds hours of Studio Voices and deeper answers from the cloud.';
 
   @override
   String get uxFeatRecaps => 'Recaps';
 
   @override
-  String get uxFeatAskDevice => 'Ask about your book, on device';
+  String get uxFeatAskDevice => 'Ask your book as much as you like';
 
   @override
-  String get uxFeatSync => 'Sync across your devices';
-
-  @override
-  String get uxFeatUnlimitedListening => 'Unlimited listening';
-
-  @override
-  String get uxFeatStudioPreview => '30 minutes of Studio Voices a month to try';
+  String get uxFeatStudioPreview => 'Try Studio Voices for 30 minutes a month';
 
   @override
   String get uxFeatEverythingInPro => 'Everything in Pro';
@@ -5354,10 +5342,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uxFeatStudioHours => '5 hours of Studio Voices a month';
 
   @override
-  String get uxFeatPremiumVoices => 'Premium voices';
-
-  @override
-  String get uxFeatAskCloud => 'Ask in the cloud, for deeper answers';
+  String get uxFeatAskCloud => 'Deeper answers from the cloud';
 
   @override
   String get uxCompareTitle => 'Compare plans';
@@ -5372,19 +5357,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uxCmpStudioUltra => '5 h a month';
 
   @override
-  String get uxCmpAsk => 'Ask';
+  String get uxCmpAsk => 'Ask your book';
 
   @override
-  String get uxCmpOnDevice => 'On device';
+  String get uxCmpOnDevice => 'On device, unlimited';
 
   @override
-  String get uxCmpCloud => 'Cloud';
-
-  @override
-  String get uxCmpListening => 'Listening';
-
-  @override
-  String get uxCmpUnlimited => 'Unlimited';
+  String get uxCmpCloud => 'Device + cloud';
 
   @override
   String get uxCmpIncluded => 'Included';
