@@ -2000,7 +2000,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiAboutBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Version and licenses'**
+  /// **'Version, licenses and contact'**
   String get uiAboutBlurb;
 
   /// No description provided for @uiVersion.
@@ -2020,6 +2020,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open-source software and fonts, including OpenDyslexic (OFL).'**
   String get uiLicensesDesc;
+
+  /// No description provided for @contactUs.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get contactUs;
+
+  /// No description provided for @contactUsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions, ideas or a bug? We read every message.'**
+  String get contactUsDesc;
+
+  /// No description provided for @contactUsKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'contact support help feedback email mail bug'**
+  String get contactUsKeywords;
+
+  /// No description provided for @contactUsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app here, so we copied {email} for you.'**
+  String contactUsCopied(String email);
+
+  /// No description provided for @proBadgeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro feature'**
+  String get proBadgeLocked;
+
+  /// No description provided for @proBadgeUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro feature, unlocked'**
+  String get proBadgeUnlocked;
+
+  /// No description provided for @appLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get appLanguage;
+
+  /// No description provided for @appLanguageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get appLanguageSystem;
+
+  /// No description provided for @setSecReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get setSecReading;
+
+  /// No description provided for @setSecListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get setSecListening;
+
+  /// No description provided for @setSecGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals & reminders'**
+  String get setSecGoals;
+
+  /// No description provided for @setSecApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get setSecApp;
+
+  /// No description provided for @setSecGettingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get setSecGettingStarted;
+
+  /// No description provided for @setSecSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get setSecSupport;
+
+  /// No description provided for @setSecAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get setSecAbout;
 
   /// No description provided for @uiAboutTagline.
   ///
@@ -5384,13 +5474,13 @@ abstract class AppLocalizations {
   /// No description provided for @ob4VoicesNeural.
   ///
   /// In en, this message translates to:
-  /// **'Neural voices · free'**
+  /// **'Downloadable voices · free'**
   String get ob4VoicesNeural;
 
   /// No description provided for @ob4VoicesPro.
   ///
   /// In en, this message translates to:
-  /// **'Advanced & ElevenLabs · Pro'**
+  /// **'Studio Voices'**
   String get ob4VoicesPro;
 
   /// No description provided for @ob4GuidedTitle.
@@ -5768,13 +5858,13 @@ abstract class AppLocalizations {
   /// No description provided for @ob4PaywallHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Read further. Listen better.'**
+  /// **'Read more. Enjoy every listen.'**
   String get ob4PaywallHeadline;
 
   /// No description provided for @ob4PaywallSub.
   ///
   /// In en, this message translates to:
-  /// **'Ka-Chaow Pro adds lifelike voices, exports and the full library of looks. Everything you read with today stays free.'**
+  /// **'Pro brings Studio Voices, exports, your whole reading story and every font. Reading and all downloadable voices stay free.'**
   String get ob4PaywallSub;
 
   /// No description provided for @ob4WhatYouGet.
@@ -5786,31 +5876,19 @@ abstract class AppLocalizations {
   /// No description provided for @ob4FreeStaysFree.
   ///
   /// In en, this message translates to:
-  /// **'All four reading modes, imports and highlights stay free.'**
+  /// **'All four reading modes, imports, highlights and downloadable voices stay free.'**
   String get ob4FreeStaysFree;
-
-  /// No description provided for @ob4BenefitAdvancedVoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced voices'**
-  String get ob4BenefitAdvancedVoices;
-
-  /// No description provided for @ob4BenefitAdvancedVoicesBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Larger on-device neural voices with richer, more human reading. Offline and private.'**
-  String get ob4BenefitAdvancedVoicesBody;
 
   /// No description provided for @ob4BenefitElevenLabs.
   ///
   /// In en, this message translates to:
-  /// **'Studio-quality voices'**
+  /// **'Studio Voices'**
   String get ob4BenefitElevenLabs;
 
   /// No description provided for @ob4BenefitElevenLabsBody.
   ///
   /// In en, this message translates to:
-  /// **'Connect your own ElevenLabs key today. Ka-Chaow Studio Voices, with no key needed, are coming soon.'**
+  /// **'Lifelike, studio-quality narration for every book, with nothing to set up. Coming soon; until then you can bring your own key in Settings.'**
   String get ob4BenefitElevenLabsBody;
 
   /// No description provided for @ob4BenefitExport.
@@ -5872,12 +5950,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your book and sleep timer on the Lock Screen and Dynamic Island.'**
   String get ob4BenefitLiveBody;
-
-  /// No description provided for @ob4HeadlineAdvancedVoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock Advanced voices'**
-  String get ob4HeadlineAdvancedVoices;
 
   /// No description provided for @ob4HeadlineElevenLabs.
   ///
@@ -6218,7 +6290,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4ProCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Advanced voices, exports, full stats and more.'**
+  /// **'Studio Voices, exports, full stats and more.'**
   String get ob4ProCardBody;
 
   /// No description provided for @ob4ProCardCta.

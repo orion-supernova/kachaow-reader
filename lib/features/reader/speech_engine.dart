@@ -15,7 +15,7 @@ import 'tts_service.dart';
 
 /// The narrator's view of a speech backend. Implementations: the system
 /// TTS ([SystemSpeechEngine], AVSpeechSynthesizer / Android TextToSpeech),
-/// the on-device neural engine (downloadable Piper voices and the Pro
+/// the on-device neural engine (downloadable Piper voices and the free
 /// "Advanced" models) and ElevenLabs (Pro, bring-your-own-key).
 ///
 /// Contract:
@@ -300,8 +300,8 @@ class StreamGroup {
 /// The engine the narrator speaks through. Routes by the selected voice's
 /// tier:
 ///  * 'neural:' → the on-device engine once that voice is downloaded;
-///  * 'advanced:' → the on-device engine once the model is downloaded AND
-///    the user has Pro;
+///  * 'advanced:' → the on-device engine once the model is downloaded
+///    (free, like the small neural voices);
 ///  * 'eleven:' → ElevenLabs when the user has Pro and a key is stored;
 ///  * anything else (including the cases above when not ready) → the
 ///    system voice, so narration never goes silent.

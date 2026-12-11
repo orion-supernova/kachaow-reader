@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
+import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../pro/pro_badge.dart';
 import 'library_menu.dart';
 
 /// Deterministic identity tint for a collection dot, derived from its
@@ -71,6 +73,9 @@ class CollectionChips extends ConsumerWidget {
             leadingIcon: context.icons.add,
             selected: false,
             quiet: true,
+            trailing: collectionNeedsPro(collections.length)
+                ? const ProBadge()
+                : null,
             onTap: () => createCollectionFlow(context, ref),
           ),
         ],
@@ -97,6 +102,7 @@ class _Chip extends StatelessWidget {
     this.dotColor,
     this.leadingIcon,
     this.quiet = false,
+    this.trailing,
   });
 
   /// Height of the tappable row — the minimum comfortable touch target.
@@ -117,6 +123,9 @@ class _Chip extends StatelessWidget {
 
   /// The "+ New" pill: no fill, muted.
   final bool quiet;
+
+  /// After the label (the Pro badge on "+ New" past the free limit).
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -208,17 +217,32 @@ class _Chip extends StatelessWidget {
             color: fg,
           ),
         ),
+        if (trailing != null) ...[const SizedBox(width: 6), trailing!],
       ],
     );
   }
 }
 
+/// Whether a new collection would go past the free limit, i.e. needs
+/// [ProFeature.unlimitedCollections] (Pro users see the badge there too).
+bool collectionNeedsPro(int existing) => existing >= kFreeCollectionLimit;
+
 /// Shared create flow (chips row, sidebar, picker sheet all funnel here).
+/// Past [kFreeCollectionLimit] collections it asks for Pro first.
 Future<String?> createCollectionFlow(
   BuildContext context,
   WidgetRef ref,
 ) async {
   Haptics.tap();
+  final existing = ref.read(collectionsProvider).value?.length ?? 0;
+  if (collectionNeedsPro(existing)) {
+    final ok = await ProPaywall.ensure(
+      context,
+      ref,
+      ProFeature.unlimitedCollections,
+    );
+    if (!ok || !context.mounted) return null;
+  }
   final l10n = AppLocalizations.of(context)!;
   final name = await showKaInputDialog(
     context,

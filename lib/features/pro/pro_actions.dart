@@ -75,19 +75,12 @@ class ProFeatureCopy {
 
 ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
     switch (f) {
-      ProFeature.advancedVoices => ProFeatureCopy(
-        title: l10n.ob4BenefitAdvancedVoices,
-        body: l10n.ob4BenefitAdvancedVoicesBody,
-        headline: l10n.ob4HeadlineAdvancedVoices,
-        glyph: KaGlyphs.waveformFill,
-        hue: const Color(0xFF8C60C8),
-      ),
       ProFeature.elevenLabsVoices => ProFeatureCopy(
         title: l10n.ob4BenefitElevenLabs,
         body: l10n.ob4BenefitElevenLabsBody,
         headline: l10n.ob4HeadlineElevenLabs,
         glyph: KaGlyphs.headphonesFill,
-        hue: const Color(0xFF4A79CF),
+        hue: const Color(0xFF8C60C8),
       ),
       ProFeature.annotationExport => ProFeatureCopy(
         title: l10n.ob4BenefitExport,
@@ -127,12 +120,13 @@ ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
     };
 
 /// The order benefits are listed in (the opening feature goes first).
+/// Every gated [ProFeature] appears exactly once; the downloadable voices
+/// are free and are not a benefit here.
 const kProBenefitOrder = [
-  ProFeature.advancedVoices,
   ProFeature.elevenLabsVoices,
   ProFeature.annotationExport,
   ProFeature.advancedStats,
   ProFeature.premiumTypography,
-  ProFeature.unlimitedCollections,
   ProFeature.liveActivity,
+  ProFeature.unlimitedCollections,
 ];

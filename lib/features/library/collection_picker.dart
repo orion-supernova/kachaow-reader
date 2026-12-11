@@ -7,6 +7,7 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../pro/pro_badge.dart';
 import 'collection_chips.dart';
 
 /// Sheet listing every collection with a check toggle for one book, plus a
@@ -65,6 +66,7 @@ class _CollectionPickerSheet extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (collectionNeedsPro(collections.length)) const ProBadge(),
             ],
           ),
         ),

@@ -81,8 +81,9 @@ void main() {
     await tester.tap(find.text('Display'));
     await tester.pumpAndSettle();
     expect(find.text('FLASH WORD'), findsOneWidget);
-    // The language control moved here from the index.
-    expect(find.text('LANGUAGE'), findsOneWidget);
+    // The app language control lives here (and in the index's App
+    // section): System default / English / Türkçe.
+    expect(find.text('APP LANGUAGE'), findsOneWidget);
     await tester.ensureVisible(find.text('Bionic reading'));
     await tester.pumpAndSettle();
 
@@ -120,6 +121,12 @@ void main() {
   ) async {
     final ref = await _pumpSettings(tester, size: const Size(320, 900));
 
+    // Display sits in the App section, below the fold on a small phone.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Display')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Display'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

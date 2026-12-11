@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/haptics.dart';
-import '../../../core/pro/pro.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
 import '../../../core/ui/ka_ui.dart';
@@ -16,7 +15,7 @@ import '../../audio/engines/sherpa_tts_isolate.dart';
 import '../../audio/engines/voice_tier.dart';
 import 'voice_tier_kit.dart';
 
-/// The Advanced tier (Pro): large on-device models, one card per model
+/// The Advanced tier (free): large on-device models, one card per model
 /// with its download state, then the voices inside it.
 class AdvancedSection extends ConsumerStatefulWidget {
   const AdvancedSection({
@@ -70,17 +69,12 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
     }
   }
 
-  Future<bool> _ensurePro() =>
-      ProPaywall.ensure(context, ref, ProFeature.advancedVoices);
-
   Future<void> _download(AdvancedModel model) async {
-    if (!await _ensurePro() || !mounted) return;
     Haptics.tap();
     unawaited(ref.read(advancedVoiceStoreProvider).download(model.id));
   }
 
   Future<void> _choose(AdvancedVoice voice) async {
-    if (!await _ensurePro() || !mounted) return;
     final store = ref.read(advancedVoiceStoreProvider);
     final status = store.statusOf(voice.modelId);
     if (status == AdvancedModelStatus.ready) {

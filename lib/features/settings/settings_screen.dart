@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
+import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
@@ -19,12 +21,18 @@ import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../goals/goal_wheel_picker.dart';
+import '../onboarding/goal_reminders.dart';
 import '../onboarding/onboarding_settings.dart';
+import '../pro/pro_actions.dart';
+import '../pro/pro_badge.dart';
+import '../pro/pro_config.dart';
+import '../pro/pro_glyphs.dart';
 import '../pro/pro_settings.dart';
 import '../reader/line_guide_controls.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart';
 import '../reader/typography_presets.dart';
+import 'contact_us.dart';
 import 'licenses_screen.dart';
 import 'previews/mode_previews.dart';
 import 'previews/pacing_previews.dart';
@@ -107,9 +115,10 @@ extension on SettingsCategory {
   };
 }
 
-/// Settings index: a search well, a header card (the app's mark and your
-/// reading set-up at a glance) over grouped category rows, each opening
-/// its own page. Typing in the search well swaps the index for matching
+/// Settings index: a search well, the Ka-Chaow Pro card, then titled
+/// sections in the order a reader reaches for them — Reading, Listening,
+/// Goals & reminders, App, Getting started, Support and About last. Each
+/// category row shows its current value and opens its own page. Typing in the search well swaps the index for matching
 /// settings; picking one opens its page scrolled to the row. Lives as a
 /// top-level tab in the home shell (no back button there), but still works
 /// pushed on its own.
@@ -121,13 +130,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const _groups = [
-    [SettingsCategory.reading, SettingsCategory.pages, SettingsCategory.pacing],
-    [SettingsCategory.display, SettingsCategory.audio],
-    [SettingsCategory.wellbeing],
-    [SettingsCategory.about],
-  ];
-
   final _query = TextEditingController();
   final _focus = FocusNode();
 
@@ -152,15 +154,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged: (_) => setState(() {}),
         ),
         if (q.isEmpty) ...[
-          const SizedBox(height: 16),
-          const _IdentityCard(),
-          for (final group in _groups)
-            KaGroup(
-              dividerIndent: 60,
-              children: [for (final c in group) _CategoryRow(category: c)],
-            ),
           const ProSettingsCard(),
-          const TourSettingsGroup(),
+          const _SettingsIndex(),
         ] else
           ..._results(context, l10n, q),
       ],
@@ -246,6 +241,7 @@ List<SettingsSearchEntry<SettingsCategory>> settingsSearchIndex(
   const d = SettingsCategory.display;
   const a = SettingsCategory.audio;
   const w = SettingsCategory.wellbeing;
+  const ab = SettingsCategory.about;
   return [
     e(r, l10n.pv3HowYouRead, l10n.pv3HowYouReadKeywords),
     e(r, l10n.readingModeNormal, l10n.pv3ModeReadBlurb, l10n.pv3HowYouRead),
@@ -283,7 +279,7 @@ List<SettingsSearchEntry<SettingsCategory>> settingsSearchIndex(
     e(d, l10n.wordSize, l10n.uiWordSizeDesc),
     e(d, l10n.bionicReading, l10n.bionicReadingDesc),
     e(d, l10n.bionicStrength, l10n.uiBionicStrengthDesc, l10n.bionicReading),
-    e(d, l10n.language),
+    e(d, l10n.appLanguage, l10n.language),
     e(d, l10n.icons, null, null, true),
     e(a, l10n.transitionClicks, l10n.transitionClicksDesc),
     e(a, l10n.backgroundNoise, l10n.backgroundNoiseDesc),
@@ -293,20 +289,129 @@ List<SettingsSearchEntry<SettingsCategory>> settingsSearchIndex(
     e(w, l10n.pomodoro, l10n.pomodoroDesc),
     e(w, l10n.workInterval, null, l10n.pomodoro),
     e(w, l10n.breakInterval, null, l10n.pomodoro),
+    e(ab, l10n.contactUs, l10n.contactUsKeywords),
   ];
 }
 
+/// The index's sections. Category rows carry a short current value
+/// (pace, goal, theme, version) so the list reads as a summary too.
+class _SettingsIndex extends ConsumerWidget {
+  const _SettingsIndex();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final s = ref.watch(settingsProvider);
+    final reminders = ref.watch(goalReminderSchedulerProvider).isSupported;
+    final themeName = switch (s.themeId) {
+      KaThemeId.obsidian => l10n.obsidian,
+      KaThemeId.atelier => l10n.atelier,
+      KaThemeId.velocity => l10n.velocity,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KaGroup(
+          header: l10n.setSecReading,
+          dividerIndent: 60,
+          children: [
+            _CategoryRow(
+              category: SettingsCategory.reading,
+              value: l10n.sh2FactPace(s.targetWpm),
+            ),
+            const _CategoryRow(category: SettingsCategory.pages),
+            const _CategoryRow(category: SettingsCategory.pacing),
+          ],
+        ),
+        KaGroup(
+          header: l10n.setSecListening,
+          dividerIndent: 60,
+          children: const [_CategoryRow(category: SettingsCategory.audio)],
+        ),
+        KaGroup(
+          header: l10n.setSecGoals,
+          dividerIndent: 60,
+          children: [
+            _CategoryRow(
+              category: SettingsCategory.wellbeing,
+              value: '${s.dailyGoalMinutes} ${l10n.min}',
+            ),
+            if (reminders) const GoalReminderRow(),
+          ],
+        ),
+        KaGroup(
+          header: l10n.setSecApp,
+          dividerIndent: 60,
+          children: [
+            _CategoryRow(category: SettingsCategory.display, value: themeName),
+            appLanguageSetting(context, ref, s),
+          ],
+        ),
+        TourSettingsGroup(
+          header: l10n.setSecGettingStarted,
+          includeReminder: false,
+        ),
+        KaGroup(
+          header: l10n.setSecSupport,
+          dividerIndent: 60,
+          children: [
+            KaListRow(
+              key: const ValueKey('settings-support-contact'),
+              leading: KaIconBadge(
+                icon: KaGlyphs.envelopeSimpleFill,
+                color: const Color(0xFF4A79CF),
+              ),
+              title: l10n.contactUs,
+              subtitle: l10n.contactUsDesc,
+              onTap: () => contactSupport(context),
+            ),
+            KaListRow(
+              leading: KaIconBadge(
+                icon: KaGlyphs.shieldCheckFill,
+                color: const Color(0xFF3B9878),
+              ),
+              title: l10n.ob4Privacy,
+              onTap: () => openProLink(context, ProLinks.privacy),
+            ),
+            KaListRow(
+              leading: KaIconBadge(
+                icon: KaGlyphs.fileTextFill,
+                color: const Color(0xFFC49230),
+              ),
+              title: l10n.ob4Terms,
+              onTap: () => openProLink(context, ProLinks.terms),
+            ),
+          ],
+        ),
+        KaGroup(
+          header: l10n.setSecAbout,
+          dividerIndent: 60,
+          children: const [
+            _CategoryRow(category: SettingsCategory.about, value: kAppVersion),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({required this.category});
+  const _CategoryRow({required this.category, this.value});
 
   final SettingsCategory category;
+
+  /// A short current value shown before the chevron.
+  final String? value;
 
   @override
   Widget build(BuildContext context) {
     return KaListRow(
+      key: ValueKey('settings-category-${category.name}'),
       leading: KaIconBadge(icon: category.icon(context), color: category.hue),
       title: category.title(context),
       subtitle: category.blurb(context),
+      value: value,
+      chevron: true,
       onTap: () => Navigator.of(context).push(
         KaPageRoute(builder: (_) => SettingsCategoryScreen(category: category)),
       ),
@@ -314,137 +419,39 @@ class _CategoryRow extends StatelessWidget {
   }
 }
 
-/// The card atop Settings: the app's mark and version, and a one-line
-/// portrait of how you read — identity, pace and daily goal.
-class _IdentityCard extends ConsumerWidget {
-  const _IdentityCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    final s = ref.watch(settingsProvider);
-    final themeName = switch (s.themeId) {
-      KaThemeId.obsidian => l10n.obsidian,
-      KaThemeId.atelier => l10n.atelier,
-      KaThemeId.velocity => l10n.velocity,
-    };
-    final dark = ka.brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 1.5),
-                ),
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const KaAppMark(size: 54),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(kAppName, style: ka.display(size: 20)),
-                    const SizedBox(height: 3),
-                    Text(
-                      l10n.sh2SettingsVersion(kAppVersion),
-                      style: ka
-                          .ui(size: 13, color: ka.inkMuted)
-                          .copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+/// "App language": System default (follow the device) / English / Türkçe.
+/// Switches instantly; System re-reads the device's language.
+SettingSegmented<String> appLanguageSetting(
+  BuildContext context,
+  WidgetRef ref,
+  AppSettings s,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  return SettingSegmented<String>(
+    key: const ValueKey('settings-app-language'),
+    label: l10n.appLanguage,
+    value: s.followSystemLanguage ? 'system' : s.localeCode,
+    options: [
+      ('system', l10n.appLanguageSystem),
+      ('en', l10n.english),
+      ('tr', l10n.turkish),
+    ],
+    onChanged: (v) {
+      Haptics.tap();
+      ref
+          .read(settingsProvider.notifier)
+          .update(
+            (x) => v == 'system'
+                ? x.copyWith(
+                    followSystemLanguage: true,
+                    localeCode: systemLanguageCode(
+                      View.of(context).platformDispatcher.locales,
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _Fact(
-                leading: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: KaTheme.forId(s.themeId).canvas,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: KaTheme.forId(s.themeId).accent,
-                      width: 2.5,
-                    ),
-                  ),
-                ),
-                label: themeName,
-              ),
-              _Fact(
-                leading: Icon(
-                  context.icons.catSpeed,
-                  size: 14,
-                  color: ka.inkMuted,
-                ),
-                label: l10n.sh2FactPace(s.targetWpm),
-              ),
-              _Fact(
-                leading: Icon(
-                  context.glyphs.target,
-                  size: 14,
-                  color: ka.inkMuted,
-                ),
-                label: l10n.sh2FactGoal(s.dailyGoalMinutes),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Fact extends StatelessWidget {
-  const _Fact({required this.leading, required this.label});
-
-  final Widget leading;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(9, 6, 11, 6),
-      decoration: BoxDecoration(
-        color: ka.fill,
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          leading,
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: ka
-                .ui(size: 12.5, weight: FontWeight.w600)
-                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-          ),
-        ],
-      ),
-    );
-  }
+                  )
+                : x.copyWith(followSystemLanguage: false, localeCode: v),
+          );
+    },
+  );
 }
 
 /// A single category's controls. Every committed change pushes an undo
@@ -1437,18 +1444,11 @@ class _SettingsCategoryScreenState
         ],
       ),
       (
-        l10n.language,
+        l10n.appLanguage,
         [
           // Switching language re-labels this very screen; an undo toast
           // in the old language would be odd, so it commits directly.
-          SettingSegmented<String>(
-            label: l10n.language,
-            value: s.localeCode,
-            options: [('en', l10n.english), ('tr', l10n.turkish)],
-            onChanged: (v) => ref
-                .read(settingsProvider.notifier)
-                .update((x) => x.copyWith(localeCode: v)),
-          ),
+          appLanguageSetting(context, ref, s),
         ],
       ),
     ];
@@ -1457,6 +1457,8 @@ class _SettingsCategoryScreenState
   List<Widget> _audioRows(AppSettings s, AppLocalizations l10n) {
     return [
       const NarrationVoiceTile(),
+      if (defaultTargetPlatform == TargetPlatform.iOS)
+        const _LiveActivityRow(),
       SettingSwitch(
         label: l10n.transitionClicks,
         description: l10n.transitionClicksDesc,
@@ -1590,6 +1592,12 @@ class _SettingsCategoryScreenState
     return [
       SettingValueRow(label: l10n.uiVersion, value: kAppVersion),
       SettingNavRow(
+        key: const ValueKey('settings-contact-us'),
+        label: l10n.contactUs,
+        description: l10n.contactUsDesc,
+        onTap: () => contactSupport(context),
+      ),
+      SettingNavRow(
         label: l10n.uiLicenses,
         description: l10n.uiLicensesDesc,
         onTap: () => Navigator.of(
@@ -1597,6 +1605,42 @@ class _SettingsCategoryScreenState
         ).push(KaPageRoute<void>(builder: (_) => const LicensesScreen())),
       ),
     ];
+  }
+}
+
+/// Lock Screen and Dynamic Island controls (iOS): a Pro feature that is
+/// simply on once you have Pro, so the row is a status, not a switch. Free:
+/// a tap opens the paywall for it; Pro: the badge, unlocked, and "On".
+class _LiveActivityRow extends ConsumerWidget {
+  const _LiveActivityRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final ka = KaTheme.of(context);
+    final pro = ref.watch(proStatusProvider);
+    final row = SettingRow(
+      label: l10n.ob4BenefitLive,
+      description: l10n.ob4BenefitLiveBody,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (pro) ...[
+            Text(l10n.pv3On, style: ka.ui(size: 15, color: ka.inkMuted)),
+            const SizedBox(width: 8),
+          ],
+          const ProBadge(),
+        ],
+      ),
+    );
+    if (pro) return row;
+    return KaPressable(
+      key: const ValueKey('settings-live-activity'),
+      pressedScale: 1,
+      pressedOpacity: 0.55,
+      onTap: () => ProPaywall.ensure(context, ref, ProFeature.liveActivity),
+      child: row,
+    );
   }
 }
 

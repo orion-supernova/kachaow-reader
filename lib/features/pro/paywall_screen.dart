@@ -462,7 +462,7 @@ class _PaywallHero extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const ProBadge(onDark: true),
+        const ProWordmark(onDark: true),
         // Short screens keep the plans above the fold: no flashing word.
         if (!compact) ...[
           const SizedBox(height: 22),
@@ -497,9 +497,10 @@ class _PaywallHero extends StatelessWidget {
   }
 }
 
-/// The "PRO" capsule: crown + wordmark.
-class ProBadge extends StatelessWidget {
-  const ProBadge({super.key, this.onDark = false, this.small = false});
+/// The paywall hero's "KA-CHAOW PRO" capsule: crown + wordmark. (Feature
+/// markers use `ProBadge` from pro_badge.dart.)
+class ProWordmark extends StatelessWidget {
+  const ProWordmark({super.key, this.onDark = false, this.small = false});
 
   final bool onDark;
   final bool small;

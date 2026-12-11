@@ -21,12 +21,13 @@ abstract final class ProProductIds {
 
 /// Features that can be gated behind Pro. Whether each is actually gated is
 /// decided by [isProFeatureGated] (one switchboard, see docs/premium.html).
+///
+/// The downloadable on-device voices (neural and "Advanced") are free, so
+/// they have no entry here.
 enum ProFeature {
-  /// Cloud voices through ElevenLabs.
+  /// Studio Voices: cloud voices (ElevenLabs underneath; bring-your-own-key
+  /// until our own proxy ships). Never name the provider in marketing copy.
   elevenLabsVoices,
-
-  /// "Advanced" on-device neural voices (large local models).
-  advancedVoices,
 
   /// Lock-screen Live Activity / rich media controls with sleep-timer edit.
   liveActivity,
@@ -61,11 +62,12 @@ class ProStatus extends Notifier<bool> {
 /// (docs/premium.html, "Free vs Pro") maps to code in one place.
 ///
 /// The free app stays a complete reader: every reading mode, every import
-/// format, system and small neural voices, highlights and notes, themes,
+/// format, system voices and every downloadable on-device voice (small
+/// neural and large "Advanced" models alike), highlights and notes, themes,
 /// the core fonts (including the accessibility faces), the daily goal and
 /// streak. Pro adds what costs us money or serves power readers:
 ///
-///  * voices: the large "Advanced" on-device models and ElevenLabs;
+///  * Studio Voices (cloud voices);
 ///  * the Live Activity (plain lock-screen controls stay free);
 ///  * exporting highlights and notebooks (copying one stays free);
 ///  * the extended font and page-theme library;
@@ -74,7 +76,6 @@ class ProStatus extends Notifier<bool> {
 ///  * more than three collections.
 bool isProFeatureGated(ProFeature feature) => switch (feature) {
   ProFeature.elevenLabsVoices => true,
-  ProFeature.advancedVoices => true,
   ProFeature.liveActivity => true,
   ProFeature.annotationExport => true,
   ProFeature.premiumTypography => true,

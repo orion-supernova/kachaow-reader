@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../pro/pro_badge.dart';
 import '../../pro/pro_glyphs.dart';
 import '../../../core/haptics.dart';
 import '../../../core/pro/pro.dart';
@@ -150,6 +151,7 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
           title: l10n.vo4TierCloud,
           description: l10n.vo4TierCloudDesc,
           pro: pro,
+          feature: ProFeature.elevenLabsVoices,
         ),
         const StudioVoicesTeaser(),
         const SizedBox(height: 10),
@@ -567,23 +569,29 @@ class StudioVoicesTeaser extends StatelessWidget {
           tone: ka.accent,
           title: l10n.vo4StudioSoonTitle,
           body: l10n.vo4StudioSoonBody,
-          action: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: ka.accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                l10n.vo4StudioSoonBadge,
-                style: ka.ui(
-                  size: 12,
-                  weight: FontWeight.w700,
-                  color: ka.accent,
+          action: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: ka.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  l10n.vo4StudioSoonBadge,
+                  style: ka.ui(
+                    size: 12,
+                    weight: FontWeight.w700,
+                    color: ka.accent,
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 8),
+              const ProBadge(),
+            ],
           ),
         ),
       ],

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,7 +82,13 @@ final lastHighlightColorProvider =
 
 class SettingsNotifier extends Notifier<AppSettings> {
   @override
-  AppSettings build() => ref.read(settingsRepositoryProvider).load();
+  AppSettings build() {
+    final s = ref.read(settingsRepositoryProvider).load();
+    if (!s.followSystemLanguage) return s;
+    // "System default": start in the device's language.
+    final system = systemLanguageCode();
+    return s.localeCode == system ? s : s.copyWith(localeCode: system);
+  }
 
   void update(AppSettings Function(AppSettings) transform) {
     state = transform(state);
@@ -92,6 +99,31 @@ class SettingsNotifier extends Notifier<AppSettings> {
 final settingsProvider = NotifierProvider<SettingsNotifier, AppSettings>(
   SettingsNotifier.new,
 );
+
+/// MaterialApp's `locale`: the chosen language, or null to follow the
+/// device ("App language: System default").
+Locale? appLocaleOf({required bool followSystem, required String localeCode}) =>
+    followSystem ? null : Locale(localeCode);
+
+/// MaterialApp's `localeListResolutionCallback`: picks the device language
+/// the app speaks and, while following the system, keeps the stored
+/// [AppSettings.localeCode] (voices, sample book, reminders) in step with
+/// it — including when the device language changes while the app runs.
+Locale resolveAppLocale(WidgetRef ref, List<Locale>? locales) {
+  final code = systemLanguageCode(locales ?? const []);
+  final s = ref.read(settingsProvider);
+  if (s.followSystemLanguage && s.localeCode != code) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final now = ref.read(settingsProvider);
+      if (now.followSystemLanguage && now.localeCode != code) {
+        ref
+            .read(settingsProvider.notifier)
+            .update((x) => x.copyWith(localeCode: code));
+      }
+    });
+  }
+  return s.followSystemLanguage ? Locale(code) : Locale(s.localeCode);
+}
 
 // ---- Reading stats ------------------------------------------------------
 

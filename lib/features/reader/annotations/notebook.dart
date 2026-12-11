@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/dates.dart';
 import '../../../core/haptics.dart';
+import '../../../core/pro/pro.dart';
 import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/ka_theme.dart';
 import '../../../core/theme/ka_toast.dart';
@@ -16,6 +17,7 @@ import '../../../models/app_settings.dart';
 import '../../../models/highlight_color.dart';
 import '../../../models/token.dart';
 import '../../../providers.dart';
+import '../../pro/pro_badge.dart';
 import '../paged/book_layout.dart';
 import '../reader_sheet_kit.dart';
 import 'lookup_service.dart';
@@ -206,33 +208,55 @@ class _NotebookViewState extends ConsumerState<NotebookView> {
               ),
               const Spacer(),
               Builder(
-                builder: (buttonContext) => KaIconButton(
-                  icon: context.icons.share,
-                  tooltip: l10n.hlExport,
-                  size: 36,
-                  iconSize: 18,
-                  onPressed: () async {
-                    final origin = globalRectOf(buttonContext);
-                    if (origin == null) return;
-                    final kind = await showReaderChoiceMenu<_ExportKind>(
-                      context,
-                      anchor: origin,
-                      choices: [
-                        ReaderChoice(
-                          _ExportKind.share,
-                          l10n.hlExportShare,
-                          icon: context.icons.share,
-                        ),
-                        ReaderChoice(
-                          _ExportKind.copy,
-                          l10n.hlExportCopy,
-                          icon: context.icons.copy,
-                        ),
-                      ],
-                    );
-                    if (kind == null || !mounted) return;
-                    await _export(kind, all, origin);
-                  },
+                builder: (buttonContext) => Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    KaIconButton(
+                      key: const ValueKey('notebook-export'),
+                      icon: context.icons.share,
+                      tooltip: l10n.hlExport,
+                      size: 36,
+                      iconSize: 18,
+                      onPressed: () async {
+                        final origin = globalRectOf(buttonContext);
+                        if (origin == null) return;
+                        // Exporting the whole notebook is Pro; sharing a
+                        // single passage stays free.
+                        if (!await ProPaywall.ensure(
+                              context,
+                              ref,
+                              ProFeature.annotationExport,
+                            ) ||
+                            !mounted) {
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        final kind = await showReaderChoiceMenu<_ExportKind>(
+                          context,
+                          anchor: origin,
+                          choices: [
+                            ReaderChoice(
+                              _ExportKind.share,
+                              l10n.hlExportShare,
+                              icon: context.icons.share,
+                            ),
+                            ReaderChoice(
+                              _ExportKind.copy,
+                              l10n.hlExportCopy,
+                              icon: context.icons.copy,
+                            ),
+                          ],
+                        );
+                        if (kind == null || !mounted) return;
+                        await _export(kind, all, origin);
+                      },
+                    ),
+                    const Positioned(
+                      right: -3,
+                      top: -3,
+                      child: IgnorePointer(child: ProBadge(compact: true)),
+                    ),
+                  ],
                 ),
               ),
             ],

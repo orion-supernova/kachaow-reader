@@ -273,7 +273,9 @@ class LookStep extends ConsumerWidget {
           KaSegmented<String>(
             value: s.localeCode,
             options: [('en', l10n.english), ('tr', l10n.turkish)],
-            onChanged: (c) => update((x) => x.copyWith(localeCode: c)),
+            onChanged: (c) => update(
+              (x) => x.copyWith(localeCode: c, followSystemLanguage: false),
+            ),
           ),
           const SizedBox(height: 6),
           Text(

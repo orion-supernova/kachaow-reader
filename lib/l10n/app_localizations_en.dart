@@ -1036,7 +1036,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiAbout => 'About';
 
   @override
-  String get uiAboutBlurb => 'Version and licenses';
+  String get uiAboutBlurb => 'Version, licenses and contact';
 
   @override
   String get uiVersion => 'Version';
@@ -1046,6 +1046,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiLicensesDesc => 'Open-source software and fonts, including OpenDyslexic (OFL).';
+
+  @override
+  String get contactUs => 'Contact us';
+
+  @override
+  String get contactUsDesc => 'Questions, ideas or a bug? We read every message.';
+
+  @override
+  String get contactUsKeywords => 'contact support help feedback email mail bug';
+
+  @override
+  String contactUsCopied(String email) {
+    return 'No mail app here, so we copied $email for you.';
+  }
+
+  @override
+  String get proBadgeLocked => 'Pro feature';
+
+  @override
+  String get proBadgeUnlocked => 'Pro feature, unlocked';
+
+  @override
+  String get appLanguage => 'App language';
+
+  @override
+  String get appLanguageSystem => 'System default';
+
+  @override
+  String get setSecReading => 'Reading';
+
+  @override
+  String get setSecListening => 'Listening';
+
+  @override
+  String get setSecGoals => 'Goals & reminders';
+
+  @override
+  String get setSecApp => 'App';
+
+  @override
+  String get setSecGettingStarted => 'Getting started';
+
+  @override
+  String get setSecSupport => 'Support';
+
+  @override
+  String get setSecAbout => 'About';
 
   @override
   String get uiAboutTagline => 'An offline reader that paces words to your eye.';
@@ -3022,10 +3069,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4VoicesSystem => 'System voices · free';
 
   @override
-  String get ob4VoicesNeural => 'Neural voices · free';
+  String get ob4VoicesNeural => 'Downloadable voices · free';
 
   @override
-  String get ob4VoicesPro => 'Advanced & ElevenLabs · Pro';
+  String get ob4VoicesPro => 'Studio Voices';
 
   @override
   String get ob4GuidedTitle => 'Guided: a pace-setter on the page';
@@ -3226,28 +3273,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4RedoPersonalLine => 'Goal, favourite mode, look, speed';
 
   @override
-  String get ob4PaywallHeadline => 'Read further. Listen better.';
+  String get ob4PaywallHeadline => 'Read more. Enjoy every listen.';
 
   @override
-  String get ob4PaywallSub => 'Ka-Chaow Pro adds lifelike voices, exports and the full library of looks. Everything you read with today stays free.';
+  String get ob4PaywallSub => 'Pro brings Studio Voices, exports, your whole reading story and every font. Reading and all downloadable voices stay free.';
 
   @override
   String get ob4WhatYouGet => 'What you get';
 
   @override
-  String get ob4FreeStaysFree => 'All four reading modes, imports and highlights stay free.';
+  String get ob4FreeStaysFree => 'All four reading modes, imports, highlights and downloadable voices stay free.';
 
   @override
-  String get ob4BenefitAdvancedVoices => 'Advanced voices';
+  String get ob4BenefitElevenLabs => 'Studio Voices';
 
   @override
-  String get ob4BenefitAdvancedVoicesBody => 'Larger on-device neural voices with richer, more human reading. Offline and private.';
-
-  @override
-  String get ob4BenefitElevenLabs => 'Studio-quality voices';
-
-  @override
-  String get ob4BenefitElevenLabsBody => 'Connect your own ElevenLabs key today. Ka-Chaow Studio Voices, with no key needed, are coming soon.';
+  String get ob4BenefitElevenLabsBody => 'Lifelike, studio-quality narration for every book, with nothing to set up. Coming soon; until then you can bring your own key in Settings.';
 
   @override
   String get ob4BenefitExport => 'Export highlights';
@@ -3280,9 +3321,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ob4BenefitLiveBody => 'Your book and sleep timer on the Lock Screen and Dynamic Island.';
-
-  @override
-  String get ob4HeadlineAdvancedVoices => 'Unlock Advanced voices';
 
   @override
   String get ob4HeadlineElevenLabs => 'Studio-quality voices for every book';
@@ -3469,7 +3507,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4ProCardTitle => 'Ka-Chaow Pro';
 
   @override
-  String get ob4ProCardBody => 'Advanced voices, exports, full stats and more.';
+  String get ob4ProCardBody => 'Studio Voices, exports, full stats and more.';
 
   @override
   String get ob4ProCardCta => 'Try Pro';

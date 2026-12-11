@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
@@ -584,6 +585,9 @@ void main() {
       final left = await h.db.select(h.db.highlights).get();
       expect(left.single.startToken, 5);
 
+      // Exporting the notebook is Pro (sharing one passage stays free).
+      h.container.read(proStatusProvider.notifier).set(true);
+      await tester.pump();
       await tester.tap(find.byTooltip(l10n.hlExport));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.hlExportShare));

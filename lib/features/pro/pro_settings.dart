@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../onboarding/onboarding_state.dart';
 import 'paywall_screen.dart';
 import 'pro_actions.dart';
+import 'pro_badge.dart';
 import 'pro_config.dart';
 import 'pro_glyphs.dart';
 import 'pro_store.dart';
@@ -96,18 +97,28 @@ class ProSettingsCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  if (!pro)
-                    KaButton(
-                      key: const ValueKey('settings-pro-try'),
-                      label: l10n.ob4ProCardCta,
-                      onPressed: () => ProPaywall.presenter(context, null),
-                    )
-                  else
-                    Icon(
-                      KaGlyphs.caretRight,
-                      size: 16,
-                      color: ink.withValues(alpha: 0.5),
+                  // Buying Pro swaps the CTA for a quiet chevron with a
+                  // short cross-fade rather than a jump.
+                  AnimatedSwitcher(
+                    duration: Duration(
+                      milliseconds: MediaQuery.disableAnimationsOf(context)
+                          ? 0
+                          : 240,
                     ),
+                    child: !pro
+                        ? KaButton(
+                            key: const ValueKey('settings-pro-try'),
+                            label: l10n.ob4ProCardCta,
+                            onPressed: () =>
+                                ProPaywall.presenter(context, null),
+                          )
+                        : Icon(
+                            KaGlyphs.caretRight,
+                            key: const ValueKey('settings-pro-caret'),
+                            size: 16,
+                            color: ink.withValues(alpha: 0.5),
+                          ),
+                  ),
                 ],
               ),
             ),
@@ -284,13 +295,9 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                   ),
                   title: proFeatureCopy(l10n, f).title,
                   subtitle: proFeatureCopy(l10n, f).body,
-                  trailing: pro
-                      ? Icon(
-                          KaGlyphs.checkCircleFill,
-                          size: 20,
-                          color: const Color(0xFF3B9878),
-                        )
-                      : null,
+                  // The shared Pro badge: unlocked (a small reward) for Pro,
+                  // locked for free.
+                  trailing: const ProBadge(),
                 ),
             ],
           ),
