@@ -3254,7 +3254,7 @@ abstract class AppLocalizations {
   /// No description provided for @stProTeaserBody.
   ///
   /// In en, this message translates to:
-  /// **'All-time totals and average pace, 17 weeks at a glance and time per book.'**
+  /// **'See where your reading time goes, compare your weeks and watch yourself improve.'**
   String get stProTeaserBody;
 
   /// No description provided for @stProTeaserCta.
@@ -5906,7 +5906,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitElevenLabsBody.
   ///
   /// In en, this message translates to:
-  /// **'Lifelike, studio-quality narration for every book, with nothing to set up. Coming soon; until then you can bring your own key in Settings.'**
+  /// **'Enjoy your books in voices that sound truly human. Coming soon! Until then, you can connect your own voice account in Settings.'**
   String get ob4BenefitElevenLabsBody;
 
   /// No description provided for @ob4BenefitExport.
@@ -5930,7 +5930,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitStatsBody.
   ///
   /// In en, this message translates to:
-  /// **'All-time totals and average pace, 17 weeks at a glance and time per book. Today, the last 7 days and your streak stay free.'**
+  /// **'See where your reading time goes, compare your weeks and watch yourself improve. Today, the last 7 days and your streak are always free.'**
   String get ob4BenefitStatsBody;
 
   /// No description provided for @ob4BenefitType.

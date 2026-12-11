@@ -1058,7 +1058,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String contactUsCopied(String email) {
-    return 'Mail uygulaması bulamadık, $email adresini senin için kopyaladık.';
+    return 'Mail uygulaması bulamadık. $email adresini kopyaladık, istediğin yere yapıştırabilirsin.';
   }
 
   @override
@@ -1350,7 +1350,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rdWarmLight => 'Sıcak ışık';
 
   @override
-  String get rdWarmLightDesc => 'Geceleri gözü daha az yoran, kehribar rengi bir ton. Yazılar net kalır.';
+  String get rdWarmLightDesc => 'Geceleri gözünü daha az yoran kehribar bir ton. Yazılar yine net kalır.';
 
   @override
   String get rdAutoWarm => 'Gün batımından sonra sıcak renklere geç';
@@ -1798,7 +1798,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sh2StatsLast7 => 'Son 7 gün';
 
   @override
-  String get stProTeaserBody => 'Tüm zamanların toplamı ve ortalama hızın, son 17 haftaya tek bakış ve her kitaba ayırdığın süre.';
+  String get stProTeaserBody => 'Okumaya ayırdığın süreleri gör, haftaları karşılaştır, ne kadar geliştiğini izle.';
 
   @override
   String get stProTeaserCta => 'Pro ile gör';
@@ -3127,7 +3127,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PageLabel => 'Sayfa';
 
   @override
-  String get ob4LookFootnote => 'Yazı tipi, aralıklar ve daha fazlası: Ayarlar → Sayfalar. Pro\'yla daha fazla sayfa teması ve 10 yazı tipinin hepsi senin.';
+  String get ob4LookFootnote => 'Yazı tipi, aralıklar ve daha fazlası Ayarlar → Sayfalar\'da. Pro\'yla tüm sayfa renkleri ve 10 yazı tipinin hepsi açılır.';
 
   @override
   String get ob4SpeedTitle => 'Ne kadar hızlı okuyorsun?';
@@ -3268,44 +3268,44 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PaywallHeadline => 'Daha çok oku, daha keyifli dinle.';
 
   @override
-  String get ob4PaywallSub => 'Pro ile Stüdyo Sesler, dışa aktarma, okuma geçmişinin tamamı ve bütün yazı tipleri senin. Okumak da indirilebilir sesler de hep ücretsiz.';
+  String get ob4PaywallSub => 'Pro\'yla Stüdyo Sesler, bütün yazı tipleri, okuma geçmişinin tamamı ve dışa aktarma senin olur. Okumak ve indirilebilir sesler hep ücretsiz kalır.';
 
   @override
   String get ob4WhatYouGet => 'Pro\'da neler var';
 
   @override
-  String get ob4FreeStaysFree => 'Dört okuma modu, içe aktarma, vurgular ve indirilebilir sesler ücretsiz kalır.';
+  String get ob4FreeStaysFree => 'Dört okuma modu, kitap ekleme, vurgular ve indirilebilir sesler hep ücretsiz.';
 
   @override
   String get ob4BenefitElevenLabs => 'Stüdyo Sesler';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Her kitap için stüdyo kalitesinde, gerçeğe yakın sesler; kurulum derdi yok. Çok yakında geliyor. O zamana kadar Ayarlar\'dan kendi anahtarını ekleyebilirsin.';
+  String get ob4BenefitElevenLabsBody => 'Gerçeğe yakın seslerle kitap dinlemenin tadını çıkar. Çok yakında burada! O zamana kadar Ayarlar\'dan kendi ses hesabını bağlayabilirsin.';
 
   @override
   String get ob4BenefitExport => 'Vurgularını dışa aktar';
 
   @override
-  String get ob4BenefitExportBody => 'Vurgularını ve notlarını Markdown olarak ya da not uygulamalarına aktar.';
+  String get ob4BenefitExportBody => 'Vurgularını ve notlarını Markdown olarak ya da sevdiğin not uygulamasına aktar.';
 
   @override
   String get ob4BenefitStats => 'Okuma geçmişinin tamamı';
 
   @override
-  String get ob4BenefitStatsBody => 'Tüm zamanların toplamı ve ortalama hızın, son 17 haftaya tek bakış ve her kitaba ayırdığın süre. Bugün, son 7 gün ve serin hep ücretsiz.';
+  String get ob4BenefitStatsBody => 'Okumaya ayırdığın süreleri gör, haftaları karşılaştır, ne kadar geliştiğini izle. Bugün, son 7 gün ve serin her zaman ücretsiz.';
 
   @override
-  String get ob4BenefitType => '10 yazı tipi, tüm sayfalar';
+  String get ob4BenefitType => 'Tüm yazı tipleri ve sayfa renkleri';
 
   @override
-  String get ob4BenefitTypeBody => 'OpenDyslexic ve Atkinson dahil 4 yazı tipi ücretsiz. Pro\'yla 6 yazı tipi daha, Fildişi, Sakin ve Gri sayfalar da senin.';
+  String get ob4BenefitTypeBody => 'OpenDyslexic ve Atkinson dahil 4 yazı tipi zaten ücretsiz. Pro\'yla 6 yazı tipi daha, Fildişi, Sakin ve Gri sayfa renkleri de açılır.';
 
   @override
   String get ob4BenefitCollections => 'Sınırsız koleksiyon';
 
   @override
   String ob4BenefitCollectionsBody(int count) {
-    return '$count koleksiyon sınırı olmadan kitaplığını düzenle.';
+    return '$count koleksiyon sınırına takılmadan kitaplığını istediğin gibi düzenle.';
   }
 
   @override
@@ -3324,7 +3324,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4HeadlineStats => 'Tüm okuma hikâyeni gör';
 
   @override
-  String get ob4HeadlineType => 'Her yazı tipi, her sayfa';
+  String get ob4HeadlineType => 'Sayfan tam istediğin gibi olsun';
 
   @override
   String get ob4HeadlineCollections => 'Raflarına sınır yok';
@@ -3386,7 +3386,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4CtaLifetime => 'Pro\'yu ömür boyu aç';
 
   @override
-  String get ob4ContinueFree => 'Ücretsiz sürümle devam et';
+  String get ob4ContinueFree => 'Ücretsiz devam et';
 
   @override
   String ob4TermsTrial(int days, String price, String period, String store) {
@@ -3490,7 +3490,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4WelcomePro => 'Pro\'ya hoş geldin';
 
   @override
-  String get ob4AlreadyPro => 'Pro kullanıcısısın';
+  String get ob4AlreadyPro => 'Zaten Pro\'sun';
 
   @override
   String get ob4WelcomeProBody => 'Bu hesapta her şey açık. Ka-Chaow\'u desteklediğin için teşekkürler.';
@@ -3499,7 +3499,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4ProCardTitle => 'Ka-Chaow Pro';
 
   @override
-  String get ob4ProCardBody => 'Stüdyo Sesler, dışa aktarma, ayrıntılı istatistikler ve fazlası.';
+  String get ob4ProCardBody => 'Stüdyo Sesler, dışa aktarma, ayrıntılı istatistikler ve daha fazlası.';
 
   @override
   String get ob4ProCardCta => 'Pro\'yu dene';
