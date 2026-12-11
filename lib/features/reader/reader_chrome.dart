@@ -201,7 +201,9 @@ class ReaderTitleLine extends StatelessWidget {
           );
     return Stack(
       children: [
-        scrim,
+        // Full width under the bar (a bare SizedBox in a Stack would take
+        // no width and leave the page's head showing through).
+        Positioned.fill(child: scrim),
         Padding(
           // With buttons, the bar sits a few points down: the very top edge
           // stays the page's (a drag from it curls the page by its corner).
@@ -218,10 +220,7 @@ class ReaderTitleLine extends StatelessWidget {
                     leading: side(leading),
                     title: Stack(
                       alignment: Alignment.center,
-                      children: [
-                        line,
-                        _guideLabel(guide, fade),
-                      ],
+                      children: [line, _guideLabel(guide, fade)],
                     ),
                     trailing: side(trailingRow, end: true),
                   )
@@ -295,7 +294,10 @@ class _TopBarDelegate extends MultiChildLayoutDelegate {
     );
     final side = math.max(l.width, t.width) + 6;
     final w = math.max(0.0, size.width - side * 2);
-    layoutChild(_TopSlot.title, BoxConstraints.tightFor(width: w, height: size.height));
+    layoutChild(
+      _TopSlot.title,
+      BoxConstraints.tightFor(width: w, height: size.height),
+    );
     positionChild(_TopSlot.title, Offset(side, 0));
   }
 
