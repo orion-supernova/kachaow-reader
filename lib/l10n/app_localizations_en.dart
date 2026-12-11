@@ -3305,7 +3305,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitElevenLabs => 'Studio Voices';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Listen to any book in voices that sound truly human. Pro includes a monthly listening allowance.';
+  String get ob4BenefitElevenLabsBody => 'Listen to any book in voices that sound truly human. Every plan includes a monthly listening allowance, and subscriptions get the larger one.';
 
   @override
   String get ob4BenefitExport => 'Export highlights';
@@ -3384,7 +3384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4MonthlyLine => 'Cancel any time';
 
   @override
-  String get ob4LifetimeLine => 'Pay once, keep Pro forever';
+  String get ob4LifetimeLine => 'Pay once. On-device Pro features stay yours for good';
 
   @override
   String ob4Save(int percent) {
@@ -3408,7 +3408,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4CtaSubscribe => 'Subscribe';
 
   @override
-  String get ob4CtaLifetime => 'Unlock Pro forever';
+  String get ob4CtaLifetime => 'Pay once, get Pro';
 
   @override
   String get ob4ContinueFree => 'Continue with the free app';
@@ -3430,7 +3430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ob4TermsLifetime(String price) {
-    return 'One payment of $price. No subscription, nothing renews.';
+    return 'One payment of $price. No subscription, nothing renews. Every on-device Pro feature stays yours for good. Studio Voices are included with a monthly allowance for as long as we offer them.';
   }
 
   @override
@@ -3685,7 +3685,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4TierCloud => 'Studio Voices';
 
   @override
-  String get vo4TierCloudDesc => 'Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly allowance.';
+  String get vo4TierCloudDesc => 'Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly listening allowance.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -5032,4 +5032,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get socialErrGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String vo4CloudAllowanceMinutes(String standard, String premium) {
+    return '$standard Standard or $premium Premium left this month';
+  }
+
+  @override
+  String vo4CloudAllowanceRenews(String date) {
+    return 'Renews $date';
+  }
+
+  @override
+  String get vo4CloudAllowanceUsedUp => 'Used up this month';
+
+  @override
+  String vo4DurationHm(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String vo4DurationM(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get vo4CloudTier => 'Quality';
+
+  @override
+  String get vo4CloudTierStandard => 'Standard';
+
+  @override
+  String get vo4CloudTierPremium => 'Premium';
+
+  @override
+  String get vo4CloudTierNote => 'Premium sounds richer and uses your allowance twice as fast.';
+
+  @override
+  String get vo4CloudDevices => 'Your devices';
+
+  @override
+  String vo4CloudDevicesLine(int max) {
+    return 'Studio Voices work on up to $max devices';
+  }
+
+  @override
+  String vo4ErrDeviceLimit(int max) {
+    return 'Studio Voices are already in use on $max devices. Narration continues with the device voice.';
+  }
+
+  @override
+  String vo4ErrDeviceRemoved(String date) {
+    return 'This device was removed from your Studio Voices devices. It can join again on $date. Until then, narration uses the device voice.';
+  }
+
+  @override
+  String get vo4ErrDeviceRemovedSoon => 'This device was removed from your Studio Voices devices. Until it can join again, narration uses the device voice.';
+
+  @override
+  String get devicesTitle => 'Your devices';
+
+  @override
+  String devicesIntro(int max) {
+    return 'Studio Voices work on up to $max devices. A device you don’t use for 30 days leaves the list by itself.';
+  }
+
+  @override
+  String get devicesThisDevice => 'This device';
+
+  @override
+  String devicesLastUsed(String date) {
+    return 'Last used $date';
+  }
+
+  @override
+  String get devicesRemove => 'Remove';
+
+  @override
+  String devicesRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get devicesRemoveBody => 'It can’t use Studio Voices with this purchase for the next 30 days. Everything else on it keeps working.';
+
+  @override
+  String devicesFullBody(int max) {
+    return 'Studio Voices are already in use on $max devices. To listen here, open Ka-Chaow on one of them and remove a device you no longer use.';
+  }
+
+  @override
+  String get devicesOnlyFromList => 'Devices can be removed only from a device on this list.';
+
+  @override
+  String get devicesEmpty => 'No devices yet. This device joins the list the first time you listen with a Studio Voice.';
+
+  @override
+  String get devicesLoadError => 'Couldn’t load your devices. Check your connection and try again.';
+
+  @override
+  String devicesRemoved(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String socialErrCooldownUntil(String date) {
+    return 'You can change your username again on $date.';
+  }
 }

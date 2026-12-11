@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/haptics.dart';
 import '../../../core/pro/pro.dart';
@@ -16,12 +15,14 @@ import '../../audio/engines/elevenlabs/elevenlabs_auth.dart';
 import '../../audio/engines/elevenlabs/elevenlabs_models.dart';
 import '../../audio/engines/elevenlabs/elevenlabs_providers.dart';
 import '../../audio/engines/voice_tier.dart';
+import 'studio_devices_screen.dart';
 import 'voice_tier_kit.dart';
 
 /// The cloud tier (Pro): ElevenLabs voices that Ka-Chaow provides through
 /// its own proxy — no account or key of the user's. Everyone sees the
 /// voices and can play their free preview clips; choosing one goes through
-/// the paywall. Pro users see their monthly allowance and the model.
+/// the paywall. Pro users see their monthly allowance (as listening time
+/// per quality tier, from the server's numbers), the tier and their devices.
 class ElevenLabsSection extends ConsumerStatefulWidget {
   const ElevenLabsSection({
     super.key,
@@ -186,7 +187,7 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
     );
   }
 
-  /// Allowance, model and the last problem (Pro).
+  /// Allowance, quality tier, devices and the last problem (Pro).
   Widget _accountGroup(AppLocalizations l10n) {
     final ka = KaTheme.of(context);
     final prefs = ref.watch(elevenLabsPrefsProvider);
@@ -196,10 +197,11 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
         ValueListenableBuilder<TtsQuota?>(
           valueListenable: ref.watch(elevenLabsQuotaProvider),
           builder: (context, quota, _) => KaListRow(
+            key: const ValueKey('studio-allowance'),
             title: l10n.vo4CloudAllowance,
             subtitle: quota == null
                 ? l10n.vo4CloudAllowanceUnknown
-                : _allowanceText(l10n, quota),
+                : studioAllowanceText(context, l10n, quota),
           ),
         ),
         Padding(
@@ -208,7 +210,7 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l10n.vo4CloudModel,
+                l10n.vo4CloudTier,
                 style: ka.ui(
                   size: 13,
                   weight: FontWeight.w600,
@@ -216,17 +218,27 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
                 ),
               ),
               const SizedBox(height: 8),
-              _ModelPicker(
-                value: prefs.modelId,
-                onChanged: (m) async {
+              _TierPicker(
+                value: prefs.tier,
+                onChanged: (t) async {
                   Haptics.tap();
-                  await prefs.setModelId(m);
+                  await prefs.setTier(t);
                   ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
                   if (mounted) setState(() {});
                 },
               ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.vo4CloudTierNote,
+                style: ka.ui(size: 12.5, color: ka.inkMuted),
+              ),
             ],
           ),
+        ),
+        KaListRow(
+          key: const ValueKey('studio-devices'),
+          title: l10n.vo4CloudDevices,
+          onTap: () => unawaited(openStudioDevices(context)),
         ),
         ValueListenableBuilder<ElevenLabsException?>(
           valueListenable: ref.watch(elevenLabsHealthProvider),
@@ -237,18 +249,25 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
                   tone: ka.accent,
                   title: l10n.vo4FallbackNote,
                   body: elevenLabsErrorText(context, l10n, problem),
-                  action: problem.kind == ElevenLabsErrorKind.notPro
-                      ? KaButton(
-                          label: l10n.vo4CloudGetPro,
-                          style: KaButtonStyle.tonal,
-                          onPressed: () => unawaited(
-                            ProPaywall.presenter(
-                              context,
-                              ProFeature.elevenLabsVoices,
-                            ),
-                          ),
-                        )
-                      : null,
+                  action: switch (problem.kind) {
+                    ElevenLabsErrorKind.notPro => KaButton(
+                      label: l10n.vo4CloudGetPro,
+                      style: KaButtonStyle.tonal,
+                      onPressed: () => unawaited(
+                        ProPaywall.presenter(
+                          context,
+                          ProFeature.elevenLabsVoices,
+                        ),
+                      ),
+                    ),
+                    ElevenLabsErrorKind.deviceLimit ||
+                    ElevenLabsErrorKind.deviceRemoved => KaButton(
+                      label: l10n.vo4CloudDevices,
+                      style: KaButtonStyle.tonal,
+                      onPressed: () => unawaited(openStudioDevices(context)),
+                    ),
+                    _ => null,
+                  },
                 ),
         ),
       ],
@@ -323,20 +342,6 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
     );
   }
 
-  String _allowanceText(AppLocalizations l10n, TtsQuota q) {
-    final f = NumberFormat.decimalPattern(
-      Localizations.localeOf(context).toLanguageTag(),
-    );
-    final reset = q.resetsAt;
-    return reset == null
-        ? l10n.vo4CloudUsage(f.format(q.remaining), f.format(q.limit))
-        : l10n.vo4CloudAllowanceLeft(
-            f.format(q.remaining),
-            f.format(q.limit),
-            cloudResetDate(context, reset),
-          );
-  }
-
   Widget _voiceRow(ElevenLabsVoice v) {
     final key = '${VoicePrefix.elevenLabs}${v.id}';
     return VoiceRow(
@@ -354,20 +359,20 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
   }
 }
 
-class _ModelPicker extends StatelessWidget {
-  const _ModelPicker({required this.value, required this.onChanged});
+class _TierPicker extends StatelessWidget {
+  const _TierPicker({required this.value, required this.onChanged});
 
-  final String value;
-  final ValueChanged<String> onChanged;
+  final StudioVoiceTier value;
+  final ValueChanged<StudioVoiceTier> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return KaSegmented<String>(
+    return KaSegmented<StudioVoiceTier>(
       value: value,
       options: [
-        (ElevenLabsModels.multilingualV2, l10n.vo4CloudModelQuality),
-        (ElevenLabsModels.flashV25, l10n.vo4CloudModelFast),
+        (StudioVoiceTier.standard, l10n.vo4CloudTierStandard),
+        (StudioVoiceTier.premium, l10n.vo4CloudTierPremium),
       ],
       onChanged: onChanged,
     );

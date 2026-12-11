@@ -45,7 +45,7 @@ class ElevenLabsSpeechEngine
     required this.output,
     required this.fallback,
     required this.selectedVoiceId,
-    required this.modelId,
+    required this.tier,
     ElevenLabsHealth? health,
     DateTime Function()? clock,
   }) : health = health ?? ElevenLabsHealth(),
@@ -60,7 +60,8 @@ class ElevenLabsSpeechEngine
 
   /// The selected ElevenLabs voice id (bare), or null.
   final String? Function() selectedVoiceId;
-  final String Function() modelId;
+  /// The quality tier (Standard / Premium); part of the cache key.
+  final StudioVoiceTier Function() tier;
   final ElevenLabsHealth health;
   final DateTime Function() _clock;
 
@@ -132,10 +133,10 @@ class ElevenLabsSpeechEngine
         !_fitsOneRequest(text)) {
       return _speakFallback(text, rate, requestId);
     }
-    final model = modelId();
+    final model = tier();
     final key = ElevenLabsAudioCache.keyFor(
       voiceId: voiceId,
-      modelId: model,
+      modelId: 'tier:${model.id}',
       format: ElevenLabsClient.pcmFormat,
       text: text,
     );
@@ -206,7 +207,11 @@ class ElevenLabsSpeechEngine
         _retryAfter = now.add(wait);
       case ElevenLabsErrorKind.notPro ||
           ElevenLabsErrorKind.voiceNotFound ||
-          ElevenLabsErrorKind.unavailable:
+          ElevenLabsErrorKind.unavailable ||
+          ElevenLabsErrorKind.deviceLimit ||
+          ElevenLabsErrorKind.deviceRemoved:
+        // Device limit: lasts until a device is removed (the devices screen
+        // resets the circuit after a removal).
         _blockedBy = e;
     }
   }
@@ -288,7 +293,7 @@ class ElevenLabsSpeechEngine
   Future<bool> _stream({
     required String text,
     required String voiceId,
-    required String model,
+    required StudioVoiceTier model,
     required String cacheKey,
     required double rate,
     required int? requestId,
@@ -355,7 +360,7 @@ class ElevenLabsSpeechEngine
     final stream = client().streamWithTimestamps(
       voiceId: voiceId,
       text: text,
-      modelId: model,
+      tier: model,
       previousText: _previousText,
       languageCode: _locale.split(RegExp('[-_]')).first,
     );
@@ -480,10 +485,10 @@ class ElevenLabsSpeechEngine
         !_fitsOneRequest(text)) {
       return;
     }
-    final model = modelId();
+    final model = tier();
     final key = ElevenLabsAudioCache.keyFor(
       voiceId: voiceId,
-      modelId: model,
+      modelId: 'tier:${model.id}',
       format: ElevenLabsClient.pcmFormat,
       text: text,
     );
@@ -504,7 +509,7 @@ class ElevenLabsSpeechEngine
   Future<void> _prefetchInto(
     String key,
     String voiceId,
-    String model,
+    StudioVoiceTier model,
     String text,
     String? context,
     int epoch,
@@ -518,7 +523,7 @@ class ElevenLabsSpeechEngine
       await for (final chunk in client().streamWithTimestamps(
         voiceId: voiceId,
         text: text,
-        modelId: model,
+        tier: model,
         previousText: context,
         languageCode: _locale.split(RegExp('[-_]')).first,
       )) {
@@ -610,7 +615,7 @@ class ElevenLabsSpeechEngine
     await for (final chunk in client().streamWithTimestamps(
       voiceId: voiceId,
       text: text,
-      modelId: modelId(),
+      tier: tier(),
     )) {
       pcm.add(chunk.audio);
     }

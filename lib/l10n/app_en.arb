@@ -1896,7 +1896,7 @@
   "ob4WhatYouGet": "What you get",
   "ob4FreeStaysFree": "All four reading modes, imports, highlights and downloadable voices stay free.",
   "ob4BenefitElevenLabs": "Studio Voices",
-  "ob4BenefitElevenLabsBody": "Listen to any book in voices that sound truly human. Pro includes a monthly listening allowance.",
+  "ob4BenefitElevenLabsBody": "Listen to any book in voices that sound truly human. Every plan includes a monthly listening allowance, and subscriptions get the larger one.",
   "ob4BenefitExport": "Export highlights",
   "ob4BenefitExportBody": "Send highlights and notebooks to Markdown, notes apps and more.",
   "ob4BenefitStats": "Your whole reading story",
@@ -1935,7 +1935,7 @@
     }
   },
   "ob4MonthlyLine": "Cancel any time",
-  "ob4LifetimeLine": "Pay once, keep Pro forever",
+  "ob4LifetimeLine": "Pay once. On-device Pro features stay yours for good",
   "ob4Save": "Save {percent}%",
   "@ob4Save": {
     "placeholders": {
@@ -1962,7 +1962,7 @@
     }
   },
   "ob4CtaSubscribe": "Subscribe",
-  "ob4CtaLifetime": "Unlock Pro forever",
+  "ob4CtaLifetime": "Pay once, get Pro",
   "ob4ContinueFree": "Continue with the free app",
   "ob4TermsTrial": "{days} days free, then {price} {period}. Renews automatically until cancelled. Cancel any time in {store} at least 24 hours before the trial ends and you won't be charged.",
   "@ob4TermsTrial": {
@@ -2015,7 +2015,7 @@
       }
     }
   },
-  "ob4TermsLifetime": "One payment of {price}. No subscription, nothing renews.",
+  "ob4TermsLifetime": "One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good. Studio Voices are included with a monthly allowance for as long as we offer them.",
   "@ob4TermsLifetime": {
     "placeholders": {
       "price": {
@@ -2182,7 +2182,7 @@
   "vo4TierAdvanced": "Advanced voices",
   "vo4TierAdvancedDesc": "Larger on-device models with richer, more expressive reading. Offline and private.",
   "vo4TierCloud": "Studio Voices",
-  "vo4TierCloudDesc": "Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly allowance.",
+  "vo4TierCloudDesc": "Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly listening allowance.",
   "vo4BadgePro": "PRO",
   "vo4BadgeFree": "FREE",
   "vo4QualityPersonal": "PERSONAL",
@@ -3251,5 +3251,129 @@
   "socialErrAlreadyLinked": "That account is already linked to another profile.",
   "socialErrNotConfigured": "This sign-in method isn't available yet.",
   "socialErrSignIn": "Sign-in didn't work. Please try again.",
-  "socialErrGeneric": "Something went wrong. Please try again."
+  "socialErrGeneric": "Something went wrong. Please try again.",
+  "vo4CloudAllowanceMinutes": "{standard} Standard or {premium} Premium left this month",
+  "@vo4CloudAllowanceMinutes": {
+    "placeholders": {
+      "standard": {
+        "type": "String"
+      },
+      "premium": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4CloudAllowanceRenews": "Renews {date}",
+  "@vo4CloudAllowanceRenews": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4CloudAllowanceUsedUp": "Used up this month",
+  "vo4DurationHm": "{hours} h {minutes} min",
+  "@vo4DurationHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4DurationM": "{minutes} min",
+  "@vo4DurationM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4CloudTier": "Quality",
+  "vo4CloudTierStandard": "Standard",
+  "vo4CloudTierPremium": "Premium",
+  "vo4CloudTierNote": "Premium sounds richer and uses your allowance twice as fast.",
+  "vo4CloudDevices": "Your devices",
+  "vo4CloudDevicesLine": "Studio Voices work on up to {max} devices",
+  "@vo4CloudDevicesLine": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4ErrDeviceLimit": "Studio Voices are already in use on {max} devices. Narration continues with the device voice.",
+  "@vo4ErrDeviceLimit": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "vo4ErrDeviceRemoved": "This device was removed from your Studio Voices devices. It can join again on {date}. Until then, narration uses the device voice.",
+  "@vo4ErrDeviceRemoved": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "vo4ErrDeviceRemovedSoon": "This device was removed from your Studio Voices devices. Until it can join again, narration uses the device voice.",
+  "devicesTitle": "Your devices",
+  "devicesIntro": "Studio Voices work on up to {max} devices. A device you don’t use for 30 days leaves the list by itself.",
+  "@devicesIntro": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "devicesThisDevice": "This device",
+  "devicesLastUsed": "Last used {date}",
+  "@devicesLastUsed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRemove": "Remove",
+  "devicesRemoveTitle": "Remove {name}?",
+  "@devicesRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRemoveBody": "It can’t use Studio Voices with this purchase for the next 30 days. Everything else on it keeps working.",
+  "devicesFullBody": "Studio Voices are already in use on {max} devices. To listen here, open Ka-Chaow on one of them and remove a device you no longer use.",
+  "@devicesFullBody": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "devicesOnlyFromList": "Devices can be removed only from a device on this list.",
+  "devicesEmpty": "No devices yet. This device joins the list the first time you listen with a Studio Voice.",
+  "devicesLoadError": "Couldn’t load your devices. Check your connection and try again.",
+  "devicesRemoved": "{name} removed",
+  "@devicesRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialErrCooldownUntil": "You can change your username again on {date}.",
+  "@socialErrCooldownUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

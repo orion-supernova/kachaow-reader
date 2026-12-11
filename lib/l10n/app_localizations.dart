@@ -5918,7 +5918,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitElevenLabsBody.
   ///
   /// In en, this message translates to:
-  /// **'Listen to any book in voices that sound truly human. Pro includes a monthly listening allowance.'**
+  /// **'Listen to any book in voices that sound truly human. Every plan includes a monthly listening allowance, and subscriptions get the larger one.'**
   String get ob4BenefitElevenLabsBody;
 
   /// No description provided for @ob4BenefitExport.
@@ -6068,7 +6068,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4LifetimeLine.
   ///
   /// In en, this message translates to:
-  /// **'Pay once, keep Pro forever'**
+  /// **'Pay once. On-device Pro features stay yours for good'**
   String get ob4LifetimeLine;
 
   /// No description provided for @ob4Save.
@@ -6104,7 +6104,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4CtaLifetime.
   ///
   /// In en, this message translates to:
-  /// **'Unlock Pro forever'**
+  /// **'Pay once, get Pro'**
   String get ob4CtaLifetime;
 
   /// No description provided for @ob4ContinueFree.
@@ -6134,7 +6134,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4TermsLifetime.
   ///
   /// In en, this message translates to:
-  /// **'One payment of {price}. No subscription, nothing renews.'**
+  /// **'One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good. Studio Voices are included with a monthly allowance for as long as we offer them.'**
   String ob4TermsLifetime(String price);
 
   /// No description provided for @ob4StoreApple.
@@ -6602,7 +6602,7 @@ abstract class AppLocalizations {
   /// No description provided for @vo4TierCloudDesc.
   ///
   /// In en, this message translates to:
-  /// **'Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly allowance.'**
+  /// **'Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly listening allowance.'**
   String get vo4TierCloudDesc;
 
   /// No description provided for @vo4BadgePro.
@@ -8998,6 +8998,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get socialErrGeneric;
+
+  /// No description provided for @vo4CloudAllowanceMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{standard} Standard or {premium} Premium left this month'**
+  String vo4CloudAllowanceMinutes(String standard, String premium);
+
+  /// No description provided for @vo4CloudAllowanceRenews.
+  ///
+  /// In en, this message translates to:
+  /// **'Renews {date}'**
+  String vo4CloudAllowanceRenews(String date);
+
+  /// No description provided for @vo4CloudAllowanceUsedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up this month'**
+  String get vo4CloudAllowanceUsedUp;
+
+  /// No description provided for @vo4DurationHm.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String vo4DurationHm(int hours, int minutes);
+
+  /// No description provided for @vo4DurationM.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String vo4DurationM(int minutes);
+
+  /// No description provided for @vo4CloudTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get vo4CloudTier;
+
+  /// No description provided for @vo4CloudTierStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get vo4CloudTierStandard;
+
+  /// No description provided for @vo4CloudTierPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get vo4CloudTierPremium;
+
+  /// No description provided for @vo4CloudTierNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium sounds richer and uses your allowance twice as fast.'**
+  String get vo4CloudTierNote;
+
+  /// No description provided for @vo4CloudDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Your devices'**
+  String get vo4CloudDevices;
+
+  /// No description provided for @vo4CloudDevicesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Voices work on up to {max} devices'**
+  String vo4CloudDevicesLine(int max);
+
+  /// No description provided for @vo4ErrDeviceLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Voices are already in use on {max} devices. Narration continues with the device voice.'**
+  String vo4ErrDeviceLimit(int max);
+
+  /// No description provided for @vo4ErrDeviceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'This device was removed from your Studio Voices devices. It can join again on {date}. Until then, narration uses the device voice.'**
+  String vo4ErrDeviceRemoved(String date);
+
+  /// No description provided for @vo4ErrDeviceRemovedSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'This device was removed from your Studio Voices devices. Until it can join again, narration uses the device voice.'**
+  String get vo4ErrDeviceRemovedSoon;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Voices work on up to {max} devices. A device you don’t use for 30 days leaves the list by itself.'**
+  String devicesIntro(int max);
+
+  /// No description provided for @devicesThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get devicesThisDevice;
+
+  /// No description provided for @devicesLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {date}'**
+  String devicesLastUsed(String date);
+
+  /// No description provided for @devicesRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get devicesRemove;
+
+  /// No description provided for @devicesRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String devicesRemoveTitle(String name);
+
+  /// No description provided for @devicesRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It can’t use Studio Voices with this purchase for the next 30 days. Everything else on it keeps working.'**
+  String get devicesRemoveBody;
+
+  /// No description provided for @devicesFullBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Voices are already in use on {max} devices. To listen here, open Ka-Chaow on one of them and remove a device you no longer use.'**
+  String devicesFullBody(int max);
+
+  /// No description provided for @devicesOnlyFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices can be removed only from a device on this list.'**
+  String get devicesOnlyFromList;
+
+  /// No description provided for @devicesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices yet. This device joins the list the first time you listen with a Studio Voice.'**
+  String get devicesEmpty;
+
+  /// No description provided for @devicesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load your devices. Check your connection and try again.'**
+  String get devicesLoadError;
+
+  /// No description provided for @devicesRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String devicesRemoved(String name);
+
+  /// No description provided for @socialErrCooldownUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change your username again on {date}.'**
+  String socialErrCooldownUntil(String date);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -43,5 +43,18 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RecapsPlugin") {
       RecapsPlugin.register(with: registrar)
     }
+    // The hardware model ("iPhone16,1") for the Pro "Your devices" list.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceModel") {
+      let channel = FlutterMethodChannel(name: "kachaow/device", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "model" else { return result(FlutterMethodNotImplemented) }
+        var info = utsname()
+        uname(&info)
+        let machine = withUnsafeBytes(of: &info.machine) { raw in
+          String(decoding: raw.prefix(while: { $0 != 0 }), as: UTF8.self)
+        }
+        result(["model": machine, "kind": UIDevice.current.model])
+      }
+    }
   }
 }
