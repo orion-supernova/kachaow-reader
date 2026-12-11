@@ -80,7 +80,39 @@ abstract final class FigureCodec {
   /// Bytes of the fixed header ([decodeHeader] needs this many).
   static const int headerBytes = 13;
 
+  /// The whole pack in one buffer (tests, small books). Stores write
+  /// [encodeChunks] to disk instead, never holding a second copy of the
+  /// pictures.
   static Uint8List encode(List<IngestedFigure> figures) {
+    final out = BytesBuilder(copy: false);
+    for (final chunk in encodeChunks(figures)) {
+      out.add(chunk);
+    }
+    return out.takeBytes();
+  }
+
+  /// Largest piece of a picture [encodeChunks] yields at once.
+  static const int chunkBytes = 1 << 20;
+
+  /// The pack as consecutive pieces whose concatenation is [encode]'s
+  /// output: the header and index (small, freshly built), then each
+  /// picture's bytes as views of the figure's own buffer — at most
+  /// [chunkBytes] each, so a writer never copies more than that at once.
+  static Iterable<Uint8List> encodeChunks(List<IngestedFigure> figures) sync* {
+    yield encodeHead(figures);
+    for (final f in figures) {
+      final bytes = f.bytes;
+      for (var o = 0; o < bytes.length; o += chunkBytes) {
+        final end = o + chunkBytes < bytes.length
+            ? o + chunkBytes
+            : bytes.length;
+        yield Uint8List.sublistView(bytes, o, end);
+      }
+    }
+  }
+
+  /// Header and index: everything before the pictures' data.
+  static Uint8List encodeHead(List<IngestedFigure> figures) {
     final index = BytesBuilder(copy: false);
     var dataOffset = 0;
     for (final f in figures) {
@@ -95,16 +127,13 @@ abstract final class FigureCodec {
       dataOffset += f.bytes.length;
     }
     final indexBytes = index.takeBytes();
-    final out = BytesBuilder(copy: false)
-      ..add(_magic)
-      ..addByte(version)
-      ..add(_u32(figures.length))
-      ..add(_u32(indexBytes.length))
-      ..add(indexBytes);
-    for (final f in figures) {
-      out.add(f.bytes);
-    }
-    return out.takeBytes();
+    return (BytesBuilder(copy: false)
+          ..add(_magic)
+          ..addByte(version)
+          ..add(_u32(figures.length))
+          ..add(_u32(indexBytes.length))
+          ..add(indexBytes))
+        .takeBytes();
   }
 
   /// (count, index length) from the first [headerBytes] bytes. Throws

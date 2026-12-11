@@ -55,7 +55,7 @@ class EpubExtractor implements Extractor {
 
     final toc = pkg.readToc(archive);
     final coverPath = _coverPath(archive, pkg);
-    final pictures = _FigureResolver(archive, coverPath: coverPath);
+    final pictures = EpubFigureResolver(archive, coverPath: coverPath);
     var book = _readSpine(archive, pkg, toc, pictures, strict: true);
     if (!book.blocks.any((b) => !b.isFigure)) {
       // Nothing but front matter / non-linear items: keep what there is
@@ -64,7 +64,7 @@ class EpubExtractor implements Extractor {
         archive,
         pkg,
         toc,
-        _FigureResolver(archive, coverPath: coverPath),
+        EpubFigureResolver(archive, coverPath: coverPath),
         strict: false,
       );
     }
@@ -92,7 +92,7 @@ class EpubExtractor implements Extractor {
     EpubArchive archive,
     OpfPackage pkg,
     List<TocEntry> toc,
-    _FigureResolver pictures, {
+    EpubFigureResolver pictures, {
     required bool strict,
   }) {
     final frontMatter = strict
@@ -329,20 +329,42 @@ class EpubExtractor implements Extractor {
 /// [kMinFigurePixels], unreadable or vector images, and the cover (it is
 /// already the book's cover). Each file is read once however often the
 /// book shows it, and the whole book stays within a storage budget.
-class _FigureResolver {
-  _FigureResolver(this.archive, {this.coverPath});
+///
+/// Memory: the budget is checked against each entry's *declared* size
+/// before anything is decompressed, so a book far past the budget costs
+/// no more than one within it; and [EpubArchive.bytes] keeps no copy, so
+/// only the pictures that are kept stay in memory.
+@visibleForTesting
+class EpubFigureResolver {
+  EpubFigureResolver(
+    this.archive, {
+    this.coverPath,
+    this.maxTotalBytes = defaultMaxTotalBytes,
+    this.maxFigures = defaultMaxFigures,
+    this.maxImageBytes = defaultMaxImageBytes,
+  });
 
   final EpubArchive archive;
   final String? coverPath;
+  final int maxTotalBytes;
+  final int maxFigures;
+  final int maxImageBytes;
+
   final Map<String, SizedImage?> _cache = {};
   int _bytes = 0;
   int _count = 0;
 
   /// Room for illustrated books (art books run to a few hundred MB) while
   /// a pathological file can't fill the device.
-  static const int maxTotalBytes = 300 << 20;
-  static const int maxFigures = 4000;
-  static const int maxImageBytes = 40 << 20;
+  static const int defaultMaxTotalBytes = 300 << 20;
+  static const int defaultMaxFigures = 4000;
+
+  /// A single picture larger than this is left out: no book illustration
+  /// needs it, and the reader decodes pictures at screen size anyway.
+  static const int defaultMaxImageBytes = 20 << 20;
+
+  /// Bytes of the pictures kept so far.
+  int get keptBytes => _bytes;
 
   /// [figure] with bytes and size, or unchanged (no bytes) when it is to
   /// be left out.
@@ -352,17 +374,10 @@ class _FigureResolver {
     if (coverPath != null && path.toLowerCase() == coverPath!.toLowerCase()) {
       return figure;
     }
-    final known = _cache.containsKey(path);
-    final image = known ? _cache[path] : _cache[path] = _load(path);
+    final image = _cache.containsKey(path)
+        ? _cache[path]
+        : _cache[path] = _admit(path);
     if (image == null) return figure;
-    if (!known) {
-      if (_count >= maxFigures || _bytes + image.bytes.length > maxTotalBytes) {
-        _cache[path] = null;
-        return figure;
-      }
-      _count++;
-      _bytes += image.bytes.length;
-    }
     return figure.copyWith(
       bytes: image.bytes,
       width: image.width,
@@ -370,18 +385,27 @@ class _FigureResolver {
     );
   }
 
-  SizedImage? _load(String path) {
+  /// Reads [path] if it fits the budgets — judged first by its declared
+  /// size, before decompressing, then by what it really holds — and
+  /// counts it against them.
+  SizedImage? _admit(String path) {
+    if (_count >= maxFigures) return null;
+    final declared = archive.declaredSize(path);
+    if (declared == null || !_fits(declared)) return null;
     final bytes = archive.bytes(path);
-    if (bytes == null || bytes.length < 64 || bytes.length > maxImageBytes) {
-      return null;
-    }
+    if (bytes == null || !_fits(bytes.length)) return null;
     final image = normalizeImage(bytes);
-    if (image == null) return null;
+    if (image == null || !_fits(image.bytes.length)) return null;
     if (image.width < kMinFigurePixels || image.height < kMinFigurePixels) {
       return null;
     }
+    _count++;
+    _bytes += image.bytes.length;
     return image;
   }
+
+  bool _fits(int size) =>
+      size >= 64 && size <= maxImageBytes && _bytes + size <= maxTotalBytes;
 }
 
 class _SpineRead {
