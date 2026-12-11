@@ -27,8 +27,8 @@ abstract final class ProProductIds {
 /// The downloadable on-device voices (neural and "Advanced") are free, so
 /// they have no entry here.
 enum ProFeature {
-  /// Studio Voices: cloud voices (ElevenLabs underneath; bring-your-own-key
-  /// until our own proxy ships). Never name the provider in marketing copy.
+  /// Studio Voices: cloud voices we provide through our TTS proxy
+  /// (ElevenLabs underneath). Never name the provider in user-facing copy.
   elevenLabsVoices,
 
   /// Lock-screen Live Activity / rich media controls with sleep-timer edit.

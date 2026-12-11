@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/features/audio/engines/advanced_voices.dart';
-import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_key_store.dart';
 import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_providers.dart';
 import 'package:kachaow_reader/features/audio/engines/sherpa_tts_isolate.dart';
 import 'package:kachaow_reader/features/audio/engines/voice_tier.dart';
@@ -66,22 +65,18 @@ void main() {
   group('narration routing', () {
     late ProviderContainer c;
 
-    Future<void> boot({bool pro = false, bool key = true}) async {
+    Future<void> boot({bool pro = false}) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final secrets = MemorySecretStore();
-      if (key) secrets.values[ElevenLabsKeyStore.storageKey] = 'sk_fake';
       c = ProviderContainer(
         overrides: [
           sharedPrefsProvider.overrideWithValue(prefs),
           ttsServiceProvider.overrideWithValue(TtsService()),
-          secretStoreProvider.overrideWithValue(secrets),
           advancedVoiceStoreProvider.overrideWith((_) => _ReadyAdvanced()),
         ],
       );
       addTearDown(c.dispose);
       c.read(proStatusProvider.notifier).set(pro);
-      await c.read(elevenLabsKeyStoreProvider.notifier).load();
     }
 
     SpeechEngine route(String voice) {
@@ -116,8 +111,10 @@ void main() {
       expect(route('eleven:abc'), same(c.read(elevenLabsSpeechEngineProvider)));
     });
 
-    test('ElevenLabs without a key falls back to the system voice', () async {
-      await boot(pro: true, key: false);
+    test('Studio Voices need no key: Pro alone routes to the cloud', () async {
+      await boot(pro: true);
+      expect(route('eleven:abc'), same(c.read(elevenLabsSpeechEngineProvider)));
+      c.read(proStatusProvider.notifier).set(false);
       expect(route('eleven:abc'), same(c.read(systemSpeechEngineProvider)));
     });
 
