@@ -391,7 +391,7 @@ class _SettingsIndex extends ConsumerWidget {
               key: const ValueKey('settings-support-report'),
               leading: KaIconBadge(
                 icon: KaGlyphs.wrenchFill,
-                color: const Color(0xFFE0703F),
+                color: SettingsCategory.reading.hue,
               ),
               title: l10n.rptTitle,
               subtitle: l10n.rptRowDesc,

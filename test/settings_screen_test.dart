@@ -251,9 +251,14 @@ void main() {
 
   testWidgets('About shows the version and a licenses entry', (tester) async {
     await _pumpSettings(tester);
+    await tester.ensureVisible(find.text('About'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
     expect(find.text(kAppVersion), findsOneWidget);
+    // Further down the page once Support and debug tools sit above it.
+    await tester.ensureVisible(find.text('Licenses'));
+    await tester.pumpAndSettle();
     expect(find.text('Licenses'), findsOneWidget);
   });
 }

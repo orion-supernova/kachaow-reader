@@ -279,7 +279,7 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
                       onTap: () => run(
                         () => openReportIssue(
                           context,
-                          settle: const Duration(milliseconds: 380),
+                          settle: KaMotion.page,
                         ),
                       ),
                     ),

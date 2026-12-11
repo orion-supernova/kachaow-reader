@@ -295,7 +295,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
           header: l10n.rptDescriptionHeader,
           children: [
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(KaSpace.m),
               child: TextField(
                 key: const ValueKey('report-description'),
                 controller: _text,
@@ -318,7 +318,7 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
           children: [
             if (_shots.length > 0)
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(KaSpace.m),
                 child: Wrap(
                   spacing: 12,
                   runSpacing: 12,
@@ -499,7 +499,7 @@ class ReportPreviewScreen extends StatelessWidget {
               : null,
           children: [
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(KaSpace.m),
               child: shown == null
                   ? Text(l10n.rptPreviewNoLogs, style: ka.ui(size: 15))
                   : SelectableText(
