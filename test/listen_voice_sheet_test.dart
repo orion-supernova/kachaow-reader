@@ -11,7 +11,6 @@ import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/features/audio/engines/advanced_voices.dart';
 import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_auth.dart';
-import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_models.dart';
 import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_providers.dart';
 import 'package:kachaow_reader/features/reader/tts_service.dart';
 import 'package:kachaow_reader/features/audio/listen_voice_sheet.dart';
