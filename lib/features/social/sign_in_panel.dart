@@ -1,3 +1,4 @@
+import 'brand_sign_in_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,12 +6,10 @@ import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
-import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import 'profile_setup_screen.dart';
 import 'social_auth.dart';
 import 'social_config.dart';
-import 'social_glyphs.dart';
 import 'social_providers.dart';
 import 'social_widgets.dart';
 
@@ -75,28 +74,19 @@ class _SocialSignInButtonsState extends ConsumerState<SocialSignInButtons> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Each provider's own button design (Apple HIG, Google branding).
         if (SocialConfig.appleAvailable)
-          KaButton(
-            label: _busy == 'apple'
-                ? l10n.socialSigningIn
-                : l10n.socialContinueApple,
-            icon: SocialGlyphs.appleLogo,
-            style: KaButtonStyle.ink,
-            large: true,
-            expand: true,
+          AppleSignInButton(
+            label: l10n.socialContinueApple,
+            busy: _busy == 'apple',
             onPressed: _busy == null ? () => _go('apple') : null,
           ),
         if (SocialConfig.appleAvailable && SocialConfig.googleAvailable)
           const SizedBox(height: 10),
         if (SocialConfig.googleAvailable)
-          KaButton(
-            label: _busy == 'google'
-                ? l10n.socialSigningIn
-                : l10n.socialContinueGoogle,
-            icon: SocialGlyphs.googleLogo,
-            style: KaButtonStyle.tonal,
-            large: true,
-            expand: true,
+          GoogleSignInButton(
+            label: l10n.socialContinueGoogle,
+            busy: _busy == 'google',
             onPressed: _busy == null ? () => _go('google') : null,
           ),
         const SizedBox(height: 12),
