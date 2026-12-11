@@ -2003,6 +2003,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rc2FullscreenHintAny => 'Tap the screen to show controls';
 
   @override
+  String get rc2FullscreenHintGuide => 'Tap the highlighted line to show controls';
+
+  @override
   String get rc2CloseBook => 'Close book';
 
   @override

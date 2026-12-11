@@ -209,6 +209,7 @@ class AppSettings {
     this.pageTurnStyle = PageTurnStyle.curl,
     this.lastPagedTurnStyle = PageTurnStyle.curl,
     this.fullscreenHintSeen = false,
+    this.fullscreenGuideHintSeen = false,
     this.bookFontSize = 19.0,
     this.bookLineHeight = 1.55,
     this.bookMargin = 24.0,
@@ -296,6 +297,10 @@ class AppSettings {
   /// The one-time "tap the middle of the page to show controls" hint has
   /// been shown on entering full screen.
   final bool fullscreenHintSeen;
+
+  /// The one-time "tap the highlighted line to show controls" hint (full
+  /// screen with the Line Guide's tap zones on) has been shown.
+  final bool fullscreenGuideHintSeen;
 
   /// Body text size on every book surface (Read pages, scroll, guided).
   final double bookFontSize;
@@ -465,6 +470,7 @@ class AppSettings {
     PageTurnStyle? pageTurnStyle,
     PageTurnStyle? lastPagedTurnStyle,
     bool? fullscreenHintSeen,
+    bool? fullscreenGuideHintSeen,
     double? bookFontSize,
     double? bookLineHeight,
     double? bookMargin,
@@ -536,6 +542,8 @@ class AppSettings {
       pageTurnStyle: pageTurnStyle ?? this.pageTurnStyle,
       lastPagedTurnStyle: lastPagedTurnStyle ?? this.lastPagedTurnStyle,
       fullscreenHintSeen: fullscreenHintSeen ?? this.fullscreenHintSeen,
+      fullscreenGuideHintSeen:
+          fullscreenGuideHintSeen ?? this.fullscreenGuideHintSeen,
       bookFontSize: bookFontSize ?? this.bookFontSize,
       bookLineHeight: bookLineHeight ?? this.bookLineHeight,
       bookMargin: bookMargin ?? this.bookMargin,
@@ -610,6 +618,7 @@ class AppSettings {
     'pageTurnStyle': pageTurnStyle.name,
     'lastPagedTurnStyle': lastPagedTurnStyle.name,
     'fullscreenHintSeen': fullscreenHintSeen,
+    'fullscreenGuideHintSeen': fullscreenGuideHintSeen,
     'bookFontSize': bookFontSize,
     'bookLineHeight': bookLineHeight,
     'bookMargin': bookMargin,
@@ -769,6 +778,10 @@ class AppSettings {
       fullscreenHintSeen: b(
         json['fullscreenHintSeen'],
         defaults.fullscreenHintSeen,
+      ),
+      fullscreenGuideHintSeen: b(
+        json['fullscreenGuideHintSeen'],
+        defaults.fullscreenGuideHintSeen,
       ),
       bookFontSize: bookSize.clamp(kMinBookFontSize, kMaxBookFontSize),
       bookLineHeight: d(

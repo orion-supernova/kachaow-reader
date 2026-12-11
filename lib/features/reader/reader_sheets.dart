@@ -559,8 +559,13 @@ class _ContentsSheetState extends ConsumerState<_ContentsSheet> {
     setState(() {});
   }
 
-  static const double _chapterExtent = 58;
-  static const double _subExtent = 44;
+  // Row heights grow with the system text size, so a chapter row (title
+  // and "You are here") never spills out of its slot at large text.
+  // 58 / 44 at the default size.
+  double get _chapterExtent =>
+      22 + MediaQuery.textScalerOf(context).scale(28) * 1.3;
+  double get _subExtent =>
+      26 + MediaQuery.textScalerOf(context).scale(14) * 1.3;
 
   /// True while the listed page numbers are estimates: the scrolling
   /// surface always estimates, the paged one until the whole book is set.

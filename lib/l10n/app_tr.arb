@@ -820,6 +820,7 @@
   "rc2ExitFullscreen": "Tam ekrandan çık",
   "rc2FullscreenHintPage": "Kontrolleri göstermek için sayfanın ortasına dokun",
   "rc2FullscreenHintAny": "Kontrolleri göstermek için ekrana dokun",
+  "rc2FullscreenHintGuide": "Kontrolleri göstermek için vurgulu satıra dokun",
   "rc2CloseBook": "Kitabı kapat",
   "rc2Speed": "Okuma hızı",
   "rc2Slower": "Daha yavaş",

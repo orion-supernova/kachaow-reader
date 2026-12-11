@@ -208,40 +208,52 @@ class PageThemeSwatch extends StatelessWidget {
                       ],
                     ),
                     padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'Aa',
-                              style: TextStyle(
-                                fontFamily: kSerifFamily,
-                                fontSize: 19,
-                                color: ink,
-                                height: 1.15,
+                    // A miniature page: its "Aa" is a picture, sized to the
+                    // swatch (never the system text size), so it fits the
+                    // narrowest phone's grid.
+                    child: LayoutBuilder(
+                      builder: (context, box) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'Aa',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.clip,
+                                  textScaler: TextScaler.noScaling,
+                                  style: TextStyle(
+                                    fontFamily: kSerifFamily,
+                                    fontSize: ((box.maxHeight - 15) / 1.15)
+                                        .clamp(8.0, 19.0),
+                                    color: ink,
+                                    height: 1.15,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const Spacer(),
-                            if (id == PageThemeId.auto)
-                              _AutoBadge(ink: ink, paper: paper),
-                          ],
-                        ),
-                        const Spacer(),
-                        for (final w in const [1.0, 0.82, 0.58]) ...[
-                          FractionallySizedBox(
-                            widthFactor: w,
-                            child: Container(
-                              height: 2.2,
-                              decoration: BoxDecoration(
-                                color: ink.withValues(alpha: 0.26),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
+                              const Spacer(),
+                              if (id == PageThemeId.auto)
+                                _AutoBadge(ink: ink, paper: paper),
+                            ],
                           ),
-                          if (w != 0.58) const SizedBox(height: 3.2),
+                          const Spacer(),
+                          for (final w in const [1.0, 0.82, 0.58]) ...[
+                            FractionallySizedBox(
+                              widthFactor: w,
+                              child: Container(
+                                height: 2.2,
+                                decoration: BoxDecoration(
+                                  color: ink.withValues(alpha: 0.26),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                            if (w != 0.58) const SizedBox(height: 3.2),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -289,6 +301,7 @@ class _AutoBadge extends StatelessWidget {
     ),
     child: Text(
       'A',
+      textScaler: TextScaler.noScaling,
       style: TextStyle(
         fontFamily: kUiFamily,
         fontSize: 9,
@@ -423,13 +436,20 @@ class ReadingFontTile extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            'Aa',
-            style: readingTextStyle(
-              font,
-              size: font == ReadingFont.openDyslexic ? 22 : 27,
-              color: ka.ink,
-              height: 1.1,
+          // Large system text shrinks the preview to the tile instead of
+          // spilling out of it.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Aa',
+                style: readingTextStyle(
+                  font,
+                  size: font == ReadingFont.openDyslexic ? 22 : 27,
+                  color: ka.ink,
+                  height: 1.1,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 5),

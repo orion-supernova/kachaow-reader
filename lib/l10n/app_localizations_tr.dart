@@ -1990,6 +1990,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rc2FullscreenHintAny => 'Kontrolleri göstermek için ekrana dokun';
 
   @override
+  String get rc2FullscreenHintGuide => 'Kontrolleri göstermek için vurgulu satıra dokun';
+
+  @override
   String get rc2CloseBook => 'Kitabı kapat';
 
   @override
