@@ -263,10 +263,10 @@ void main() {
 
     testWidgets('reads naturally in Turkish', (tester) async {
       final tr = lookupAppLocalizations(const Locale('tr'));
-      expect(tr.lgmStatusLabel, 'Satır Rehberi:');
+      expect(tr.lgmStatusLabel, 'Satır kılavuzu:');
       expect(tr.lgmStatusOn, 'Açık');
       expect(tr.lgmDimming, 'Arka plan karartma');
-      expect(tr.lgmTurnOff, 'Satır Rehberini kapat');
+      expect(tr.lgmTurnOff, 'Satır kılavuzunu kapat');
       expect(tr.rdAutoWarm, 'Gün batımından sonra sıcak renklere geç');
     });
   });

@@ -549,7 +549,7 @@
   "rdAutoWarmDesc": "Sıcak ışık akşam 19.00'da kendiliğinden açılır, sabah 07.00'de kapanır. Geçiş on dakikaya yayılır, göz yormaz.",
   "rdSpacing": "Aralıklar",
   "rdPageLayout": "Sayfa düzeni",
-  "rdSpread": "Ekrandaki sayfa",
+  "rdSpread": "Ekranda kaç sayfa",
   "rdSpreadDesc": "Otomatik: geniş ve yatay ekranda, açık bir kitap gibi karşılıklı iki sayfa gösterir.",
   "rdSpreadAuto": "Otomatik",
   "rdSpreadSingle": "Tek",
@@ -1632,15 +1632,15 @@
       }
     }
   },
-  "lgmStatusLabel": "Satır Rehberi:",
+  "lgmStatusLabel": "Satır kılavuzu:",
   "lgmStatusOn": "Açık",
-  "lgmStatusHint": "Satır Rehberi seçeneklerini gösterir",
-  "lgmTitle": "Satır Rehberi",
+  "lgmStatusHint": "Satır kılavuzu seçeneklerini gösterir",
+  "lgmTitle": "Satır kılavuzu",
   "lgmCollapse": "Kapat",
   "lgmDimming": "Arka plan karartma",
   "lgmDimHigh": "Yüksek",
   "lgmDimMedium": "Orta",
   "lgmDimLow": "Düşük",
   "lgmDimNone": "Yok",
-  "lgmTurnOff": "Satır Rehberini kapat"
+  "lgmTurnOff": "Satır kılavuzunu kapat"
 }

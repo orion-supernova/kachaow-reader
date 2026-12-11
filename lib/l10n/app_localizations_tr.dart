@@ -1318,7 +1318,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rdPageLayout => 'Sayfa düzeni';
 
   @override
-  String get rdSpread => 'Ekrandaki sayfa';
+  String get rdSpread => 'Ekranda kaç sayfa';
 
   @override
   String get rdSpreadDesc => 'Otomatik: geniş ve yatay ekranda, açık bir kitap gibi karşılıklı iki sayfa gösterir.';
@@ -3960,16 +3960,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get lgmStatusLabel => 'Satır Rehberi:';
+  String get lgmStatusLabel => 'Satır kılavuzu:';
 
   @override
   String get lgmStatusOn => 'Açık';
 
   @override
-  String get lgmStatusHint => 'Satır Rehberi seçeneklerini gösterir';
+  String get lgmStatusHint => 'Satır kılavuzu seçeneklerini gösterir';
 
   @override
-  String get lgmTitle => 'Satır Rehberi';
+  String get lgmTitle => 'Satır kılavuzu';
 
   @override
   String get lgmCollapse => 'Kapat';
@@ -3990,5 +3990,5 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lgmDimNone => 'Yok';
 
   @override
-  String get lgmTurnOff => 'Satır Rehberini kapat';
+  String get lgmTurnOff => 'Satır kılavuzunu kapat';
 }
