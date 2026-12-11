@@ -13,6 +13,7 @@ import '../library/import_service.dart';
 import 'catalog_models.dart';
 import 'classics_catalog.dart';
 import 'starter_books.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// The toast for a catalog failure.
 String catalogErrorText(AppLocalizations l10n, Object error) => switch (error) {
@@ -35,7 +36,7 @@ Future<String?> addStarterBookWithFeedback(
       context,
       ref.read(addStarterBookProvider)(book),
       label: l10n.ob4BookAdding,
-      grace: const Duration(milliseconds: 250),
+      grace: KaMotion.progressGrace,
     );
     Haptics.press();
     if (context.mounted) {

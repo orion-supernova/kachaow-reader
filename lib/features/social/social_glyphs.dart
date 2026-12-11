@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_icons.dart';
-import '../../models/app_settings.dart';
 
 /// Phosphor glyphs for friends and accounts, as plain code points (see
-/// core/theme/phosphor_glyphs.dart for why), with Material fallbacks for
-/// the classic icon style.
+/// core/theme/phosphor_glyphs.dart for why): the brand logos the sign-in
+/// buttons draw.
 abstract final class SocialGlyphs {
   static const _r = 'PhosphorRegular';
   static const _f = 'PhosphorFill';
@@ -29,23 +28,16 @@ abstract final class SocialGlyphs {
   static const googleLogo = IconData(0xe292, fontFamily: _r, fontPackage: _pkg);
 }
 
+/// The friends and account glyphs, in the user's icon style (they live
+/// in the app's icon registry, [AppIconSet]).
 extension SocialIcons on BuildContext {
-  bool get _phosphor => icons.style == AppIconStyle.phosphor;
-
-  IconData get navFriends =>
-      _phosphor ? SocialGlyphs.users : Icons.people_outline_rounded;
-  IconData get navFriendsActive =>
-      _phosphor ? SocialGlyphs.usersFill : Icons.people_rounded;
-  IconData get addFriendIcon =>
-      _phosphor ? SocialGlyphs.userPlus : Icons.person_add_alt_rounded;
-  IconData get qrIcon =>
-      _phosphor ? SocialGlyphs.qrCode : Icons.qr_code_rounded;
-  IconData get linkIcon => _phosphor ? SocialGlyphs.link : Icons.link_rounded;
-  IconData get blockIcon => _phosphor ? SocialGlyphs.prohibit : Icons.block;
-  IconData get reportIcon =>
-      _phosphor ? SocialGlyphs.flag : Icons.outlined_flag_rounded;
-  IconData get muteIcon =>
-      _phosphor ? SocialGlyphs.bellSlash : Icons.notifications_off_outlined;
-  IconData get signOutIcon =>
-      _phosphor ? SocialGlyphs.signOut : Icons.logout_rounded;
+  IconData get navFriends => icons.friends;
+  IconData get navFriendsActive => icons.friendsFilled;
+  IconData get addFriendIcon => icons.addFriend;
+  IconData get qrIcon => icons.qrCode;
+  IconData get linkIcon => icons.link;
+  IconData get blockIcon => icons.block;
+  IconData get reportIcon => icons.report;
+  IconData get muteIcon => icons.mute;
+  IconData get signOutIcon => icons.signOut;
 }

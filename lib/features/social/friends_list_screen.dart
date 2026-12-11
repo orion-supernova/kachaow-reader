@@ -16,6 +16,7 @@ import 'social_glyphs.dart';
 import 'social_models.dart';
 import 'social_providers.dart';
 import 'social_widgets.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// Everyone you are friends with, requests you sent, and people you
 /// blocked. Each friend opens a sheet: mute, remove, block, report.
@@ -241,7 +242,7 @@ class _FriendActionsSheet extends ConsumerWidget {
                 KaListRow(
                   leading: KaIconBadge(
                     icon: context.muteIcon,
-                    color: const Color(0xFF6B7280),
+                    color: KaPigments.slate,
                   ),
                   title: friend.muted ? l10n.socialUnmute : l10n.socialMute,
                   subtitle: friend.muted ? null : l10n.socialMuteDesc,
@@ -255,7 +256,7 @@ class _FriendActionsSheet extends ConsumerWidget {
                 KaListRow(
                   leading: KaIconBadge(
                     icon: context.icons.close,
-                    color: const Color(0xFFC49230),
+                    color: KaPigments.ochre,
                   ),
                   title: l10n.socialRemoveFriend,
                   subtitle: l10n.socialRemoveDesc,
@@ -284,7 +285,7 @@ class _FriendActionsSheet extends ConsumerWidget {
                 KaListRow(
                   leading: KaIconBadge(
                     icon: context.blockIcon,
-                    color: const Color(0xFF9B2C2C),
+                    color: KaPigments.oxblood,
                   ),
                   title: l10n.socialBlock,
                   subtitle: l10n.socialBlockDesc,
@@ -308,7 +309,7 @@ class _FriendActionsSheet extends ConsumerWidget {
                 KaListRow(
                   leading: KaIconBadge(
                     icon: context.reportIcon,
-                    color: const Color(0xFF9B2C2C),
+                    color: KaPigments.oxblood,
                   ),
                   title: l10n.socialReport,
                   destructive: true,

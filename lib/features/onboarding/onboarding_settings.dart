@@ -14,6 +14,7 @@ import 'onboarding_flow.dart';
 import 'onboarding_kit.dart';
 import 'onboarding_state.dart';
 import 'steps_personal.dart' show kReminderTimes;
+import '../../core/theme/ka_pigments.dart';
 
 /// Settings rows owned by onboarding: replay the tour, redo the
 /// personalisation, and (unless [includeReminder] is off, when the reminder
@@ -41,7 +42,7 @@ class TourSettingsGroup extends ConsumerWidget {
           key: const ValueKey('settings-replay-tour'),
           leading: KaIconBadge(
             icon: KaGlyphs.handPointingFill,
-            color: const Color(0xFFE0703F),
+            color: KaPigments.persimmon,
           ),
           title: l10n.ob4ReplayTour,
           subtitle: l10n.ob4ReplayTourLine,
@@ -51,7 +52,7 @@ class TourSettingsGroup extends ConsumerWidget {
           key: const ValueKey('settings-redo-personal'),
           leading: KaIconBadge(
             icon: KaGlyphs.paletteFill,
-            color: const Color(0xFF3B9878),
+            color: KaPigments.sea,
           ),
           title: l10n.ob4RedoPersonal,
           subtitle: l10n.ob4RedoPersonalLine,
@@ -80,10 +81,7 @@ class GoalReminderRow extends ConsumerWidget {
     );
     return KaListRow(
       key: const ValueKey('settings-reminder'),
-      leading: KaIconBadge(
-        icon: KaGlyphs.bellFill,
-        color: const Color(0xFFD2577E),
-      ),
+      leading: KaIconBadge(icon: KaGlyphs.bellFill, color: KaPigments.rose),
       title: l10n.ob4ReminderRow,
       value: reminder.enabled ? time : l10n.ob4Off,
       onTap: () =>

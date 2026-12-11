@@ -25,6 +25,7 @@ import 'club_models.dart';
 import 'club_nudges.dart';
 import 'club_providers.dart';
 import 'club_widgets.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// Picks a new club book from the library and, after a word about what
 /// changes, starts it for everyone. Owner and moderators only.
@@ -247,7 +248,7 @@ class _ClubSettingsScreenState extends ConsumerState<ClubSettingsScreen> {
             KaListRow(
               leading: KaIconBadge(
                 icon: context.qrIcon,
-                color: const Color(0xFF8E5BA8),
+                color: KaPigments.plum,
               ),
               title: l10n.clubInvite,
               value: formatClubCode(club.inviteCode),
@@ -261,7 +262,7 @@ class _ClubSettingsScreenState extends ConsumerState<ClubSettingsScreen> {
               KaListRow(
                 leading: KaIconBadge(
                   icon: context.icons.retry,
-                  color: const Color(0xFFC49230),
+                  color: KaPigments.ochre,
                 ),
                 title: l10n.clubResetLink,
                 onTap: () => _resetLink(club),
@@ -338,8 +339,7 @@ class _ClubSettingsScreenState extends ConsumerState<ClubSettingsScreen> {
               KaListRow(
                 title: l10n.clubReportClub,
                 destructive: true,
-                onTap: () =>
-                    showClubReportSheet(context, clubId: club.id),
+                onTap: () => showClubReportSheet(context, clubId: club.id),
               ),
             KaListRow(
               title: l10n.clubLeave,
@@ -388,7 +388,11 @@ class _MemberRow extends StatelessWidget {
         ? l10n.clubNotStarted
         : pctLabel(l10n, m.progressPct!);
     return KaListRow(
-      leading: SocialAvatar(name: m.person.name, seed: m.person.userId, size: 36),
+      leading: SocialAvatar(
+        name: m.person.name,
+        seed: m.person.userId,
+        size: 36,
+      ),
       title: m.me ? l10n.clubYouNamed(m.person.name) : m.person.name,
       subtitle: [?role, '@${m.person.username}'].join(' · '),
       value: progress,
@@ -448,7 +452,10 @@ class _MemberActionsSheet extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(p.name, style: ka.ui(size: 18, weight: FontWeight.w700)),
+                      Text(
+                        p.name,
+                        style: ka.ui(size: 18, weight: FontWeight.w700),
+                      ),
                       Text(
                         '@${p.username}',
                         style: ka.ui(size: 13.5, color: ka.inkMuted),
@@ -466,7 +473,7 @@ class _MemberActionsSheet extends ConsumerWidget {
                   KaListRow(
                     leading: KaIconBadge(
                       icon: context.icons.check,
-                      color: const Color(0xFF3B7A6B),
+                      color: KaPigments.teal,
                     ),
                     title: l10n.clubMakeModerator,
                     subtitle: l10n.clubMakeModeratorDesc,
@@ -479,7 +486,7 @@ class _MemberActionsSheet extends ConsumerWidget {
                   KaListRow(
                     leading: KaIconBadge(
                       icon: context.icons.close,
-                      color: const Color(0xFF6B7280),
+                      color: KaPigments.slate,
                     ),
                     title: l10n.clubRemoveModerator,
                     onTap: () => run(
@@ -491,7 +498,7 @@ class _MemberActionsSheet extends ConsumerWidget {
                   KaListRow(
                     leading: KaIconBadge(
                       icon: context.navFriendsActive,
-                      color: const Color(0xFF4A79CF),
+                      color: KaPigments.blue,
                     ),
                     title: l10n.clubMakeOwner,
                     onTap: () async {
@@ -512,7 +519,7 @@ class _MemberActionsSheet extends ConsumerWidget {
                 KaListRow(
                   leading: KaIconBadge(
                     icon: context.blockIcon,
-                    color: const Color(0xFF9B2C2C),
+                    color: KaPigments.oxblood,
                   ),
                   title: l10n.clubRemoveMember,
                   subtitle: l10n.clubRemoveMemberDesc,

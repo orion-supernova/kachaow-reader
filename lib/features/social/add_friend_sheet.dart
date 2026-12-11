@@ -146,19 +146,13 @@ class _AddFriendSheetState extends ConsumerState<_AddFriendSheet> {
                   padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Text(
                     _message ?? l10n.socialFindNote,
-                    style: ka
-                        .ui(size: 13, color: ka.inkMuted)
-                        .copyWith(height: 1.35),
+                    style: ka.marginNoteSmall,
                   ),
                 ),
                 if (found != null) ...[
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-                    decoration: BoxDecoration(
-                      color: ka.surface,
-                      borderRadius: BorderRadius.circular(KaTheme.radiusGroup),
-                    ),
+                  KaRuledPanel(
+                    padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
                     child: Row(
                       children: [
                         SocialAvatar(

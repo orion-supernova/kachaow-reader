@@ -212,16 +212,14 @@ class _ClubBookCardState extends ConsumerState<ClubBookCard> {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(KaRadius.lg),
-        boxShadow: KaShadows.card(ka),
-      ),
+    return KaRuledPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [header, const SizedBox(height: 16), actions],
+        children: [
+          header,
+          const SizedBox(height: KaSpace.l),
+          actions,
+        ],
       ),
     );
   }
@@ -230,10 +228,7 @@ class _ClubBookCardState extends ConsumerState<ClubBookCard> {
 /// Picks a book from the library (newest first, the one you're reading
 /// on top). Null when cancelled. An empty library offers Free classics.
 Future<Book?> pickLibraryBook(BuildContext context, {required String title}) =>
-    showKaSheet<Book>(
-      context,
-      builder: (_) => _BookPickerSheet(title: title),
-    );
+    showKaSheet<Book>(context, builder: (_) => _BookPickerSheet(title: title));
 
 class _BookPickerSheet extends ConsumerWidget {
   const _BookPickerSheet({required this.title});
@@ -308,10 +303,7 @@ class _BookPickerSheet extends ConsumerWidget {
                                     b.author,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: ka.ui(
-                                      size: 13,
-                                      color: ka.inkMuted,
-                                    ),
+                                    style: ka.ui(size: 13, color: ka.inkMuted),
                                   ),
                               ],
                             ),

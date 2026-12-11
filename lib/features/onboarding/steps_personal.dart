@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants.dart';
 import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
@@ -16,6 +17,7 @@ import '../../core/widgets/ka_app_mark.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
+import '../library/cover_generator.dart';
 import '../library/import_flow.dart';
 import '../pro/pro_badge.dart';
 import '../pro/pro_glyphs.dart';
@@ -27,6 +29,7 @@ import '../settings/previews/preview_paint.dart';
 import 'goal_reminders.dart';
 import 'onboarding_kit.dart';
 import 'sample_book.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// The make-it-yours steps: goal and favourite mode, look and language,
 /// reading-speed calibration, the reminder ask, and the first book.
@@ -116,7 +119,7 @@ class RhythmStep extends ConsumerWidget {
                 title: surfaceTitle(l10n, r),
                 subtitle: surfaceLine(l10n, r),
                 leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(KaRadius.button),
                   child: SizedBox(
                     width: 58,
                     height: 44,
@@ -201,10 +204,9 @@ class LookStep extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // A live sample of the page with the current choices.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              color: look.paper,
+          ObStage(
+            color: look.paper,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,18 +318,13 @@ class _ThemeSwatch extends StatelessWidget {
       height: 44,
       decoration: BoxDecoration(
         color: theme.canvas,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.hairline, width: 1),
+        borderRadius: BorderRadius.circular(KaRadius.button),
+        border: Border.all(color: theme.hairline, width: KaRules.rule),
       ),
       alignment: Alignment.center,
       child: Text(
         'Aa',
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: theme.ink,
-        ),
+        style: theme.display(size: 17, weight: FontWeight.w600),
       ),
     );
   }
@@ -370,15 +367,15 @@ class _PageSwatch extends StatelessWidget {
         child: Column(
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+              duration: KaMotion.quick,
               width: 48,
               height: 52,
               decoration: BoxDecoration(
                 color: paper,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(KaRadius.button),
                 border: Border.all(
-                  color: selected ? ka.accent : ka.ink.withValues(alpha: 0.12),
-                  width: selected ? 2 : 1,
+                  color: selected ? ka.ink : ka.ink.withValues(alpha: 0.18),
+                  width: selected ? KaRules.heavy : KaRules.hairline,
                 ),
               ),
               alignment: Alignment.center,
@@ -386,14 +383,7 @@ class _PageSwatch extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Center(
-                    child: Text(
-                      'Aa',
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 15,
-                        color: ink,
-                      ),
-                    ),
+                    child: Text('Aa', style: ka.serif(size: 15, color: ink)),
                   ),
                   if (pro)
                     const Positioned(
@@ -404,15 +394,23 @@ class _PageSwatch extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: KaSpace.xs + 1),
             ExcludeSemantics(
-              child: Text(
-                label,
-                style: ka.ui(
-                  size: 11.5,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? ka.ink : ka.inkMuted,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    const KaPivotDot(size: KaRules.dot - 2),
+                    const SizedBox(width: KaSpace.xs),
+                  ],
+                  Text(
+                    context.upper(label),
+                    style: ka.smallCaps(
+                      size: 11,
+                      color: selected ? ka.ink : ka.inkMuted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -546,7 +544,7 @@ class _SpeedStepState extends ConsumerState<SpeedStep> {
     final reading = _phase == _SpeedPhase.reading;
     final textBlock = AnimatedOpacity(
       opacity: _phase == _SpeedPhase.ready ? 0.0 : 1.0,
-      duration: const Duration(milliseconds: 260),
+      duration: KaMotion.ease,
       child: Text(
         passage,
         style: readingTextStyle(
@@ -558,10 +556,9 @@ class _SpeedStepState extends ConsumerState<SpeedStep> {
       ),
     );
 
-    final card = ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        color: look.paper,
+    final card = ObStage(
+      color: look.paper,
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Stack(
           children: [
@@ -581,12 +578,11 @@ class _SpeedStepState extends ConsumerState<SpeedStep> {
                       Text(
                         _tooFast ? l10n.ob4SpeedTooFast : l10n.ob4SpeedHidden,
                         textAlign: TextAlign.center,
-                        style: ka
-                            .ui(
-                              size: 14,
-                              color: look.ink.withValues(alpha: 0.7),
-                            )
-                            .copyWith(height: 1.35),
+                        style: ka.serif(
+                          size: 15,
+                          color: look.ink.withValues(alpha: 0.7),
+                          style: FontStyle.italic,
+                        ),
                       ),
                     ],
                   ),
@@ -598,43 +594,26 @@ class _SpeedStepState extends ConsumerState<SpeedStep> {
     );
 
     final result = _phase == _SpeedPhase.result
-        ? Container(
+        ? Padding(
             key: const ValueKey('ob-speed-result'),
-            margin: const EdgeInsets.only(top: 14),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: ka.surface,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Icon(KaGlyphs.gaugeFill, size: 28, color: ka.accent),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.ob4SpeedResult(_measured),
-                        style: ka
-                            .ui(size: 16, weight: FontWeight.w700)
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        l10n.ob4SpeedResultBody(suggestedKaChaowWpm(_measured)),
-                        style: ka
-                            .ui(size: 13, color: ka.inkMuted)
-                            .copyWith(height: 1.35),
-                      ),
-                    ],
+            padding: const EdgeInsets.only(top: KaSpace.m),
+            child: KaRuledPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.ob4SpeedResult(_measured),
+                    style: ka.tabular(
+                      ka.display(size: 22, weight: FontWeight.w500),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: KaSpace.xs),
+                  Text(
+                    l10n.ob4SpeedResultBody(suggestedKaChaowWpm(_measured)),
+                    style: ka.marginNote,
+                  ),
+                ],
+              ),
             ),
           )
         : const SizedBox.shrink();
@@ -760,13 +739,15 @@ class _NotificationMock extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final glass = KaGlass(
-      borderRadius: BorderRadius.circular(22),
-      tint: ka.surfaceRaised,
-      opacity: 0.92,
-      shadow: true,
+    // The notification as a slip of paper laid on the page.
+    final glass = DecoratedBox(
+      decoration: BoxDecoration(
+        color: ka.surfaceRaised,
+        borderRadius: BorderRadius.circular(KaRadius.xs),
+        boxShadow: KaShadows.of(ka, KaElevation.floating),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(KaSpace.m + 2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -783,19 +764,16 @@ class _NotificationMock extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ka.ui(size: 14.5, weight: FontWeight.w700),
+                          style: ka
+                              .serif(size: 15)
+                              .copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
-                      Text(time, style: ka.ui(size: 12, color: ka.inkFaint)),
+                      Text(time, style: ka.tabular(ka.marginNoteSmall)),
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    body,
-                    style: ka
-                        .ui(size: 13.5, color: ka.inkMuted)
-                        .copyWith(height: 1.3),
-                  ),
+                  Text(body, style: ka.serif(size: 14, color: ka.inkMuted)),
                 ],
               ),
             ),
@@ -811,10 +789,7 @@ class _NotificationMock extends StatelessWidget {
         children: [
           if (c.maxHeight >
               190 * MediaQuery.textScalerOf(context).scale(1)) ...[
-            Text(
-              time,
-              style: ka.display(size: 44).copyWith(color: ka.inkMuted),
-            ),
+            Text(time, style: ka.displayNumeral(44, color: ka.inkMuted)),
             const SizedBox(height: 18),
           ],
           IntrinsicHeight(child: glass),
@@ -831,8 +806,8 @@ class _NotificationMock extends StatelessWidget {
                 ? note
                 : TweenAnimationBuilder<double>(
                     tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 650),
-                    curve: Curves.easeOutBack,
+                    duration: KaMotion.draw,
+                    curve: KaMotion.pop,
                     builder: (_, v, child) => Opacity(
                       opacity: v.clamp(0, 1),
                       child: Transform.translate(
@@ -929,106 +904,72 @@ class _FirstBookStepState extends ConsumerState<FirstBookStep> {
       required String title,
       required String line,
       required VoidCallback onTap,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: KaPressable(
-        key: key,
-        onTap: onTap,
-        pressedScale: 0.98,
-        borderRadius: BorderRadius.circular(18),
-        semanticLabel: title,
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: ka.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: ka.ink.withValues(alpha: 0.06)),
-          ),
-          child: Row(
-            children: [
-              KaIconBadge(icon: glyph, color: hue, size: 40),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: ka.ui(size: 16, weight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      line,
-                      style: ka
-                          .ui(size: 13, color: ka.inkMuted)
-                          .copyWith(height: 1.3),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(context.icons.chevronRight, size: 16, color: ka.inkFaint),
-            ],
-          ),
-        ),
-      ),
+    }) => KaListRow(
+      key: key,
+      leading: KaIconBadge(icon: glyph, color: hue, size: 34),
+      title: title,
+      subtitle: line,
+      onTap: onTap,
     );
 
     return ObStepFrame(
       eyebrow: l10n.ob4AlmostEyebrow,
       title: l10n.ob4BookTitle,
       body: l10n.ob4BookBody,
+      dropCap: true,
       scrollable: true,
+      visual: _FirstBookShelf(title: added ?? l10n.ob4SampleTitle),
       extra: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (added != null)
-            Container(
+            Padding(
               key: const ValueKey('ob-book-added'),
-              margin: const EdgeInsets.only(bottom: 14),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF3B9878).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-              ),
+              padding: const EdgeInsets.only(bottom: KaSpace.m),
               child: Row(
                 children: [
-                  Icon(
-                    KaGlyphs.checkCircleFill,
-                    color: const Color(0xFF3B9878),
-                  ),
-                  const SizedBox(width: 10),
+                  const KaPivotDot(),
+                  const SizedBox(width: KaSpace.s + 2),
                   Expanded(
                     child: Text(
                       l10n.ob4BookAdded(added),
-                      style: ka.ui(size: 14.5, weight: FontWeight.w600),
+                      style: ka
+                          .serif(size: 16, color: ka.ink)
+                          .copyWith(fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
               ),
             ),
-          option(
-            key: const ValueKey('ob-book-sample'),
-            glyph: KaGlyphs.bookOpenTextFill,
-            hue: const Color(0xFFE0703F),
-            title: l10n.ob4BookSample,
-            line: l10n.ob4BookSampleLine,
-            onTap: _sample,
-          ),
-          option(
-            key: const ValueKey('ob-book-import'),
-            glyph: KaGlyphs.fileArrowUpFill,
-            hue: const Color(0xFF4A79CF),
-            title: l10n.ob4BookImport,
-            line: l10n.ob4BookImportLine,
-            onTap: _import,
+          KaGroup(
+            margin: EdgeInsets.zero,
+            dividerIndent: 50,
+            children: [
+              option(
+                key: const ValueKey('ob-book-sample'),
+                glyph: KaGlyphs.bookOpenTextFill,
+                hue: KaPigments.persimmon,
+                title: l10n.ob4BookSample,
+                line: l10n.ob4BookSampleLine,
+                onTap: _sample,
+              ),
+              option(
+                key: const ValueKey('ob-book-import'),
+                glyph: KaGlyphs.fileArrowUpFill,
+                hue: KaPigments.blue,
+                title: l10n.ob4BookImport,
+                line: l10n.ob4BookImportLine,
+                onTap: _import,
+              ),
+            ],
           ),
           if (_busy)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: KaSpace.m),
               child: Text(
                 l10n.ob4BookAdding,
                 textAlign: TextAlign.center,
-                style: ka.ui(size: 13, color: ka.inkMuted),
+                style: ka.marginNote,
               ),
             ),
         ],
@@ -1040,6 +981,49 @@ class _FirstBookStepState extends ConsumerState<FirstBookStep> {
         large: true,
         expand: true,
         onPressed: widget.onNext,
+      ),
+    );
+  }
+}
+
+/// The first book as an object: a generated jacket for the sample (or the
+/// book you just added), turned a little on its spine and standing on a
+/// plank, under the page's own lamplight.
+class _FirstBookShelf extends StatelessWidget {
+  const _FirstBookShelf({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final h = c.maxHeight.isFinite ? c.maxHeight : 210.0;
+          final bookH = (h - KaShelfPlank.height - KaSpace.l).clamp(
+            90.0,
+            260.0,
+          );
+          final bookW = bookH / 1.5;
+          return Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              SizedBox(
+                width: bookW,
+                height: bookH,
+                child: KaBookObject(
+                  tilt: 0.16,
+                  lift: 1.3,
+                  cover: GeneratedCover(title: title, author: kAppName),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: KaSpace.huge),
+                child: KaShelfPlank(),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

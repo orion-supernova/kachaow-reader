@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
@@ -118,6 +117,11 @@ class _AskSheetState extends ConsumerState<AskSheet> {
   late final AskController _c;
   final _field = TextEditingController();
   final _focus = FocusNode();
+
+  void _onFocus() {
+    if (mounted) setState(() {});
+  }
+
   final _scroll = ScrollController();
   AppLifecycleListener? _lifecycle;
   StreamSubscription<int?>? _speechEnd;
@@ -131,6 +135,8 @@ class _AskSheetState extends ConsumerState<AskSheet> {
   @override
   void initState() {
     super.initState();
+    // The writing line inks in while the field has focus.
+    _focus.addListener(_onFocus);
     _c = AskController(
       book: widget.book,
       position: widget.position,
@@ -162,7 +168,9 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     _field
       ..removeListener(_onField)
       ..dispose();
-    _focus.dispose();
+    _focus
+      ..removeListener(_onFocus)
+      ..dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -198,7 +206,7 @@ class _AskSheetState extends ConsumerState<AskSheet> {
       } else {
         _scroll.animateTo(
           p.maxScrollExtent,
-          duration: const Duration(milliseconds: 220),
+          duration: KaMotion.settle,
           curve: Curves.easeOutCubic,
         );
       }
@@ -447,7 +455,6 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     final busy = _c.busy;
     final canSend = _field.text.trim().isNotEmpty && !busy;
     final remaining = _c.remaining;
-    final dark = ka.brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -464,29 +471,33 @@ class _AskSheetState extends ConsumerState<AskSheet> {
               padding: const EdgeInsets.only(bottom: 6, left: 4),
               child: Text(
                 l10n.askRemaining(remaining),
-                style: ka.ui(size: 12, color: ka.inkMuted),
+                style: ka.marginNoteSmall,
               ),
             ),
-          Container(
+          // A line you write your question on: the pivot dot where the
+          // words go, a rule under them that turns to ink as you type.
+          DecoratedBox(
             decoration: BoxDecoration(
-              color: ka.surfaceRaised.withValues(alpha: dark ? 0.9 : 0.96),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: ka.hairline.withValues(alpha: 0.8),
-                width: 0.8,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.3 : 0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
+              border: Border(
+                bottom: BorderSide(
+                  color: _focus.hasFocus ? ka.ink : ka.inkFaint,
+                  width: _focus.hasFocus ? KaRules.rule : KaRules.hairline,
                 ),
-              ],
+              ),
             ),
-            padding: const EdgeInsets.fromLTRB(16, 2, 4, 2),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: KaSpace.l + 1,
+                    right: KaSpace.s + 2,
+                  ),
+                  child: KaPivotDot(
+                    size: KaRules.dot - 1,
+                    hollow: !_focus.hasFocus && _field.text.isEmpty,
+                  ),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _field,
@@ -498,10 +509,14 @@ class _AskSheetState extends ConsumerState<AskSheet> {
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
                     cursorColor: ka.accent,
-                    style: ka.ui(size: 16),
+                    style: ka.serif(size: 16.5),
                     decoration: InputDecoration(
                       hintText: l10n.askFieldHint,
-                      hintStyle: ka.ui(size: 16, color: ka.inkFaint),
+                      hintStyle: ka.serif(
+                        size: 16.5,
+                        color: ka.inkFaint,
+                        style: FontStyle.italic,
+                      ),
                       counterText: '',
                       filled: false,
                       isCollapsed: true,
@@ -526,8 +541,8 @@ class _AskSheetState extends ConsumerState<AskSheet> {
                         tooltip: l10n.askSend,
                         size: 36,
                         iconSize: 18,
-                        color: canSend ? Colors.white : ka.inkFaint,
-                        background: canSend ? ka.accent : ka.fill,
+                        color: canSend ? ka.canvas : ka.inkFaint,
+                        background: canSend ? ka.ink : null,
                         onPressed: canSend ? _send : null,
                       ),
               ],
@@ -544,7 +559,7 @@ class _AskSheetState extends ConsumerState<AskSheet> {
                   child: Text(
                     l10n.askSpoilerNote,
                     textAlign: TextAlign.center,
-                    style: ka.ui(size: 12, color: ka.inkMuted),
+                    style: ka.marginNoteSmall,
                   ),
                 ),
               ],
@@ -584,25 +599,18 @@ class _Header extends StatelessWidget {
                   Row(
                     children: [
                       KaMark.ask(size: 15, color: ka.ink),
-                      const SizedBox(width: 6),
-                      Text(
-                        context.upper(l10n.askButton),
-                        style: ka
-                            .ui(
-                              size: 11.5,
-                              weight: FontWeight.w700,
-                              color: ka.accent,
-                            )
-                            .copyWith(letterSpacing: 0.9),
-                      ),
+                      const SizedBox(width: KaSpace.s),
+                      Flexible(child: KaSmallCaps(l10n.askButton, size: 12)),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: KaSpace.xs),
                   Text(
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: ka.display(size: 20),
+                    style: ka
+                        .display(size: 23, weight: FontWeight.w500)
+                        .copyWith(height: 1.15),
                   ),
                 ],
               ),
@@ -616,7 +624,7 @@ class _Header extends StatelessWidget {
               color: ka.inkMuted,
               onPressed: onClear,
             ),
-          ReaderCloseButton(tooltip: l10n.rs2Close),
+          KaCloseButton(tooltip: l10n.rs2Close),
         ],
       ),
     );
@@ -644,28 +652,24 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    final bubble = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-      decoration: BoxDecoration(
-        color: reader
-            ? ka.accent.withValues(alpha: dark ? 0.24 : 0.13)
-            : ka.surfaceRaised.withValues(alpha: dark ? 0.7 : 0.8),
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(18),
-          topRight: const Radius.circular(18),
-          bottomLeft: Radius.circular(reader ? 18 : 6),
-          bottomRight: Radius.circular(reader ? 6 : 18),
-        ),
-        border: reader
-            ? null
-            : Border.all(color: ka.hairline.withValues(alpha: 0.6), width: 0.6),
-      ),
-      child: Text(
-        text,
-        style: ka.ui(size: 15.5, color: ka.ink).copyWith(height: 1.4),
-      ),
-    );
+    // Your question is set like a line pencilled in the margin (italic,
+    // ruled off on the trailing side); the companion's words are plain
+    // serif on the page.
+    final bubble = reader
+        ? Container(
+            padding: const EdgeInsets.only(right: KaSpace.m),
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(color: ka.accent, width: KaRules.heavy),
+              ),
+            ),
+            child: Text(
+              text,
+              textAlign: TextAlign.right,
+              style: ka.serif(size: 16, style: FontStyle.italic),
+            ),
+          )
+        : Text(text, style: ka.serif(size: 16).copyWith(height: 1.5));
     return Semantics(
       container: true,
       label: '$label: $text',
@@ -682,8 +686,11 @@ class _Bubble extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(top: 8, right: 8),
-                      child: Icon(AskGlyphs.chat, size: 18, color: ka.accent),
+                      padding: const EdgeInsets.only(
+                        top: KaSpace.xxs,
+                        right: KaSpace.s + 2,
+                      ),
+                      child: KaMark.ask(size: 18, color: ka.ink),
                     ),
                     Flexible(child: bubble),
                   ],
@@ -738,7 +745,7 @@ class _Answer extends ConsumerWidget {
           child: AnimatedSize(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 160),
+                : KaMotion.quick,
             curve: Curves.easeOut,
             alignment: Alignment.topLeft,
             child: Text(
@@ -800,14 +807,15 @@ class _Thinking extends StatelessWidget {
         children: [
           const KaLoader(size: 6),
           const SizedBox(width: 10),
-          Text(label, style: ka.ui(size: 14, color: ka.inkMuted)),
+          Text(label, style: ka.marginNote),
         ],
       ),
     );
   }
 }
 
-/// The three ready-made questions, as soft outlined pills.
+/// The three ready-made questions, set as an index: each led by the Ask
+/// mark, hairlines between them.
 class _QuickPrompts extends StatelessWidget {
   const _QuickPrompts({
     required this.prompts,
@@ -822,47 +830,40 @@ class _QuickPrompts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (prompt, text) in prompts)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8, left: 26),
+            padding: const EdgeInsets.only(left: KaSpace.xxl + 4),
             child: KaPressable(
               onTap: enabled ? () => onTap(prompt, text) : null,
               semanticLabel: text,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: ka.surfaceRaised.withValues(alpha: dark ? 0.55 : 0.7),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: ka.accent.withValues(alpha: 0.35),
-                    width: 0.9,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    KaMark.ask(size: 16, color: ka.ink),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        text,
-                        style: ka.ui(
-                          size: 14.5,
-                          weight: FontWeight.w500,
-                          color: enabled ? ka.ink : ka.inkFaint,
+              pressedScale: 1,
+              pressedOpacity: 0.55,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
+                    child: Row(
+                      children: [
+                        KaMark.ask(size: 16, color: ka.ink),
+                        const SizedBox(width: KaSpace.s + 2),
+                        Flexible(
+                          child: Text(
+                            text,
+                            style: ka.serif(
+                              size: 16,
+                              color: enabled ? ka.ink : ka.inkFaint,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const KaRule.hairline(),
+                ],
               ),
             ),
           ),
@@ -889,28 +890,16 @@ class _InlineNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-      decoration: BoxDecoration(
-        color: ka.surfaceRaised.withValues(alpha: dark ? 0.75 : 0.85),
-        borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-        border: Border.all(
-          color: ka.hairline.withValues(alpha: 0.7),
-          width: 0.6,
-        ),
-      ),
+    return KaRuledPanel(
+      padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (title != null) ...[
-            Text(title!, style: ka.ui(size: 15, weight: FontWeight.w700)),
-            const SizedBox(height: 3),
+            Text(title!, style: ka.display(size: 18, weight: FontWeight.w500)),
+            const SizedBox(height: KaSpace.xs),
           ],
-          Text(
-            text,
-            style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.4),
-          ),
+          Text(text, style: ka.serif(size: 15, color: ka.inkMuted)),
           const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerLeft,
@@ -943,42 +932,17 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    return Column(
-      children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: ka.accent.withValues(alpha: dark ? 0.16 : 0.09),
-          ),
-          child: Center(child: KaMark.ask(size: 28, color: ka.ink)),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: ka.ui(size: 17, weight: FontWeight.w700),
-        ),
-        const SizedBox(height: 6),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 340),
-          child: Text(
-            body,
-            textAlign: TextAlign.center,
-            style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.45),
-          ),
-        ),
-        if (action != null) ...[
-          const SizedBox(height: 16),
-          KaButton(
-            label: action!,
-            style: KaButtonStyle.tonal,
-            onPressed: onAction,
-          ),
-        ],
-      ],
+    return KaEmptyState(
+      title: title,
+      message: body,
+      art: KaMark.ask(size: 40, color: ka.ink),
+      action: action == null
+          ? null
+          : KaButton(
+              label: action!,
+              style: KaButtonStyle.tonal,
+              onPressed: onAction,
+            ),
     );
   }
 }

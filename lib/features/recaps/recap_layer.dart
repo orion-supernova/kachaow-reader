@@ -10,7 +10,6 @@ import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../pro/pro_badge.dart';
 import '../reader/paged/book_layout.dart';
-import '../reader/reader_sheet_kit.dart';
 import 'recap_channel.dart';
 import 'recap_prompts.dart';
 import 'recap_providers.dart';
@@ -232,7 +231,7 @@ class _RecapLayerState extends ConsumerState<RecapLayer> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
           child: AnimatedSwitcher(
-            duration: Duration(milliseconds: reduce ? 0 : 260),
+            duration: reduce ? Duration.zero : KaMotion.ease,
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, anim) => FadeTransition(
@@ -274,25 +273,15 @@ class _WelcomeBackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return Semantics(
       container: true,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
-        decoration: BoxDecoration(
-          color: ka.surfaceRaised,
-          borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-          border: Border.all(
-            color: ka.hairline.withValues(alpha: 0.7),
-            width: 0.6,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.4 : 0.12),
-              blurRadius: 24,
-              offset: const Offset(0, 10),
-            ),
-          ],
+      // A slip of paper laid on the page: the popover material.
+      child: KaPopover(
+        padding: const EdgeInsets.fromLTRB(
+          KaSpace.l,
+          KaSpace.m + 2,
+          KaSpace.s,
+          KaSpace.s + 2,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,15 +290,7 @@ class _WelcomeBackCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: ka.accent.withValues(alpha: dark ? 0.18 : 0.1),
-                  ),
-                  child: Center(child: KaMark.ask(size: 19, color: ka.ink)),
-                ),
+                KaIconBadge(mark: KaMarkKind.ask, color: ka.accent, size: 34),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -320,7 +301,10 @@ class _WelcomeBackCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               title,
-                              style: ka.ui(size: 16, weight: FontWeight.w700),
+                              style: ka.display(
+                                size: 18,
+                                weight: FontWeight.w500,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -333,14 +317,12 @@ class _WelcomeBackCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         body,
-                        style: ka
-                            .ui(size: 13.5, color: ka.inkMuted)
-                            .copyWith(height: 1.4),
+                        style: ka.serif(size: 14.5, color: ka.inkMuted),
                       ),
                     ],
                   ),
                 ),
-                ReaderCloseButton(tooltip: secondary, onTap: onSecondary),
+                KaCloseButton(tooltip: secondary, onPressed: onSecondary),
               ],
             ),
             const SizedBox(height: 10),
@@ -387,23 +369,12 @@ class _ChapterEndPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-      decoration: BoxDecoration(
-        color: ka.surfaceRaised,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: ka.hairline.withValues(alpha: 0.7),
-          width: 0.6,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.35 : 0.1),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+    return KaPopover(
+      padding: const EdgeInsets.fromLTRB(
+        KaSpace.m + 2,
+        KaSpace.xs,
+        KaSpace.xs,
+        KaSpace.xs,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -415,15 +386,12 @@ class _ChapterEndPill extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: ka.ui(size: 14, weight: FontWeight.w500),
+              style: ka.serif(size: 15),
             ),
           ),
           const SizedBox(width: 6),
           KaButton(label: action, style: KaButtonStyle.plain, onPressed: onTap),
-          ReaderCloseButton(
-            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-            onTap: onClose,
-          ),
+          KaCloseButton(onPressed: onClose),
         ],
       ),
     );

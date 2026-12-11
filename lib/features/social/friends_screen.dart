@@ -33,6 +33,7 @@ import 'social_glyphs.dart';
 import 'social_models.dart';
 import 'social_providers.dart';
 import 'social_widgets.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// The Friends tab: who is reading or listening right now, and to what,
 /// like a music app's friend activity. Requests waiting for you sit on top;
@@ -192,15 +193,7 @@ class _SignedOutView extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: ka.accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: ka.accent),
-          ),
+          KaIconBadge(icon: icon, color: ka.accent, size: 34),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -447,7 +440,7 @@ class _Divider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(left: indent),
-    child: Container(height: 0.6, color: KaTheme.of(context).hairline),
+    child: const KaRule.hairline(),
   );
 }
 
@@ -630,14 +623,7 @@ class FeedRow extends ConsumerWidget {
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(
                               padding: const EdgeInsets.only(right: 5),
-                              child: Container(
-                                width: 7,
-                                height: 7,
-                                decoration: BoxDecoration(
-                                  color: ka.accent,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
+                              child: const KaPivotDot(),
                             ),
                           ),
                         TextSpan(text: '${_line(l10n)} · '),
@@ -727,7 +713,7 @@ class _ShareActivityCardState extends ConsumerState<_ShareActivityCard> {
       child: KaListRow(
         leading: KaIconBadge(
           icon: context.navFriendsActive,
-          color: const Color(0xFF3B7A6B),
+          color: KaPigments.teal,
         ),
         title: l10n.socialShareActivity,
         subtitle: l10n.socialShareActivityDesc,

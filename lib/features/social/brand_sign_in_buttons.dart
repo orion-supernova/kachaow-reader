@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import '../../core/theme/ka_brand_colors.dart';
 
 /// Sign-in buttons that follow each provider's own design rules, not the
 /// app's button style (App Review guideline 4.8 / Apple HIG "Sign in with
@@ -61,9 +62,15 @@ class GoogleSignInButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fill = dark ? const Color(0xFF131314) : Colors.white;
-    final stroke = dark ? const Color(0xFF8E918F) : const Color(0xFF747775);
-    final ink = dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F);
+    final fill = dark
+        ? KaBrandColors.googleDarkFill
+        : KaBrandColors.googleLightFill;
+    final stroke = dark
+        ? KaBrandColors.googleDarkStroke
+        : KaBrandColors.googleLightStroke;
+    final ink = dark
+        ? KaBrandColors.googleDarkText
+        : KaBrandColors.googleLightText;
     return _Busy(
       busy: busy,
       dark: dark,
@@ -98,18 +105,7 @@ class GoogleSignInButton extends StatelessWidget {
                         label,
                         maxLines: 2,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Roboto',
-                          fontFamilyFallback: const [
-                            '.SF Pro Text',
-                            'Helvetica Neue',
-                          ],
-                          fontWeight: FontWeight.w500,
-                          fontSize: 16,
-                          height: 1.25,
-                          color: ink,
-                          decoration: TextDecoration.none,
-                        ),
+                        style: KaBrandColors.googleLabel(ink),
                       ),
                     ),
                   ],

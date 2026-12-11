@@ -11,8 +11,9 @@ import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_app_mark.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
+import '../../models/highlight_color.dart';
 import '../../providers.dart';
-import '../pro/paywall_screen.dart' show FlashWord, NightPanel;
+import '../pro/paywall_screen.dart' show FlashWord;
 import '../pro/pro_badge.dart';
 import '../pro/pro_glyphs.dart';
 import '../reader/paged/page_turn.dart';
@@ -21,6 +22,7 @@ import '../settings/previews/mode_previews.dart';
 import '../settings/previews/page_turn_previews.dart';
 import '../settings/previews/preview_paint.dart';
 import 'onboarding_kit.dart';
+import '../../core/format/letter_case.dart';
 
 /// The show-and-try steps: welcome and the four ways to read, each a live
 /// demo drawn by the reader's own painters.
@@ -44,6 +46,7 @@ class WelcomeStep extends ConsumerWidget {
       eyebrow: tour ? l10n.ob4TourEyebrow : null,
       title: tour ? l10n.ob4TourTitle : l10n.ob4WelcomeTitle,
       body: l10n.ob4WelcomeBody,
+      dropCap: !tour,
       visual: const _WelcomeVisual(),
       extra: tour
           ? null
@@ -73,24 +76,29 @@ class WelcomeStep extends ConsumerWidget {
   }
 }
 
+/// The welcome plate: the app's mark, the four ways to read flashing one
+/// word at a time on the pivot (as Speed mode shows a book), and the name
+/// in small capitals between rules, printed on the page's own paper.
 class _WelcomeVisual extends StatelessWidget {
   const _WelcomeVisual();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final ka = KaTheme.of(context);
     return LayoutBuilder(
       builder: (context, c) {
         final h = c.maxHeight.isFinite ? c.maxHeight : 260.0;
         final small = h < 240;
-        final reduce = MediaQuery.disableAnimationsOf(context);
+        final reduce = KaMotion.reduced(context);
         final mark = KaAppMark(size: small ? 48 : 64);
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: NightPanel(
+        return ObStage(
+          child: KaPaper(
+            color: ka.surface,
+            vignette: false,
             child: SizedBox.expand(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: KaSpace.xl),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -99,15 +107,15 @@ class _WelcomeVisual extends StatelessWidget {
                     else
                       TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0.6, end: 1),
-                        duration: const Duration(milliseconds: 700),
-                        curve: Curves.easeOutBack,
+                        duration: KaMotion.demo,
+                        curve: KaMotion.pop,
                         builder: (_, v, child) => Opacity(
                           opacity: ((v - 0.6) / 0.4).clamp(0, 1),
                           child: Transform.scale(scale: v, child: child),
                         ),
                         child: mark,
                       ),
-                    SizedBox(height: small ? 12 : 22),
+                    SizedBox(height: small ? KaSpace.m : KaSpace.xl),
                     SizedBox(
                       height: small ? 62 : 92,
                       child: FlashWord(
@@ -118,23 +126,16 @@ class _WelcomeVisual extends StatelessWidget {
                           l10n.ob4FlashKaChaow,
                         ],
                         size: small ? 36 : 50,
-                        color: const Color(0xFFF4EFE6),
-                        period: const Duration(milliseconds: 900),
+                        color: ka.ink,
+                        period: KaMotion.linger,
                       ),
                     ),
-                    SizedBox(height: small ? 8 : 16),
-                    Text(
-                      kAppName.toUpperCase(),
-                      style: KaTheme.of(context)
-                          .ui(
-                            size: 11.5,
-                            weight: FontWeight.w700,
-                            color: const Color(
-                              0xFFF4EFE6,
-                            ).withValues(alpha: 0.55),
-                          )
-                          .copyWith(letterSpacing: 2.2),
-                    ),
+                    SizedBox(height: small ? KaSpace.s : KaSpace.l),
+                    const SizedBox(width: 160, child: KaRule.hairline()),
+                    const SizedBox(height: KaSpace.s),
+                    KaSmallCaps(kAppName, size: 12, color: ka.inkMuted),
+                    const SizedBox(height: KaSpace.s),
+                    const SizedBox(width: 160, child: KaRule.hairline()),
                   ],
                 ),
               ),
@@ -240,8 +241,7 @@ class _KaChaowStepState extends ConsumerState<KaChaowStep> {
   }
 }
 
-Color _hintColor(PreviewLook look) =>
-    look.dark ? Colors.white : const Color(0xFF2A2520);
+Color _hintColor(PreviewLook look) => look.ink;
 
 class _PlayPill extends StatelessWidget {
   const _PlayPill({required this.playing, required this.look});
@@ -335,7 +335,7 @@ class _ReadStepState extends ConsumerState<ReadStep>
     ];
     if (_task == t) {
       _task = null;
-      _advance = Timer(const Duration(milliseconds: 500), () {
+      _advance = Timer(KaMotion.dwell, () {
         if (mounted) setState(() => _task = next.isEmpty ? null : next.first);
       });
     }
@@ -540,9 +540,9 @@ class _ReadStepState extends ConsumerState<ReadStep>
                           child: IgnorePointer(
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFF2C94C,
-                                ).withValues(alpha: look.dark ? 0.32 : 0.42),
+                                color: HighlightColor.yellow.ink.withValues(
+                                  alpha: look.dark ? 0.32 : 0.42,
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
@@ -626,38 +626,25 @@ class _ZoneHint extends StatelessWidget {
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 220),
+          duration: KaMotion.settle,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: ka.accent.withValues(alpha: look.dark ? 0.14 : 0.08),
               border: Border.all(
                 color: ka.accent.withValues(alpha: 0.35),
-                width: 1,
+                width: KaRules.hairline,
               ),
-              borderRadius: BorderRadius.circular(6),
             ),
             child: Align(
               alignment: const Alignment(0, 0.86),
               child: label == null
                   ? const SizedBox()
-                  : Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ka.accent,
-                        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                      ),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        style: ka.ui(
-                          size: 11,
-                          weight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
+                  : KaSmallCaps(
+                      label,
+                      size: 11,
+                      maxLines: 1,
+                      dot: true,
+                      color: ka.accent,
                     ),
             ),
           ),
@@ -685,15 +672,16 @@ class _MockChrome extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final ka = KaTheme.of(context);
     final ink = look.ink;
-    Widget bar(List<Widget> children) => KaGlass(
-      borderRadius: BorderRadius.circular(14),
-      tint: look.paper,
-      opacity: 0.9,
-      shadow: true,
+    // The reader's chrome in miniature: bands of the page's paper ruled
+    // off from the text.
+    Widget bar(List<Widget> children, {bool top = true}) => KaBand(
+      color: look.paper,
+      ruleColor: ink.withValues(alpha: 0.3),
+      edge: top ? KaBandEdge.bottom : KaBandEdge.top,
       child: SizedBox(
         height: 34,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: KaSpace.s + 2),
           child: Row(children: children),
         ),
       ),
@@ -703,7 +691,7 @@ class _MockChrome extends StatelessWidget {
       child: IgnorePointer(
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 220),
+          duration: KaMotion.settle,
           child: Column(
             children: [
               bar([
@@ -728,34 +716,20 @@ class _MockChrome extends StatelessWidget {
                 Icon(KaGlyphs.playFill, size: 13, color: ka.accent),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Container(
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: ink.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FractionallySizedBox(
-                      widthFactor: 0.32,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: ka.accent,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
+                  child: KaDotProgress(
+                    value: 0.32,
+                    color: ink,
+                    track: ink.withValues(alpha: 0.15),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   '32%',
-                  style: ka
-                      .ui(size: 11, color: ink.withValues(alpha: 0.7))
-                      .copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                  style: ka.tabular(
+                    ka.serif(size: 11, color: ink.withValues(alpha: 0.7)),
+                  ),
                 ),
-              ]),
+              ], top: false),
             ],
           ),
         ),
@@ -781,48 +755,37 @@ class _TaskChecklist extends StatelessWidget {
       PracticeTask.longPress => l10n.ob4ChipHold,
       PracticeTask.tapMiddle => l10n.ob4ChipMiddle,
     };
+    // A line of small capitals, each task led by its dot: hollow to do,
+    // red while it's the one to try, filled ink once done.
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: KaSpace.l,
+      runSpacing: KaSpace.s,
       children: [
         for (final t in PracticeTask.values)
-          AnimatedContainer(
+          Row(
             key: ValueKey('ob-task-${t.name}'),
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
-            decoration: BoxDecoration(
-              color: done.contains(t)
-                  ? const Color(0xFF3B9878).withValues(alpha: 0.14)
-                  : (t == current
-                        ? ka.accent.withValues(alpha: 0.12)
-                        : ka.fill),
-              borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  done.contains(t)
-                      ? KaGlyphs.checkCircleFill
-                      : KaGlyphs.handTap,
-                  size: 14,
-                  color: done.contains(t)
-                      ? const Color(0xFF3B9878)
-                      : (t == current ? ka.accent : ka.inkMuted),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KaPivotDot(
+                size: KaRules.dot - 1,
+                hollow: !done.contains(t) && t != current,
+                color: done.contains(t)
+                    ? ka.ink
+                    : t == current
+                    ? ka.accent
+                    : ka.inkFaint,
+              ),
+              const SizedBox(width: KaSpace.xs + 2),
+              Text(
+                context.upper(label(t)),
+                style: ka.smallCaps(
+                  size: 12,
+                  color: done.contains(t) || t == current
+                      ? ka.ink
+                      : ka.inkMuted,
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  label(t),
-                  style: ka.ui(
-                    size: 12.5,
-                    weight: FontWeight.w600,
-                    color: done.contains(t) || t == current
-                        ? ka.ink
-                        : ka.inkMuted,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
       ],
     );
@@ -942,38 +905,27 @@ class _VoiceTiers extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ka = KaTheme.of(context);
-    Widget pill(String text, {bool pro = false}) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: pro ? ka.accent.withValues(alpha: 0.10) : ka.fill,
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            pro ? KaGlyphs.headphonesFill : KaGlyphs.waveformFill,
-            size: 13,
-            color: pro ? ka.accent : ka.inkMuted,
+    Widget tier(String text, {bool pro = false}) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        KaPivotDot(size: KaRules.dot - 1, hollow: !pro),
+        const SizedBox(width: KaSpace.xs + 2),
+        Flexible(
+          child: Text(
+            context.upper(text),
+            style: ka.smallCaps(size: 12, color: ka.ink),
           ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              text,
-              style: ka.ui(size: 12.5, weight: FontWeight.w600),
-            ),
-          ),
-          if (pro) ...[const SizedBox(width: 6), const ProBadge()],
-        ],
-      ),
+        ),
+        if (pro) ...[const SizedBox(width: KaSpace.xs + 2), const ProBadge()],
+      ],
     );
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: KaSpace.l,
+      runSpacing: KaSpace.s,
       children: [
-        pill(l10n.ob4VoicesSystem),
-        pill(l10n.ob4VoicesNeural),
-        pill(l10n.ob4VoicesPro, pro: true),
+        tier(l10n.ob4VoicesSystem),
+        tier(l10n.ob4VoicesNeural),
+        tier(l10n.ob4VoicesPro, pro: true),
       ],
     );
   }
@@ -1012,7 +964,7 @@ class _GuidedStepState extends ConsumerState<GuidedStep> {
       visual: ObStage(
         color: look.paper,
         child: Padding(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(KaSpace.xs + 2),
           child: FlowPreview(
             key: ValueKey(g),
             settings: s,

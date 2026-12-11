@@ -17,6 +17,7 @@ import 'onboarding_kit.dart';
 import 'onboarding_state.dart';
 import 'steps_demos.dart';
 import 'steps_personal.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// How an onboarding run ended.
 class OnboardingResult {
@@ -87,13 +88,13 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     OnboardingStep.kaChaow ||
     OnboardingStep.speed ||
     OnboardingStep.paywall => ka.accent,
-    OnboardingStep.read => const Color(0xFFC49230),
-    OnboardingStep.listen => const Color(0xFF8C60C8),
-    OnboardingStep.guided => const Color(0xFF3B9878),
-    OnboardingStep.rhythm => const Color(0xFF4F7BC8),
-    OnboardingStep.look => const Color(0xFFE0703F),
-    OnboardingStep.reminder => const Color(0xFFD2577E),
-    OnboardingStep.firstBook => const Color(0xFF3B7A6B),
+    OnboardingStep.read => KaPigments.ochre,
+    OnboardingStep.listen => KaPigments.violet,
+    OnboardingStep.guided => KaPigments.sea,
+    OnboardingStep.rhythm => KaPigments.cornflower,
+    OnboardingStep.look => KaPigments.persimmon,
+    OnboardingStep.reminder => KaPigments.rose,
+    OnboardingStep.firstBook => KaPigments.teal,
   };
 
   void _go(int to) {
@@ -202,7 +203,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     );
 
     final switcher = AnimatedSwitcher(
-      duration: Duration(milliseconds: reduce ? 120 : 340),
+      duration: reduce ? KaMotion.press : KaMotion.slow,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (current, previous) =>
@@ -240,7 +241,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
                 alignment: Alignment.centerLeft,
                 child: AnimatedOpacity(
                   opacity: _index > 0 ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
+                  duration: KaMotion.brisk,
                   child: IgnorePointer(
                     ignoring: _index == 0,
                     child: KaIconButton(
@@ -342,8 +343,8 @@ Future<void> openOnboardingReplay(BuildContext context, OnboardingMode mode) {
   return Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       fullscreenDialog: true,
-      transitionDuration: const Duration(milliseconds: 320),
-      reverseTransitionDuration: const Duration(milliseconds: 240),
+      transitionDuration: KaMotion.arrive,
+      reverseTransitionDuration: KaMotion.base,
       pageBuilder: (context, _, _) => OnboardingFlow(
         mode: mode,
         onFinished: (_) => Navigator.of(context).pop(),

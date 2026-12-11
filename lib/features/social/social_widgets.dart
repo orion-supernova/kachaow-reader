@@ -4,34 +4,28 @@ import 'package:intl/intl.dart';
 
 import '../../core/format/letter_case.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import 'convex_client.dart';
 import 'social_auth.dart';
 
-/// Two-letter initials in a soft coloured disc, the same colour for a
-/// person everywhere (picked from their id).
+/// A person's monogram ([KaMonogram]): two-letter initials in ink inside
+/// a ring of their own pigment, the same everywhere (picked from their id).
 class SocialAvatar extends StatelessWidget {
   const SocialAvatar({
     super.key,
     required this.name,
     required this.seed,
     this.size = 40,
+    this.highlight = false,
   });
 
   final String name;
   final String seed;
   final double size;
 
-  static const _palette = [
-    Color(0xFFC4673F),
-    Color(0xFF3B7A6B),
-    Color(0xFF4A79CF),
-    Color(0xFF8E5BA8),
-    Color(0xFFC49230),
-    Color(0xFF6E1F25),
-    Color(0xFF1F5E63),
-    Color(0xFF7A4B2A),
-  ];
+  /// You: a heavier ring with the pivot dot at its foot.
+  final bool highlight;
 
   static String initialsOf(String name, {String? languageCode}) {
     final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
@@ -46,59 +40,24 @@ class SocialAvatar extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    var h = 0;
-    for (final c in seed.codeUnits) {
-      h = (h * 31 + c) & 0x7fffffff;
-    }
-    final color = _palette[h % _palette.length];
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Text(
-        initialsOf(
-          name,
-          languageCode: Localizations.maybeLocaleOf(context)?.languageCode,
-        ),
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: size * 0.36,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.3,
-          decoration: TextDecoration.none,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaMonogram(
+    text: initialsOf(
+      name,
+      languageCode: Localizations.maybeLocaleOf(context)?.languageCode,
+    ),
+    seed: seed,
+    size: size,
+    highlight: highlight,
+  );
 }
 
-/// The app's filled text field style (as in the input dialogs).
+/// The app's text field: a line you write on ([kaFieldDecoration]).
 InputDecoration socialFieldDecoration(
   KaTheme ka, {
   String? hint,
   String? prefixText,
   Widget? suffix,
-}) {
-  OutlineInputBorder border(Color? c) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: c == null ? BorderSide.none : BorderSide(color: c, width: 1.4),
-  );
-  return InputDecoration(
-    hintText: hint,
-    hintStyle: ka.ui(size: 16, color: ka.inkFaint),
-    prefixText: prefixText,
-    prefixStyle: ka.ui(size: 16, color: ka.inkMuted),
-    suffixIcon: suffix,
-    filled: true,
-    fillColor: ka.fill,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    border: border(null),
-    enabledBorder: border(null),
-    focusedBorder: border(ka.accent.withValues(alpha: 0.7)),
-  );
-}
+}) => kaFieldDecoration(ka, hint: hint, prefixText: prefixText, suffix: suffix);
 
 /// Usernames are typed as `@handle`: no spaces, no capital-letter
 /// autocorrect games.
@@ -176,7 +135,9 @@ String shortAgo(AppLocalizations l10n, DateTime t, [DateTime? now]) {
   return l10n.socialAgoHours(d.inHours);
 }
 
-/// A rounded card on the page surface, like the mock's list cards.
+/// A block of rows on the page: no card, a section rule above and a
+/// hairline below ([KaRuledPanel]), so social lists read like the rest of
+/// the book.
 class SocialCard extends StatelessWidget {
   const SocialCard({super.key, required this.child, this.padding});
 
@@ -184,14 +145,6 @@ class SocialCard extends StatelessWidget {
   final EdgeInsets? padding;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(KaTheme.radiusGroup),
-      child: ColoredBox(
-        color: ka.surface,
-        child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      KaRuledPanel(padding: padding ?? EdgeInsets.zero, child: child);
 }

@@ -297,20 +297,22 @@ class _RecapSheetState extends ConsumerState<RecapSheet> {
                           title,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: ka.display(size: 21),
+                          style: ka
+                              .display(size: 23, weight: FontWeight.w500)
+                              .copyWith(height: 1.15),
                         ),
                         if (t.partial)
                           Padding(
                             padding: const EdgeInsets.only(top: 3),
                             child: Text(
                               l10n.recapSoFar,
-                              style: ka.ui(size: 13, color: ka.inkMuted),
+                              style: ka.marginNoteSmall,
                             ),
                           ),
                       ],
                     ),
                   ),
-                  ReaderCloseButton(tooltip: l10n.rs2Close),
+                  KaCloseButton(tooltip: l10n.rs2Close),
                 ],
               ),
             ),
@@ -318,7 +320,7 @@ class _RecapSheetState extends ConsumerState<RecapSheet> {
               child: AnimatedSize(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : const Duration(milliseconds: 220),
+                    : KaMotion.settle,
                 curve: Curves.easeOutCubic,
                 alignment: Alignment.topCenter,
                 child: SingleChildScrollView(
@@ -623,7 +625,8 @@ class _Note extends StatelessWidget {
   }
 }
 
-/// A thin rounded progress bar in the accent (indeterminate: a soft pulse).
+/// Progress as an ink line ending in the pivot dot; indeterminate, the
+/// breathing dot.
 class _ProgressBar extends StatelessWidget {
   const _ProgressBar({required this.value});
 
@@ -631,18 +634,8 @@ class _ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final track = ka.accent.withValues(alpha: 0.14);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(3),
-      child: SizedBox(
-        height: 5,
-        child: LinearProgressIndicator(
-          value: value,
-          backgroundColor: track,
-          valueColor: AlwaysStoppedAnimation(ka.accent),
-        ),
-      ),
-    );
+    final v = value;
+    if (v == null) return const Center(child: KaDotPulse());
+    return KaDotProgress(value: v.clamp(0.0, 1.0));
   }
 }

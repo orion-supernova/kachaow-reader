@@ -13,6 +13,7 @@ import 'social_models.dart';
 import 'social_providers.dart';
 import 'social_widgets.dart';
 import 'username_rules.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// What the field knows about the handle typed so far.
 enum UsernameHint { empty, checking, available, yours, taken, invalid, error }
@@ -37,7 +38,7 @@ class UsernameField extends ConsumerStatefulWidget {
   final List<String> suggestions;
   final bool autofocus;
 
-  static const debounce = Duration(milliseconds: 300);
+  static const debounce = KaMotion.beat;
 
   @override
   ConsumerState<UsernameField> createState() => _UsernameFieldState();
@@ -121,12 +122,12 @@ class _UsernameFieldState extends ConsumerState<UsernameField> {
       UsernameHint.checking => (l10n.socialUsernameChecking, ka.inkMuted, null),
       UsernameHint.available => (
         l10n.socialUsernameAvailable,
-        const Color(0xFF3B9878),
+        KaPigments.sea,
         context.icons.check,
       ),
       UsernameHint.yours => (
         l10n.socialUsernameYours,
-        const Color(0xFF3B9878),
+        KaPigments.sea,
         context.icons.check,
       ),
       UsernameHint.taken => (
@@ -201,18 +202,17 @@ class _UsernameFieldState extends ConsumerState<UsernameField> {
                     );
                   },
                   pressedScale: 0.95,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ka.fill,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '@$s',
-                      style: ka.ui(size: 13.5, weight: FontWeight.w600),
+                  // A suggestion is a word with a hollow dot, like a plain
+                  // button: tap to take it.
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: KaSpace.s),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const KaPivotDot(size: KaRules.dot - 1, hollow: true),
+                        const SizedBox(width: KaSpace.xs + 2),
+                        Text('@$s', style: ka.serif(size: 15)),
+                      ],
                     ),
                   ),
                 ),

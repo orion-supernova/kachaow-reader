@@ -16,6 +16,7 @@ import 'club_api.dart';
 import 'club_models.dart';
 import 'club_providers.dart';
 import 'club_widgets.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// The club's discussion: threads in reading order, then the posts further
 /// ahead under a spoiler cover. The server has already left out every
@@ -39,7 +40,8 @@ class ClubComposeOrigin {
     if (chapterTitle != null && chapterTitle!.isNotEmpty) {
       return '$chapterTitle · $p';
     }
-    if (chapterIndex != null) return '${l10n.clubChapter(chapterIndex! + 1)} · $p';
+    if (chapterIndex != null)
+      return '${l10n.clubChapter(chapterIndex! + 1)} · $p';
     return p;
   }
 }
@@ -47,11 +49,7 @@ class ClubComposeOrigin {
 /// Posts, replies and the spoiler cover, as a list of widgets for the
 /// club page's column.
 class ClubDiscussion extends StatelessWidget {
-  const ClubDiscussion({
-    super.key,
-    required this.page,
-    required this.onReply,
-  });
+  const ClubDiscussion({super.key, required this.page, required this.onReply});
 
   final ClubPage page;
   final void Function(ClubPost post) onReply;
@@ -76,11 +74,7 @@ class ClubDiscussion extends StatelessWidget {
       children.add(
         KaEntrance(
           index: i.clamp(0, 8),
-          child: _ThreadCard(
-            thread: t,
-            page: page,
-            onReply: onReply,
-          ),
+          child: _ThreadCard(thread: t, page: page, onReply: onReply),
         ),
       );
     }
@@ -223,7 +217,9 @@ class ClubPostTile extends ConsumerWidget {
                           '$place · $when',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ka.tabular(ka.ui(size: 12, color: ka.inkMuted)),
+                          style: ka.tabular(
+                            ka.ui(size: 12, color: ka.inkMuted),
+                          ),
                         ),
                       ],
                     ),
@@ -271,10 +267,12 @@ class ClubPostTile extends ConsumerWidget {
                   Text(
                     body,
                     style: post.removed
-                        ? ka
-                              .ui(size: 14, color: ka.inkFaint)
-                              .copyWith(fontStyle: FontStyle.italic)
-                        : ka.ui(size: 15).copyWith(height: 1.45),
+                        ? ka.serif(
+                            size: 14.5,
+                            color: ka.inkFaint,
+                            style: FontStyle.italic,
+                          )
+                        : ka.serif(size: 16).copyWith(height: 1.5),
                   ),
                   if (!compact && !post.removed)
                     Align(
@@ -327,7 +325,7 @@ class AheadCover extends ConsumerWidget {
       container: true,
       label: l10n.clubAheadSemantics(group.count, place),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(KaTheme.radiusGroup),
+        borderRadius: BorderRadius.circular(KaRadius.button),
         child: CustomPaint(
           painter: _CoverPainter(
             base: ka.surface,
@@ -337,15 +335,7 @@ class AheadCover extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: ka.accentSoft,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(context.icons.lock, size: 17, color: ka.accent),
-                ),
+                KaIconBadge(icon: context.icons.lock, color: ka.accent),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ExcludeSemantics(
@@ -356,10 +346,7 @@ class AheadCover extends ConsumerWidget {
                           l10n.clubAheadCount(group.count),
                           style: ka.ui(size: 14.5, weight: FontWeight.w600),
                         ),
-                        Text(
-                          place,
-                          style: ka.ui(size: 12.5, color: ka.inkMuted),
-                        ),
+                        Text(place, style: ka.marginNoteSmall),
                       ],
                     ),
                   ),
@@ -416,11 +403,7 @@ Future<bool> showClubComposer(
     false;
 
 class _Composer extends ConsumerStatefulWidget {
-  const _Composer({
-    required this.clubId,
-    required this.origin,
-    this.replyTo,
-  });
+  const _Composer({required this.clubId, required this.origin, this.replyTo});
 
   final String clubId;
   final ClubComposeOrigin origin;
@@ -514,7 +497,9 @@ class _ComposerState extends ConsumerState<_Composer> {
                 const SizedBox(height: 4),
                 Text(
                   reply == null ? l10n.clubPostingHint : l10n.clubReplyHint,
-                  style: ka.ui(size: 12.5, color: ka.inkFaint).copyWith(height: 1.35),
+                  style: ka
+                      .ui(size: 12.5, color: ka.inkFaint)
+                      .copyWith(height: 1.35),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -607,7 +592,7 @@ class _PostActionsSheet extends ConsumerWidget {
               KaListRow(
                 leading: KaIconBadge(
                   icon: context.icons.delete,
-                  color: const Color(0xFF9B2C2C),
+                  color: KaPigments.oxblood,
                 ),
                 title: post.mine ? l10n.clubDeletePost : l10n.clubRemovePost,
                 destructive: true,
@@ -617,7 +602,7 @@ class _PostActionsSheet extends ConsumerWidget {
               KaListRow(
                 leading: KaIconBadge(
                   icon: context.reportIcon,
-                  color: const Color(0xFF9B2C2C),
+                  color: KaPigments.oxblood,
                 ),
                 title: l10n.clubReportPost,
                 destructive: true,

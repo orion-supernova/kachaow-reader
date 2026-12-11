@@ -7,6 +7,8 @@ import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import 'social_config.dart';
 import 'social_glyphs.dart';
+import '../../core/theme/ka_pigments.dart';
+import '../../core/theme/ka_brand_colors.dart';
 
 /// Your invite link, two ways: the system share sheet, or a QR code a
 /// friend scans off your screen. Shared by the add-friend sheet and
@@ -51,10 +53,11 @@ class InviteQrCode extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(KaSpace.m + 2),
+      // A printed card: square shoulders, white so it always scans.
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: KaBrandColors.qrPaper,
+        borderRadius: BorderRadius.circular(KaRadius.button),
       ),
       child: QrImageView(
         data: url ?? SocialConfig.inviteUrl(code),
@@ -63,11 +66,11 @@ class InviteQrCode extends StatelessWidget {
         semanticsLabel: semanticsLabel ?? l10n.socialShowQr,
         eyeStyle: const QrEyeStyle(
           eyeShape: QrEyeShape.square,
-          color: Color(0xFF1A1714),
+          color: KaBrandColors.qrInk,
         ),
         dataModuleStyle: const QrDataModuleStyle(
           dataModuleShape: QrDataModuleShape.square,
-          color: Color(0xFF1A1714),
+          color: KaBrandColors.qrInk,
         ),
       ),
     );
@@ -114,7 +117,7 @@ class _InviteLinkGroupState extends State<InviteLinkGroup> {
               builder: (rowContext) => KaListRow(
                 leading: KaIconBadge(
                   icon: rowContext.linkIcon,
-                  color: const Color(0xFF4A79CF),
+                  color: KaPigments.blue,
                 ),
                 title: l10n.socialShareInvite,
                 onTap: () {
@@ -129,7 +132,7 @@ class _InviteLinkGroupState extends State<InviteLinkGroup> {
             KaListRow(
               leading: KaIconBadge(
                 icon: context.qrIcon,
-                color: const Color(0xFF8E5BA8),
+                color: KaPigments.plum,
               ),
               title: _showQr ? l10n.socialHideQr : l10n.socialShowQr,
               onTap: () => setState(() => _showQr = !_showQr),

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -30,7 +29,12 @@ class ObStepFrame extends StatelessWidget {
     this.extra,
     this.secondary,
     this.scrollable = false,
+    this.dropCap = false,
   });
+
+  /// Open the body with a drop cap, as a chapter opens (the welcome, the
+  /// first book).
+  final bool dropCap;
 
   final String? eyebrow;
   final String title;
@@ -71,6 +75,7 @@ class ObStepFrame extends StatelessWidget {
             title: title,
             body: body,
             compact: compact,
+            dropCap: dropCap,
           ),
         );
         final actions = Column(
@@ -189,12 +194,14 @@ class _Words extends StatelessWidget {
     required this.title,
     required this.body,
     required this.compact,
+    this.dropCap = false,
   });
 
   final String? eyebrow;
   final String title;
   final String? body;
   final bool compact;
+  final bool dropCap;
 
   @override
   Widget build(BuildContext context) {
@@ -204,40 +211,41 @@ class _Words extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (eyebrow != null) ...[
-          Text(
-            context.upper(eyebrow!),
-            style: ka
-                .ui(size: 12, weight: FontWeight.w700, color: ka.accent)
-                .copyWith(letterSpacing: 1.3),
-          ),
-          const SizedBox(height: 8),
+          KaSmallCaps(eyebrow!, dot: true, color: ka.ink),
+          const SizedBox(height: KaSpace.s + 2),
         ],
         Semantics(
           header: true,
           child: Text(
             title,
             // The hero type, as for a book on its own stage.
-            style: compact
-                ? ka.displayHero.copyWith(fontSize: 26)
-                : ka.displayHero,
+            style: compact ? ka.title1 : ka.displayHero,
           ),
         ),
         if (body != null) ...[
-          SizedBox(height: compact ? 6 : 10),
-          Text(
-            body!,
-            style: ka
-                .ui(size: compact ? 14.5 : 16, color: ka.inkMuted)
-                .copyWith(height: 1.42),
-          ),
+          SizedBox(height: compact ? KaSpace.s : KaSpace.m),
+          if (dropCap && !compact)
+            KaDropCap(
+              text: body!,
+              style: ka
+                  .serif(size: 17, color: ka.inkMuted)
+                  .copyWith(height: 1.45),
+            )
+          else
+            Text(
+              body!,
+              style: ka
+                  .serif(size: compact ? 15 : 17, color: ka.inkMuted)
+                  .copyWith(height: 1.45),
+            ),
         ],
       ],
     );
   }
 }
 
-/// A slim segmented progress bar: one segment per step, the done ones in
-/// the accent, the current one filling in.
+/// Where you are in the flow, set as a progress line: a hairline that
+/// fills with ink up to the current step and ends in the pivot dot.
 class ObProgress extends StatelessWidget {
   const ObProgress({
     super.key,
@@ -252,42 +260,15 @@ class ObProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final target = count <= 0 ? 0.0 : (index + 1) / count;
     return Semantics(
       label: label,
       child: ExcludeSemantics(
-        child: Row(
-          children: [
-            for (var i = 0; i < count; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: SizedBox(
-                    height: 4,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ColoredBox(color: ka.ink.withValues(alpha: 0.09)),
-                        AnimatedFractionallySizedBox(
-                          duration: Duration(milliseconds: reduce ? 0 : 320),
-                          curve: Curves.easeOutCubic,
-                          alignment: AlignmentDirectional.centerStart,
-                          widthFactor: i <= index ? 1 : 0,
-                          child: ColoredBox(
-                            color: i < index
-                                ? ka.accent.withValues(alpha: 0.55)
-                                : ka.accent,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: target),
+          duration: KaMotion.duration(context, KaMotion.arrive),
+          curve: KaMotion.standard,
+          builder: (context, v, _) => KaDotProgress(value: v.clamp(0.0, 1.0)),
         ),
       ),
     );
@@ -315,7 +296,7 @@ class HandHint extends StatefulWidget {
   final double travel;
   final Color color;
 
-  static const Duration period = Duration(milliseconds: 1800);
+  static const Duration period = KaMotion.breath;
 
   @override
   State<HandHint> createState() => _HandHintState();
@@ -528,11 +509,11 @@ class _HandGlyph extends StatelessWidget {
             KaGlyphs.handPointingFill,
             size: 40,
             color: color,
-            shadows: const [
+            shadows: [
               Shadow(
-                color: Color(0x66000000),
+                color: Colors.black.withValues(alpha: 0.4),
                 blurRadius: 8,
-                offset: Offset(0, 2),
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -542,8 +523,10 @@ class _HandGlyph extends StatelessWidget {
   }
 }
 
-/// A selectable card: a leading visual, a title and an optional line, and
-/// a check when chosen.
+/// A choice set on the page: a leading visual, the title in serif and an
+/// optional italic line, the pivot dot at the trailing edge (a ring until
+/// chosen), and a hairline under it. No card: a list of these reads like
+/// a column of options in a printed form.
 class ObChoiceTile extends StatelessWidget {
   const ObChoiceTile({
     super.key,
@@ -565,7 +548,6 @@ class ObChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return Semantics(
       selected: selected,
       button: true,
@@ -575,71 +557,65 @@ class ObChoiceTile extends StatelessWidget {
           Haptics.tick();
           onTap();
         },
-        pressedScale: 0.97,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: dense ? 10 : 12,
-          ),
-          decoration: BoxDecoration(
-            color: selected
-                ? Color.alphaBlend(
-                    ka.accent.withValues(alpha: dark ? 0.14 : 0.07),
-                    ka.surfaceRaised,
-                  )
-                : ka.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? ka.accent : ka.ink.withValues(alpha: 0.07),
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 12)],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: ka.ui(size: 15, weight: FontWeight.w600),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: ka
-                            .ui(size: 12.5, color: ka.inkMuted)
-                            .copyWith(height: 1.3),
-                      ),
-                    ],
+        pressedScale: 1,
+        pressedOpacity: 0.6,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: dense ? KaSpace.s + 2 : KaSpace.m,
+              ),
+              child: Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: KaSpace.m),
                   ],
-                ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedDefaultTextStyle(
+                          duration: KaMotion.duration(context, KaMotion.quick),
+                          style: ka
+                              .serif(size: 16.5)
+                              .copyWith(
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                          child: Text(title),
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: KaSpace.xxs),
+                          Text(subtitle!, style: ka.marginNoteSmall),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: KaSpace.m),
+                  KaPivotDot(
+                    size: KaRules.dot + 2,
+                    hollow: !selected,
+                    color: selected ? ka.accent : ka.inkFaint,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              AnimatedOpacity(
-                opacity: selected ? 1 : 0,
-                duration: const Duration(milliseconds: 160),
-                child: Icon(
-                  KaGlyphs.checkCircleFill,
-                  size: 22,
-                  color: ka.accent,
-                ),
-              ),
-            ],
-          ),
+            ),
+            selected ? KaRule.section(color: ka.ink) : const KaRule.hairline(),
+          ],
         ),
       ),
     );
   }
 }
 
-/// A small selectable capsule (goal minutes, reminder times).
+/// A small choice set as a word (goal minutes, reminder times): tabular
+/// serif figures in muted ink, the chosen one in ink with the pivot dot
+/// under it. No capsule.
 class ObChip extends StatelessWidget {
   const ObChip({
     super.key,
@@ -664,27 +640,36 @@ class ObChip extends StatelessWidget {
           onTap();
         },
         pressedScale: 0.94,
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: KaA11y.minTarget(context),
-          constraints: const BoxConstraints(minWidth: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: selected ? ka.accentFill : ka.fill,
-            borderRadius: BorderRadius.circular(KaTheme.radiusPill),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: 56,
+            minHeight: KaA11y.minTarget(context),
           ),
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: ka
-                  .ui(
-                    size: 14.5,
-                    weight: FontWeight.w600,
-                    color: selected ? Colors.white : ka.ink,
-                  )
-                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: KaSpace.m),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: ka.tabular(
+                    ka
+                        .serif(size: 16, color: selected ? ka.ink : ka.inkMuted)
+                        .copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                  ),
+                ),
+                const SizedBox(height: KaSpace.xs),
+                AnimatedOpacity(
+                  opacity: selected ? 1 : 0,
+                  duration: KaMotion.duration(context, KaMotion.quick),
+                  child: const KaPivotDot(size: KaRules.dot - 1),
+                ),
+              ],
             ),
           ),
         ),
@@ -693,7 +678,9 @@ class ObChip extends StatelessWidget {
   }
 }
 
-/// A rounded stage for demos, on the previews' recessed colour.
+/// The stage a demo plays on: a plate of the page, set off by a hairline
+/// frame with square shoulders, like an illustration printed in a book.
+/// No gradient, no shadow.
 class ObStage extends StatelessWidget {
   const ObStage({super.key, required this.child, this.color});
 
@@ -703,34 +690,18 @@ class ObStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: color ?? ka.surface,
+        borderRadius: BorderRadius.circular(KaRadius.button),
+        border: Border.all(
+          color: ka.ink.withValues(alpha: ka.isDark ? 0.22 : 0.28),
+          width: KaRules.hairline,
+        ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: ColoredBox(
-          color:
-              color ??
-              (dark
-                  ? Color.alphaBlend(
-                      Colors.white.withValues(alpha: 0.045),
-                      ka.surface,
-                    )
-                  : Color.alphaBlend(
-                      ka.ink.withValues(alpha: 0.045),
-                      ka.surface,
-                    )),
-          child: child,
-        ),
+        borderRadius: BorderRadius.circular(KaRadius.button),
+        child: child,
       ),
     );
   }

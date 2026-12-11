@@ -10,6 +10,7 @@ import 'social_auth.dart';
 import 'social_config.dart';
 import 'social_glyphs.dart';
 import 'social_providers.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// Settings' "Account & friends" group: the way into sign-in, the profile,
 /// privacy switches, blocked people and account deletion, plus a quick
@@ -38,7 +39,7 @@ class SocialSettingsGroup extends ConsumerWidget {
         KaListRow(
           leading: KaIconBadge(
             icon: SocialGlyphs.userCircleFill,
-            color: const Color(0xFF3B7A6B),
+            color: KaPigments.teal,
           ),
           title: l10n.socialAccount,
           subtitle: subtitle,
@@ -48,10 +49,7 @@ class SocialSettingsGroup extends ConsumerWidget {
         ),
         if (profile?.inviteCode case final code?)
           KaListRow(
-            leading: KaIconBadge(
-              icon: context.qrIcon,
-              color: const Color(0xFF8E5BA8),
-            ),
+            leading: KaIconBadge(icon: context.qrIcon, color: KaPigments.plum),
             title: l10n.socialInviteFriends,
             onTap: () => showInviteSheet(context, code),
           ),

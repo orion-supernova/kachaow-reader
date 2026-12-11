@@ -109,7 +109,7 @@ class _TourOfferCardState extends ConsumerState<TourOfferCard> {
   void initState() {
     super.initState();
     // Let the library settle first, then rise in.
-    Future.delayed(const Duration(milliseconds: 900), () {
+    Future.delayed(KaMotion.linger, () {
       if (mounted) setState(() => _shown = true);
     });
   }
@@ -132,65 +132,44 @@ class _TourOfferCardState extends ConsumerState<TourOfferCard> {
         ? 24.0 + mq.padding.bottom
         : KaNavBar.clearance(context) + 4;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final card = KaGlass(
-      borderRadius: BorderRadius.circular(22),
-      opacity: 0.94,
-      shadow: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                KaIconBadge(
-                  mark: KaMarkKind.seal,
-                  color: ka.accent,
-                  size: 34,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.ob4OfferTitle,
-                        style: ka.ui(size: 15.5, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.ob4OfferBody,
-                        style: ka
-                            .ui(size: 13, color: ka.inkMuted)
-                            .copyWith(height: 1.3),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                KaButton(
-                  key: const ValueKey('offer-dismiss'),
-                  label: l10n.ob4NotNow,
-                  style: KaButtonStyle.plain,
-                  onPressed: () => _answer(take: false),
-                ),
-                const SizedBox(width: 6),
-                KaButton(
-                  key: const ValueKey('offer-take'),
-                  label: l10n.ob4OfferCta,
-                  onPressed: () => _answer(take: true),
-                ),
-              ],
-            ),
-          ],
-        ),
+    // A slip of paper laid over the library (the popover material), not
+    // a frosted card.
+    final card = KaPopover(
+      padding: const EdgeInsets.fromLTRB(
+        KaSpace.xl,
+        KaSpace.l,
+        KaSpace.m,
+        KaSpace.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KaSmallCaps(l10n.ob4OfferTitle, dot: true, color: ka.ink),
+          const SizedBox(height: KaSpace.s),
+          Text(
+            l10n.ob4OfferBody,
+            style: ka.serif(size: 15, color: ka.inkMuted),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              KaButton(
+                key: const ValueKey('offer-dismiss'),
+                label: l10n.ob4NotNow,
+                style: KaButtonStyle.plain,
+                onPressed: () => _answer(take: false),
+              ),
+              const SizedBox(width: 6),
+              KaButton(
+                key: const ValueKey('offer-take'),
+                label: l10n.ob4OfferCta,
+                onPressed: () => _answer(take: true),
+              ),
+            ],
+          ),
+        ],
       ),
     );
     return Positioned(
@@ -200,11 +179,11 @@ class _TourOfferCardState extends ConsumerState<TourOfferCard> {
       width: desktop ? 380 : null,
       child: AnimatedSlide(
         offset: _shown ? Offset.zero : const Offset(0, 0.4),
-        duration: Duration(milliseconds: reduce ? 0 : 420),
-        curve: Curves.easeOutBack,
+        duration: reduce ? Duration.zero : KaMotion.page,
+        curve: KaMotion.emphasized,
         child: AnimatedOpacity(
           opacity: _shown ? 1 : 0,
-          duration: Duration(milliseconds: reduce ? 0 : 260),
+          duration: reduce ? Duration.zero : KaMotion.ease,
           child: IgnorePointer(ignoring: !_shown, child: card),
         ),
       ),

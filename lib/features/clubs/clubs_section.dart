@@ -115,10 +115,7 @@ class ClubsSection extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  l10n.clubsEmptyBody,
-                  style: ka.callout,
-                ),
+                Text(l10n.clubsEmptyBody, style: ka.callout),
                 const SizedBox(height: 16),
                 actions(atCap: false),
               ],
@@ -139,7 +136,7 @@ class ClubsSection extends ConsumerWidget {
                 if (i > 0)
                   Padding(
                     padding: const EdgeInsets.only(left: 70),
-                    child: Container(height: 0.6, color: ka.hairline),
+                    child: const KaRule.hairline(),
                   ),
                 ClubRow(club: c),
               ],
@@ -183,9 +180,9 @@ class ClubRow extends StatelessWidget {
       pressedOpacity: 0.6,
       onTap: () {
         Haptics.tap();
-        Navigator.of(context).push(
-          KaPageRoute<void>(builder: (_) => ClubScreen(clubId: club.id)),
-        );
+        Navigator.of(
+          context,
+        ).push(KaPageRoute<void>(builder: (_) => ClubScreen(clubId: club.id)));
       },
       child: ExcludeSemantics(
         child: Padding(
@@ -315,10 +312,15 @@ class _CreateClubSheetState extends ConsumerState<CreateClubSheet> {
               children: [
                 Text(
                   l10n.clubStartIntro,
-                  style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.4),
+                  style: ka
+                      .ui(size: 14, color: ka.inkMuted)
+                      .copyWith(height: 1.4),
                 ),
                 const SizedBox(height: 16),
-                Text(l10n.clubName, style: ka.ui(size: 13, weight: FontWeight.w600)),
+                Text(
+                  l10n.clubName,
+                  style: ka.ui(size: 13, weight: FontWeight.w600),
+                ),
                 const SizedBox(height: 6),
                 TextField(
                   controller: _name,
@@ -328,10 +330,16 @@ class _CreateClubSheetState extends ConsumerState<CreateClubSheet> {
                   style: ka.ui(size: 16),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _create(),
-                  decoration: socialFieldDecoration(ka, hint: l10n.clubNameHint),
+                  decoration: socialFieldDecoration(
+                    ka,
+                    hint: l10n.clubNameHint,
+                  ),
                 ),
                 const SizedBox(height: 18),
-                Text(l10n.clubBook, style: ka.ui(size: 13, weight: FontWeight.w600)),
+                Text(
+                  l10n.clubBook,
+                  style: ka.ui(size: 13, weight: FontWeight.w600),
+                ),
                 const SizedBox(height: 6),
                 KaPressable(
                   semanticLabel: book == null
@@ -345,12 +353,8 @@ class _CreateClubSheetState extends ConsumerState<CreateClubSheet> {
                     if (picked != null) setState(() => _picked = picked);
                   },
                   child: ExcludeSemantics(
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: ka.fill,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                    child: KaRuledPanel(
+                      padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
                       child: Row(
                         children: [
                           SizedBox(
@@ -369,7 +373,10 @@ class _CreateClubSheetState extends ConsumerState<CreateClubSheet> {
                                   book?.title ?? l10n.clubPickBook,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: ka.ui(size: 15, weight: FontWeight.w600),
+                                  style: ka.ui(
+                                    size: 15,
+                                    weight: FontWeight.w600,
+                                  ),
                                 ),
                                 Text(
                                   book == null
@@ -405,14 +412,18 @@ class _CreateClubSheetState extends ConsumerState<CreateClubSheet> {
                 const SizedBox(height: 8),
                 Text(
                   l10n.clubOwnCopyNote,
-                  style: ka.ui(size: 12.5, color: ka.inkFaint).copyWith(height: 1.35),
+                  style: ka
+                      .ui(size: 12.5, color: ka.inkFaint)
+                      .copyWith(height: 1.35),
                 ),
                 const SizedBox(height: 18),
                 KaButton(
                   label: l10n.clubCreate,
                   large: true,
                   expand: true,
-                  onPressed: _name.text.trim().isEmpty || _busy ? null : _create,
+                  onPressed: _name.text.trim().isEmpty || _busy
+                      ? null
+                      : _create,
                 ),
               ],
             ),

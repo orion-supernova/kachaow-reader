@@ -61,17 +61,25 @@ class _StarterBooksSheetState extends ConsumerState<_StarterBooksSheet> {
               closeTooltip: l10n.ob4Close,
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              padding: const EdgeInsets.fromLTRB(
+                KaSpace.xxl,
+                KaSpace.s,
+                KaSpace.xxl,
+                KaSpace.xs,
+              ),
               child: Text(
                 l10n.clsSheetBody,
-                style: ka
-                    .ui(size: 14.5, color: ka.inkMuted)
-                    .copyWith(height: 1.4),
+                style: ka.serif(size: 15.5, color: ka.inkMuted),
               ),
             ),
             KaGroup(
-              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              dividerIndent: 72,
+              margin: const EdgeInsets.fromLTRB(
+                KaSpace.xxl,
+                KaSpace.l,
+                KaSpace.xxl,
+                0,
+              ),
+              dividerIndent: 56,
               children: [
                 for (final b in starterBooksFor(lang))
                   KaListRow(
@@ -79,9 +87,10 @@ class _StarterBooksSheetState extends ConsumerState<_StarterBooksSheet> {
                       child: SizedBox(
                         width: 40,
                         height: 60,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: GeneratedCover(
+                        child: KaBookObject(
+                          radius: 2,
+                          pages: false,
+                          cover: GeneratedCover(
                             title: b.title,
                             author: b.author,
                           ),
@@ -97,13 +106,18 @@ class _StarterBooksSheetState extends ConsumerState<_StarterBooksSheet> {
                             height: 18,
                             child: KaLoader(),
                           )
-                        : Icon(context.icons.add, size: 20, color: ka.accent),
+                        : const KaPivotDot(size: KaRules.dot, hollow: true),
                     onTap: () => _add(b),
                   ),
               ],
             ),
             KaGroup(
-              margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              margin: const EdgeInsets.fromLTRB(
+                KaSpace.xxl,
+                KaSpace.l,
+                KaSpace.xxl,
+                0,
+              ),
               children: [
                 KaListRow(
                   leading: Icon(

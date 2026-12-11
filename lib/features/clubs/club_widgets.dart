@@ -46,7 +46,8 @@ Color clubTone(ClubBook? book, KaTheme ka) {
   return palette.paper;
 }
 
-/// A club's mark: its emoji, or its initials on the book's colour.
+/// A club's mark: its emoji or its initials as a monogram, ringed in the
+/// colour of its book's jacket.
 class ClubBadge extends StatelessWidget {
   const ClubBadge({
     super.key,
@@ -63,30 +64,14 @@ class ClubBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final (palette, _) = book == null
         ? (kCoverPalettes[stableCoverHash(name) % kCoverPalettes.length], null)
         : coverDesignFor(book!.title, book!.author);
-    final e = emoji;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: e != null ? ka.fill : palette.paper,
-          borderRadius: BorderRadius.circular(size * 0.3),
-        ),
-        child: Text(
-          e ?? SocialAvatar.initialsOf(name),
-          style: TextStyle(
-            fontSize: e != null ? size * 0.5 : size * 0.36,
-            fontWeight: FontWeight.w700,
-            color: palette.ink,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ),
+    // The club's monogram, ringed in its book's jacket colour.
+    return KaMonogram(
+      text: emoji ?? SocialAvatar.initialsOf(name),
+      color: palette.paper,
+      size: size,
     );
   }
 }
@@ -139,7 +124,8 @@ class ClubProgressBar extends StatelessWidget {
                   for (final m in placed) {
                     final x = (_pct(m) / 100) * w;
                     var lane = 0;
-                    while (lane < lanes.length && (x - lanes[lane]).abs() < avatar * 0.7) {
+                    while (lane < lanes.length &&
+                        (x - lanes[lane]).abs() < avatar * 0.7) {
                       lane++;
                     }
                     if (lane == lanes.length) {
@@ -151,17 +137,11 @@ class ClubProgressBar extends StatelessWidget {
                       Positioned(
                         left: x,
                         bottom: 10 + (lane.clamp(0, 2)) * 8.0,
-                        child: Container(
-                          padding: const EdgeInsets.all(1.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: m.me ? ka.accent : ka.surface,
-                          ),
-                          child: SocialAvatar(
-                            name: m.person.name,
-                            seed: m.person.userId,
-                            size: avatar - 3,
-                          ),
+                        child: SocialAvatar(
+                          name: m.person.name,
+                          seed: m.person.userId,
+                          size: avatar,
+                          highlight: m.me,
                         ),
                       ),
                     );
@@ -173,13 +153,7 @@ class ClubProgressBar extends StatelessWidget {
                         left: avatar / 2,
                         right: avatar / 2,
                         bottom: 4,
-                        child: Container(
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: ka.fill,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
+                        child: const KaRule.section(),
                       ),
                       ...children,
                     ],
@@ -191,9 +165,11 @@ class ClubProgressBar extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 l10n.clubNotStartedLine(
-                  quiet.map((m) => m.me ? l10n.clubYou : m.person.name).join(', '),
+                  quiet
+                      .map((m) => m.me ? l10n.clubYou : m.person.name)
+                      .join(', '),
                 ),
-                style: ka.ui(size: 12.5, color: ka.inkMuted),
+                style: ka.marginNoteSmall,
               ),
             ],
           ],
@@ -205,7 +181,7 @@ class ClubProgressBar extends StatelessWidget {
   static double _pct(ClubMember m) => m.finished ? 100 : (m.progressPct ?? 0);
 }
 
-/// A small unread count in the accent.
+/// An unread count: the pivot dot and the number beside it, in ink.
 class UnreadDot extends StatelessWidget {
   const UnreadDot({super.key, required this.count});
 
@@ -214,18 +190,16 @@ class UnreadDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Container(
-      constraints: const BoxConstraints(minWidth: 22),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: ka.accentFill,
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Text(
-        count > 99 ? '99+' : '$count',
-        textAlign: TextAlign.center,
-        style: ka.ui(size: 12, weight: FontWeight.w700, color: Colors.white),
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const KaPivotDot(),
+        const SizedBox(width: KaSpace.xs + 2),
+        Text(
+          count > 99 ? '99+' : '$count',
+          style: ka.tabular(ka.smallCaps(size: 13, color: ka.ink)),
+        ),
+      ],
     );
   }
 }
@@ -249,7 +223,11 @@ class ClubNotice extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: ka.ui(size: 15, color: ka.inkMuted).copyWith(height: 1.4),
+            style: ka.serif(
+              size: 15.5,
+              color: ka.inkMuted,
+              style: FontStyle.italic,
+            ),
           ),
           if (action != null) ...[
             const SizedBox(height: 14),

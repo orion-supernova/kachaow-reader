@@ -304,8 +304,10 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                 maxLength: ReportLimits.maxDescriptionChars,
                 textCapitalization: TextCapitalization.sentences,
                 keyboardType: TextInputType.multiline,
-                decoration: InputDecoration(
-                  hintText: l10n.rptDescriptionHint,
+                style: kaFieldText(KaTheme.of(context)),
+                decoration: kaFieldDecoration(
+                  KaTheme.of(context),
+                  hint: l10n.rptDescriptionHint,
                   hintMaxLines: 4,
                 ),
               ),
@@ -329,7 +331,6 @@ class _ReportIssueScreenState extends ConsumerState<ReportIssueScreen> {
                         bytes: _shots.items[i],
                         label: l10n.rptScreenshotLabel(i + 1),
                         removeLabel: l10n.rptRemoveScreenshot(i + 1),
-                        removeIcon: icons.close,
                         onRemove: () => _remove(i),
                       ),
                   ],
@@ -414,14 +415,12 @@ class _Thumbnail extends StatelessWidget {
     required this.bytes,
     required this.label,
     required this.removeLabel,
-    required this.removeIcon,
     required this.onRemove,
   });
 
   final Uint8List bytes;
   final String label;
   final String removeLabel;
-  final IconData removeIcon;
   final VoidCallback onRemove;
 
   @override
@@ -436,23 +435,39 @@ class _Thumbnail extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(KaTheme.radiusCard),
-              child: Image.memory(
-                bytes,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
+            // A print pinned to the page: square shoulders, a hairline
+            // frame.
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(KaRadius.button),
+                border: Border.all(
+                  color: KaTheme.of(context).hairline,
+                  width: KaRules.rule,
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(KaRadius.button),
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
               ),
             ),
             Positioned(
               top: 0,
               right: 0,
-              child: KaIconButton(
-                icon: removeIcon,
-                tooltip: removeLabel,
-                size: 30,
-                iconSize: 16,
-                onPressed: onRemove,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: KaTheme.of(context).canvas.withValues(alpha: 0.85),
+                  shape: BoxShape.circle,
+                ),
+                child: KaCloseButton(
+                  tooltip: removeLabel,
+                  size: 13,
+                  onPressed: onRemove,
+                ),
               ),
             ),
           ],
@@ -501,7 +516,10 @@ class ReportPreviewScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(KaSpace.m),
               child: shown == null
-                  ? Text(l10n.rptPreviewNoLogs, style: ka.ui(size: 15))
+                  ? Text(
+                      l10n.rptPreviewNoLogs,
+                      style: ka.serif(size: 15, style: FontStyle.italic),
+                    )
                   : SelectableText(
                       shown.isEmpty ? '—' : shown,
                       style: ka

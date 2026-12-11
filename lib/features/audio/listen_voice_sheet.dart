@@ -235,44 +235,26 @@ class _ListenVoiceSheetState extends ConsumerState<ListenVoiceSheet> {
               header: l10n.listenVoiceNow,
               children: [_currentVoiceRow(l10n, sel, locale, voices)],
             ),
-            // Speed, in its own raised card like the transport's.
-            Container(
-              margin: const EdgeInsets.only(top: 18),
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
-              decoration: BoxDecoration(
-                color: ka.surfaceRaised,
-                borderRadius: BorderRadius.circular(KaTheme.radiusGroup),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.listenSpeedTitle,
-                    style: ka.ui(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: ka.inkMuted,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const ListenSpeedControl(),
-                ],
+            // Speed, a ruled panel of its own.
+            Padding(
+              padding: const EdgeInsets.only(top: KaSpace.xl),
+              child: KaRuledPanel(
+                eyebrow: l10n.listenSpeedTitle,
+                padding: const EdgeInsets.only(
+                  top: KaSpace.s,
+                  bottom: KaSpace.xs,
+                ),
+                child: const ListenSpeedControl(),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                l10n.listenSpeedPerVoice,
-                style: ka.ui(size: 12.5, color: ka.inkMuted),
-              ),
+              padding: const EdgeInsets.only(top: KaSpace.s),
+              child: Text(l10n.listenSpeedPerVoice, style: ka.marginNoteSmall),
             ),
             if (studioSelected && studioOk) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
-                child: Text(
-                  l10n.vo4CloudTier,
-                  style: ka.ui(size: 15, weight: FontWeight.w600),
-                ),
+                child: KaSmallCaps(l10n.vo4CloudTier, header: true),
               ),
               StudioQualityPicker(
                 samples: _samples,

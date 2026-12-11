@@ -157,7 +157,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.only(left: 16),
-                child: Container(height: 0.6, color: ka.hairline),
+                child: const KaRule.hairline(),
               ),
               _SwitchRow(
                 title: l10n.socialAgeConfirm,

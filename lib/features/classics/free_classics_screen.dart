@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
-import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_loader.dart';
@@ -226,9 +225,7 @@ class _FreeClassicsScreenState extends ConsumerState<FreeClassicsScreen> {
               language == CatalogLanguage.turkish
                   ? l10n.clsWikisourceNote
                   : l10n.clsGutenbergNote,
-              style: ka
-                  .ui(size: 12.5, color: ka.inkMuted)
-                  .copyWith(height: 1.4),
+              style: ka.marginNoteSmall,
             ),
           ),
         ],
@@ -264,35 +261,7 @@ class _BookRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final Widget trailing = busy
         ? const SizedBox(width: 22, height: 22, child: KaLoader())
-        : added
-        ? Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(context.icons.check, size: 16, color: ka.inkMuted),
-              const SizedBox(width: 4),
-              Text(
-                l10n.clsInLibrary,
-                style: ka.ui(size: 13, color: ka.inkMuted),
-              ),
-            ],
-          )
-        : ExcludeSemantics(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: ka.accent.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(KaRadius.pill),
-              ),
-              child: Text(
-                l10n.clsAdd,
-                style: ka.ui(
-                  size: 14,
-                  weight: FontWeight.w700,
-                  color: ka.accent,
-                ),
-              ),
-            ),
-          );
+        : _Status(label: added ? l10n.clsInLibrary : l10n.clsAdd, done: added);
     return Semantics(
       button: !added,
       label: added ? null : l10n.clsAddBook(title),
@@ -307,9 +276,10 @@ class _BookRow extends StatelessWidget {
                 child: SizedBox(
                   width: 44,
                   height: 66,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: _Cover(title: title, author: author, url: coverUrl),
+                  child: KaBookObject(
+                    radius: 2,
+                    pages: false,
+                    cover: _Cover(title: title, author: author, url: coverUrl),
                   ),
                 ),
               ),
@@ -322,7 +292,7 @@ class _BookRow extends StatelessWidget {
                       title,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: ka.ui(size: 15.5, weight: FontWeight.w600),
+                      style: ka.serif(size: 16.5).copyWith(height: 1.3),
                     ),
                     if ((subtitle ?? author).isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -330,7 +300,7 @@ class _BookRow extends StatelessWidget {
                         subtitle ?? author,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: ka.ui(size: 13, color: ka.inkMuted),
+                        style: ka.marginNoteSmall,
                       ),
                     ],
                   ],
@@ -380,24 +350,48 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 36, 12, 8),
-      child: Column(
+      padding: const EdgeInsets.only(top: KaSpace.xxl),
+      child: KaEmptyState(
+        compact: true,
+        title: text,
+        action: actionLabel != null && onAction != null
+            ? KaButton(
+                label: actionLabel!,
+                style: KaButtonStyle.tonal,
+                onPressed: onAction,
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// A row's state, as a word in small capitals: "Add" led by a hollow dot
+/// (it's a quiet action), "In your library" by a filled one.
+class _Status extends StatelessWidget {
+  const _Status({required this.label, required this.done});
+
+  final String label;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: ka.ui(size: 15, color: ka.inkMuted).copyWith(height: 1.45),
+          KaPivotDot(
+            size: KaRules.dot - 1,
+            hollow: !done,
+            color: done ? ka.inkMuted : ka.accent,
           ),
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: 14),
-            KaButton(
-              label: actionLabel!,
-              style: KaButtonStyle.tonal,
-              onPressed: onAction,
-            ),
-          ],
+          const SizedBox(width: KaSpace.xs + 2),
+          Text(
+            label,
+            style: ka.smallCaps(size: 12.5, color: done ? ka.inkMuted : ka.ink),
+          ),
         ],
       ),
     );

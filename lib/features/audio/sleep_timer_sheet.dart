@@ -82,13 +82,8 @@ class ListenSleepSheet extends StatelessWidget {
                   closeTooltip: l10n.au4Close,
                 ),
                 // The live state + fine-tune, like the lock-screen widget.
-                Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  decoration: BoxDecoration(
-                    color: ka.surfaceRaised,
-                    borderRadius: BorderRadius.circular(KaTheme.radiusGroup),
-                  ),
+                KaRuledPanel(
+                  padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
                   child: Row(
                     children: [
                       Icon(
@@ -103,7 +98,7 @@ class ListenSleepSheet extends StatelessWidget {
                           child: Text(
                             headline,
                             style: ka
-                                .ui(size: 17, weight: FontWeight.w600)
+                                .display(size: 22, weight: FontWeight.w500)
                                 .copyWith(fontFeatures: _tabular),
                           ),
                         ),

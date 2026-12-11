@@ -55,7 +55,7 @@ class ListenSpeedControl extends ConsumerWidget {
     // The voice has a ceiling of its own (an on-device model), and we're
     // at it: say why "faster" stops here.
     final capped = atMax && profile.max < kListenSpeedMax - 1e-9;
-    final muted = ka.ui(size: 12, weight: FontWeight.w600, color: ka.inkMuted);
+    final muted = ka.smallCaps(size: 11.5);
 
     final Widget caption = suggested
         ? Text(
@@ -67,7 +67,6 @@ class ListenSpeedControl extends ConsumerWidget {
             key: const ValueKey('listen-speed-reset'),
             onTap: () => set(profile.suggested),
             pressedScale: 0.96,
-            borderRadius: BorderRadius.circular(10),
             semanticLabel: l10n.listenSpeedBackToSuggested(
               fmt(profile.suggested),
             ),
@@ -109,15 +108,8 @@ class ListenSpeedControl extends ConsumerWidget {
                       child: Text(
                         fmt(speed),
                         key: const ValueKey('listen-speed-value'),
-                        style: ka
-                            .ui(size: figureSize, weight: FontWeight.w700)
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                              letterSpacing: -0.8,
-                              height: 1.1,
-                            ),
+                        // The figure set as a folio: display numerals.
+                        style: ka.tabular(ka.displayNumeral(figureSize)),
                       ),
                     ),
                   ),
