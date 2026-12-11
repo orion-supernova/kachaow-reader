@@ -15,6 +15,14 @@ const BATCH = 200;
 export const ENTITLEMENT_TTL_MS = 30 * DAY;
 /** Usage rows only matter for the current month; keep a year for support questions. */
 export const USAGE_TTL_MS = 400 * DAY;
+/** Friend requests nobody answered. */
+export const PENDING_FRIEND_TTL_MS = 30 * DAY;
+/** Friend activity fades 24 h after the last heartbeat. */
+export const ACTIVITY_TTL_MS = DAY;
+/** Resolved reports are kept a year. */
+export const RESOLVED_REPORT_TTL_MS = 365 * DAY;
+/** Rate-limit windows are at most a day long. */
+export const RATE_LIMIT_TTL_MS = 2 * DAY;
 
 export const sweep = internalMutation({
   args: { nowMs: v.optional(v.number()) },
@@ -33,8 +41,73 @@ export const sweep = internalMutation({
       .take(BATCH);
     for (const row of idleUsage) await ctx.db.delete(row._id);
 
-    const more = staleEntitlements.length === BATCH || idleUsage.length === BATCH;
+    // ---- Social ----
+    const expiredRequests = await ctx.db
+      .query('friendships')
+      .withIndex('by_status_createdAt', (q) =>
+        q.eq('status', 'pending').lt('createdAt', now - PENDING_FRIEND_TTL_MS),
+      )
+      .take(BATCH);
+    for (const row of expiredRequests) await ctx.db.delete(row._id);
+
+    const fadedActivity = await ctx.db
+      .query('activity')
+      .withIndex('by_lastBeatAt', (q) => q.lt('lastBeatAt', now - ACTIVITY_TTL_MS))
+      .take(BATCH);
+    for (const row of fadedActivity) await ctx.db.delete(row._id);
+
+    // Held usernames (an old name, or a deleted account's) are freed after 30 days.
+    const freedNames = await ctx.db
+      .query('usernames')
+      .withIndex('by_heldUntil', (q) => q.gt('heldUntil', 0).lt('heldUntil', now))
+      .take(BATCH);
+    for (const row of freedNames) await ctx.db.delete(row._id);
+
+    const oldReports = await ctx.db
+      .query('reports')
+      .withIndex('by_resolvedAt', (q) => q.gt('resolvedAt', 0).lt('resolvedAt', now - RESOLVED_REPORT_TTL_MS))
+      .take(BATCH);
+    for (const row of oldReports) await ctx.db.delete(row._id);
+
+    const staleLimits = await ctx.db
+      .query('rateLimits')
+      .withIndex('by_updatedAt', (q) => q.lt('updatedAt', now - RATE_LIMIT_TTL_MS))
+      .take(BATCH);
+    for (const row of staleLimits) await ctx.db.delete(row._id);
+
+    // Convex Auth never deletes expired sessions or refresh tokens itself.
+    const expiredTokens = await ctx.db
+      .query('authRefreshTokens')
+      .withIndex('by_expirationTime', (q) => q.lt('expirationTime', now))
+      .take(BATCH);
+    for (const row of expiredTokens) await ctx.db.delete(row._id);
+
+    const expiredSessions = await ctx.db
+      .query('authSessions')
+      .withIndex('by_expirationTime', (q) => q.lt('expirationTime', now))
+      .take(BATCH);
+    for (const row of expiredSessions) {
+      const tokens = await ctx.db
+        .query('authRefreshTokens')
+        .withIndex('sessionId', (q) => q.eq('sessionId', row._id))
+        .take(50);
+      for (const t of tokens) await ctx.db.delete(t._id);
+      await ctx.db.delete(row._id);
+    }
+
+    const counts = {
+      entitlements: staleEntitlements.length,
+      usage: idleUsage.length,
+      friendRequests: expiredRequests.length,
+      activity: fadedActivity.length,
+      usernames: freedNames.length,
+      reports: oldReports.length,
+      rateLimits: staleLimits.length,
+      refreshTokens: expiredTokens.length,
+      sessions: expiredSessions.length,
+    };
+    const more = Object.values(counts).some((n) => n === BATCH);
     if (more) await ctx.scheduler.runAfter(1000, internal.maintenance.sweep, { nowMs: now });
-    return { entitlements: staleEntitlements.length, usage: idleUsage.length, more };
+    return { ...counts, more };
   },
 });

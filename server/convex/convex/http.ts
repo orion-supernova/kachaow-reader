@@ -1,10 +1,13 @@
 /**
  * HTTP router. Every public route lives under /v1/: the Cloudflare tunnel
  * in front of the self-hosted backend only forwards `/v1/*` and
- * `/.well-known/*` to the HTTP-actions origin.
+ * `/.well-known/*` to the HTTP-actions origin. Convex Auth adds its
+ * `/.well-known/openid-configuration` and `/.well-known/jwks.json` here.
  */
 import { httpRouter } from 'convex/server';
 
+import { auth } from './auth';
+import * as social from './social/http';
 import * as tts from './tts/routes';
 
 const http = httpRouter();
@@ -16,5 +19,11 @@ for (const method of ['GET', 'POST'] as const) {
   http.route({ path: '/v1/tts', method, handler: tts.tts });
   http.route({ path: '/v1/quota', method, handler: tts.quota });
 }
+
+// Social: invite links / QR codes, and Android's Sign in with Apple bounce.
+http.route({ pathPrefix: '/v1/add/', method: 'GET', handler: social.invite });
+http.route({ path: '/v1/auth/apple/callback', method: 'POST', handler: social.appleCallback });
+
+auth.addHttpRoutes(http);
 
 export default http;

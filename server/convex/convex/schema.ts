@@ -1,9 +1,10 @@
+import { authTables } from '@convex-dev/auth/server';
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
 /**
- * Tables, grouped by feature. Studio Voices (tts) today; cloud sync and
- * social will add their own groups here.
+ * Tables, grouped by feature: Studio Voices (tts), then accounts and
+ * social (friends + friend activity). Cloud sync will add its own group.
  *
  * House rules (this instance shares a small server with other apps):
  *  - every lookup goes through an index, never a full-table filter;
@@ -43,4 +44,155 @@ export default defineSchema({
   })
     .index('by_appUserId', ['appUserId'])
     .index('by_checkedAt', ['checkedAt']),
+  // ---- Accounts (Convex Auth) ----
+  // The library's tables, with `users` widened by our profile fields and the
+  // session tables given an expiry index for the nightly sweep. Sign-in is
+  // native Apple / Google only (see auth.ts); no email or phone is stored.
+  ...authTables,
+
+  users: defineTable({
+    // Convex Auth's own optional fields (kept so the library can write them).
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    email: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phone: v.optional(v.string()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+
+    /** 1–40 characters, emoji allowed, not unique. Unset until profile setup. */
+    displayName: v.optional(v.string()),
+    /** Live username (display form); the claim lives in `usernames`. */
+    username: v.optional(v.string()),
+    /** Last time the username changed (not the first claim): 30-day rule. */
+    usernameChangedAt: v.optional(v.number()),
+    /** RevenueCat app user id of the device that signed in last (server Pro checks later). */
+    rcAppUserId: v.optional(v.string()),
+    /** Friends see what this person reads now. Default on, chosen visibly at setup. */
+    shareActivity: v.optional(v.boolean()),
+    /** When the person confirmed they are 16 or older (social age gate). */
+    ageConfirmedAt: v.optional(v.number()),
+    /** Random code behind the invite link and QR code; can be reset. */
+    inviteCode: v.optional(v.string()),
+    createdAt: v.optional(v.number()),
+    /** Set the moment deletion starts: the account is gone for everyone from then on. */
+    deletedAt: v.optional(v.number()),
+  })
+    .index('email', ['email'])
+    .index('phone', ['phone'])
+    .index('by_rcAppUserId', ['rcAppUserId'])
+    .index('by_inviteCode', ['inviteCode']),
+
+  authSessions: defineTable({
+    userId: v.id('users'),
+    expirationTime: v.number(),
+  })
+    .index('userId', ['userId'])
+    .index('by_expirationTime', ['expirationTime']),
+
+  authRefreshTokens: defineTable({
+    sessionId: v.id('authSessions'),
+    expirationTime: v.number(),
+    firstUsedTime: v.optional(v.number()),
+    parentRefreshTokenId: v.optional(v.id('authRefreshTokens')),
+  })
+    .index('sessionId', ['sessionId'])
+    .index('sessionIdAndParentRefreshTokenId', ['sessionId', 'parentRefreshTokenId'])
+    .index('by_expirationTime', ['expirationTime']),
+
+  // ---- Social ----
+
+  /**
+   * Username claims. One live row per user (heldUntil unset) and at most one
+   * held row: an old name, kept 30 days so nobody can grab it to impersonate
+   * its owner (who may take it back), or a deleted account's name.
+   */
+  usernames: defineTable({
+    /** Unique key (lower-cased, Turkish I folded). */
+    normalized: v.string(),
+    /** As typed (case kept). */
+    display: v.string(),
+    /** Owner; unset once the owner's account is deleted (held until freed). */
+    userId: v.optional(v.id('users')),
+    heldUntil: v.optional(v.number()),
+  })
+    .index('by_normalized', ['normalized'])
+    .index('by_userId', ['userId'])
+    .index('by_heldUntil', ['heldUntil']),
+
+  /** One row per pair; userA < userB (string order) so the pair is unique. */
+  friendships: defineTable({
+    userA: v.id('users'),
+    userB: v.id('users'),
+    status: v.union(v.literal('pending'), v.literal('accepted')),
+    requestedBy: v.id('users'),
+    createdAt: v.number(),
+    acceptedAt: v.optional(v.number()),
+    /** Muted by that side: their activity is hidden from them; nobody is told. */
+    mutedByA: v.optional(v.boolean()),
+    mutedByB: v.optional(v.boolean()),
+  })
+    .index('by_pair', ['userA', 'userB'])
+    .index('by_userA_status', ['userA', 'status'])
+    .index('by_userB_status', ['userB', 'status'])
+    .index('by_status_createdAt', ['status', 'createdAt']),
+
+  blocks: defineTable({
+    blocker: v.id('users'),
+    blocked: v.id('users'),
+    createdAt: v.number(),
+  })
+    .index('by_blocker', ['blocker'])
+    .index('by_blocked', ['blocked'])
+    .index('by_pair', ['blocker', 'blocked']),
+
+  /** One row per user, overwritten by every heartbeat; gone 24 h after the last. */
+  activity: defineTable({
+    userId: v.id('users'),
+    state: v.union(v.literal('reading'), v.literal('listening')),
+    bookTitle: v.string(),
+    bookAuthor: v.string(),
+    coverHash: v.optional(v.string()),
+    startedAt: v.number(),
+    lastBeatAt: v.number(),
+    /** Set when the book was closed: the entry moves to "Earlier today". */
+    endedAt: v.optional(v.number()),
+    /** Whether the session reached the end of the book. */
+    finished: v.optional(v.boolean()),
+  })
+    .index('by_userId', ['userId'])
+    .index('by_lastBeatAt', ['lastBeatAt']),
+
+  reports: defineTable({
+    /** Unset once the reporter deletes their account. */
+    reporter: v.optional(v.id('users')),
+    target: v.optional(v.id('users')),
+    /** The handle and name as they were when reported (names can change). */
+    targetUsername: v.optional(v.string()),
+    targetDisplayName: v.optional(v.string()),
+    reason: v.union(
+      v.literal('name'),
+      v.literal('spam'),
+      v.literal('harassment'),
+      v.literal('impersonation'),
+      v.literal('other'),
+    ),
+    details: v.optional(v.string()),
+    createdAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+  })
+    .index('by_target', ['target'])
+    .index('by_reporter', ['reporter'])
+    .index('by_resolvedAt', ['resolvedAt']),
+
+  /** Fixed-window counters for abuse limits (username checks, searches, requests). */
+  rateLimits: defineTable({
+    /** `<bucket>:<subject>`, e.g. `usernameCheck:user:<id>`. */
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+    updatedAt: v.number(),
+  })
+    .index('by_key', ['key'])
+    .index('by_updatedAt', ['updatedAt']),
 });
