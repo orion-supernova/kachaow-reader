@@ -138,7 +138,15 @@ export const mine = query({
         emoji: club.emoji ?? null,
         role: m.role,
         memberCount: club.memberCount,
-        book: club.book ? { title: club.book.title, author: club.book.author, source: club.book.source ?? null } : null,
+        book: club.book
+          ? {
+              title: club.book.title,
+              author: club.book.author,
+              language: club.book.language ?? null,
+              source: club.book.source ?? null,
+              key: club.book.key,
+            }
+          : null,
         progressPct: m.progressPct ?? null,
         finished: m.finishedAt !== undefined,
         unread: await unreadFor(ctx, club, m, blocked),
