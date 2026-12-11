@@ -55,3 +55,6 @@ docs/media/src/
 
 # Agent worktrees (tooling scratch)
 /.claude/worktrees/
+
+# Issue reports downloaded with scripts/reports.sh
+/tmp-reports/

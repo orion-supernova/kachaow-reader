@@ -57,12 +57,17 @@ export function isEarlyExhaustion(
 }
 
 /** POSTs [line] to [url]. Failures are swallowed: alerts are best effort. */
-export async function sendAlert(fetch: FetchLike, url: string, line: string): Promise<boolean> {
+export async function sendAlert(
+  fetch: FetchLike,
+  url: string,
+  line: string,
+  title = 'Ka-Chaow abuse alert',
+): Promise<boolean> {
   if (!url) return false;
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', Title: 'Ka-Chaow abuse alert' },
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', Title: title },
       body: line,
       signal: timeoutSignal(8000),
     });

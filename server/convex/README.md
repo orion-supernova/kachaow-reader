@@ -74,6 +74,7 @@ URL is `https://kachaow-api.walhallaa.com/v1` (it appends `/voices`, `/tts`,
 | `/v1/devices/remove` | POST | Pro + active device | `{id}` → `{devices, max}` |
 | `/v1/ask` | GET | none | `{available: true}`, or 503 `ask_unavailable` when `ANTHROPIC_API_KEY` is unset (the app then hides the cloud option) |
 | `/v1/ask` | POST | Pro for now (Ultra planned, see `lib/ask/handlers.ts`) | `{question, context, book: {title, author?}, history?: [{role, text}]}` → NDJSON stream of `{"type":"text","text"}` lines, then `{"type":"done"}` or `{"type":"error","code"}`. Ask's cloud fallback (`claude-haiku-5-5`); `context` is the spoiler-safe book text the app built |
+| `/v1/report` | POST | none (rate-limited per device) | "Report an issue": `{reportId, deviceId, description, meta?, logs?, screenshots?: [base64]}` → `{ok, id}`. See *Issue reports* below |
 
 Headers: `X-RC-App-User-Id: <Purchases.appUserID>` (required for `tts`,
 `quota`, `devices`), `X-Device-Id: <random install id>` and
@@ -202,6 +203,40 @@ npx convex env set REVENUECAT_SECRET_KEY "$(security find-generic-password -s ka
 
 Env changes apply to the next request; no redeploy needed. (`env list`
 prints values, secrets included: don't paste its output anywhere.)
+
+## Issue reports
+
+Testers send reports from Settings → Support → *Report an issue* (also in
+the reader's menu). `POST /v1/report` (`convex/reports/http.ts`, contract
+and limits in `lib/reports/validate.ts`):
+
+- `description` 1–5,000 characters, `logs` (the app's redacted diagnostic
+  log) at most 1.5 MB, `screenshots` at most 3 JPEG/PNG images of at most
+  600 KB each (the app sends JPEG, ≤ 1600 px on the long side), `meta`
+  string fields only (version, build, OS, device model, locale, theme,
+  reading mode, plan). No account and no personal data; `deviceId` is a hash
+  of the install id, and the server stores a hash of that.
+- Rate limits per device: 5 an hour and 20 a day (`rateLimits`, keys
+  `report:hour:<hash>` / `report:day:<hash>`), plus 300 an hour overall.
+  Over the limit: 429 `rate_limited` with `retryAfterMs`; the app keeps the
+  report queued and retries later. A retried `reportId` is stored once.
+- Stored in `issueReports`; screenshots, and logs over 100 KB, live in
+  Convex file storage (`screenshotIds`, `logsStorageId`).
+- Each new report POSTs `New issue report: <first 80 chars>, app 1.0.x (build),
+  iOS|Android` to `ALERT_NTFY_URL` (title *Ka-Chaow issue report*); unset,
+  nothing is sent.
+
+Reading them (admin key from the Keychain, never printed):
+
+```sh
+scripts/reports.sh                # latest 20: id, time, version, OS, device, sizes, text
+scripts/reports.sh list 50
+scripts/reports.sh get <id>       # ./tmp-reports/<id>/report.json, logs.txt, screenshot-N.jpg
+```
+
+Log lines read `time level tag message key=value…`; `W hang`, `W tap dead`
+and `I tap afterNav` lines (with the hit-test path and the route that took
+the tap) are the freeze diagnostics.
 
 ## Deploy
 

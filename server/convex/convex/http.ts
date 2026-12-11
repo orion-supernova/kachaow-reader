@@ -9,6 +9,7 @@ import { httpRouter } from 'convex/server';
 import * as ask from './ask/routes';
 import { auth } from './auth';
 import * as clubs from './clubs/http';
+import * as reports from './reports/http';
 import * as social from './social/http';
 import * as tts from './tts/routes';
 
@@ -24,6 +25,8 @@ for (const method of ['GET', 'POST'] as const) {
   http.route({ path: '/v1/devices/remove', method, handler: tts.removeDevice });
   // Ask about the book (cloud fallback; see convex/ask/routes.ts).
   http.route({ path: '/v1/ask', method, handler: ask.ask });
+  // "Report an issue" from the app (see convex/reports/http.ts).
+  http.route({ path: '/v1/report', method, handler: reports.report });
 }
 
 // Social: friend invite links / QR codes, and Android's Sign in with Apple bounce.

@@ -360,4 +360,30 @@ export default defineSchema({
     .index('by_club_createdAt', ['clubId', 'createdAt'])
     .index('by_parent', ['parentId'])
     .index('by_authorId', ['authorId']),
+
+  // ---- Issue reports ("Report an issue"; convex/reports/, lib/reports/) ----
+
+  /**
+   * A tester's report: their description, the app's redacted diagnostic
+   * log and up to three screenshots. No account and no personal data: the
+   * device is a hash of the install id, `meta` is version, OS, model,
+   * locale, theme, reading mode and plan. Read with scripts/reports.sh.
+   */
+  issueReports: defineTable({
+    /** The app's id for the report (a retried send is stored once). */
+    reportId: v.string(),
+    /** sha256 of the hashed install id the app sends, first 16 hex chars. */
+    deviceHash: v.string(),
+    description: v.string(),
+    meta: v.record(v.string(), v.string()),
+    /** Small logs stay in the document; larger ones go to file storage. */
+    logsInline: v.optional(v.string()),
+    logsStorageId: v.optional(v.id('_storage')),
+    logBytes: v.number(),
+    /** JPEG / PNG screenshots in file storage (at most three). */
+    screenshotIds: v.array(v.id('_storage')),
+    createdAt: v.number(),
+  })
+    .index('by_reportId', ['reportId'])
+    .index('by_createdAt', ['createdAt']),
 });
