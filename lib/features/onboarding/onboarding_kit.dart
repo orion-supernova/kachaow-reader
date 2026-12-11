@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -199,7 +200,7 @@ class _Words extends StatelessWidget {
       children: [
         if (eyebrow != null) ...[
           Text(
-            eyebrow!.toUpperCase(),
+            context.upper(eyebrow!),
             style: ka
                 .ui(size: 12, weight: FontWeight.w700, color: ka.accent)
                 .copyWith(letterSpacing: 1.3),

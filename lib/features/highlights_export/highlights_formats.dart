@@ -1,3 +1,4 @@
+import '../../core/format/letter_case.dart';
 import '../../data/db/app_database.dart';
 import '../../models/token.dart';
 import '../reader/annotations/notes_export.dart';
@@ -194,7 +195,7 @@ String buildHighlightsPlainText({
       out
         ..add('')
         ..add('')
-        ..add(c.toUpperCase());
+        ..add(upperCaseFor(c, book.language));
       first = false;
     }
     out

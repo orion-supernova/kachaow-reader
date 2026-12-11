@@ -33,6 +33,10 @@ class ShareCardData {
   });
 
   final CelebrationKind kind;
+
+  /// Shown in capitals. Pass it already capitalized for its language
+  /// (`context.upper`): the card renders off screen with no locale, so it
+  /// can only apply the language-neutral rules.
   final String eyebrow;
   final String headline;
   final String dateLabel;

@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../format/letter_case.dart';
 import '../theme/app_icons.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
@@ -166,7 +167,7 @@ class KaGroup extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 7),
               child: Text(
-                header!.toUpperCase(),
+                context.upper(header!),
                 style: ka
                     .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
                     .copyWith(letterSpacing: 0.6),

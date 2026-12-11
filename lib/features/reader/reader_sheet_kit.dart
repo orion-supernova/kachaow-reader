@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
+import '../../core/format/letter_case.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -355,7 +356,7 @@ class ReaderSectionLabel extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              text.toUpperCase(),
+              context.upper(text),
               style: ka
                   .ui(size: 11.5, weight: FontWeight.w700, color: ka.inkFaint)
                   .copyWith(letterSpacing: 0.9),

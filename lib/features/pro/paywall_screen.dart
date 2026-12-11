@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
@@ -254,8 +255,7 @@ class _PaywallViewState extends ConsumerState<PaywallView> {
                   Haptics.tick();
                   setState(() => _selected = k);
                 },
-                onRetry: () =>
-                    ref.read(proStoreProvider.notifier).loadPlans(),
+                onRetry: () => ref.read(proStoreProvider.notifier).loadPlans(),
               ),
             ],
           );
@@ -830,7 +830,7 @@ class _Benefits extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 10),
               child: Text(
-                l10n.ob4WhatYouGet.toUpperCase(),
+                context.upper(l10n.ob4WhatYouGet),
                 style: ka
                     .ui(size: 12, weight: FontWeight.w700, color: bodyColor)
                     .copyWith(letterSpacing: 1.1),
