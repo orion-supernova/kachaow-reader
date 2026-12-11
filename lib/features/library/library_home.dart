@@ -339,3 +339,41 @@ class LibraryNoResults extends StatelessWidget {
 /// as the continue-reading hero does).
 void openShelfBook(BuildContext context, Book book) =>
     openReader(context, book);
+
+/// The library while its books are being read: the hero card and a shelf
+/// of covers as soft shimmering shapes.
+class LibrarySkeleton extends StatelessWidget {
+  const LibrarySkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const KaSkeleton(height: 236, radius: KaRadius.xl),
+          const SizedBox(height: KaSpace.section),
+          const KaSkeleton(width: 150, height: 22),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const NeverScrollableScrollPhysics(),
+            child: Row(
+              children: [
+                for (var i = 0; i < 4; i++) ...[
+                  if (i > 0) const SizedBox(width: 14),
+                  const KaSkeleton(
+                    width: BookShelf.coverWidth,
+                    height: BookShelf.coverWidth * 1.5,
+                    radius: KaRadius.cover,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

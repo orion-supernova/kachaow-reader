@@ -15,7 +15,6 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/window/live_resize.dart';
 import '../../core/widgets/ka_dialog.dart';
-import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
@@ -328,10 +327,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           child: Center(child: Text(l10n.libraryFailedToLoad('$e'))),
         ),
       ],
-      loading: () => const [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: KaLoader()),
+      // A quiet sketch of the page while the shelf is read: the hero and
+      // a row of covers, shimmering (still under reduce motion).
+      loading: () => [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(gutter, 6, gutter, 0),
+          sliver: const SliverToBoxAdapter(child: LibrarySkeleton()),
         ),
       ],
     );
