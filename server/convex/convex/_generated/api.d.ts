@@ -10,11 +10,11 @@
 
 import type * as ask_routes from "../ask/routes.js";
 import type * as auth from "../auth.js";
+import type * as cloud_asks from "../cloud/asks.js";
 import type * as clubs_clubs from "../clubs/clubs.js";
 import type * as clubs_http from "../clubs/http.js";
 import type * as clubs_posts from "../clubs/posts.js";
 import type * as clubs_shared from "../clubs/shared.js";
-import type * as cloud_asks from "../cloud/asks.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as lib_ask_handlers from "../lib/ask/handlers.js";
@@ -57,11 +57,11 @@ import type {
 declare const fullApi: ApiFromModules<{
   "ask/routes": typeof ask_routes;
   auth: typeof auth;
+  "cloud/asks": typeof cloud_asks;
   "clubs/clubs": typeof clubs_clubs;
   "clubs/http": typeof clubs_http;
   "clubs/posts": typeof clubs_posts;
   "clubs/shared": typeof clubs_shared;
-  "cloud/asks": typeof cloud_asks;
   crons: typeof crons;
   http: typeof http;
   "lib/ask/handlers": typeof lib_ask_handlers;
