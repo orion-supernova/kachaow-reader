@@ -43,5 +43,8 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RecapsPlugin") {
       RecapsPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AskPlugin") {
+      AskPlugin.register(with: registrar)
+    }
   }
 }
