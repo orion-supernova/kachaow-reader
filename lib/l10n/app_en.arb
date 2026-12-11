@@ -4173,5 +4173,9 @@
       }
     }
   },
-  "clubDiscussPageDesc": "Write about this page. Only readers who reached it see it."
+  "clubDiscussPageDesc": "Write about this page. Only readers who reached it see it.",
+  "homeLeftOffEyebrow": "You left off here",
+  "@homeLeftOffEyebrow": {
+    "description": "Small-caps label over the passage where the reader stopped, on the library home."
+  }
 }

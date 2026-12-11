@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
@@ -27,8 +28,10 @@ Color collectionColor(int seed, KaTheme ka) {
 }
 
 /// Horizontal filter row under the library header:
-/// [ All · <collections…> · + New ] as soft pills. The selected pill fills
-/// with ink; the selected collection grows a "⋯" that opens rename/delete
+/// [ All · <collections…> · + New ] set as words, like a book's section
+/// tabs. The selected word is in ink, led by the pivot dot; the others in
+/// muted ink with their collection's pigment dot. The selected
+/// collection grows a "⋯" that opens rename/delete
 /// (long-press on any collection pill is the shortcut). Hidden entirely
 /// until the first collection exists — no empty chrome.
 class CollectionChips extends ConsumerWidget {
@@ -108,9 +111,6 @@ class _Chip extends StatelessWidget {
   /// Height of the tappable row — the minimum comfortable touch target.
   static const double hitHeight = 44;
 
-  /// Vertical inset from the hit area to the drawn pill.
-  static const double _pillInset = 5;
-
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -121,7 +121,7 @@ class _Chip extends StatelessWidget {
   final Color? dotColor;
   final IconData? leadingIcon;
 
-  /// The "+ New" pill: no fill, muted.
+  /// The "+ New" entry.
   final bool quiet;
 
   /// After the label (the Pro badge on "+ New" past the free limit).
@@ -132,25 +132,9 @@ class _Chip extends StatelessWidget {
     final ka = KaTheme.of(context);
     final manage = onManage;
     final showManage = manage != null && selected;
-    final fg = selected ? ka.canvas : (quiet ? ka.inkMuted : ka.ink);
+    final fg = selected ? ka.ink : ka.inkMuted;
     return Stack(
       children: [
-        Positioned.fill(
-          top: _pillInset,
-          bottom: _pillInset,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              color: selected
-                  ? ka.ink
-                  : quiet
-                  ? Colors.transparent
-                  : ka.fill,
-              borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-            ),
-          ),
-        ),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -163,11 +147,11 @@ class _Chip extends StatelessWidget {
               child: Container(
                 height: hitHeight,
                 padding: EdgeInsets.only(
-                  left: quiet ? 10 : 15,
-                  right: showManage ? 2 : (quiet ? 12 : 15),
+                  left: KaSpace.xs,
+                  right: showManage ? 0 : KaSpace.s,
                 ),
                 alignment: Alignment.center,
-                child: _content(ka, fg),
+                child: _content(context, ka, fg),
               ),
             ),
             if (showManage)
@@ -194,26 +178,25 @@ class _Chip extends StatelessWidget {
     );
   }
 
-  Widget _content(KaTheme ka, Color fg) {
+  Widget _content(BuildContext context, KaTheme ka, Color fg) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (leadingIcon != null) ...[
+        if (selected) ...[
+          const KaPivotDot(size: 6),
+          const SizedBox(width: KaSpace.s - 1),
+        ] else if (leadingIcon != null) ...[
           Icon(leadingIcon, size: 14, color: fg),
-          const SizedBox(width: 5),
+          const SizedBox(width: KaSpace.xs + 1),
         ] else if (dotColor != null) ...[
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 7),
+          KaPivotDot(size: 6, color: dotColor),
+          const SizedBox(width: KaSpace.s - 1),
         ],
         Text(
-          label,
-          style: ka.ui(
-            size: 14,
-            weight: selected ? FontWeight.w600 : FontWeight.w500,
+          context.upper(label),
+          style: ka.smallCaps(
+            size: 15,
+            weight: selected ? FontWeight.w700 : FontWeight.w500,
             color: fg,
           ),
         ),

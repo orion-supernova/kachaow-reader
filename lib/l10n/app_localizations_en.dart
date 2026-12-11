@@ -6274,4 +6274,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clubDiscussPageDesc => 'Write about this page. Only readers who reached it see it.';
+
+  @override
+  String get homeLeftOffEyebrow => 'You left off here';
 }

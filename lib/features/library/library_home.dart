@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
@@ -9,7 +7,8 @@ import '../../core/ui/ka_ui.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../player/reader_dock.dart';
-import 'book_card.dart' show BookCard, LibraryProgressBar, librarySingleColumn;
+import '../../core/nav/ka_book_route.dart';
+import 'book_card.dart' show BookCard, librarySingleColumn;
 import 'cover_art.dart';
 import 'cover_tone.dart';
 
@@ -54,9 +53,9 @@ String _fold(String s) => s
     .replaceAll('ı', 'i')
     .toLowerCase();
 
-/// The library's search field: a soft pill with a magnifier, filtering as
-/// you type, with a clear button once there's something to clear.
-class LibrarySearchField extends StatefulWidget {
+/// The library's search: the system's ruled search line ([KaSearchField])
+/// with the library's hint, filtering as you type.
+class LibrarySearchField extends StatelessWidget {
   const LibrarySearchField({
     super.key,
     required this.controller,
@@ -67,100 +66,25 @@ class LibrarySearchField extends StatefulWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  State<LibrarySearchField> createState() => _LibrarySearchFieldState();
-}
-
-class _LibrarySearchFieldState extends State<LibrarySearchField> {
-  final _focus = FocusNode();
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: widget.controller,
-      builder: (context, value, _) {
-        final hasText = value.text.isNotEmpty;
-        return AnimatedContainer(
-          duration: KaMotion.duration(context, KaMotion.quick),
-          constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),
-          decoration: BoxDecoration(
-            color: ka.fill,
-            borderRadius: BorderRadius.circular(KaRadius.md),
-          ),
-          child: Row(
-            children: [
-              const SizedBox(width: 12),
-              Icon(context.icons.search, size: 18, color: ka.inkMuted),
-              const SizedBox(width: 8),
-              Expanded(
-                // The field itself is the whole pill's height, so its tap
-                // target meets the platform minimum.
-                child: SizedBox(
-                  height: math.max(
-                    KaA11y.minTarget(context),
-                    MediaQuery.textScalerOf(context).scale(16) * 1.35 + 14,
-                  ),
-                  child: TextField(
-                    expands: true,
-                    maxLines: null,
-                    textAlignVertical: TextAlignVertical.center,
-                    controller: widget.controller,
-                    focusNode: _focus,
-                    onChanged: widget.onChanged,
-                    textInputAction: TextInputAction.search,
-                    style: ka.ui(size: 16),
-                    cursorColor: ka.accent,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: false,
-                      hintText: l10n.uxSearchLibrary,
-                      hintStyle: ka.ui(size: 16, color: ka.inkMuted),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-              ),
-              AnimatedSwitcher(
-                duration: KaMotion.duration(context, KaMotion.quick),
-                transitionBuilder: (c, a) => FadeTransition(
-                  opacity: a,
-                  child: ScaleTransition(scale: a, child: c),
-                ),
-                child: hasText
-                    ? KaIconButton(
-                        key: const ValueKey('clear'),
-                        icon: context.icons.close,
-                        tooltip: l10n.uxSearchClear,
-                        size: 24,
-                        iconSize: 13,
-                        onPressed: () {
-                          Haptics.tick();
-                          widget.controller.clear();
-                          widget.onChanged('');
-                          _focus.unfocus();
-                        },
-                      )
-                    : const SizedBox(width: 12, key: ValueKey('none')),
-              ),
-            ],
-          ),
-        );
+    return KaSearchField(
+      controller: controller,
+      hint: l10n.uxSearchLibrary,
+      clearLabel: l10n.uxSearchClear,
+      onChanged: onChanged,
+      onClear: () {
+        Haptics.tick();
+        onChanged('');
+        FocusManager.instance.primaryFocus?.unfocus();
       },
     );
   }
 }
 
-/// A titled horizontal row of covers ("Jump back in", "Recently added").
+/// A titled shelf of books ("Jump back in", "Recently added"): the
+/// section's running head, then the books standing on one long plank
+/// ([KaShelf]), each labelled beneath it.
 class BookShelf extends StatelessWidget {
   const BookShelf({
     super.key,
@@ -179,28 +103,26 @@ class BookShelf extends StatelessWidget {
   /// Show how far each book is read (the in-progress shelf).
   final bool showProgress;
 
-  static const double coverWidth = 108;
+  static const double coverWidth = 100;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    // Cover + gap + two caption lines, grown with the text size.
-    final height =
-        coverWidth * 1.5 +
-        10 +
-        (scaler.scale(13.5) * 1.3).ceilToDouble() +
-        (scaler.scale(12) * 1.3).ceilToDouble() +
-        10;
+    final caption =
+        (scaler.scale(14) * 1.3 * 2).ceilToDouble() +
+        KaSpace.xs +
+        (scaler.scale(13) * 1.4).ceilToDouble();
+    final header = Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(gutter, 0, gutter, KaSpace.l),
+      child: KaSectionHeader(title: title),
+    );
     // Large text: the shelf becomes a column of rows, so every title can
     // wrap in full instead of being cut to one line under a cover.
     if (librarySingleColumn(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
-            child: KaSectionHeader(title: title),
-          ),
+          header,
           for (final (i, book) in books.indexed)
             Padding(
               padding: EdgeInsets.fromLTRB(gutter, i == 0 ? 0 : 14, gutter, 0),
@@ -217,25 +139,75 @@ class BookShelf extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
-          child: KaSectionHeader(title: title),
-        ),
-        SizedBox(
-          height: height,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: gutter),
-            itemCount: books.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, i) => _ShelfTile(
-              book: books[i],
-              showProgress: showProgress,
-              onTap: () => onOpen(books[i]),
-            ),
+        header,
+        KaShelf(
+          itemCount: books.length,
+          bookWidth: coverWidth,
+          captionHeight: caption,
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          bookBuilder: (context, i) => _ShelfTile(
+            book: books[i],
+            showProgress: showProgress,
+            onTap: () => onOpen(books[i]),
           ),
+          captionBuilder: (context, i) =>
+              _ShelfCaption(book: books[i], showProgress: showProgress),
         ),
       ],
+    );
+  }
+}
+
+/// A shelf book's label under the plank: the title in serif and, on the
+/// in-progress shelf, a short progress line ending in the dot.
+class _ShelfCaption extends StatelessWidget {
+  const _ShelfCaption({required this.book, required this.showProgress});
+
+  final Book book;
+  final bool showProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final percent = (_progressOf(book) * 100).floor().clamp(0, 99);
+    return ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            book.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: ka.serif(size: 14).copyWith(height: 1.3),
+          ),
+          const SizedBox(height: KaSpace.xs),
+          if (showProgress)
+            Row(
+              children: [
+                Expanded(
+                  child: KaDotProgress(
+                    value: _progressOf(book),
+                    dot: 5,
+                    thickness: 1.2,
+                  ),
+                ),
+                const SizedBox(width: KaSpace.s),
+                Text(
+                  l10n.lib2Percent(percent),
+                  style: ka.tabular(ka.marginNote.copyWith(fontSize: 13)),
+                ),
+              ],
+            )
+          else
+            Text(
+              book.author.isNotEmpty ? book.author : ' ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ka.marginNote.copyWith(fontSize: 13),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -252,7 +224,7 @@ class _ShelfTile extends StatelessWidget {
   final bool showProgress;
   final VoidCallback onTap;
 
-  /// A small cover beside a wrapping caption (large text).
+  /// A small book beside a wrapping caption (large text).
   final bool row;
 
   @override
@@ -263,6 +235,10 @@ class _ShelfTile extends StatelessWidget {
     final sub = showProgress
         ? l10n.uiPercentRead(percent)
         : (book.author.isNotEmpty ? book.author : ' ');
+    final object = KaBookOrigin(
+      bookId: book.id,
+      child: BookCoverArt(book: book, radius: KaRadius.cover),
+    );
     return KaPressable(
       onTap: () {
         Haptics.tap();
@@ -274,99 +250,37 @@ class _ShelfTile extends StatelessWidget {
           : (book.author.isEmpty
                 ? book.title
                 : '${book.title}, ${book.author}'),
-      child: row
-          ? ExcludeSemantics(child: _row(ka, sub))
-          : SizedBox(
-              width: BookShelf.coverWidth,
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: BookShelf.coverWidth,
-                      height: BookShelf.coverWidth * 1.5,
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: BookCoverArt(
-                              book: book,
-                              radius: KaRadius.cover,
-                            ),
-                          ),
-                          if (showProgress)
-                            Positioned(
-                              left: 8,
-                              right: 8,
-                              bottom: 8,
-                              child: LibraryProgressBar(
-                                value: _progressOf(book),
-                                height: 3,
-                                track: Colors.black.withValues(alpha: 0.35),
-                              ),
-                            ),
+      child: ExcludeSemantics(
+        child: row
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: BookCard.rowCoverWidth,
+                    height: BookCard.rowCoverWidth * 1.5,
+                    child: object,
+                  ),
+                  const SizedBox(width: KaSpace.l),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(book.title, style: ka.serif(size: 16)),
+                        if (sub.trim().isNotEmpty)
+                          Text(sub, style: ka.tabular(ka.marginNote)),
+                        if (showProgress) ...[
+                          const SizedBox(height: KaSpace.s),
+                          KaDotProgress(value: _progressOf(book), dot: 5),
                         ],
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      book.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ka.ui(size: 13.5, weight: FontWeight.w600),
-                    ),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ka.tabular(ka.ui(size: 12, color: ka.inkMuted)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
+                ],
+              )
+            : object,
+      ),
     );
   }
-}
-
-extension on _ShelfTile {
-  Widget _row(KaTheme ka, String sub) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SizedBox(
-        width: BookCard.rowCoverWidth,
-        height: BookCard.rowCoverWidth * 1.5,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: BookCoverArt(book: book, radius: KaRadius.cover),
-            ),
-            if (showProgress)
-              Positioned(
-                left: 6,
-                right: 6,
-                bottom: 6,
-                child: LibraryProgressBar(
-                  value: _progressOf(book),
-                  height: 3,
-                  track: Colors.black.withValues(alpha: 0.35),
-                ),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 16),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(book.title, style: ka.ui(size: 13.5, weight: FontWeight.w600)),
-            if (sub.trim().isNotEmpty)
-              Text(sub, style: ka.tabular(ka.ui(size: 12, color: ka.inkMuted))),
-          ],
-        ),
-      ),
-    ],
-  );
 }
 
 /// No book matches the search.
@@ -392,8 +306,8 @@ class LibraryNoResults extends StatelessWidget {
 void openShelfBook(BuildContext context, Book book) =>
     openReader(context, book);
 
-/// The library while its books are being read: the hero card and a shelf
-/// of covers as soft shimmering shapes.
+/// The library while its books are being read: the spread's outline and
+/// a shelf of books as soft shimmering shapes.
 class LibrarySkeleton extends StatelessWidget {
   const LibrarySkeleton({super.key});
 
@@ -404,7 +318,27 @@ class LibrarySkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const KaSkeleton(height: 236, radius: KaRadius.xl),
+          const KaSkeleton(width: 140, height: 14),
+          const SizedBox(height: KaSpace.m),
+          const KaRule.section(),
+          const SizedBox(height: KaSpace.xl),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const KaSkeleton(width: 120, height: 180, radius: KaRadius.cover),
+              const SizedBox(width: KaSpace.xl),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < 6; i++) ...[
+                      const KaSkeleton(height: 16),
+                      const SizedBox(height: KaSpace.m),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: KaSpace.section),
           const KaSkeleton(width: 150, height: 22),
           const SizedBox(height: 14),
@@ -414,7 +348,7 @@ class LibrarySkeleton extends StatelessWidget {
             child: Row(
               children: [
                 for (var i = 0; i < 4; i++) ...[
-                  if (i > 0) const SizedBox(width: 14),
+                  if (i > 0) const SizedBox(width: KaSpace.xl),
                   const KaSkeleton(
                     width: BookShelf.coverWidth,
                     height: BookShelf.coverWidth * 1.5,
@@ -475,7 +409,7 @@ class LibraryAmbience extends StatelessWidget {
             child: KaAmbientGlow(
               color: light,
               intensity: intensity,
-              focus: const Alignment(-0.7, -0.15),
+              focus: const Alignment(-0.75, 0.05),
               guardFaint: guardFaint,
             ),
           ),
@@ -486,8 +420,12 @@ class LibraryAmbience extends StatelessWidget {
     }
     return CoverToneBuilder(
       book: b,
-      builder: (context, tone) =>
-          glow(KaAmbientGlow.lightFor(tone, ka), 1, guardFaint: false),
+      // Lamplight: the cover's colour warmed toward a bulb's.
+      builder: (context, tone) => glow(
+        KaAmbientGlow.lightFor(KaLamplight.warm(tone), ka),
+        1,
+        guardFaint: false,
+      ),
     );
   }
 }

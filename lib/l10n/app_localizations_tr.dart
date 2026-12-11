@@ -6225,4 +6225,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get clubDiscussPageDesc => 'Bu sayfa hakkında yaz. Yalnızca buraya gelmiş olanlar görür.';
+
+  @override
+  String get homeLeftOffEyebrow => 'Kaldığın yer';
 }

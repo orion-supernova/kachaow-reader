@@ -11032,6 +11032,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write about this page. Only readers who reached it see it.'**
   String get clubDiscussPageDesc;
+
+  /// Small-caps label over the passage where the reader stopped, on the library home.
+  ///
+  /// In en, this message translates to:
+  /// **'You left off here'**
+  String get homeLeftOffEyebrow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
