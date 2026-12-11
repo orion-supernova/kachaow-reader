@@ -3305,7 +3305,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitElevenLabs => 'Studio Voices';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Listen to any book in voices that sound truly human. Every plan includes a monthly listening allowance, and subscriptions get the larger one.';
+  String get ob4BenefitElevenLabsBody => 'Listen to any book in voices that sound truly human. Pro includes a monthly preview, and Ultra brings hours of listening every month.';
 
   @override
   String get ob4BenefitExport => 'Export highlights';
@@ -3430,7 +3430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ob4TermsLifetime(String price) {
-    return 'One payment of $price. No subscription, nothing renews. Every on-device Pro feature stays yours for good. Studio Voices are included with a monthly allowance for as long as we offer them.';
+    return 'One payment of $price. No subscription, nothing renews. Every on-device Pro feature stays yours for good, plus a monthly Studio Voices preview for as long as we offer it. The larger Studio Voices allowance comes with Ultra.';
   }
 
   @override
@@ -3685,7 +3685,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4TierCloud => 'Studio Voices';
 
   @override
-  String get vo4TierCloudDesc => 'Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly listening allowance.';
+  String get vo4TierCloudDesc => 'Voices that read like a professional narrator. Pro includes a monthly preview and Ultra a large monthly allowance. They need an internet connection.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3786,20 +3786,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4Male => 'Male';
 
   @override
-  String vo4CloudUsage(String left, String limit) {
-    return '$left of $limit characters left this month';
-  }
-
-  @override
   String get vo4CloudAllowance => 'Monthly allowance';
 
   @override
   String get vo4CloudAllowanceUnknown => 'Shown here once you’re online';
-
-  @override
-  String vo4CloudAllowanceLeft(String left, String limit, String date) {
-    return '$left of $limit characters left · renews $date';
-  }
 
   @override
   String get vo4CloudGetPro => 'Get Pro';
@@ -3814,15 +3804,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vo4ErrUnavailable => 'Studio Voices can’t be used on this device right now. Narration continues with the device voice.';
-
-  @override
-  String get vo4CloudModel => 'Model';
-
-  @override
-  String get vo4CloudModelQuality => 'Best quality';
-
-  @override
-  String get vo4CloudModelFast => 'Faster start';
 
   @override
   String get vo4CloudVoicesLoading => 'Loading voices…';
@@ -5070,11 +5051,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vo4CloudDevices => 'Your devices';
-
-  @override
-  String vo4CloudDevicesLine(int max) {
-    return 'Studio Voices work on up to $max devices';
-  }
 
   @override
   String vo4ErrDeviceLimit(int max) {

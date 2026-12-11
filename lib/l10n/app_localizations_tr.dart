@@ -3288,7 +3288,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4BenefitElevenLabs => 'Stüdyo Sesler';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Kitaplarını gerçeğe çok yakın seslerle dinleyebilirsin. Her planda aylık bir dinleme hakkın var. Aboneliklerde bu hak daha geniş.';
+  String get ob4BenefitElevenLabsBody => 'Kitaplarını gerçeğe çok yakın seslerle dinleyebilirsin. Pro\'yla her ay kısa bir deneme hakkın olur. Ultra\'yla her ay saatlerce dinleyebilirsin.';
 
   @override
   String get ob4BenefitExport => 'Vurgularını dışa aktar';
@@ -3413,7 +3413,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String ob4TermsLifetime(String price) {
-    return 'Tek seferlik $price ödeme. Abonelik yok, hiçbir şey yenilenmez. Cihazda çalışan bütün Pro özellikleri hep senin kalır. Stüdyo Sesler de sunulduğu sürece her ay belli bir dinleme hakkıyla gelir.';
+    return 'Tek seferlik $price ödeme. Abonelik yok, hiçbir şey yenilenmez. Cihazda çalışan bütün Pro özellikleri hep senin kalır. Sunulduğu sürece her ay Stüdyo Sesler\'i deneme hakkın da olur. Daha geniş Stüdyo Sesler hakkı Ultra\'yla gelir.';
   }
 
   @override
@@ -3668,7 +3668,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4TierCloud => 'Stüdyo Sesler';
 
   @override
-  String get vo4TierCloudDesc => 'Kitabını profesyonel bir seslendirmen gibi okuyan sesler. Ka-Chaow Pro\'yla kullanabilirsin. İnternet bağlantısı gerekir ve her ay belli bir dinleme hakkın olur.';
+  String get vo4TierCloudDesc => 'Kitabını profesyonel bir seslendirmen gibi okuyan sesler. Pro\'yla her ay kısa bir deneme hakkın, Ultra\'yla geniş bir dinleme hakkın olur. İnternet bağlantısı gerekir.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3769,20 +3769,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4Male => 'Erkek';
 
   @override
-  String vo4CloudUsage(String left, String limit) {
-    return 'Bu ay $limit karakterden $left kaldı';
-  }
-
-  @override
   String get vo4CloudAllowance => 'Aylık kullanım hakkı';
 
   @override
   String get vo4CloudAllowanceUnknown => 'İnternete bağlanınca burada görünür';
-
-  @override
-  String vo4CloudAllowanceLeft(String left, String limit, String date) {
-    return 'Bu ay $limit karakterden $left kaldı · $date tarihinde yenilenir';
-  }
 
   @override
   String get vo4CloudGetPro => 'Pro\'ya geç';
@@ -3797,15 +3787,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get vo4ErrUnavailable => 'Stüdyo Sesler şu an bu cihazda kullanılamıyor. Okumaya cihaz sesiyle devam ediyoruz.';
-
-  @override
-  String get vo4CloudModel => 'Model';
-
-  @override
-  String get vo4CloudModelQuality => 'En iyi kalite';
-
-  @override
-  String get vo4CloudModelFast => 'Daha hızlı başlar';
 
   @override
   String get vo4CloudVoicesLoading => 'Sesler yükleniyor…';
@@ -5046,11 +5027,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get vo4CloudDevices => 'Cihazların';
-
-  @override
-  String vo4CloudDevicesLine(int max) {
-    return 'Stüdyo Sesler en fazla $max cihazda çalışır';
-  }
 
   @override
   String vo4ErrDeviceLimit(int max) {

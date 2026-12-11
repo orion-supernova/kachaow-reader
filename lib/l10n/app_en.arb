@@ -1896,7 +1896,7 @@
   "ob4WhatYouGet": "What you get",
   "ob4FreeStaysFree": "All four reading modes, imports, highlights and downloadable voices stay free.",
   "ob4BenefitElevenLabs": "Studio Voices",
-  "ob4BenefitElevenLabsBody": "Listen to any book in voices that sound truly human. Every plan includes a monthly listening allowance, and subscriptions get the larger one.",
+  "ob4BenefitElevenLabsBody": "Listen to any book in voices that sound truly human. Pro includes a monthly preview, and Ultra brings hours of listening every month.",
   "ob4BenefitExport": "Export highlights",
   "ob4BenefitExportBody": "Send highlights and notebooks to Markdown, notes apps and more.",
   "ob4BenefitStats": "Your whole reading story",
@@ -2015,7 +2015,7 @@
       }
     }
   },
-  "ob4TermsLifetime": "One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good. Studio Voices are included with a monthly allowance for as long as we offer them.",
+  "ob4TermsLifetime": "One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good, plus a monthly Studio Voices preview for as long as we offer it. The larger Studio Voices allowance comes with Ultra.",
   "@ob4TermsLifetime": {
     "placeholders": {
       "price": {
@@ -2182,7 +2182,7 @@
   "vo4TierAdvanced": "Advanced voices",
   "vo4TierAdvancedDesc": "Larger on-device models with richer, more expressive reading. Offline and private.",
   "vo4TierCloud": "Studio Voices",
-  "vo4TierCloudDesc": "Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly listening allowance.",
+  "vo4TierCloudDesc": "Voices that read like a professional narrator. Pro includes a monthly preview and Ultra a large monthly allowance. They need an internet connection.",
   "vo4BadgePro": "PRO",
   "vo4BadgeFree": "FREE",
   "vo4QualityPersonal": "PERSONAL",
@@ -2247,33 +2247,8 @@
   "vo4AccentGb": "British",
   "vo4Female": "Female",
   "vo4Male": "Male",
-  "vo4CloudUsage": "{left} of {limit} characters left this month",
-  "@vo4CloudUsage": {
-    "placeholders": {
-      "left": {
-        "type": "String"
-      },
-      "limit": {
-        "type": "String"
-      }
-    }
-  },
   "vo4CloudAllowance": "Monthly allowance",
   "vo4CloudAllowanceUnknown": "Shown here once you’re online",
-  "vo4CloudAllowanceLeft": "{left} of {limit} characters left · renews {date}",
-  "@vo4CloudAllowanceLeft": {
-    "placeholders": {
-      "left": {
-        "type": "String"
-      },
-      "limit": {
-        "type": "String"
-      },
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "vo4CloudGetPro": "Get Pro",
   "vo4ErrNotPro": "Studio Voices come with Ka-Chaow Pro. Until then, narration uses the device voice.",
   "vo4ErrQuotaReset": "You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews on {date}.",
@@ -2285,9 +2260,6 @@
     }
   },
   "vo4ErrUnavailable": "Studio Voices can’t be used on this device right now. Narration continues with the device voice.",
-  "vo4CloudModel": "Model",
-  "vo4CloudModelQuality": "Best quality",
-  "vo4CloudModelFast": "Faster start",
   "vo4CloudVoicesLoading": "Loading voices…",
   "vo4CloudNoVoices": "Studio Voices aren’t available right now. Please try again a little later.",
   "vo4CloudPausedTitle": "Studio Voices are taking a short break",
@@ -3296,14 +3268,6 @@
   "vo4CloudTierPremium": "Premium",
   "vo4CloudTierNote": "Premium sounds richer and uses your allowance twice as fast.",
   "vo4CloudDevices": "Your devices",
-  "vo4CloudDevicesLine": "Studio Voices work on up to {max} devices",
-  "@vo4CloudDevicesLine": {
-    "placeholders": {
-      "max": {
-        "type": "int"
-      }
-    }
-  },
   "vo4ErrDeviceLimit": "Studio Voices are already in use on {max} devices. Narration continues with the device voice.",
   "@vo4ErrDeviceLimit": {
     "placeholders": {

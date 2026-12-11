@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme/ka_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -112,7 +113,7 @@ String socialErrorText(AppLocalizations l10n, Object error) {
       'not_signed_in' => l10n.socialErrSignedOut,
       'account_deleted' => l10n.socialErrSignedOut,
       'username_taken' => l10n.socialUsernameTaken,
-      'username_cooldown' => l10n.socialErrCooldown,
+      'username_cooldown' => _cooldownText(l10n, error.data?['retryAt']),
       'invalid_username' => usernameReasonText(
         l10n,
         error.data?['reason'] as String?,
@@ -129,6 +130,16 @@ String socialErrorText(AppLocalizations l10n, Object error) {
     };
   }
   return l10n.socialErrGeneric;
+}
+
+/// "You can change your username again on Jan 10, 2027." (the server's
+/// `retryAt`), or the general 30-day rule when the date is missing.
+String _cooldownText(AppLocalizations l10n, Object? retryAt) {
+  if (retryAt is! num) return l10n.socialErrCooldown;
+  final at = DateTime.fromMillisecondsSinceEpoch(retryAt.toInt());
+  return l10n.socialErrCooldownUntil(
+    DateFormat.yMMMd(l10n.localeName).format(at),
+  );
 }
 
 /// Copy for a username rule (the server's reason codes).

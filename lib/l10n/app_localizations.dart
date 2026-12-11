@@ -5918,7 +5918,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitElevenLabsBody.
   ///
   /// In en, this message translates to:
-  /// **'Listen to any book in voices that sound truly human. Every plan includes a monthly listening allowance, and subscriptions get the larger one.'**
+  /// **'Listen to any book in voices that sound truly human. Pro includes a monthly preview, and Ultra brings hours of listening every month.'**
   String get ob4BenefitElevenLabsBody;
 
   /// No description provided for @ob4BenefitExport.
@@ -6134,7 +6134,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4TermsLifetime.
   ///
   /// In en, this message translates to:
-  /// **'One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good. Studio Voices are included with a monthly allowance for as long as we offer them.'**
+  /// **'One payment of {price}. No subscription, nothing renews. Every on-device Pro feature stays yours for good, plus a monthly Studio Voices preview for as long as we offer it. The larger Studio Voices allowance comes with Ultra.'**
   String ob4TermsLifetime(String price);
 
   /// No description provided for @ob4StoreApple.
@@ -6602,7 +6602,7 @@ abstract class AppLocalizations {
   /// No description provided for @vo4TierCloudDesc.
   ///
   /// In en, this message translates to:
-  /// **'Voices that read like a professional narrator, included with Ka-Chaow Pro. They need an internet connection and come with a monthly listening allowance.'**
+  /// **'Voices that read like a professional narrator. Pro includes a monthly preview and Ultra a large monthly allowance. They need an internet connection.'**
   String get vo4TierCloudDesc;
 
   /// No description provided for @vo4BadgePro.
@@ -6785,12 +6785,6 @@ abstract class AppLocalizations {
   /// **'Male'**
   String get vo4Male;
 
-  /// No description provided for @vo4CloudUsage.
-  ///
-  /// In en, this message translates to:
-  /// **'{left} of {limit} characters left this month'**
-  String vo4CloudUsage(String left, String limit);
-
   /// No description provided for @vo4CloudAllowance.
   ///
   /// In en, this message translates to:
@@ -6802,12 +6796,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shown here once you’re online'**
   String get vo4CloudAllowanceUnknown;
-
-  /// No description provided for @vo4CloudAllowanceLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'{left} of {limit} characters left · renews {date}'**
-  String vo4CloudAllowanceLeft(String left, String limit, String date);
 
   /// No description provided for @vo4CloudGetPro.
   ///
@@ -6832,24 +6820,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Studio Voices can’t be used on this device right now. Narration continues with the device voice.'**
   String get vo4ErrUnavailable;
-
-  /// No description provided for @vo4CloudModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Model'**
-  String get vo4CloudModel;
-
-  /// No description provided for @vo4CloudModelQuality.
-  ///
-  /// In en, this message translates to:
-  /// **'Best quality'**
-  String get vo4CloudModelQuality;
-
-  /// No description provided for @vo4CloudModelFast.
-  ///
-  /// In en, this message translates to:
-  /// **'Faster start'**
-  String get vo4CloudModelFast;
 
   /// No description provided for @vo4CloudVoicesLoading.
   ///
@@ -9058,12 +9028,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your devices'**
   String get vo4CloudDevices;
-
-  /// No description provided for @vo4CloudDevicesLine.
-  ///
-  /// In en, this message translates to:
-  /// **'Studio Voices work on up to {max} devices'**
-  String vo4CloudDevicesLine(int max);
 
   /// No description provided for @vo4ErrDeviceLimit.
   ///
