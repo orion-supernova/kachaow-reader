@@ -11,7 +11,6 @@ import '../../l10n/app_localizations.dart';
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
-import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
@@ -26,7 +25,6 @@ import '../onboarding/goal_reminders.dart';
 import '../onboarding/onboarding_settings.dart';
 import '../highlights_export/export_settings_screen.dart';
 import '../pro/pro_actions.dart';
-import '../pro/pro_badge.dart';
 import '../pro/pro_config.dart';
 import '../pro/pro_glyphs.dart';
 import '../pro/pro_settings.dart';
@@ -1460,8 +1458,6 @@ class _SettingsCategoryScreenState
   List<Widget> _audioRows(AppSettings s, AppLocalizations l10n) {
     return [
       const NarrationVoiceTile(),
-      if (defaultTargetPlatform == TargetPlatform.iOS)
-        const _LiveActivityRow(),
       SettingSwitch(
         label: l10n.transitionClicks,
         description: l10n.transitionClicksDesc,
@@ -1616,42 +1612,6 @@ class _SettingsCategoryScreenState
         ).push(KaPageRoute<void>(builder: (_) => const LicensesScreen())),
       ),
     ];
-  }
-}
-
-/// Lock Screen and Dynamic Island controls (iOS): a Pro feature that is
-/// simply on once you have Pro, so the row is a status, not a switch. Free:
-/// a tap opens the paywall for it; Pro: the badge, unlocked, and "On".
-class _LiveActivityRow extends ConsumerWidget {
-  const _LiveActivityRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final ka = KaTheme.of(context);
-    final pro = ref.watch(proStatusProvider);
-    final row = SettingRow(
-      label: l10n.ob4BenefitLive,
-      description: l10n.ob4BenefitLiveBody,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (pro) ...[
-            Text(l10n.pv3On, style: ka.ui(size: 15, color: ka.inkMuted)),
-            const SizedBox(width: 8),
-          ],
-          const ProBadge(),
-        ],
-      ),
-    );
-    if (pro) return row;
-    return KaPressable(
-      key: const ValueKey('settings-live-activity'),
-      pressedScale: 1,
-      pressedOpacity: 0.55,
-      onTap: () => ProPaywall.ensure(context, ref, ProFeature.liveActivity),
-      child: row,
-    );
   }
 }
 

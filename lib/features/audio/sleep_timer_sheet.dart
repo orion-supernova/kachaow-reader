@@ -20,9 +20,9 @@ String _clock(Duration d) {
 }
 
 /// The Listen-mode sleep timer: presets (minutes / end of chapter) plus a
-/// live countdown with ±5 min fine-tune — the same state the lock-screen
-/// Live Activity and the Android notification edit, so a change made there
-/// shows up here at once and vice versa.
+/// live countdown with ±5 min fine-tune — the same state the Android media
+/// notification edits, so a change made there shows up here at once and
+/// vice versa.
 Future<void> showListenSleepSheet(
   BuildContext context, {
   required SleepTimerController timer,
@@ -38,10 +38,10 @@ class ListenSleepSheet extends StatelessWidget {
 
   final SleepTimerController timer;
 
+  /// Only Android's media notification edits the sleep timer; iOS's Now
+  /// Playing card has no place for it.
   static bool get _hasLockScreenControls =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.iOS ||
-          defaultTargetPlatform == TargetPlatform.android);
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   Widget build(BuildContext context) {

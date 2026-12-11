@@ -162,10 +162,15 @@ const kProBenefitOrder = [
 ];
 
 /// [kProBenefitOrder] as this platform lists it: recaps run only on iOS
-/// (Apple Intelligence), so other platforms don't advertise them.
-List<ProFeature> proBenefitsHere() => [
-  for (final f in kProBenefitOrder)
-    if (f != ProFeature.recaps ||
-        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS))
-      f,
-];
+/// (Apple Intelligence), so other platforms don't advertise them. iOS has
+/// no Listen Live Activity any more (the system Now Playing card is the one
+/// lock-screen player), so it doesn't advertise that either.
+List<ProFeature> proBenefitsHere() {
+  final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  return [
+    for (final f in kProBenefitOrder)
+      if ((f != ProFeature.recaps || ios) &&
+          (f != ProFeature.liveActivity || !ios))
+        f,
+  ];
+}
