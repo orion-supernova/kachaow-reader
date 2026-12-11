@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ka-Chaow Reader — design brief (Dec 2026 overhaul) · Ka-Chaow docs</title><style>
+:root{--canvas:#f6f1e9;--surface:#fffdf9;--ink:#1d1a17;--muted:#6b635a;--faint:#9a9187;
+--hair:#e4dcd0;--accent:#c92f2f;--accent-soft:#f8e3df;--code:#f0e9de;--side:#efe8dd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--canvas:#121116;--surface:#1b1a20;--ink:#f2ede4;--muted:#b0a89c;
+--faint:#7d766c;--hair:#2d2b33;--accent:#ec4b4b;--accent-soft:#3a1f22;--code:#23222a;--side:#17161b;color-scheme:dark}}
+*{box-sizing:border-box}
+body.kd{margin:0;background:var(--canvas);color:var(--ink);
+font:16px/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-side{position:fixed;inset:0 auto 0 0;width:264px;overflow-y:auto;background:var(--side);
+border-right:1px solid var(--hair);padding:22px 16px 40px;z-index:50;
+font:14px/1.45 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--ink);
+text-decoration:none;padding:4px 8px 18px}
+.kd-brand b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d1a17;color:#fff;
+font:700 16px Georgia,serif}
+.kd-sec{margin:14px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.kd-side a.kd-link{display:block;padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none}
+.kd-side a.kd-link:hover{background:var(--hair);color:var(--ink)}
+.kd-side a.kd-link.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.kd-outline{margin:2px 0 6px 10px;border-left:1px solid var(--hair)}
+.kd-outline a{display:block;padding:3px 10px;font-size:13px;color:var(--faint);text-decoration:none}
+.kd-outline a:hover{color:var(--ink)}
+.kd-foot{margin:22px 8px 0;font-size:12px;color:var(--faint)}
+.kd-shift{margin-left:264px}
+.kd-menu{display:none}
+@media (max-width:900px){.kd-side{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.2)}
+.kd-side.open{transform:none}.kd-shift{margin-left:0}
+.kd-menu{display:block;position:fixed;top:12px;left:12px;z-index:60;border:1px solid var(--hair);background:var(--surface);
+color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px ui-sans-serif,-apple-system,sans-serif}}
+.kd-main{max-width:920px;margin:0 auto;padding:48px 40px 96px}
+.kd-main h1{font:700 40px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:0 0 18px}
+.kd-main h2{font:700 26px/1.25 Georgia,serif;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--hair)}
+.kd-main h3{font-size:19px;margin:28px 0 8px}
+.kd-main a{color:var(--accent)}
+.kd-main code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+.kd-main pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto}
+.kd-main pre code{background:none;padding:0}
+.kd-main blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0}
+.kd-main li{margin:4px 0}
+.kd-main .table{overflow-x:auto;margin:16px 0;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+.kd-main table{border-collapse:collapse;width:100%;font-size:14px}
+.kd-main th,.kd-main td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.kd-main th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--canvas)}
+.kd-main tr:last-child td{border-bottom:none}
+.kd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 8px}
+.kd-card{display:block;padding:16px 18px;border:1px solid var(--hair);border-radius:14px;background:var(--surface);
+text-decoration:none;color:var(--ink)}
+.kd-card:hover{border-color:var(--accent)}
+.kd-card b{display:block;margin-bottom:4px}.kd-card span{color:var(--muted);font-size:14px}
+.kd-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.kd-gallery figure{margin:0}.kd-gallery img{width:100%;border-radius:14px;border:1px solid var(--hair);display:block}
+.kd-gallery figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+</style></head><body class="kd"><button class="kd-menu" aria-label="Menu">☰ Docs</button><nav class="kd-side" aria-label="Docs"><a class="kd-brand" href="index.html"><b>K</b>Ka-Chaow docs</a><a class="kd-link" href="index.html">Home</a><div class="kd-sec">Overview</div><a class="kd-link" href="next-steps.html">Where we are</a><div class="kd-sec">Business</div><a class="kd-link" href="premium.html">Pro plan</a><a class="kd-link" href="competitors.html">Competitors and pricing</a><a class="kd-link" href="ask-ai-plan.html">Ask AI plan</a><a class="kd-link" href="terms-lifetime-patch.html">Lifetime terms patch</a><div class="kd-sec">Product</div><a class="kd-link on" href="DESIGN_BRIEF.html">Design brief</a><div class="kd-outline"><a href="#the-kit-use-it-don-t-reinvent">The kit (use it — don&#x27;t reinvent)</a><a href="#rules-of-the-look">Rules of the look</a><a href="#workflow-for-each-area">Workflow for each area</a></div><a class="kd-link" href="ui-review.html">UI review</a><a class="kd-link" href="accessibility.html">Accessibility</a><a class="kd-link" href="voices-research.html">Voices research</a><div class="kd-foot">Built 2026-12-11 from <code>docs/</code><br>Rebuild: <code>python3 docs/build_site.py</code></div></nav><div class="kd-shift"><main class="kd-main"><h1>Ka-Chaow Reader — design brief (Dec 2026 overhaul)</h1>
+<p>The owner's verdict: the app "looks too Androidy". The goal is <strong>one custom design system, a single source of truth for every platform</strong> (iOS, iPadOS, Android, macOS, Windows, Linux). It must not imitate Apple, and it must not be Material. It is Ka-Chaow's own identity: clean, simple, calm, yet attractive and distinctive. Apple Books, Things 3, Craft, Linear and Arc are references for the <em>quality bar</em> and craft, not looks to copy. Every screen looks and behaves the same on every platform, except where input differs: hover, cursor and keyboard on desktop, touch sizes on mobile. Wherever the notes below mention iOS patterns ("large title", "inset grouped"), read them as "our version of that idea", styled by the Ka tokens.</p>
+<h2 id="the-kit-use-it-don-t-reinvent">The kit (use it — don't reinvent)</h2>
+<p><code>lib/core/ui/ka_ui.dart</code> exports:</p>
+<div class="table"><table><thead><tr><th>Widget</th><th>Replaces</th></tr></thead><tbody><tr><td><code>KaPressable</code></td><td><code>InkWell</code>, <code>InkResponse</code>, <code>GestureDetector</code>+ripple. Press = ease-down scale/dim, hover wash + click cursor on desktop, keyboard activation.</td></tr><tr><td><code>KaButton</code> (<code>primary</code>, <code>ink</code>, <code>tonal</code>, <code>plain</code>; <code>large</code>, <code>expand</code>, <code>destructive</code>)</td><td><code>ElevatedButton</code>, <code>FilledButton</code>, <code>TextButton</code>, <code>OutlinedButton</code>, FABs</td></tr><tr><td><code>KaIconButton</code> (round, soft fill, 44pt target, tooltip, <code>selected</code>)</td><td><code>IconButton</code></td></tr><tr><td><code>KaSwitch</code></td><td><code>Switch</code></td></tr><tr><td><code>KaSlider</code> (thin track, white knob, optional <code>leading</code>/<code>trailing</code> icons)</td><td><code>Slider</code></td></tr><tr><td><code>KaSegmented&lt;T&gt;</code> (sliding thumb)</td><td><code>SegmentedButton</code>, <code>ToggleButtons</code></td></tr><tr><td><code>KaGlass</code> (backdrop blur + tint + hairline)</td><td>opaque app bars / bottom bars that float over content</td></tr><tr><td><code>KaGroup</code> + <code>KaListRow</code> + <code>KaIconBadge</code> (inset grouped lists)</td><td><code>ListTile</code>, <code>Card</code> lists, divider-heavy lists</td></tr><tr><td><code>showKaSheet</code>, <code>KaGrabber</code>, <code>KaSheetHeader</code></td><td>raw <code>showModalBottomSheet</code> with Material drag handle</td></tr></tbody></table></div>
+<p><code>KaTheme</code> tokens: <code>canvas</code>, <code>surface</code>, <code>surfaceRaised</code>, <code>ink</code>, <code>inkMuted</code>, <code>inkFaint</code>, <code>accent</code>, <code>hairline</code>, <code>fill</code> (recessed-control wash), <code>readerCanvas</code>, <code>readerInk</code>. Radii: <code>radiusCard</code> 14, <code>radiusGroup</code> 14, <code>radiusSheet</code> 26, <code>radiusPill</code> 30. Theme already disables ripples (<code>NoSplash</code>), uses Cupertino page transitions everywhere and bouncing scroll physics.</p>
+<p>If a control you need is missing from the kit, build it <strong>inside your own files</strong> (or as a new file under <code>lib/core/ui/</code> with a name unique to your area). Do not edit the existing kit files: other agents depend on them.</p>
+<h2 id="rules-of-the-look">Rules of the look</h2>
+<ul><li><strong>No stock Material chrome in UI code</strong>: no ripples, FABs, <code>AppBar</code> with Material title styling, <code>SnackBar</code>, <code>AlertDialog</code>, <code>ListTile</code>, <code>Chip</code>, <code>PopupMenuButton</code> with Material look, <code>CircularProgressIndicator</code> spinners where a calmer indicator fits. <code>Scaffold</code>/<code>Material</code> as plain containers are fine.</li><li><strong>Typography</strong>: Fraunces (<code>ka.display</code>) only for big editorial titles (screen large titles ~32–34pt, book titles). Hanken Grotesk (<code>ka.ui</code>) for everything else, with clear weights (600–700 for titles, 500 for row labels, 400 for body). Avoid Space Mono (<code>ka.mono</code>) for ordinary metadata — it reads "techy"; use <code>ka.ui</code> with <code>FontFeature.tabularFigures()</code> for numbers. Keep mono only where the Velocity identity deliberately wants it.</li><li><strong>Large-title headers</strong> like iOS: the title flush left at the page gutter, round <code>KaIconButton</code>s on the right. On scroll, a compact glass bar may fade in with the small title.</li><li><strong>Spacing</strong>: 20pt page gutters on phones, 8pt grid, generous vertical rhythm. Max content width on wide screens (~720 for lists/settings).</li><li><strong>Colour</strong>: the accent is a spice, not a sauce — one primary action per screen, selection states, progress. Neutral fills (<code>ka.fill</code>) for secondary controls. No hairline-outlined boxes everywhere: prefer soft filled surfaces and shadows sparingly.</li><li><strong>Motion</strong>: 180–320 ms, <code>easeOutCubic</code> / springy <code>easeOutBack</code> for small pops. Respect <code>MediaQuery.disableAnimations</code>.</li><li><strong>Desktop (macOS)</strong>: hover states, click cursors, keyboard focus, no touch-only affordances; content widths capped.</li><li>Both light (Atelier) and dark (Obsidian, Velocity) identities must look great. Check both.</li><li>Accessibility: 44pt targets, semantics labels, contrast AA, text scaling up to 1.3×.</li></ul>
+<h2 id="workflow-for-each-area">Workflow for each area</h2>
+<ol><li>Render your screens with the harness: <code>flutter test tool/screenshots/shots_test.dart</code> writes PNGs to <code>build/shots/</code>. Copy it to <code>tool/screenshots/&lt;area&gt;_shots_test.dart</code> and extend it for your own surfaces (sheets, dialogs, states), then **look at the PNGs** (Read tool) before and after your changes, in light and dark.</li><li>Keep behaviour intact. All existing tests must pass (<code>flutter test</code>); update finders in tests only when you replaced a widget type (e.g. <code>Switch</code> → <code>KaSwitch</code>), never weaken what a test checks.</li><li><code>flutter analyze</code> must show no errors or warnings.</li><li>Strings: never hard-code user-facing text. Add keys to <strong>both</strong> <code>lib/l10n/app_en.arb</code> and <code>lib/l10n/app_tr.arb</code> by appending a block at the <strong>end</strong> of the file with the key prefix given to your area, then run <code>flutter gen-l10n --arb-dir lib/l10n --output-dir lib/l10n --template-arb-file app_en.arb --output-localization-file app_localizations.dart</code>. Don't reformat the ARB files.</li><li>Don't run <code>dart format</code> on files you didn't change.</li><li>Commit on your branch with clear messages, ending with <code>Co-Authored-By: Claude Opus 5.5 &lt;noreply@anthropic.com&gt;</code>.</li></ol></main></div><script>
+document.querySelector('.kd-menu')?.addEventListener('click',()=>document.querySelector('.kd-side').classList.toggle('open'));
+</script></body></html>

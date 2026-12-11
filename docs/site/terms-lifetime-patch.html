@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terms of Use and Privacy Policy: Pro, Ultra, Lifetime and Studio Voices · Ka-Chaow docs</title><style>
+:root{--canvas:#f6f1e9;--surface:#fffdf9;--ink:#1d1a17;--muted:#6b635a;--faint:#9a9187;
+--hair:#e4dcd0;--accent:#c92f2f;--accent-soft:#f8e3df;--code:#f0e9de;--side:#efe8dd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--canvas:#121116;--surface:#1b1a20;--ink:#f2ede4;--muted:#b0a89c;
+--faint:#7d766c;--hair:#2d2b33;--accent:#ec4b4b;--accent-soft:#3a1f22;--code:#23222a;--side:#17161b;color-scheme:dark}}
+*{box-sizing:border-box}
+body.kd{margin:0;background:var(--canvas);color:var(--ink);
+font:16px/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-side{position:fixed;inset:0 auto 0 0;width:264px;overflow-y:auto;background:var(--side);
+border-right:1px solid var(--hair);padding:22px 16px 40px;z-index:50;
+font:14px/1.45 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--ink);
+text-decoration:none;padding:4px 8px 18px}
+.kd-brand b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d1a17;color:#fff;
+font:700 16px Georgia,serif}
+.kd-sec{margin:14px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.kd-side a.kd-link{display:block;padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none}
+.kd-side a.kd-link:hover{background:var(--hair);color:var(--ink)}
+.kd-side a.kd-link.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.kd-outline{margin:2px 0 6px 10px;border-left:1px solid var(--hair)}
+.kd-outline a{display:block;padding:3px 10px;font-size:13px;color:var(--faint);text-decoration:none}
+.kd-outline a:hover{color:var(--ink)}
+.kd-foot{margin:22px 8px 0;font-size:12px;color:var(--faint)}
+.kd-shift{margin-left:264px}
+.kd-menu{display:none}
+@media (max-width:900px){.kd-side{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.2)}
+.kd-side.open{transform:none}.kd-shift{margin-left:0}
+.kd-menu{display:block;position:fixed;top:12px;left:12px;z-index:60;border:1px solid var(--hair);background:var(--surface);
+color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px ui-sans-serif,-apple-system,sans-serif}}
+.kd-main{max-width:920px;margin:0 auto;padding:48px 40px 96px}
+.kd-main h1{font:700 40px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:0 0 18px}
+.kd-main h2{font:700 26px/1.25 Georgia,serif;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--hair)}
+.kd-main h3{font-size:19px;margin:28px 0 8px}
+.kd-main a{color:var(--accent)}
+.kd-main code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+.kd-main pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto}
+.kd-main pre code{background:none;padding:0}
+.kd-main blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0}
+.kd-main li{margin:4px 0}
+.kd-main .table{overflow-x:auto;margin:16px 0;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+.kd-main table{border-collapse:collapse;width:100%;font-size:14px}
+.kd-main th,.kd-main td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.kd-main th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--canvas)}
+.kd-main tr:last-child td{border-bottom:none}
+.kd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 8px}
+.kd-card{display:block;padding:16px 18px;border:1px solid var(--hair);border-radius:14px;background:var(--surface);
+text-decoration:none;color:var(--ink)}
+.kd-card:hover{border-color:var(--accent)}
+.kd-card b{display:block;margin-bottom:4px}.kd-card span{color:var(--muted);font-size:14px}
+.kd-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.kd-gallery figure{margin:0}.kd-gallery img{width:100%;border-radius:14px;border:1px solid var(--hair);display:block}
+.kd-gallery figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+</style></head><body class="kd"><button class="kd-menu" aria-label="Menu">☰ Docs</button><nav class="kd-side" aria-label="Docs"><a class="kd-brand" href="index.html"><b>K</b>Ka-Chaow docs</a><a class="kd-link" href="index.html">Home</a><div class="kd-sec">Overview</div><a class="kd-link" href="next-steps.html">Where we are</a><div class="kd-sec">Business</div><a class="kd-link" href="premium.html">Pro plan</a><a class="kd-link" href="competitors.html">Competitors and pricing</a><a class="kd-link" href="ask-ai-plan.html">Ask AI plan</a><a class="kd-link on" href="terms-lifetime-patch.html">Lifetime terms patch</a><div class="kd-outline"><a href="#terms-of-use">Terms of Use</a><a href="#privacy-policy">Privacy Policy</a></div><div class="kd-sec">Product</div><a class="kd-link" href="DESIGN_BRIEF.html">Design brief</a><a class="kd-link" href="ui-review.html">UI review</a><a class="kd-link" href="accessibility.html">Accessibility</a><a class="kd-link" href="voices-research.html">Voices research</a><div class="kd-foot">Built 2026-12-11 from <code>docs/</code><br>Rebuild: <code>python3 docs/build_site.py</code></div></nav><div class="kd-shift"><main class="kd-main"><h1>Terms of Use and Privacy Policy: Pro, Ultra, Lifetime and Studio Voices</h1>
+<p>Patch for the live Terms / Privacy pages (they live in another repo). Each block says where it goes and replaces any older wording about Lifetime or Studio Voices ("pay once, keep Pro forever" and similar). Numbers in brackets are the current defaults; keep them in step with the server settings <code>PRO_MONTHLY_CREDITS</code>, <code>ULTRA_MONTHLY_CREDITS</code>, <code>MAX_PRO_DEVICES</code>.</p>
+<hr>
+<h2 id="terms-of-use">Terms of Use</h2>
+<h3 id="ka-chaow-pro-and-ka-chaow-ultra-replace-the-current-ka-chaow-pro-section">Ka-Chaow Pro and Ka-Chaow Ultra (replace the current "Ka-Chaow Pro" section)</h3>
+<p>Ka-Chaow is free to use. Two paid tiers add more:</p>
+<ul><li><strong>Ka-Chaow Pro</strong> is available as a monthly or yearly subscription, or as a one-time <strong>Lifetime</strong> purchase. Pro unlocks the Pro features that run on your device (such as exports, full reading statistics, extra fonts and page colors, unlimited collections and on-device recaps) and includes a small monthly <strong>preview</strong> of Studio Voices [30 credits] for as long as we offer the service.</li><li><strong>Ka-Chaow Ultra</strong> is available as a monthly or yearly subscription only. It includes everything in Pro plus a large monthly Studio Voices allowance [300 credits] and other online features we list in the app.</li></ul>
+<p><strong>Lifetime.</strong> A Lifetime purchase is a single payment with no renewal. It keeps every on-device Pro feature working for good, for as long as the app is available on your platform. Studio Voices and any other online service are not part of that promise: Lifetime includes the Studio Voices preview only while we offer the service, and the preview allowance may change as described below. Lifetime does not include Ultra.</p>
+<p>Subscriptions renew automatically until you cancel them in your App Store or Google Play account settings, at least 24 hours before the current period ends.</p>
+<h3 id="studio-voices-new-section">Studio Voices (new section)</h3>
+<p>Studio Voices are an <strong>online service</strong>. When you listen with a Studio Voice, the sentences being read are sent to our server and to a third-party speech provider, which turns them into audio. An internet connection is needed, and the service may be unavailable at times. When it is, narration continues with the voice built into your device.</p>
+<p><strong>Monthly allowance.</strong> Studio Voices come with a monthly allowance, counted in credits. One credit is about one minute of listening with Standard quality. Premium quality sounds richer and uses about twice as many credits per minute. The app shows how much is left and when it renews.</p>
+<ul><li>The allowance belongs to the <strong>purchase</strong>, not to a device: every device where you restore the same purchase shares one allowance.</li><li>It renews on the first day of each calendar month (UTC). **Unused credits don't roll over.**</li><li>If we offer extra credit packs in the future, bought credits are used after the monthly allowance and expire 12 months after purchase.</li></ul>
+<p><strong>Fair use and devices.</strong> Studio Voices are for your own personal listening. One purchase can use them on up to [5] devices that were active in the last 30 days. You can see and remove devices under <strong>Settings → Ka-Chaow Pro → Your devices</strong> (or from the Studio Voices section), from any device already on that list. A removed device can't use Studio Voices with that purchase for 30 days. Devices you stop using leave the list by themselves after 30 days. We may pause Studio Voices for a purchase whose use looks automated, shared beyond these limits or otherwise abusive.</p>
+<p><strong>Changes.</strong> We may change the allowances, the voices on offer, the quality options or the service itself, or end it. Where possible we give at least 30 days' notice in the app before a change that reduces what you get. Ending or changing Studio Voices does not affect the on-device Pro features, including those bought with Lifetime.</p>
+<h3 id="refunds-replace-or-add">Refunds (replace or add)</h3>
+<p>Purchases are made through Apple's App Store or Google Play, and refunds are handled by them under their policies. We can't issue refunds ourselves. For Apple, use reportaproblem.apple.com. For Google Play, use your Google Play order history.</p>
+<hr>
+<h2 id="privacy-policy">Privacy Policy</h2>
+<h3 id="studio-voices-replace-the-current-studio-voices-paragraph">Studio Voices (replace the current Studio Voices paragraph)</h3>
+<p>When you listen with a Studio Voice, the text being read is sent to our server and to our speech provider to create the audio. Nothing else from your library is shared. The provider processes the text to produce audio and does not receive your name, account or the identifiers below.</p>
+<p>To check your purchase and count your allowance, the app sends:</p>
+<ul><li>your <strong>purchase customer id</strong>, a random id created by our in-app purchase service (RevenueCat) on your device; and</li><li>a <strong>random install id</strong> created by the app and kept in your device's secure storage, plus the <strong>device model</strong> (for example "iPhone16,1" or "Pixel 8"), so you can recognize your devices in the list.</li></ul>
+<h3 id="what-we-keep-and-for-how-long-new">What we keep, and for how long (new)</h3>
+<ul><li><strong>Usage counters.</strong> One counter per purchase per month: the credits used, the plan and when it was last used. No text, no titles, no audio. Deleted about 13 months (400 days) after the purchase last used Studio Voices.</li><li><strong>Device records.</strong> For each device that used Studio Voices with a purchase: a one-way hash of the install id (the id itself is never stored), the device model, and when it was first and last used (and removed, if it was). Deleted 30 days after the device was last used, or 30 days after it was removed.</li><li><strong>Purchase check cache.</strong> Whether a purchase id currently has Pro or Ultra, kept a few minutes for speed and deleted after 30 days.</li><li><strong>Abuse alerts.</strong> If a purchase shows signs of abuse (for example many devices in one day), our team gets an alert containing only a short hash of the purchase, the plan and counts. The record that the alert was sent is deleted after 2 days.</li><li><strong>Rate limits.</strong> To prevent abuse, we keep short-lived counters (for example account sign-ups per install, invite codes used per day). They hold the install id or account id only and are deleted within 2 days.</li></ul>
+<p>Audio you've listened to is cached on your device only, so replaying it is free. You can clear it in the Studio Voices settings.</p></main></div><script>
+document.querySelector('.kd-menu')?.addEventListener('click',()=>document.querySelector('.kd-side').classList.toggle('open'));
+</script></body></html>

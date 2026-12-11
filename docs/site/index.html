@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home · Ka-Chaow docs</title><style>
+:root{--canvas:#f6f1e9;--surface:#fffdf9;--ink:#1d1a17;--muted:#6b635a;--faint:#9a9187;
+--hair:#e4dcd0;--accent:#c92f2f;--accent-soft:#f8e3df;--code:#f0e9de;--side:#efe8dd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--canvas:#121116;--surface:#1b1a20;--ink:#f2ede4;--muted:#b0a89c;
+--faint:#7d766c;--hair:#2d2b33;--accent:#ec4b4b;--accent-soft:#3a1f22;--code:#23222a;--side:#17161b;color-scheme:dark}}
+*{box-sizing:border-box}
+body.kd{margin:0;background:var(--canvas);color:var(--ink);
+font:16px/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-side{position:fixed;inset:0 auto 0 0;width:264px;overflow-y:auto;background:var(--side);
+border-right:1px solid var(--hair);padding:22px 16px 40px;z-index:50;
+font:14px/1.45 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--ink);
+text-decoration:none;padding:4px 8px 18px}
+.kd-brand b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d1a17;color:#fff;
+font:700 16px Georgia,serif}
+.kd-sec{margin:14px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.kd-side a.kd-link{display:block;padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none}
+.kd-side a.kd-link:hover{background:var(--hair);color:var(--ink)}
+.kd-side a.kd-link.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.kd-outline{margin:2px 0 6px 10px;border-left:1px solid var(--hair)}
+.kd-outline a{display:block;padding:3px 10px;font-size:13px;color:var(--faint);text-decoration:none}
+.kd-outline a:hover{color:var(--ink)}
+.kd-foot{margin:22px 8px 0;font-size:12px;color:var(--faint)}
+.kd-shift{margin-left:264px}
+.kd-menu{display:none}
+@media (max-width:900px){.kd-side{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.2)}
+.kd-side.open{transform:none}.kd-shift{margin-left:0}
+.kd-menu{display:block;position:fixed;top:12px;left:12px;z-index:60;border:1px solid var(--hair);background:var(--surface);
+color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px ui-sans-serif,-apple-system,sans-serif}}
+.kd-main{max-width:920px;margin:0 auto;padding:48px 40px 96px}
+.kd-main h1{font:700 40px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:0 0 18px}
+.kd-main h2{font:700 26px/1.25 Georgia,serif;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--hair)}
+.kd-main h3{font-size:19px;margin:28px 0 8px}
+.kd-main a{color:var(--accent)}
+.kd-main code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+.kd-main pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto}
+.kd-main pre code{background:none;padding:0}
+.kd-main blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0}
+.kd-main li{margin:4px 0}
+.kd-main .table{overflow-x:auto;margin:16px 0;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+.kd-main table{border-collapse:collapse;width:100%;font-size:14px}
+.kd-main th,.kd-main td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.kd-main th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--canvas)}
+.kd-main tr:last-child td{border-bottom:none}
+.kd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 8px}
+.kd-card{display:block;padding:16px 18px;border:1px solid var(--hair);border-radius:14px;background:var(--surface);
+text-decoration:none;color:var(--ink)}
+.kd-card:hover{border-color:var(--accent)}
+.kd-card b{display:block;margin-bottom:4px}.kd-card span{color:var(--muted);font-size:14px}
+.kd-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.kd-gallery figure{margin:0}.kd-gallery img{width:100%;border-radius:14px;border:1px solid var(--hair);display:block}
+.kd-gallery figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+</style></head><body class="kd"><button class="kd-menu" aria-label="Menu">☰ Docs</button><nav class="kd-side" aria-label="Docs"><a class="kd-brand" href="index.html"><b>K</b>Ka-Chaow docs</a><a class="kd-link on" href="index.html">Home</a><div class="kd-sec">Overview</div><a class="kd-link" href="next-steps.html">Where we are</a><div class="kd-sec">Business</div><a class="kd-link" href="premium.html">Pro plan</a><a class="kd-link" href="competitors.html">Competitors and pricing</a><a class="kd-link" href="ask-ai-plan.html">Ask AI plan</a><a class="kd-link" href="terms-lifetime-patch.html">Lifetime terms patch</a><div class="kd-sec">Product</div><a class="kd-link" href="DESIGN_BRIEF.html">Design brief</a><a class="kd-link" href="ui-review.html">UI review</a><a class="kd-link" href="accessibility.html">Accessibility</a><a class="kd-link" href="voices-research.html">Voices research</a><div class="kd-foot">Built 2026-12-11 from <code>docs/</code><br>Rebuild: <code>python3 docs/build_site.py</code></div></nav><div class="kd-shift"><main class="kd-main"><h1>Ka-Chaow docs</h1><p>Plans, research and reviews for Ka-Chaow Reader. Everything here is built from the files in <code>docs/</code>.</p><h2>Overview</h2><div class='kd-cards'><a class="kd-card" href="next-steps.html"><b>Where we are</b><span>Status of the app and what comes next</span></a></div><h2>Business</h2><div class='kd-cards'><a class="kd-card" href="premium.html"><b>Pro plan</b><span>What Pro includes and why</span></a><a class="kd-card" href="competitors.html"><b>Competitors and pricing</b><span>Competitor table, voice costs, Pro and Ultra limits</span></a><a class="kd-card" href="ask-ai-plan.html"><b>Ask AI plan</b><span>Quick, Smart and Deep modes, limits, provider choice</span></a><a class="kd-card" href="terms-lifetime-patch.html"><b>Lifetime terms patch</b><span>Terms and privacy text for Lifetime and Studio Voices</span></a></div><h2>Product</h2><div class='kd-cards'><a class="kd-card" href="DESIGN_BRIEF.html"><b>Design brief</b><span>The look and feel the app aims for</span></a><a class="kd-card" href="ui-review.html"><b>UI review</b><span>Screenshots of every redesigned screen, light and dark</span></a><a class="kd-card" href="accessibility.html"><b>Accessibility</b><span>Screen readers, text size, contrast</span></a><a class="kd-card" href="voices-research.html"><b>Voices research</b><span>On-device and cloud voice options</span></a></div></main></div><script>
+document.querySelector('.kd-menu')?.addEventListener('click',()=>document.querySelector('.kd-side').classList.toggle('open'));
+</script></body></html>

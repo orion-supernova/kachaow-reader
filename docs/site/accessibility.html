@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accessibility · Ka-Chaow docs</title><style>
+:root{--canvas:#f6f1e9;--surface:#fffdf9;--ink:#1d1a17;--muted:#6b635a;--faint:#9a9187;
+--hair:#e4dcd0;--accent:#c92f2f;--accent-soft:#f8e3df;--code:#f0e9de;--side:#efe8dd;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--canvas:#121116;--surface:#1b1a20;--ink:#f2ede4;--muted:#b0a89c;
+--faint:#7d766c;--hair:#2d2b33;--accent:#ec4b4b;--accent-soft:#3a1f22;--code:#23222a;--side:#17161b;color-scheme:dark}}
+*{box-sizing:border-box}
+body.kd{margin:0;background:var(--canvas);color:var(--ink);
+font:16px/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-side{position:fixed;inset:0 auto 0 0;width:264px;overflow-y:auto;background:var(--side);
+border-right:1px solid var(--hair);padding:22px 16px 40px;z-index:50;
+font:14px/1.45 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.kd-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--ink);
+text-decoration:none;padding:4px 8px 18px}
+.kd-brand b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d1a17;color:#fff;
+font:700 16px Georgia,serif}
+.kd-sec{margin:14px 8px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+.kd-side a.kd-link{display:block;padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none}
+.kd-side a.kd-link:hover{background:var(--hair);color:var(--ink)}
+.kd-side a.kd-link.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.kd-outline{margin:2px 0 6px 10px;border-left:1px solid var(--hair)}
+.kd-outline a{display:block;padding:3px 10px;font-size:13px;color:var(--faint);text-decoration:none}
+.kd-outline a:hover{color:var(--ink)}
+.kd-foot{margin:22px 8px 0;font-size:12px;color:var(--faint)}
+.kd-shift{margin-left:264px}
+.kd-menu{display:none}
+@media (max-width:900px){.kd-side{transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.2)}
+.kd-side.open{transform:none}.kd-shift{margin-left:0}
+.kd-menu{display:block;position:fixed;top:12px;left:12px;z-index:60;border:1px solid var(--hair);background:var(--surface);
+color:var(--ink);border-radius:10px;padding:8px 12px;font:600 14px ui-sans-serif,-apple-system,sans-serif}}
+.kd-main{max-width:920px;margin:0 auto;padding:48px 40px 96px}
+.kd-main h1{font:700 40px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:0 0 18px}
+.kd-main h2{font:700 26px/1.25 Georgia,serif;margin:44px 0 12px;padding-top:12px;border-top:1px solid var(--hair)}
+.kd-main h3{font-size:19px;margin:28px 0 8px}
+.kd-main a{color:var(--accent)}
+.kd-main code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+.kd-main pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow-x:auto}
+.kd-main pre code{background:none;padding:0}
+.kd-main blockquote{margin:16px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0}
+.kd-main li{margin:4px 0}
+.kd-main .table{overflow-x:auto;margin:16px 0;border:1px solid var(--hair);border-radius:12px;background:var(--surface)}
+.kd-main table{border-collapse:collapse;width:100%;font-size:14px}
+.kd-main th,.kd-main td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.kd-main th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--canvas)}
+.kd-main tr:last-child td{border-bottom:none}
+.kd-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 8px}
+.kd-card{display:block;padding:16px 18px;border:1px solid var(--hair);border-radius:14px;background:var(--surface);
+text-decoration:none;color:var(--ink)}
+.kd-card:hover{border-color:var(--accent)}
+.kd-card b{display:block;margin-bottom:4px}.kd-card span{color:var(--muted);font-size:14px}
+.kd-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.kd-gallery figure{margin:0}.kd-gallery img{width:100%;border-radius:14px;border:1px solid var(--hair);display:block}
+.kd-gallery figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+</style></head><body class="kd"><button class="kd-menu" aria-label="Menu">☰ Docs</button><nav class="kd-side" aria-label="Docs"><a class="kd-brand" href="index.html"><b>K</b>Ka-Chaow docs</a><a class="kd-link" href="index.html">Home</a><div class="kd-sec">Overview</div><a class="kd-link" href="next-steps.html">Where we are</a><div class="kd-sec">Business</div><a class="kd-link" href="premium.html">Pro plan</a><a class="kd-link" href="competitors.html">Competitors and pricing</a><a class="kd-link" href="ask-ai-plan.html">Ask AI plan</a><a class="kd-link" href="terms-lifetime-patch.html">Lifetime terms patch</a><div class="kd-sec">Product</div><a class="kd-link" href="DESIGN_BRIEF.html">Design brief</a><a class="kd-link" href="ui-review.html">UI review</a><a class="kd-link on" href="accessibility.html">Accessibility</a><div class="kd-outline"><a href="#how-it-is-checked">How it is checked</a><a href="#platform-minimums">Platform minimums</a><a href="#fixed">Fixed</a><a href="#still-open">Still open</a></div><a class="kd-link" href="voices-research.html">Voices research</a><div class="kd-foot">Built 2026-12-11 from <code>docs/</code><br>Rebuild: <code>python3 docs/build_site.py</code></div></nav><div class="kd-shift"><main class="kd-main"><h1>Accessibility</h1>
+<p>What the app checks, what was fixed in the December 2026 audit, and what is still open. The automated checks live in <code>test/accessibility_test.dart</code> (plus the older <code>test/theme_contrast_test.dart</code> and <code>test/reader_layout_sweep_test.dart</code>).</p>
+<h2 id="how-it-is-checked">How it is checked</h2>
+<div class="table"><table><thead><tr><th>Area</th><th>How</th></tr></thead><tbody><tr><td>Tap targets</td><td>Flutter's <code>androidTapTargetGuideline</code> (48dp) on library, settings, stats, book details and five onboarding steps, in Atelier, Obsidian and Velocity; <code>iOSTapTargetGuideline</code> (44pt) with the platform set to iOS; the paywall at ×1.3 text.</td></tr><tr><td>Labels</td><td><code>labeledTapTargetGuideline</code> on the same screens.</td></tr><tr><td>Text contrast</td><td><code>textContrastGuideline</code> (WCAG AA, 4.5:1, or 3:1 for large text) on the same screens in all three identities. Token-level contrast (ink tiers, page themes, highlights) stays in <code>theme_contrast_test.dart</code>. White on the accent fill is tested per identity.</td></tr><tr><td>Large text</td><td>Every screen above at ×1.3 and ×2.0 must lay out without an overflow. The reader keeps its own sweep at ×1.6 (<code>reader_layout_sweep_test.dart</code>).</td></tr><tr><td>Screen reader semantics</td><td>Widget tests for the reader (page actions, the flash stage, the title heading, the screen-reader card) and the library (tabs and book cards activate).</td></tr><tr><td>Reduced motion</td><td>Reviewed by hand: every animation reads <code>MediaQuery.disableAnimations</code>.</td></tr></tbody></table></div>
+<p>Physical VoiceOver / TalkBack / Switch Control passes still need a person with a device (see "Still open").</p>
+<h2 id="platform-minimums">Platform minimums</h2>
+<p><code>KaA11y.minTarget(context)</code> (<code>lib/core/ui/ka_a11y.dart</code>) is 44pt on iOS and macOS, 48dp on Android. The shared controls use it: <code>KaIconButton</code>, <code>KaButton</code> (the capsule stays 44 tall, its hit area grows), <code>KaSlider</code>, <code>KaSegmented</code> (the track stays 36, each segment's hit band grows), the onboarding chips and top bar, the settings search, the toast action, the streak badge, the paywall close and links, and the reader's mode button, progress readout, position scrubber and sleep timer chip. <code>KaTapTarget</code> grows a small control's hit area without changing how it looks.</p>
+<h2 id="fixed">Fixed</h2>
+<p><strong>Screen reader activation</strong></p>
+<ul><li>Tab bar items, theme picker swatches, highlight colour buttons, notebook filters, the Line Guide status, book pictures, the goal toast, the "Edit goal" pill, library book cards and the continue-reading card were wrapped in <code>Semantics(excludeSemantics: true)</code>, which also dropped their tap. VoiceOver could focus them but not open them (TalkBack and Switch Control could not either). Each now declares <code>onTap</code> itself. Book cards also expose their menu ("More options") as an action.</li><li>Button text was read twice ("Restore purchases, Restore purchases", "Skip, Skip") because <code>KaButton</code> gave a label and kept the visible text. The text is now excluded.</li><li>The streak badge was two nodes, a label without an action and an action without a label. It is one button now.</li></ul>
+<p><strong>Reader</strong></p>
+<ul><li>The reader's keyboard <code>Focus</code> was a semantics node that swallowed the title line, the Listen title and the sentence card into one element. It no longer takes part in semantics, and the title line is its own heading.</li><li>Paged Read: the page is one element with its words, "Next page" and "Previous page" actions (listed by the VoiceOver rotor, Switch Control and Voice Control) besides the three-finger scroll. Activation shows the controls. Before, the raw tap was exposed too, and a synthesized tap lands at the page's corner, which turned the page back.</li><li>Scroll Read: the tap layer is no longer an unlabelled node. With the controls away it reads "Show controls".</li><li>Chapter headings in scroll Read and Guided are headings, so the headings rotor jumps chapter to chapter.</li><li>Ka-Chaow flash (word and sentence) and Guided: the stage is one element (<code>StageSemantics</code>). Paused, it reads the sentence at the cursor. Playing, it says "Playing" and stays quiet. It has "Previous sentence", "Next sentence" and "Open Book view" actions, and the new sentence is announced after a step. Activation plays or pauses, and honours the scrub lock.</li><li>RSVP with a screen reader: words flash at hundreds a minute, faster than any screen reader can speak, and a live region per word would drown it. So when VoiceOver or TalkBack is on, the flash stage shows a short card ("Ka-Chaow is a visual mode") that offers Listen, which reads the book aloud at the reader's pace. "Stay here" keeps Ka-Chaow for the session, for people who read the screen with some sight.</li><li>"Swipe down · Book" reads as "Open Book view", because a screen reader user doesn't make the swipe.</li><li>Slider values: the reading speed and the light sliders announce steps in the same words as their value ("275 wpm", "60%") instead of "275.0".</li></ul>
+<p><strong>Contrast</strong></p>
+<ul><li>The selected tab's label was accent red on the accent pill (3.5:1 in Obsidian). The label is now ink, and the filled accent glyph marks the selection.</li><li>White text on the ORP red is 4.1:1 in Obsidian and Velocity. <code>KaTheme.accentFill</code> is the same red a shade deeper where needed (4.5:1). Primary buttons and selected chips use it. In Atelier it is the accent unchanged.</li><li>The settings search placeholder moved from the faint tier to the muted tier (the faint tier dipped under AA on the field's tinted fill).</li></ul>
+<p><strong>Large text</strong></p>
+<ul><li>Onboarding steps with a demo now scroll as a whole above ×1.2, instead of overflowing by 300 to 600 points. The demos themselves (pictures of the app) grow up to ×1.3. The page-theme strip grows with its labels. The reminder mock drops its clock when there is no room.</li><li>The paywall's Restore · Terms · Privacy row wraps at larger text, instead of scaling the text back down.</li><li>The book details metadata rows, the continue-reading card's percentage and the reader's speed figure give way under large text.</li><li>Tab bar labels grow up to ×1.3, like the system tab bars. The tab's name is still read in full.</li></ul>
+<p><strong>Reduced motion</strong> (already in place, verified): the page curl becomes a fade, celebrations hold still, the paywall and onboarding cross-fade instead of sliding, and the segmented thumb and the nav pill jump instead of gliding. The flash itself is the content of Ka-Chaow, not decoration, so it is not changed. Guided and Read are the calm alternatives, one tap away in the mode picker.</p>
+<p><strong>Keyboard and switch access</strong> (already in place, verified): arrow keys, Page Up / Down and Space turn pages or step sentences. ⌘/Ctrl+1–4 pick the mode, M opens the mode picker, T opens contents, F opens search, and Esc leaves full screen. Every <code>KaPressable</code> is focusable and activates with Enter or Space.</p>
+<h2 id="still-open">Still open</h2>
+<ul><li><strong>Device passes.</strong> Run VoiceOver (iPhone), TalkBack (Pixel) and Switch Control once through import, reading in each mode, and the paywall. The widget tests check the semantics tree, not the spoken experience.</li><li><strong>Read mode's bottom bar.</strong> The Pages / Scroll toggle is 28pt tall and the page readout 39pt. Growing them changes the bar's height, which the layout tests pin. Both have other routes (the S key, the reader sheet, tapping the readout's text).</li><li><strong>Selection menu.</strong> The highlight colour and action buttons are 38–40pt, inside a compact floating menu over the text.</li><li><strong>Line Guide status</strong> in the title line is about 28pt tall.</li><li><strong>Page turns with VoiceOver.</strong> After "Next page" the new page is not read on its own. Read-all (two-finger swipe down) continues normally.</li><li><strong>Generic settings sliders</strong> still preview a step as a raw number ("1.5"). They announce the spelled-out value once the slider moves.</li><li><strong>Paywall at default text size.</strong> On very narrow phones, or with long translations, the link row scales down to fit one line and its targets shrink below 44pt.</li><li><strong>Android-only 48dp</strong> is not applied to a few one-off controls that are 44 tall by design (collection chips, the selection handles' hit width).</li><li><strong>Text contrast on tinted chips</strong> (accent text on accent wash: toast action, sleep-timer countdown) is not covered by the automated tester, which only matches plain text nodes.</li></ul></main></div><script>
+document.querySelector('.kd-menu')?.addEventListener('click',()=>document.querySelector('.kd-side').classList.toggle('open'));
+</script></body></html>
