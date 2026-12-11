@@ -47,7 +47,7 @@ CurlGeometry? curlFor({
 }) {
   final v = grab - finger;
   final length = v.distance;
-  if (length < 0.5) return null;
+  if (!length.isFinite || length < 0.5) return null;
   final dir = v / length;
   final r = curlRadius(size);
   final s = (length + math.pi * r) / 2;
@@ -69,6 +69,7 @@ CurlGeometry? curlForSpread({
   required double spineX,
 }) {
   final page = Size(size.width - spineX, size.height);
+  if (page.width <= 0 || page.height <= 0) return null;
   final g = curlFor(grab: grab, finger: finger, size: page);
   if (g == null) return null;
   // How far past the fold (toward the lifted edge) the spine reaches.
@@ -126,6 +127,101 @@ Offset grabPointFor(Offset start, Size size) {
   return Offset(size.width, y);
 }
 
+/// The steepest a fold may lean from vertical. A page is lifted by its
+/// outer edge: past this the sheet would be peeling from its head or foot.
+const double kMaxFoldAngle = 50 * math.pi / 180;
+
+/// Keeps a turn's finger where a real page could follow it.
+///
+/// The raw finger can be anywhere — above or below the screen, past the
+/// spine, off either side after a hard flick — and the fold geometry has
+/// to stay sane for all of it:
+///
+///  * horizontally it stays between [grab] (nothing turned) and [turned]
+///    (fully turned);
+///  * vertically it may rise or drop from the grab height only as far as
+///    the fold's lean allows ([kMaxFoldAngle]), so at the start of a drag
+///    the edge lifts straight and only tilts as it travels;
+///  * it never leaves the page's height, so a sheet held by its top corner
+///    can't be pulled up off the page (nor the bottom corner down) — that
+///    would fold the sheet back over itself.
+///
+/// Non-finite input falls back to [grab] (the page lies flat).
+Offset clampTurnFinger({
+  required Offset finger,
+  required Offset grab,
+  required Offset turned,
+  required Size size,
+}) {
+  if (!finger.dx.isFinite || !finger.dy.isFinite) return grab;
+  final lo = math.min(grab.dx, turned.dx);
+  final hi = math.max(grab.dx, turned.dx);
+  final x = finger.dx.clamp(lo, hi);
+  final rise = (grab.dx - x).abs() * math.tan(kMaxFoldAngle);
+  final dy = (finger.dy - grab.dy).clamp(-rise, rise);
+  final y = (grab.dy + dy).clamp(0.0, math.max(0.0, size.height)).toDouble();
+  return Offset(x, y);
+}
+
+/// Flick speed (px/s, along the turn) that finishes a turn however short
+/// the drag.
+const double kTurnFlingVelocity = 380;
+
+/// Speed back against the turn (px/s) that cancels it however far along.
+const double kTurnReverseVelocity = 140;
+
+/// How far (as progress) the finger must have come back from its furthest
+/// point for the release to count as a change of mind.
+const double kTurnReverseProgress = 0.08;
+
+/// Whether a released drag finishes its turn.
+///
+/// [progress] is 0 (nothing turned) to 1 (fully turned), [peak] the
+/// furthest it got during the drag, [velocityX] the finger's horizontal
+/// speed at release. A flick on through the turn finishes it; one back
+/// against it — or a release after the finger has come back from its
+/// furthest point — cancels it; otherwise it finishes past a third.
+bool shouldCommitTurn({
+  required bool forward,
+  required double progress,
+  required double peak,
+  required double velocityX,
+}) {
+  final along = forward ? -velocityX : velocityX;
+  if (along > kTurnFlingVelocity) return true;
+  if (along < -kTurnReverseVelocity) return false;
+  if (peak - progress > kTurnReverseProgress) return false;
+  return progress > 0.33;
+}
+
+/// How long a released turn takes to settle the [remaining] distance (px)
+/// of its [span], at most [full] for the whole span. A finger let go at
+/// [speed] px/s (toward where it is settling) is never slowed down: the
+/// ease-out starts at about that speed.
+Duration turnSettleDuration({
+  required double remaining,
+  required double span,
+  required double speed,
+  required int full,
+}) {
+  final share = span <= 0 ? 1.0 : (remaining / span).clamp(0.0, 1.0);
+  var ms = full * share;
+  if (speed > 1) {
+    // easeOutCubic leaves at three times its average speed.
+    ms = math.min(ms, 3 * remaining / speed * 1000);
+  }
+  return Duration(milliseconds: ms.clamp(120.0, full.toDouble()).round());
+}
+
+/// A pull past the first or last page: the page gives a little, with
+/// growing resistance, never more than a small fraction of [extent].
+double rubberBand(double overscroll, double extent) {
+  if (!overscroll.isFinite || extent <= 0) return 0;
+  final limit = math.min(extent * 0.12, 56.0);
+  final x = overscroll.abs();
+  return overscroll.sign * (1 - 1 / (x * 0.55 / limit + 1)) * limit;
+}
+
 /// Loads the curl shader once; resolves to null if this platform can't
 /// compile it, in which case the reader falls back to the slide turn.
 abstract final class PageCurlShader {
@@ -155,12 +251,13 @@ class PageCurlPainter extends CustomPainter {
     required this.shader,
     required this.front,
     required this.under,
-    required this.geometry,
+    this.geometry,
+    this.liveGeometry,
     required this.paper,
     required this.dark,
     this.back,
     this.sheet,
-  });
+  }) : super(repaint: liveGeometry);
 
   final ui.FragmentShader shader;
 
@@ -176,12 +273,18 @@ class PageCurlPainter extends CustomPainter {
   /// The sheet's rect on the canvas; null = the whole canvas.
   final Rect? sheet;
   final CurlGeometry? geometry;
+
+  /// The fold as it moves: when given, the painter repaints on its own as
+  /// it changes (nothing above it rebuilds) and [geometry] is ignored.
+  final ValueListenable<CurlGeometry?>? liveGeometry;
   final Color paper;
   final bool dark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final g = geometry;
+    final live = liveGeometry;
+    var g = live == null ? geometry : live.value;
+    if (g != null && !_sane(g)) g = null;
     final rect = sheet ?? Offset.zero & size;
     if (g == null) {
       // Lying flat: the page beneath, and the front sheet on top of it.
@@ -227,12 +330,22 @@ class PageCurlPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
+  /// A fold the shader can draw: finite, a unit direction, a real bend.
+  static bool _sane(CurlGeometry g) =>
+      g.origin.dx.isFinite &&
+      g.origin.dy.isFinite &&
+      g.radius.isFinite &&
+      g.radius > 0 &&
+      (g.direction.distance - 1).abs() < 1e-3;
+
   @override
   bool shouldRepaint(PageCurlPainter old) =>
       old.geometry != geometry ||
+      old.liveGeometry != liveGeometry ||
       old.front != front ||
       old.under != under ||
       old.back != back ||
       old.sheet != sheet ||
-      old.paper != paper;
+      old.paper != paper ||
+      old.dark != dark;
 }
