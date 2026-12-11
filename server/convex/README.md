@@ -155,8 +155,8 @@ All configuration is Convex deployment env vars (not files):
 | `PRO_MONTHLY_CREDITS` | | 30 | Studio Voices credits per purchase per calendar month (UTC) for Pro (monthly, yearly, lifetime). 1 credit = 1 Standard minute = 900 characters |
 | `ULTRA_MONTHLY_CREDITS` | | 300 | the same for Ultra |
 | `ULTRA_MONTHLY_ASKS` | | 300 | cloud Ask questions per month for Ultra (Pro: 0) |
-| `TTS_MODEL_STANDARD` (alias `TTS_MODEL`) | | eleven_flash_v2_5 | Standard tier model (must be in the allow-list) |
-| `TTS_MODEL_PREMIUM` | | eleven_multilingual_v2 | Premium tier model |
+| `TTS_MODEL_STANDARD` (alias `TTS_MODEL`) | | eleven_v4_turbo | Standard tier model (must be in the allow-list; `eleven_flash_v2_5` to roll back) |
+| `TTS_MODEL_PREMIUM` | | eleven_v4 | Premium tier model (`eleven_multilingual_v2` to roll back) |
 | `TTS_PREMIUM_WEIGHT` | | 2 | credits per Premium character (1–10) |
 | `MAX_PRO_DEVICES` | | 5 | devices active in the last 30 days per purchase |
 | `REQUIRE_DEVICE_ID` | | off | refuse requests without `X-Device-Id` (turn on once older app versions are gone) |
@@ -269,9 +269,11 @@ Neither table is reachable from clients: all functions are internal.
 
 ## Cost notes
 
-ElevenLabs bills per character (≈ $0.08 per 1k on `eleven_multilingual_v2`,
-≈ $0.04 on Flash). Credits make both cost the same per credit: Standard
-(Flash) 1 credit per character, Premium (multilingual) 2. A subscription
+ElevenLabs bills per character (≈ $0.08 per 1k on `eleven_v4` and
+`eleven_multilingual_v2`, ≈ $0.04 on `eleven_v4_turbo` and Flash). Credits
+make both cost the same per credit: Standard (v4 Turbo) 1 credit per
+character, Premium (v4) 2. Model choice and A/B samples:
+`docs/voice-quality.md`. A subscription
 using its whole 100k credits costs about $4/month, a lifetime about
 $1.60/month. 900 characters ≈ 1 minute of speech, so 100k credits ≈ 1 h 50 min
 Standard or 55 min Premium.

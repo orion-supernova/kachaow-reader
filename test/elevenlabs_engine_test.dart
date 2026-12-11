@@ -391,6 +391,32 @@ void main() {
     expect(bodies[2]['previousText'], 'Two.');
   });
 
+  test('stitches each request to the one before by request id', () async {
+    var now = DateTime(2026, 12, 11, 12);
+    var serial = 0;
+    final body =
+        '${jsonEncode(_chunk('Hi ', 4800, 0))}\n'
+        '${jsonEncode(_chunk('you', 4800, 0.3))}\n';
+    respond = (_) => http.Response(
+      body,
+      200,
+      headers: {'x-tts-request-id': 'req${++serial}aaaaaaaa'},
+    );
+    final e = engine(clock: () => now);
+    expect(e.groupsShortSentences, isTrue);
+    await e.speak(text: 'One.', rate: 0.5, requestId: 1);
+    await pump();
+    await e.prefetch('Two.', 0.5);
+    expect(bodies[0].containsKey('previousRequestIds'), isFalse);
+    expect(bodies[1]['previousText'], 'One.');
+    expect(bodies[1]['previousRequestIds'], ['req1aaaaaaaa']);
+    // Ids older than two hours are no longer accepted upstream.
+    now = now.add(const Duration(hours: 2));
+    await e.prefetch('Three.', 0.5);
+    expect(bodies[2]['previousText'], 'Two.');
+    expect(bodies[2].containsKey('previousRequestIds'), isFalse);
+  });
+
   test('look-ahead queued behind a stop never reaches the proxy', () async {
     final e = engine();
     final pre = e.prefetch('Later.', 0.5);

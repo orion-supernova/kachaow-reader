@@ -18,8 +18,18 @@ export const DEFAULT_TIER: Tier = 'standard';
 /** Characters of speech per minute (≈150 words). Converts units to time. */
 export const CHARS_PER_MINUTE = 900;
 
-export const DEFAULT_STANDARD_MODEL = 'eleven_flash_v2_5';
-export const DEFAULT_PREMIUM_MODEL = 'eleven_multilingual_v2';
+/**
+ * Standard: Eleven v4 Turbo. Same upstream price as Flash v2.5 (half a
+ * credit per character) but the v4 voice model, which narrates prose far
+ * better and supports previous/next text and request stitching.
+ */
+export const DEFAULT_STANDARD_MODEL = 'eleven_v4_turbo';
+/**
+ * Premium: Eleven v4, ElevenLabs' long-form narration model. Same upstream
+ * price as Multilingual v2 (one credit per character, twice Standard), so
+ * the Premium weight stays 2.
+ */
+export const DEFAULT_PREMIUM_MODEL = 'eleven_v4';
 export const DEFAULT_PREMIUM_WEIGHT = 2;
 
 export interface TierSpec {

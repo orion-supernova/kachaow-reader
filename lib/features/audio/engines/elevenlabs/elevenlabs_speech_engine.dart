@@ -37,8 +37,18 @@ class ElevenLabsHealth extends ValueNotifier<ElevenLabsException?> {
 /// the fallback instead of failing one by one; an exhausted monthly
 /// allowance waits for its reset date; transient ones (offline, busy)
 /// retry after a pause.
+///
+/// Short sentences of one paragraph are joined into one utterance
+/// ([UtterancePlanning]), and each request carries the utterance before it
+/// as context: its text, and its request id when that synthesis happened
+/// in the last two hours (request stitching), so the voice reads on in one
+/// delivery instead of restarting its intonation at every sentence.
 class ElevenLabsSpeechEngine
-    implements SpeechEngine, LiveRateControl, SpeechPrefetch {
+    implements
+        SpeechEngine,
+        LiveRateControl,
+        SpeechPrefetch,
+        UtterancePlanning {
   ElevenLabsSpeechEngine({
     required this.client,
     required this.cache,
@@ -65,7 +75,51 @@ class ElevenLabsSpeechEngine
   final ElevenLabsHealth health;
   final DateTime Function() _clock;
 
+  /// Joining short sentences gives the model context and avoids clipped
+  /// three-word requests (same characters, so the same credits).
+  @override
+  bool get groupsShortSentences => true;
+
   static const _transientBackoff = Duration(seconds: 30);
+
+  /// Request ids upstream accepts for stitching are at most this old.
+  static const _stitchWindow = Duration(hours: 2);
+  static const _maxRememberedIds = 32;
+
+  /// Recent request ids by voice, tier and text (insertion order = age).
+  final Map<String, ({String id, DateTime at})> _requestIds = {};
+
+  static String _idKey(String voiceId, StudioVoiceTier tier, String text) =>
+      '$voiceId|${tier.id}|$text';
+
+  void _rememberRequestId(
+    String voiceId,
+    StudioVoiceTier tier,
+    String text,
+    String id,
+  ) {
+    final key = _idKey(voiceId, tier, text);
+    _requestIds.remove(key);
+    _requestIds[key] = (id: id, at: _clock());
+    while (_requestIds.length > _maxRememberedIds) {
+      _requestIds.remove(_requestIds.keys.first);
+    }
+  }
+
+  /// The stitching id of [context] (the utterance before), if still valid.
+  List<String>? _stitchIds(
+    String voiceId,
+    StudioVoiceTier tier,
+    String? context,
+  ) {
+    if (context == null || context.isEmpty) return null;
+    final hit = _requestIds[_idKey(voiceId, tier, context)];
+    if (hit == null || _clock().difference(hit.at) >= _stitchWindow) {
+      return null;
+    }
+    return [hit.id];
+  }
+
   static const _maxBackoff = Duration(minutes: 10);
 
   final _onFinish = StreamController<int?>.broadcast();
@@ -362,7 +416,9 @@ class ElevenLabsSpeechEngine
       text: text,
       tier: model,
       previousText: _previousText,
+      previousRequestIds: _stitchIds(voiceId, model, _previousText),
       languageCode: _locale.split(RegExp('[-_]')).first,
+      onRequestId: (id) => _rememberRequestId(voiceId, model, text, id),
     );
     _streamSub = stream.listen(
       (chunk) {
@@ -525,7 +581,9 @@ class ElevenLabsSpeechEngine
         text: text,
         tier: model,
         previousText: context,
+        previousRequestIds: _stitchIds(voiceId, model, context),
         languageCode: _locale.split(RegExp('[-_]')).first,
+        onRequestId: (id) => _rememberRequestId(voiceId, model, text, id),
       )) {
         acc.add(
           chunk.alignment,

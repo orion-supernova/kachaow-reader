@@ -8,7 +8,7 @@ import {
   DeviceStore,
   isPlausibleDeviceId,
 } from './devices';
-import { ALLOWED_MODELS, buildTtsRequest, VoiceCatalog } from './elevenlabs';
+import { ALLOWED_MODELS, buildTtsRequest, isPlausibleRequestId, VoiceCatalog } from './elevenlabs';
 import {
   EntitlementChecker,
   EntitlementUnavailableError,
@@ -265,6 +265,13 @@ function str(v: unknown): string | undefined {
   return typeof v === 'string' ? v : undefined;
 }
 
+/** Up to 3 well-formed request ids from [v] (oldest first), else undefined. */
+function requestIds(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const ids = v.filter(isPlausibleRequestId).slice(-3);
+  return ids.length > 0 ? ids : undefined;
+}
+
 /** `POST /tts` — streams speech with character timestamps. */
 export async function handleTts(
   req: ProxyRequest,
@@ -380,6 +387,7 @@ export async function handleTts(
       modelId,
       previousText: str(body.previousText)?.slice(-MAX_CONTEXT_CHARS),
       nextText: str(body.nextText)?.slice(0, MAX_CONTEXT_CHARS),
+      previousRequestIds: requestIds(body.previousRequestIds),
       languageCode: str(body.languageCode)?.slice(0, 8),
       speed,
     },
@@ -409,6 +417,9 @@ export async function handleTts(
   }
 
   deps.logger.info('tts', { chars, units, tier, remaining: decision.remaining });
+  // ElevenLabs' id for this generation: the app sends it back as
+  // `previousRequestIds` with the next utterance (request stitching).
+  const requestId = upstream.headers.get('request-id');
   return {
     status: 200,
     headers: {
@@ -416,6 +427,7 @@ export async function handleTts(
       'Cache-Control': 'no-store',
       'X-Tts-Tier': tier,
       'X-Tts-Units': String(units),
+      ...(isPlausibleRequestId(requestId) ? { 'X-Tts-Request-Id': requestId } : {}),
       ...quotaHeaders(decision),
     },
     stream: upstream.body,
