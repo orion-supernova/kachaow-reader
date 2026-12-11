@@ -23,6 +23,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/core/ui/ka_gallery.dart';
+import 'package:kachaow_reader/features/library/cover_art.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/stats_repository.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
@@ -136,7 +138,10 @@ Future<ProviderContainer> _boot(
         gateway ?? FakePurchasesGateway(),
       ),
       goalReminderSchedulerProvider.overrideWithValue(FakeReminderScheduler()),
-      if (tokens != null) tokenCacheStoreProvider.overrideWithValue(tokens),
+      // Home reads the passage where each book was left off from here.
+      tokenCacheStoreProvider.overrideWithValue(
+        tokens ?? _MemoryTokenCache(_libraryTokens()),
+      ),
     ],
   );
   container.read(settingsProvider.notifier).update((s) {
@@ -238,6 +243,14 @@ List<Token> _readerTokens() =>
         ],
     ]);
 
+List<Token>? _libraryTokensCache;
+
+/// A long book's worth of prose (≥ 60,000 tokens), so every seeded book's
+/// position lands mid-text.
+List<Token> _libraryTokens() => _libraryTokensCache ??= Tokenizer(
+  FrequencySet(const ['the', 'a']),
+).tokenize([for (var p = 0; p < 900; p++) RawBlock(_prose)]);
+
 /// Boots the reader on a 42%-read book in [mode].
 Future<void> _openReader(
   WidgetTester tester, {
@@ -287,7 +300,12 @@ void main() {
     final t = theme == KaThemeId.obsidian ? 'dark' : 'light';
 
     testWidgets('$t home', (tester) async {
-      await _boot(tester, theme: theme, home: () => const HomeShell());
+      await _boot(
+        tester,
+        theme: theme,
+        home: () => const HomeShell(),
+        tweak: (s) => s.copyWith(readingMode: ReaderMode.normal),
+      );
       await _snap(tester, '${t}_01_home');
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -560));
@@ -452,6 +470,42 @@ void main() {
       await tester.tapAt(const Offset(195, 430));
       await _settle(tester, 6);
       await _snap(tester, '${t}_34_reader_read_bare');
+    });
+
+    testWidgets('$t reader contents sheet', (tester) async {
+      await _openReader(tester, theme: theme, tweak: mode(ReaderMode.normal));
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      await tester.tap(find.byTooltip(l10n.readerContents).first);
+      await _settle(tester, 8);
+      await _snap(tester, '${t}_37_sheet_contents');
+    });
+
+    testWidgets('$t book opening', (tester) async {
+      await _boot(tester, theme: theme, home: () => const HomeShell());
+      // Tap the cover in the "You left off here" spread, then catch the
+      // book mid-opening and once it has opened into the reader.
+      await tester.tap(find.byType(BookCoverArt).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 260));
+      await _snap(tester, '${t}_38_book_opening');
+      await tester.pump(const Duration(milliseconds: 200));
+      await _snap(tester, '${t}_39_book_opening_late');
+      await _settle(tester);
+    });
+
+    testWidgets('$t gallery', (tester) async {
+      await _boot(
+        tester,
+        theme: theme,
+        books: false,
+        home: () => const KaGallery(),
+      );
+      await _snap(tester, '${t}_50_gallery_1');
+      for (var i = 2; i <= 6; i++) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -700));
+        await _settle(tester, 6);
+        await _snap(tester, '${t}_50_gallery_$i');
+      }
     });
 
     testWidgets('$t reader listen', (tester) async {

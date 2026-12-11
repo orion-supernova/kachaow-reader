@@ -8,6 +8,7 @@ import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/features/library/book_card.dart';
 import 'package:kachaow_reader/features/library/continue_reading_card.dart';
+import 'package:kachaow_reader/features/library/cover_art.dart';
 import 'package:kachaow_reader/features/library/library_home.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
@@ -174,7 +175,8 @@ void main() {
       ),
     );
     expect(find.text('9 books'), findsOneWidget);
-    await tester.tap(find.text('See all'));
+    // The action is set in small capitals.
+    await tester.tap(find.text('SEE ALL'));
     expect(tapped, isTrue);
   });
 
@@ -239,14 +241,15 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
-    // Stacked: the title sits below the cover, both centred.
-    final title = tester.getRect(find.text('The Left Hand of Darkness'));
+    // Stacked: the book, then the passage, then the title, then the
+    // actions, one under the other (the title is the display-face one;
+    // without a token cache the passage falls back to the title too).
+    final titles = find.text('The Left Hand of Darkness');
+    final title = tester.getRect(titles.last);
     final continueBtn = tester.getRect(find.text('Continue'));
+    final cover = tester.getRect(find.byType(BookCoverArt));
+    expect(cover.bottom, lessThanOrEqualTo(tester.getRect(titles.first).top));
     expect(title.bottom, lessThan(continueBtn.top));
-    expect(
-      tester.widget<Text>(find.text('The Left Hand of Darkness')).textAlign,
-      TextAlign.center,
-    );
   });
 
   test('a light can keep extra text colours legible (accent eyebrows)', () {

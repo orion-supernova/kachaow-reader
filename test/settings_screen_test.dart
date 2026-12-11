@@ -162,9 +162,24 @@ void main() {
           )
           .first,
     );
+    // Let the page settle (the editorial rows are taller, so the scroll
+    // runs on a little) before tapping the disclosure.
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Advanced'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Resume ramp'));
+    // The rows are taller in the editorial list: scroll to the ramp, it
+    // may not be built yet.
+    await tester.scrollUntilVisible(
+      find.text('Resume ramp'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     // Default rampSeconds is 2.0 — it used to be labelled "2.0 min".
     expect(find.text('2.0 s'), findsOneWidget);
