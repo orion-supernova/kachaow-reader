@@ -33,6 +33,33 @@ class RecapCache {
   Future<String?> read(String bookId, String key) async =>
       (await _load(bookId))[key]?.text;
 
+  /// Every recap and chunk summary kept for [bookId], by key (see
+  /// [finalKey] and [chunkKey]). Ask reads these to give the model earlier
+  /// chapters in brief.
+  Future<Map<String, String>> entries(String bookId) async => {
+    for (final e in (await _load(bookId)).entries) e.key: e.value.text,
+  };
+
+  /// Parses a [finalKey] or [chunkKey]: the kind ("chapter", "previously",
+  /// "chunk"), its span and language. Null for keys of other prompt
+  /// versions or any other shape.
+  static ({String kind, TokenSpan span, String language})? parseKey(
+    String key,
+  ) {
+    final m = RegExp(r'^v(\d+):(\w+):(\d+)-(\d+):(.+)$').firstMatch(key);
+    if (m == null || int.parse(m.group(1)!) != kRecapPromptVersion) {
+      return null;
+    }
+    final start = int.parse(m.group(3)!);
+    final end = int.parse(m.group(4)!);
+    if (end < start) return null;
+    return (
+      kind: m.group(2)!,
+      span: TokenSpan(start, end),
+      language: m.group(5)!,
+    );
+  }
+
   Future<void> write(String bookId, String key, String text) async {
     final entries = await _load(bookId);
     entries[key] = _Entry(text, DateTime.now().millisecondsSinceEpoch);
