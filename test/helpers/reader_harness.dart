@@ -10,6 +10,7 @@ import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
 import 'package:kachaow_reader/ingestion/tokenizer/tokenizer.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
+import 'package:kachaow_reader/models/book_figure.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
 import 'package:kachaow_reader/models/token.dart';
 import 'package:kachaow_reader/providers.dart';
@@ -21,10 +22,18 @@ const Size kPhone = Size(390, 844);
 const EdgeInsets kPhoneInsets = EdgeInsets.only(top: 59, bottom: 34);
 
 class MemoryTokenCache extends TokenCacheStore {
-  MemoryTokenCache(this.tokens);
+  MemoryTokenCache(this.tokens, {this.figures = const []});
   final List<Token> tokens;
+
+  /// Figures the book "has" (their pictures are never read: the pack path
+  /// doesn't exist, so they paint as placeholders).
+  final List<BookFigure> figures;
   @override
   Future<List<Token>> read(String bookId) async => tokens;
+  @override
+  Future<StoredFigures> readFigures(String bookId) async => figures.isEmpty
+      ? StoredFigures.none
+      : StoredFigures('/nonexistent/$bookId.figs', figures);
   @override
   Future<void> write(String bookId, List<Token> t) async {}
 }
@@ -66,6 +75,7 @@ Future<ProviderContainer> pumpHarnessReader(
   WidgetTester tester, {
   required AppSettings Function(AppSettings) tweak,
   List<Token>? tokens,
+  List<BookFigure> figures = const [],
   Size size = kPhone,
   EdgeInsets insets = kPhoneInsets,
   int startToken = 0,
@@ -91,7 +101,9 @@ Future<ProviderContainer> pumpHarnessReader(
     overrides: [
       sharedPrefsProvider.overrideWithValue(prefs),
       appDatabaseProvider.overrideWithValue(db),
-      tokenCacheStoreProvider.overrideWithValue(MemoryTokenCache(book)),
+      tokenCacheStoreProvider.overrideWithValue(
+        MemoryTokenCache(book, figures: figures),
+      ),
     ],
   );
   addTearDown(container.dispose);

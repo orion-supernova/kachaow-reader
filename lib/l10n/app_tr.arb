@@ -1690,5 +1690,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "figureLabel": "Resim",
+  "figureOpenHint": "Resmi tam ekranda açar",
+  "figureClose": "Kapat"
 }

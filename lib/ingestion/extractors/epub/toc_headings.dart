@@ -67,13 +67,43 @@ List<RawBlock> applyTocHeadings(List<SpineDocument> docs, List<TocEntry> toc) {
     ];
     final entries =
         byPath[doc.path] ?? byLowerPath[doc.path.toLowerCase()] ?? const [];
-    if (entries.isEmpty) {
-      out.addAll(blocks);
+    // A page of pictures alone (a plate, a map) keeps no TOC label: its
+    // entry would make a chapter of a caption-less picture.
+    if (entries.isEmpty || blocks.every((b) => b.isFigure)) {
+      out.addAll(titleBeforeOpeningFigures(blocks));
       continue;
     }
-    out.addAll(_applyToDocument(blocks, doc.conversion.anchors, entries));
+    out.addAll(
+      titleBeforeOpeningFigures(
+        _applyToDocument(blocks, doc.conversion.anchors, entries),
+      ),
+    );
   }
   return out;
+}
+
+/// A chapter document that opens on its illustration and then its title
+/// (`<img/><h1>Chapter One</h1>`) reads title-first: the reader opens a
+/// chapter at its heading, so art set before the title would otherwise
+/// end the previous chapter. Only a document's *opening* pictures move,
+/// and only past the heading run right after them.
+List<RawBlock> titleBeforeOpeningFigures(List<RawBlock> blocks) {
+  var figures = 0;
+  while (figures < blocks.length && blocks[figures].isFigure) {
+    figures++;
+  }
+  if (figures == 0 || figures == blocks.length) return blocks;
+  var headings = figures;
+  while (headings < blocks.length &&
+      blocks[headings].kind == BlockKind.heading) {
+    headings++;
+  }
+  if (headings == figures) return blocks;
+  return [
+    ...blocks.sublist(figures, headings),
+    ...blocks.sublist(0, figures),
+    ...blocks.sublist(headings),
+  ];
 }
 
 List<RawBlock> _applyToDocument(

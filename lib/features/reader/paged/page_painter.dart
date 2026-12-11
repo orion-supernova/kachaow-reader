@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import '../annotations/annotation_painting.dart';
 import '../book_paragraph.dart';
 import '../book_search.dart';
+import '../figures/book_figures.dart';
 import 'book_layout.dart';
 
 /// Where a page's parts sit inside the full page rect.
@@ -110,6 +111,7 @@ void paintBookPage(
   String? highlightQuery,
   PageMarks marks = PageMarks.none,
   PageGutter gutter = PageGutter.none,
+  double pixelRatio = 2,
 }) {
   final full = Offset.zero & frame.size;
   canvas.drawRect(full, Paint()..color = visuals.paper);
@@ -206,6 +208,9 @@ void paintBookPage(
     }
     laid.painter.paint(canvas, Offset(dx, dy));
     canvas.restore();
+  }
+  for (final figure in page.figures) {
+    _paintFigure(canvas, layout, figure, frame, visuals, pixelRatio);
   }
 
   // Underlines and note glyphs ride on top of the text.
@@ -313,6 +318,57 @@ List<Rect> pageRangeRects(
   return out;
 }
 
+/// One illustration: its picture once decoded (a faint plate until then —
+/// the page repaints when it arrives), dimmed a touch on a dark page, and
+/// its caption centred under it.
+void _paintFigure(
+  Canvas canvas,
+  BookLayout layout,
+  PageFigure figure,
+  PageFrame frame,
+  PageVisuals visuals,
+  double pixelRatio,
+) {
+  final origin = frame.content.topLeft;
+  final rect = figure.rect.shift(origin);
+  final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(2));
+  final image = layout.figures.imageFor(
+    figure.figure,
+    targetWidth: rect.width * pixelRatio,
+  );
+  if (image == null) {
+    canvas.drawRRect(
+      rrect,
+      Paint()..color = visuals.furniture.withValues(alpha: 0.08),
+    );
+  } else {
+    canvas.save();
+    canvas.clipRRect(rrect);
+    paintImage(
+      canvas: canvas,
+      rect: rect,
+      image: image,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.medium,
+      colorFilter: figureDimsOn(visuals.paper)
+          ? const ColorFilter.mode(kFigureDarkModulate, BlendMode.modulate)
+          : null,
+    );
+    canvas.restore();
+  }
+  final top = figure.captionTop;
+  final caption = top == null ? null : layout.captionPainter(figure.figure);
+  if (caption != null && top != null) {
+    caption.paint(
+      canvas,
+      Offset(
+        origin.dx + (frame.content.width - caption.width) / 2,
+        origin.dy + top,
+      ),
+    );
+  }
+}
+
 void _paintMatches(
   Canvas canvas,
   LaidOutParagraph laid,
@@ -411,6 +467,7 @@ void paintBookPages(
   required PageVisuals visuals,
   String? highlightQuery,
   PageMarks marks = PageMarks.none,
+  double pixelRatio = 2,
 }) {
   for (var i = 0; i < pages.length; i++) {
     canvas.save();
@@ -426,6 +483,7 @@ void paintBookPages(
       highlightQuery: highlightQuery,
       marks: marks,
       gutter: pages[i].gutter,
+      pixelRatio: pixelRatio,
     );
     canvas.restore();
   }
@@ -459,6 +517,7 @@ ui.Image renderPagesImage({
     visuals: visuals,
     highlightQuery: highlightQuery,
     marks: marks,
+    pixelRatio: pixelRatio,
   );
   final picture = recorder.endRecording();
   final image = picture.toImageSync(
@@ -478,7 +537,8 @@ class BookPagesPainter extends CustomPainter {
     required this.visuals,
     this.highlightQuery,
     this.marks = PageMarks.none,
-  });
+    this.pixelRatio = 2,
+  }) : super(repaint: layout.figures);
 
   final BookLayout layout;
   final List<PlacedPage> pages;
@@ -486,6 +546,9 @@ class BookPagesPainter extends CustomPainter {
   final PageVisuals visuals;
   final String? highlightQuery;
   final PageMarks marks;
+
+  /// Device pixels per logical pixel: pictures are decoded for it.
+  final double pixelRatio;
 
   @override
   void paint(Canvas canvas, Size size) => paintBookPages(
@@ -496,6 +559,7 @@ class BookPagesPainter extends CustomPainter {
     visuals: visuals,
     highlightQuery: highlightQuery,
     marks: marks,
+    pixelRatio: pixelRatio,
   );
 
   @override
@@ -508,5 +572,6 @@ class BookPagesPainter extends CustomPainter {
       old.visuals.furniture != visuals.furniture ||
       old.visuals.gutter != visuals.gutter ||
       old.highlightQuery != highlightQuery ||
+      old.pixelRatio != pixelRatio ||
       old.marks != marks;
 }

@@ -61,7 +61,30 @@ class CleanupPipeline {
 
   final List<CleanupPass> passes;
 
+  /// Runs every pass over [blocks]. Figure blocks never enter a pass (no
+  /// pass knows them, and a text pass must not drop or merge a picture):
+  /// the text runs between figures are cleaned one by one and the figures
+  /// put back between them. Figures are a barrier — nothing merges across
+  /// a picture, which is also how the page reads. Without figures this is
+  /// exactly one run over the whole list.
   List<RawBlock> run(List<RawBlock> blocks, CleanupStats stats) {
+    if (!blocks.any((b) => b.isFigure)) return _runText(blocks, stats);
+    final out = <RawBlock>[];
+    var run = <RawBlock>[];
+    for (final b in blocks) {
+      if (b.isFigure) {
+        if (run.isNotEmpty) out.addAll(_runText(run, stats));
+        run = <RawBlock>[];
+        out.add(b);
+      } else {
+        run.add(b);
+      }
+    }
+    if (run.isNotEmpty) out.addAll(_runText(run, stats));
+    return out;
+  }
+
+  List<RawBlock> _runText(List<RawBlock> blocks, CleanupStats stats) {
     var current = blocks;
     for (final pass in passes) {
       current = pass.run(current, stats);

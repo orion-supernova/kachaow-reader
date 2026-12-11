@@ -8,6 +8,8 @@ import '../../core/theme/ka_theme.dart';
 import 'annotations/annotation_painting.dart';
 import 'book_paragraph.dart';
 import 'book_typography.dart';
+import 'figures/book_figures.dart';
+import 'figures/figure_view.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
 
@@ -62,6 +64,34 @@ class BookScrollTile extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A scrolling surface's list item for paragraph [paragraph]: its [tile],
+/// then the pictures the book sets after it (see [BookFigures.after]).
+/// The pictures sit outside the tile — below its text, never moving a
+/// line of it, and out of reach of the tile's own gestures.
+Widget bookScrollItem({
+  required Widget tile,
+  required int paragraph,
+  required BookFigures? figures,
+  required BookTypography typography,
+  required double margin,
+}) {
+  final indices = figures?.after(paragraph) ?? const <int>[];
+  if (figures == null || indices.isEmpty) return tile;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      tile,
+      BookFigureBlocks(
+        figures: figures,
+        indices: indices,
+        typography: typography,
+        margin: margin,
+      ),
+    ],
+  );
 }
 
 // ---- Edge bands ----------------------------------------------------------

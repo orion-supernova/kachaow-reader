@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 
 import '../../../models/token.dart';
 import '../book_paragraph.dart';
+import '../figures/book_figures.dart';
 import '../book_typography.dart';
 import '../hyphenation/book_hyphenator.dart';
 import '../hyphenation/display_offsets.dart';
@@ -177,6 +178,13 @@ double bookGapAbove(
   if (slice.sectionBreakBefore) gap = math.max(gap, t.sectionGapPx);
   return gap;
 }
+
+/// Space above a picture set below text (on a page and on the scrolling
+/// surfaces alike).
+double figureGapFor(BookTypography t) => math.max(t.paragraphGap, t.em * 0.9);
+
+/// Space between a picture and its caption.
+double figureCaptionGapFor(BookTypography t) => t.em * 0.5;
 
 /// A pagination unit: a whole chapter, or a slice of a very long one.
 class BookSection {
@@ -376,6 +384,29 @@ class PageSlot {
   final int endToken; // exclusive
 }
 
+/// An illustration placed on a page, in page-content coordinates.
+class PageFigure {
+  const PageFigure({
+    required this.figure,
+    required this.rect,
+    required this.token,
+    this.captionTop,
+  });
+
+  /// Index into the layout's [BookFigures.all].
+  final int figure;
+
+  /// The picture's box.
+  final Rect rect;
+
+  /// The first token after the figure (the end of the paragraph it
+  /// follows): a page holding only pictures sits at this token.
+  final int token;
+
+  /// Top of the caption under the picture; null when none is drawn.
+  final double? captionTop;
+}
+
 class BookPage {
   const BookPage({
     required this.section,
@@ -384,6 +415,7 @@ class BookPage {
     required this.slots,
     required this.lines,
     this.ornaments = const [],
+    this.figures = const [],
   });
 
   final int section;
@@ -395,8 +427,20 @@ class BookPage {
   /// Vertical centres (page-content coordinates) of scene-break ornaments.
   final List<double> ornaments;
 
-  int get startToken => slots.isEmpty ? 0 : slots.first.startToken;
-  int get endToken => slots.isEmpty ? 0 : slots.last.endToken;
+  /// Illustrations on the page. They hold no tokens: a page of pictures
+  /// alone spans the empty range at the token after them.
+  final List<PageFigure> figures;
+
+  int get startToken => slots.isNotEmpty
+      ? slots.first.startToken
+      : figures.isNotEmpty
+      ? figures.first.token
+      : 0;
+  int get endToken => slots.isNotEmpty
+      ? slots.last.endToken
+      : figures.isNotEmpty
+      ? figures.last.token
+      : 0;
   bool containsToken(int t) => t >= startToken && t < endToken;
 
   int get wordCount => endToken - startToken;
@@ -570,7 +614,9 @@ class BookLayout {
     required this.typography,
     required this.pageSize,
     this.cacheSize = 240,
-  }) : sections = buildSections(chapters, paragraphs: paragraphs) {
+    BookFigures? figures,
+  }) : figures = figures ?? BookFigures.empty,
+       sections = buildSections(chapters, paragraphs: paragraphs) {
     _sectionPages = List<List<BookPage>?>.filled(sections.length, null);
   }
 
@@ -580,12 +626,18 @@ class BookLayout {
   final List<BookSection> sections;
   final BookTypography typography;
 
+  /// The book's illustrations (none for most books).
+  final BookFigures figures;
+
   /// The text block's size (page minus margins, header and footer).
   final Size pageSize;
   final int cacheSize;
 
   late final List<List<BookPage>?> _sectionPages;
   final LinkedHashMap<int, LaidOutParagraph> _cache = LinkedHashMap();
+
+  /// Caption layouts by figure index (null: the figure has no caption).
+  final Map<int, TextPainter?> _captions = {};
   bool _disposed = false;
 
   bool get isEmpty => sections.isEmpty;
@@ -915,16 +967,57 @@ class BookLayout {
   bool _ornamentBefore(int paragraph, bool pageTop) =>
       !pageTop && paragraphs[paragraph].sectionBreakBefore;
 
+  // ---- Figures ------------------------------------------------------------
+
+  /// The caption of figure [index] laid out at the text width (at most
+  /// [kFigureCaptionMaxLines] lines), or null.
+  TextPainter? captionPainter(int index) => _captions.putIfAbsent(index, () {
+    final text = figures.all[index].caption?.trim();
+    if (text == null || text.isEmpty) return null;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: figureCaptionStyle(typography.body)),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      textScaler: typography.textScaler,
+      maxLines: kFigureCaptionMaxLines,
+      ellipsis: '…',
+    )..layout(maxWidth: math.max(40.0, pageSize.width));
+    return painter;
+  });
+
+  double get figureGap => figureGapFor(typography);
+  double get captionGap => figureCaptionGapFor(typography);
+
+  /// The picture box and caption height of figure [index] when it is
+  /// placed alone at the head of a page: as large as [fitFigure] allows
+  /// within the page. A caption that would squeeze the picture below a
+  /// third of the page is left off rather than let the picture overflow.
+  (Size, double) _figureBox(int index, double maxHeight) {
+    final f = figures.all[index];
+    final caption = captionPainter(index);
+    var captionHeight = caption == null ? 0.0 : captionGap + caption.height;
+    if (maxHeight - captionHeight < maxHeight * 0.34) captionHeight = 0;
+    final size = fitFigure(
+      f,
+      maxWidth: pageSize.width,
+      maxHeight: maxHeight - captionHeight,
+    );
+    return (size, captionHeight);
+  }
+
   List<BookPage> _paginate(BookSection section) {
     final pages = <BookPage>[];
     final maxH = pageSize.height;
     var slots = <PageSlot>[];
     var lines = <PageLine>[];
     var ornaments = <double>[];
+    var placed = <PageFigure>[];
     var y = 0.0;
 
+    bool pageEmpty() => slots.isEmpty && placed.isEmpty;
+
     void flush() {
-      if (slots.isEmpty) return;
+      if (pageEmpty()) return;
       pages.add(
         BookPage(
           section: section.index,
@@ -933,25 +1026,90 @@ class BookLayout {
           slots: slots,
           lines: lines,
           ornaments: ornaments,
+          figures: placed,
         ),
       );
       slots = <PageSlot>[];
       lines = <PageLine>[];
       ornaments = <double>[];
+      placed = <PageFigure>[];
       y = 0;
+    }
+
+    // The pictures after paragraph [p]. Each goes below the text if it
+    // fits there — or, shrunk by no more than a quarter, if it isn't a
+    // tall plate (those get a page of their own); under a lone heading by
+    // up to half, so chapter art stays with its title. Otherwise it opens
+    // the next page, scaled to fit it. A picture never overflows the page.
+    void placeFigures(int p) {
+      for (final index in figures.after(p)) {
+        var (size, captionHeight) = _figureBox(index, maxH);
+        if (!pageEmpty()) {
+          final room = maxH - (y + figureGap) - captionHeight;
+          if (size.height > room + 0.5) {
+            final underHeading =
+                slots.isNotEmpty &&
+                slots.every((s) => paragraphs[s.paragraph].isHeading);
+            final shrunk = room <= 0
+                ? Size.zero
+                : fitFigure(
+                    figures.all[index],
+                    maxWidth: pageSize.width,
+                    maxHeight: room,
+                  );
+            final tall = size.height + captionHeight > maxH * 0.6;
+            final floor = underHeading
+                ? 0.5
+                : tall
+                ? double.infinity
+                : 0.75;
+            if (room > 0 &&
+                shrunk.height >= size.height * floor &&
+                shrunk.height >= typography.em * 3) {
+              size = shrunk;
+            } else {
+              flush();
+            }
+          }
+        }
+        final top = pageEmpty() ? 0.0 : y + figureGap;
+        final rect = Rect.fromLTWH(
+          (pageSize.width - size.width) / 2,
+          top,
+          size.width,
+          size.height,
+        );
+        placed.add(
+          PageFigure(
+            figure: index,
+            rect: rect,
+            token: paragraphs[p].endToken,
+            captionTop: captionHeight > 0 ? rect.bottom + captionGap : null,
+          ),
+        );
+        y = rect.bottom + captionHeight;
+      }
     }
 
     for (var p = section.firstParagraph; p < section.endParagraph; p++) {
       final laid = paragraph(p);
       final boxes = laid.lines;
-      if (boxes.isEmpty) continue;
+      if (boxes.isEmpty) {
+        placeFigures(p);
+        continue;
+      }
       final slice = paragraphs[p];
 
-      // Keep a heading with at least two lines of what follows it.
-      if (slice.isHeading && slots.isNotEmpty) {
+      // Keep a heading with at least two lines of what follows it (or
+      // with the picture that follows it).
+      if (slice.isHeading && !pageEmpty()) {
         var need = _gapBefore(p, false) + laid.height;
         final next = p + 1 < section.endParagraph ? p + 1 : null;
-        if (next != null && !paragraphs[next].isHeading) {
+        final art = figures.after(p);
+        if (art.isNotEmpty) {
+          final (size, _) = _figureBox(art.first, maxH);
+          need += figureGap + size.height * 0.5;
+        } else if (next != null && !paragraphs[next].isHeading) {
           final nb = paragraph(next).lines;
           need += typography.headingGapBelow;
           for (var i = 0; i < math.min(2, nb.length); i++) {
@@ -968,7 +1126,7 @@ class BookLayout {
         final gap = line == 0
             ? _gapBefore(
                 p,
-                slots.isEmpty,
+                pageEmpty(),
                 opensSection: p == section.firstParagraph,
               )
             : 0.0;
@@ -984,7 +1142,7 @@ class BookLayout {
         }
 
         final remaining = boxes.length - line;
-        if (slots.isNotEmpty) {
+        if (!pageEmpty()) {
           // Orphan control: never leave a paragraph's lone first line at
           // the foot of a page.
           if (line == 0 && fit == 1 && remaining > 1) fit = 0;
@@ -999,7 +1157,7 @@ class BookLayout {
           fit = 1; // a single line taller than the page — place it anyway
         }
 
-        if (line == 0 && _ornamentBefore(p, slots.isEmpty)) {
+        if (line == 0 && _ornamentBefore(p, pageEmpty())) {
           ornaments.add(y + gap / 2);
         }
         final last = boxes[line + fit - 1];
@@ -1037,6 +1195,7 @@ class BookLayout {
         line += fit;
         if (line < boxes.length) flush();
       }
+      placeFigures(p);
     }
     flush();
     if (pages.isEmpty) {
@@ -1069,5 +1228,9 @@ class BookLayout {
       p.dispose();
     }
     _cache.clear();
+    for (final c in _captions.values) {
+      c?.dispose();
+    }
+    _captions.clear();
   }
 }

@@ -2445,5 +2445,17 @@
         "type": "String"
       }
     }
+  },
+  "figureLabel": "Illustration",
+  "@figureLabel": {
+    "description": "Accessibility label for a picture in a book that has no description of its own."
+  },
+  "figureOpenHint": "Opens the picture full screen",
+  "@figureOpenHint": {
+    "description": "Accessibility hint on a book picture: tapping shows it full screen to zoom."
+  },
+  "figureClose": "Close",
+  "@figureClose": {
+    "description": "Tooltip of the button that closes the full-screen picture viewer."
   }
 }

@@ -4064,4 +4064,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String incomingUnreadable(String name) {
     return '“$name” okunamadı. Bir kez daha göndermeyi dener misin?';
   }
+
+  @override
+  String get figureLabel => 'Resim';
+
+  @override
+  String get figureOpenHint => 'Resmi tam ekranda açar';
+
+  @override
+  String get figureClose => 'Kapat';
 }

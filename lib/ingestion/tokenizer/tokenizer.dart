@@ -1,3 +1,4 @@
+import '../../models/book_figure.dart';
 import '../../models/token.dart';
 import '../enrichment/frequency_set.dart';
 import '../enrichment/orp_calculator.dart';
@@ -27,12 +28,44 @@ class Tokenizer {
   );
   static final RegExp _emDashSplit = RegExp('(?<=—)(?=.)');
 
-  List<Token> tokenize(List<RawBlock> blocks) {
+  List<Token> tokenize(List<RawBlock> blocks) => tokenizeBook(blocks).$1;
+
+  /// Tokens plus the book's figures, each anchored at the index of the
+  /// first token after it. Figure blocks add no tokens, so the token
+  /// stream is identical to the same blocks without their pictures.
+  /// Figures without image bytes are dropped; so are back-to-back
+  /// duplicates of one picture.
+  (List<Token>, List<IngestedFigure>) tokenizeBook(List<RawBlock> blocks) {
     final tokens = <Token>[];
+    final figures = <IngestedFigure>[];
     for (final block in blocks) {
+      if (block.isFigure) {
+        final f = block.figure;
+        final bytes = f?.bytes;
+        if (f == null || bytes == null || f.width <= 0 || f.height <= 0) {
+          continue;
+        }
+        final last = figures.lastOrNull;
+        if (last != null &&
+            last.anchor == tokens.length &&
+            identical(last.bytes, bytes)) {
+          continue;
+        }
+        figures.add(
+          IngestedFigure(
+            anchor: tokens.length,
+            bytes: bytes,
+            width: f.width,
+            height: f.height,
+            caption: f.caption,
+            alt: f.alt,
+          ),
+        );
+        continue;
+      }
       _tokenizeBlock(block, tokens);
     }
-    return _finalize(tokens);
+    return (_finalize(tokens), figures);
   }
 
   void _tokenizeBlock(RawBlock block, List<Token> out) {
@@ -64,8 +97,8 @@ class Tokenizer {
         flags |= TokenFlags.lineBreakBefore;
       }
       if (block.kind == BlockKind.heading) {
-        flags |= TokenFlags.heading |
-            TokenFlags.headingLevelBits(block.level ?? 1);
+        flags |=
+            TokenFlags.heading | TokenFlags.headingLevelBits(block.level ?? 1);
       }
       if (block.quote) flags |= TokenFlags.blockquote;
       if (block.centered) flags |= TokenFlags.centered;

@@ -19,6 +19,8 @@ import '../annotations/reader_selection.dart';
 import '../annotations/selection_handles.dart';
 import '../annotations/selection_menu.dart';
 import '../book_typography.dart';
+import '../figures/book_figures.dart';
+import '../figures/figure_view.dart';
 import '../line_guide.dart';
 import '../normal_book_view.dart';
 import '../page_numbers.dart';
@@ -71,6 +73,7 @@ class PagedBookView extends ConsumerStatefulWidget {
     this.annotationHost,
     this.chromeVisible = true,
     this.onGuidePlayback,
+    this.figures,
   });
 
   final Book book;
@@ -103,17 +106,29 @@ class PagedBookView extends ConsumerStatefulWidget {
   /// reader's hand — the host tucks its chrome away or brings it back.
   final ValueChanged<bool>? onGuidePlayback;
 
+  /// The book's illustrations, if it has any.
+  final BookFigures? figures;
+
   @override
   ConsumerState<PagedBookView> createState() => _PagedBookViewState();
 }
 
 /// Everything a layout depends on; a change re-paginates.
 class _LayoutKey {
-  const _LayoutKey(this.size, this.typography, this.content, this.spread);
+  const _LayoutKey(
+    this.size,
+    this.typography,
+    this.content,
+    this.spread,
+    this.figures,
+  );
   final Size size;
   final BookTypography typography;
   final Rect content;
   final bool spread;
+
+  /// The illustrations set among the pages (by identity).
+  final BookFigures? figures;
 
   @override
   bool operator ==(Object other) =>
@@ -121,7 +136,8 @@ class _LayoutKey {
       other.size == size &&
       other.typography == typography &&
       other.content == content &&
-      other.spread == spread;
+      other.spread == spread &&
+      identical(other.figures, figures);
 
   @override
   int get hashCode => Object.hash(size, typography, content, spread);
@@ -138,6 +154,10 @@ class _Ghost {
   final PageFrame frame;
   final Size size;
 }
+
+/// How long the auto-paced line guide rests on a page that holds only
+/// pictures before it turns on.
+const Duration kGuidePictureDwell = Duration(milliseconds: 1800);
 
 /// How long a surface size must hold still before the book is set again
 /// for it. Every frame of a window drag, the macOS full-screen animation
@@ -487,7 +507,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       ka,
       MediaQuery.textScalerOf(context),
     );
-    final key = _LayoutKey(size, typography, frame.content, spread);
+    final key = _LayoutKey(
+      size,
+      typography,
+      frame.content,
+      spread,
+      widget.figures,
+    );
     if (key == _key && _layout != null) {
       // Back to the size the book is set for (a resize that returned).
       _resizeSettle?.cancel();
@@ -505,6 +531,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         oldKey != null &&
         !old.isEmpty &&
         oldKey.typography == typography &&
+        identical(oldKey.figures, widget.figures) &&
         _laidSpreadSetting == s.pageSpread &&
         _laidMargin == s.bookMargin;
     if (geometryOnly && !_resizeDue) {
@@ -532,6 +559,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       chapters: widget.chapters,
       typography: typography,
       pageSize: frame.content.size,
+      figures: widget.figures,
     );
     _layout = layout;
     _key = key;
@@ -737,6 +765,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   }
 
   void _publishStatus() {
+    _prefetchFigures();
     final layout = _layout;
     final shown = _shown;
     final nc = widget.normalController;
@@ -829,7 +858,13 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _moveGuide(int direction) {
     final stops = _guideStops;
-    if (stops.isEmpty) return;
+    if (stops.isEmpty) {
+      // A page of pictures alone has no line to rest on: the next step
+      // simply turns past it.
+      widget.onActivity?.call();
+      _turnByTap(forward: direction > 0, guide: true);
+      return;
+    }
     final shown = _shown;
     final n = _bandLines();
     final here = stops[_guideLine.clamp(0, stops.length - 1)];
@@ -841,13 +876,14 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     if (direction > 0) {
       if (local + n < lines) {
         next = _guideLine + n;
-      } else if (page + 1 < shown.length) {
+      } else if (page + 1 < shown.length &&
+          shown[page + 1].page.lines.isNotEmpty) {
         next = _firstStopOf(page + 1); // over the spine to the right page
       }
     } else {
       if (local - n >= 0) {
         next = _guideLine - n;
-      } else if (page > 0) {
+      } else if (page > 0 && shown[page - 1].page.lines.isNotEmpty) {
         final prev = shown[page - 1].page.lines.length;
         next = _firstStopOf(page - 1) + (math.max(0, prev - 1) ~/ n) * n;
       }
@@ -883,13 +919,19 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   void _armGuideTimer() {
     _guideTimer?.cancel();
     final s = ref.read(settingsProvider);
-    final band = _bandStops(_guideStops, s);
-    if (band.isEmpty) return;
+    final stops = _guideStops;
+    final band = _bandStops(stops, s);
+    if (band.isEmpty && stops.isNotEmpty) return;
     var words = 0;
     for (final stop in band) {
       words += stop.pageLine.wordCount;
     }
-    _guideTimer = Timer(lineGuideDwell(words: words, wpm: s.lineGuideWpm), () {
+    // A page of pictures alone: a short look, then on — the pace never
+    // stalls on a page without lines.
+    final dwell = stops.isEmpty
+        ? kGuidePictureDwell
+        : lineGuideDwell(words: words, wpm: s.lineGuideWpm);
+    _guideTimer = Timer(dwell, () {
       if (!mounted || !_guidePlaying) return;
       if (!ref.read(settingsProvider).lineGuideEnabled) {
         setState(() => _guidePlaying = false);
@@ -1156,6 +1198,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final s = ref.read(settingsProvider);
     final x = d.localPosition.dx;
     final w = _surfaceSize.width;
+    // A picture tapped in the middle of the page opens full screen (the
+    // outer thirds still turn the page, even over a full-page plate).
+    if (x >= w * 0.3 && x <= w * 0.7) {
+      final figure = _figureAt(d.localPosition);
+      final figures = _layout?.figures;
+      if (figure != null && figures != null) {
+        Haptics.tap();
+        openFigureViewer(context, figures, figure);
+        return;
+      }
+    }
     if (s.lineGuideEnabled && s.lineGuideTapToMove && _guideStops.isNotEmpty) {
       final band = _bandRect(s);
       final y = d.localPosition.dy;
@@ -1189,6 +1242,52 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       _turnByTap(forward: false);
     } else {
       widget.onSurfaceTap?.call();
+    }
+  }
+
+  /// The figure (index into [BookFigures.all]) drawn under surface point
+  /// [p], if any.
+  int? _figureAt(Offset p) {
+    final frame = _frame;
+    final shown = _shownAt(p);
+    if (frame == null || shown == null) return null;
+    final local = p - Offset(shown.dx + frame.content.left, frame.content.top);
+    for (final f in shown.page.figures) {
+      if (f.rect.inflate(6).contains(local)) return f.figure;
+    }
+    return null;
+  }
+
+  /// Decodes the pictures of the pages on screen and of the units either
+  /// side, so a turn (and the curl's snapshot of the next page) finds them
+  /// ready.
+  void _prefetchFigures() {
+    final layout = _layout;
+    final frame = _frame;
+    if (!mounted || layout == null || frame == null) return;
+    if (layout.figures.isEmpty) return;
+    final refs = <PageRef>[];
+    for (final s in _shown) {
+      refs.add(s.ref);
+    }
+    final next = _nextUnit(_ref);
+    final previous = _previousUnit(_ref);
+    for (final r in [?next, ?previous]) {
+      refs.addAll(_unitOf(r).whereType<PageRef>());
+    }
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    for (final r in refs) {
+      final pages = layout.pagesIfReady(r.section);
+      if (pages == null || r.page >= pages.length) continue;
+      for (final f in pages[r.page].figures) {
+        layout.figures.request(
+          f.figure,
+          (f.rect.width * dpr).ceil().clamp(
+            1,
+            layout.figures.all[f.figure].width,
+          ),
+        );
+      }
     }
   }
 
@@ -1732,6 +1831,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final opensChapter =
         widget.chapters.isNotEmpty &&
         page.indexInSection == 0 &&
+        page.slots.isNotEmpty &&
         page.slots.first.paragraph ==
             widget.chapters[page.chapter].firstParagraph;
     final countdown = left == null
@@ -1903,6 +2003,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
         visuals: _visuals(ka),
         highlightQuery: widget.highlightQuery,
         marks: _marks(ka),
+        pixelRatio: MediaQuery.devicePixelRatioOf(context),
       ),
     );
   }
@@ -2166,6 +2267,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
                           visuals: _visuals(ka),
                           highlightQuery: widget.highlightQuery,
                           marks: _marks(ka),
+                          pixelRatio: MediaQuery.devicePixelRatioOf(context),
                         ),
                       ),
                     ),

@@ -26,6 +26,7 @@ import 'annotations/selection_menu.dart';
 import 'book_paragraph.dart';
 import 'book_scroll_kit.dart';
 import 'book_typography.dart';
+import 'figures/book_figures.dart';
 import 'line_guide.dart';
 import 'page_numbers.dart';
 import 'paged/book_layout.dart';
@@ -192,6 +193,10 @@ class NormalBookController {
   }
 }
 
+/// Seconds the auto-paced guide lets the eye rest on a picture it glides
+/// past on a scrolling surface.
+const double kGuidePictureLook = 1.4;
+
 /// Plain, self-paced reading: the whole book as scrollable paragraphs with
 /// no pacing engine and no moving highlight. The scroll position *is* the
 /// reading position — the topmost visible paragraph is written back to the
@@ -215,6 +220,7 @@ class NormalBookView extends ConsumerStatefulWidget {
     this.headerVisible = true,
     this.chromeVisible = true,
     this.onGuidePlayback,
+    this.figures,
   });
 
   final Book book;
@@ -227,6 +233,9 @@ class NormalBookView extends ConsumerStatefulWidget {
   /// The Line Guide's auto-pace started (true) or stopped (false) at the
   /// reader's hand — the host tucks its chrome away or brings it back.
   final ValueChanged<bool>? onGuidePlayback;
+
+  /// The book's illustrations, set after the paragraphs they follow.
+  final BookFigures? figures;
 
   /// Whether the running head shows in the header band (the reader's own
   /// title line takes its place while the chrome is up).
@@ -862,7 +871,14 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
       return;
     }
     final to = math.min(pos.pixels + delta, pos.maxScrollExtent);
-    final step = delta / _autoPixelsPerSecond();
+    // A step far longer than any paragraph gap is a picture between the
+    // lines: it gets a short look, not the time its height would take to
+    // read as text (so the pace never stalls on an illustration).
+    final pps = _autoPixelsPerSecond();
+    final ordinary = _lineExtent() * 4;
+    final step = delta <= ordinary
+        ? delta / pps
+        : ordinary / pps + kGuidePictureLook;
     _glideTime = MediaQuery.disableAnimationsOf(context)
         ? 0
         : math.min(0.32, step * 0.45);
@@ -1416,7 +1432,7 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
         itemCount: _paragraphs.length,
         itemBuilder: (context, i) {
           final slice = _paragraphs[i];
-          return _NormalParagraphTile(
+          final tile = _NormalParagraphTile(
             index: i,
             slice: slice,
             previous: i > 0 ? _paragraphs[i - 1] : null,
@@ -1439,6 +1455,13 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
             onLongPressStart: _onLongPressStart,
             onLongPressMove: _onLongPressMove,
             onLongPressEnd: _onLongPressEnd,
+          );
+          return bookScrollItem(
+            tile: tile,
+            paragraph: i,
+            figures: widget.figures,
+            typography: typography,
+            margin: margin,
           );
         },
       ),

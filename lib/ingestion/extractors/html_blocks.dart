@@ -78,11 +78,18 @@ class HtmlBlockConverter {
   /// absolutely positioned text (pre-paginated EPUBs).
   /// [skipFrontMatter] drops sections marked `epub:type="cover"`,
   /// `"titlepage"`, `"copyright-page"`, `"toc"` and the like.
+  /// [collectFigures] emits a [BlockKind.figure] block for every picture
+  /// (`<img>`, SVG `<image>`, `<figure>` with its caption) where it sits
+  /// between paragraphs — a picture inside a paragraph follows it. The
+  /// caller resolves each [RawFigure.src] to image bytes. Off, pictures are
+  /// dropped as before. Never on for fixed layout, whose page art is the
+  /// background the text was set over.
   HtmlConversion convertDocument(
     String source, {
     StylesheetLoader? loadStylesheet,
     bool fixedLayout = false,
     bool skipFrontMatter = true,
+    bool collectFigures = false,
   }) {
     final document = html_parser.parse(prepareMarkup(source));
     final root = document.documentElement;
@@ -114,6 +121,7 @@ class HtmlBlockConverter {
       CssCascade(sheets),
       fixedLayout: fixedLayout,
       skipFrontMatter: skipFrontMatter,
+      collectFigures: collectFigures && !fixedLayout,
     );
     final body = document.body ?? root;
     walker.run(body);
@@ -159,6 +167,29 @@ class HtmlBlockConverter {
       if (t == 'style' || t == 'link' || t == 'title') out.add(el);
     }
   }
+}
+
+/// Pictures smaller than this (in either dimension, in pixels) are
+/// decoration — spacers, rules, inline glyphs — never illustrations.
+const int kMinFigurePixels = 32;
+
+/// The source of an `<img>` (`src`) or SVG `<image>` (`xlink:href`, or
+/// SVG 2's plain `href`). The HTML parser keys namespaced attributes by an
+/// `AttributeName`, so they are matched by their printed name.
+String? imageSource(dom.Element el) {
+  String? src, xlink, href;
+  el.attributes.forEach((key, value) {
+    switch (key.toString().toLowerCase()) {
+      case 'src':
+        src = value;
+      case 'xlink:href':
+        xlink = value;
+      case 'href':
+        href = value;
+    }
+  });
+  final v = (src ?? xlink ?? href)?.trim();
+  return v == null || v.isEmpty ? null : v;
 }
 
 String _squash(String s) => cleanTextNode(s).replaceAll(_ws, ' ').trim();
@@ -533,11 +564,17 @@ class _Walker {
     this.cascade, {
     required this.fixedLayout,
     required this.skipFrontMatter,
+    this.collectFigures = false,
   });
 
   final CssCascade cascade;
   final bool fixedLayout;
   final bool skipFrontMatter;
+  final bool collectFigures;
+
+  /// Pictures met inside the paragraph being built: they go in right
+  /// after it (a picture never splits a paragraph's text).
+  final List<RawFigure> _pendingFigures = [];
 
   final List<RawBlock> _blocks = [];
   final List<bool> _marginQuote = [];
@@ -635,13 +672,27 @@ class _Walker {
     if (node is! dom.Element) return;
     final el = node;
     final tag = el.localName?.toLowerCase() ?? '';
-    if (_dropTags.contains(tag)) return;
+    final figureTag = tag == 'figure' && collectFigures;
+    if (_dropTags.contains(tag) && !figureTag) return;
 
     final decls = cascade.declarationsFor(el);
     if (_isHidden(el, decls)) return;
     if (_isNoteBody(el, tag)) return;
     if (_isPageFurniture(el)) return;
-    if (_isFigureOrContents(el, tag)) return;
+    if (figureTag) {
+      if (_isFrontMatter(el)) {
+        skippedFrontMatter = true;
+        return;
+      }
+      _figure(el, ctx);
+      return;
+    }
+    if (_isFigureOrContents(el, tag)) {
+      if (collectFigures && _isFigureContainer(el) && !_isFrontMatter(el)) {
+        _figure(el, ctx);
+      }
+      return;
+    }
     if (_isFrontMatter(el)) {
       skippedFrontMatter = true;
       return;
@@ -1066,23 +1117,135 @@ class _Walker {
 
   void _image(dom.Element el, _Ctx ctx) {
     final alt = cleanTextNode(el.attributes['alt'] ?? '').trim();
-    if (alt.isEmpty) return;
-    if (_loneInitial.hasMatch(alt)) {
+    if (alt.isNotEmpty && _loneInitial.hasMatch(alt)) {
       // An image drop cap: its alt text is the letter.
       _write(alt, ctx.copyWith(decorative: true));
       return;
     }
     if (ctx.headingLevel != null || ctx.classHeading != null) {
-      // A chapter title set as an image: the alt is the title.
-      if (_genericAlt.hasMatch(alt) ||
-          alt.contains('.jpg') ||
-          alt.contains('.png')) {
+      // A chapter title set as an image: the alt is the title (and the
+      // picture of it would only say the same again).
+      if (alt.isNotEmpty &&
+          !_genericAlt.hasMatch(alt) &&
+          !alt.contains('.jpg') &&
+          !alt.contains('.png')) {
+        if (!_para.isEmpty) _pendingSpace = true;
+        _write(alt.replaceAll(_ws, ' '), ctx);
+        _pendingSpace = true;
         return;
       }
-      if (!_para.isEmpty) _pendingSpace = true;
-      _write(alt.replaceAll(_ws, ' '), ctx);
-      _pendingSpace = true;
     }
+    if (!collectFigures) return;
+    final figure = _figureFrom(el);
+    if (figure != null) _queueFigure(figure);
+  }
+
+  // -------------------------------------------------------------------------
+  // Figures
+
+  /// `<figure>`, or a container classed as one (`<div class="figcenter">`,
+  /// `role="figure"`): its pictures, then its caption under the last.
+  /// One without a picture (a code listing, a pull quote) is dropped, as
+  /// all figures were before pictures were kept.
+  void _figure(dom.Element el, _Ctx ctx) {
+    final images = <dom.Element>[];
+    final captions = <dom.Element>[];
+    void walk(dom.Element e) {
+      for (final c in e.children) {
+        final t = c.localName?.toLowerCase() ?? '';
+        if (_isHidden(c, cascade.declarationsFor(c))) continue;
+        if (t == 'img' || t == 'image') {
+          images.add(c);
+        } else if (t == 'figcaption' || _isCaption(c)) {
+          captions.add(c);
+        } else {
+          walk(c);
+        }
+      }
+    }
+
+    walk(el);
+    final figures = [for (final i in images) ?_figureFrom(i)];
+    if (figures.isEmpty) return;
+
+    var caption = captions
+        .map((c) => _squash(c.text))
+        .where((t) => t.isNotEmpty)
+        .join(' ');
+    if (caption.isEmpty && el.localName?.toLowerCase() != 'figure') {
+      // `<div class="figcenter"><img/><p>Alice and the Duchess.</p></div>`:
+      // the container's own words are the caption.
+      caption = _squash(el.text);
+    }
+    if (caption.length > _maxCaption) {
+      caption = '${caption.substring(0, _maxCaption).trimRight()}…';
+    }
+
+    if (!ctx.flatten) _flush();
+    for (var i = 0; i < figures.length; i++) {
+      final last = i == figures.length - 1;
+      _queueFigure(
+        last && caption.isNotEmpty
+            ? figures[i].copyWith(caption: caption)
+            : figures[i],
+      );
+    }
+    if (!ctx.flatten) _flush();
+  }
+
+  static const int _maxCaption = 400;
+
+  bool _isCaption(dom.Element el) {
+    for (final lc in _classTokens(el)) {
+      if (lc.contains('caption') || lc == 'legend' || lc == 'credit') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// A container classed as a figure (not a caption or a contents list).
+  bool _isFigureContainer(dom.Element el) {
+    if (el.attributes['role'] == 'figure') return true;
+    return _classTokens(el).any(_figureClass.hasMatch);
+  }
+
+  /// The picture an `<img>` / SVG `<image>` shows, or null when it has no
+  /// source or says it is a tiny decoration (`width="1"`, a spacer).
+  RawFigure? _figureFrom(dom.Element el) {
+    final src = imageSource(el);
+    if (src == null || src.isEmpty || src.startsWith('data:')) return null;
+    final w = _pixels(el.attributes['width']);
+    final h = _pixels(el.attributes['height']);
+    if ((w != null && w < kMinFigurePixels) ||
+        (h != null && h < kMinFigurePixels)) {
+      return null;
+    }
+    final alt = cleanTextNode(el.attributes['alt'] ?? '').trim();
+    return RawFigure(
+      src: src,
+      alt: alt.isEmpty || _genericAlt.hasMatch(alt) ? null : _squash(alt),
+    );
+  }
+
+  static int? _pixels(String? v) {
+    if (v == null) return null;
+    final m = RegExp(r'^\s*(\d+(?:\.\d+)?)\s*(px)?\s*$').firstMatch(v);
+    return m == null ? null : double.parse(m.group(1)!).round();
+  }
+
+  void _queueFigure(RawFigure figure) {
+    _pendingFigures.add(figure);
+    // Between paragraphs it goes in now; inside one, after it.
+    if (_para.isEmpty) _emitFigures();
+  }
+
+  void _emitFigures() {
+    for (final f in _pendingFigures) {
+      _blocks.add(RawBlock.figureBlock(f));
+      _marginQuote.add(false);
+    }
+    _pendingFigures.clear();
   }
 
   static final RegExp _genericAlt = RegExp(
@@ -1094,6 +1257,14 @@ class _Walker {
   /// Inline SVG: only `<text>` carries readable words (titles set as
   /// vector art, fixed-layout captions). Each `<text>` is a line.
   void _svg(dom.Element svg, _Ctx ctx) {
+    if (collectFigures) {
+      // `<svg><image xlink:href="…"/></svg>`: how covers and full-page
+      // plates are usually set.
+      for (final image in svg.getElementsByTagName('image')) {
+        final f = _figureFrom(image);
+        if (f != null) _queueFigure(f);
+      }
+    }
     final texts = svg.getElementsByTagName('text');
     if (texts.isEmpty) return;
     if (!ctx.flatten) _flush();
@@ -1453,7 +1624,13 @@ class _Walker {
   // -------------------------------------------------------------------------
   // Paragraph emission
 
+  /// Ends the paragraph being built, then places the pictures it held.
   void _flush() {
+    _flushText();
+    if (_pendingFigures.isNotEmpty) _emitFigures();
+  }
+
+  void _flushText() {
     final p = _para;
     if (p.isEmpty) {
       _pendingSpace = false;

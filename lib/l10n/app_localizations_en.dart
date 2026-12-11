@@ -4087,4 +4087,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String incomingUnreadable(String name) {
     return 'Couldn’t read “$name”. Try sending it again.';
   }
+
+  @override
+  String get figureLabel => 'Illustration';
+
+  @override
+  String get figureOpenHint => 'Opens the picture full screen';
+
+  @override
+  String get figureClose => 'Close';
 }

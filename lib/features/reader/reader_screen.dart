@@ -22,6 +22,7 @@ import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/cover_paths.dart';
 import '../../data/repositories/library_repository.dart';
+import '../../data/repositories/token_cache_store.dart';
 import '../../engine/audio/sonic_engine.dart';
 import '../../engine/rsvp_controller.dart';
 import '../../engine/rsvp_ticker.dart';
@@ -36,6 +37,7 @@ import 'annotations/reader_selection.dart';
 import 'book_typography.dart';
 import 'audio_narrator.dart';
 import 'cruise_mode.dart';
+import 'figures/book_figures.dart';
 import 'line_guide_menu.dart';
 import 'speech_engine.dart' show narrationEngineProvider;
 import 'normal_book_view.dart';
@@ -72,10 +74,27 @@ class ReaderScreen extends ConsumerStatefulWidget {
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late final Future<List<Token>> _tokensFuture;
 
+  /// The book's illustration index, once read (none until then, and for
+  /// every book without pictures).
+  StoredFigures _figures = StoredFigures.none;
+
   @override
   void initState() {
     super.initState();
-    _tokensFuture = ref.read(tokenCacheStoreProvider).read(widget.book.id);
+    final store = ref.read(tokenCacheStoreProvider);
+    // The figure index is a few bytes, read beside the tokens (which take
+    // an isolate to decode), so it is almost always in before the book
+    // opens. It never holds the book up, though: if it lands later the
+    // surfaces simply set the pictures in then. It never fails the load —
+    // a book without a pack reads exactly as it always has.
+    store
+        .readFigures(widget.book.id)
+        .then((figures) {
+          if (!mounted || figures.isEmpty) return;
+          setState(() => _figures = figures);
+        })
+        .catchError((Object _) {});
+    _tokensFuture = store.read(widget.book.id);
     // Mark this book most-recently-opened.
     ref.read(libraryRepositoryProvider).touchOpened(widget.book.id);
   }
@@ -109,7 +128,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           if (!snapshot.hasData) {
             return const Center(child: KaLoader());
           }
-          return _ReaderView(book: widget.book, tokens: snapshot.data!);
+          return _ReaderView(
+            book: widget.book,
+            tokens: snapshot.data!,
+            storedFigures: _figures,
+          );
         },
       ),
     );
@@ -117,10 +140,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 }
 
 class _ReaderView extends ConsumerStatefulWidget {
-  const _ReaderView({required this.book, required this.tokens});
+  const _ReaderView({
+    required this.book,
+    required this.tokens,
+    this.storedFigures = StoredFigures.none,
+  });
 
   final Book book;
   final List<Token> tokens;
+
+  /// The book's illustration index (none for most books).
+  final StoredFigures storedFigures;
 
   @override
   ConsumerState<_ReaderView> createState() => _ReaderViewState();
@@ -226,6 +256,36 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Chapters (heading runs), for Contents, search captions and the page
   /// furniture.
   late final List<BookChapter> _chapters = buildChapters(_paragraphs);
+
+  /// The book's illustrations, placed among [_paragraphs] and decoded on
+  /// demand; shared by the three surfaces that show them (Pages, Scroll,
+  /// Guided).
+  late BookFigures _figures = _figuresFor(widget.storedFigures);
+
+  /// Figures anchored past the text (a damaged pack) are dropped.
+  BookFigures _figuresFor(StoredFigures stored) {
+    if (stored.isEmpty || _paragraphs.isEmpty) return BookFigures.none();
+    return BookFigures(
+      path: stored.path,
+      figures: [
+        for (final f in stored.figures)
+          if (f.anchor >= 0 && f.anchor <= widget.tokens.length) f,
+      ],
+      paragraphs: _paragraphs,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_ReaderView old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.storedFigures, widget.storedFigures)) {
+      // The figure index arrived after the book opened: set the pictures
+      // in (the paged layout re-sets on the cursor, so the page stays).
+      final previous = _figures;
+      _figures = _figuresFor(widget.storedFigures);
+      WidgetsBinding.instance.addPostFrameCallback((_) => previous.dispose());
+    }
+  }
 
   /// The last search term jumped to, washed on the page until the next
   /// search or mode change.
@@ -525,6 +585,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     }
     _hintTimer?.cancel();
     _undoTimer?.cancel();
+    _figures.dispose();
     _listen.dispose();
     _sleepTimer.dispose();
     _bookController.dispose();
@@ -630,6 +691,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             onCycleReadout: _cycleReadout,
             chromeVisible: chromeVisible,
             onGuidePlayback: _onGuidePlayback,
+            figures: _figures,
           )
         : isNormal
         ? SafeArea(
@@ -657,6 +719,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 headerVisible: !chromeVisible,
                 chromeVisible: chromeVisible,
                 onGuidePlayback: _onGuidePlayback,
+                figures: _figures,
               ),
             ),
           )
@@ -675,6 +738,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
               onSurfaceTap: _surfaceToggle,
               onJump: _showUndo,
               headerVisible: !chromeVisible,
+              figures: _figures,
             ),
           )
         : isAudio
