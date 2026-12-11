@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -10,6 +8,7 @@ import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
+import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
@@ -22,8 +21,9 @@ import 'library_menu.dart';
 int estimatePages(int words) => words < 1 ? 0 : (words / 275).ceil();
 
 /// A single library tile: the hero-tagged cover on top (the star of the
-/// tile), then a calm caption — title, author, and a slim progress line or a
-/// "New" / "Finished" state. Tapping opens the book's detail screen (the
+/// tile) wearing its state — a slim progress sliver along its foot while
+/// reading, a small "New" or "Finished" tag in its corner — then a calm
+/// two-part caption: title and author. Tapping opens the book's detail screen (the
 /// cover flies there); long-press (or right-click) opens the context menu.
 class BookCard extends StatefulWidget {
   const BookCard({
@@ -45,22 +45,16 @@ class BookCard extends StatefulWidget {
   static const double _titleSize = 14;
   static const double _titleHeight = 1.25;
   static const double _authorSize = 13;
-  static const double _statusHeight = 18;
 
-  /// Height of the caption under the cover at the current text scale: two
-  /// reserved title lines, one author line and the status row, so every
-  /// tile in a row lines up whatever its title length.
+  /// Height of the caption under the cover at the current text scale: room
+  /// for two title lines and the author, so every tile in a row has the
+  /// same box whatever its title length (covers line up along the top).
   static double captionHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final title = (scaler.scale(_titleSize) * _titleHeight * 2).ceilToDouble();
     final author = scaler.scale(_authorSize) * 1.3;
-    return (title + 3 + author + 8 + statusHeight(context)).ceilToDouble() + 1;
+    return (title + 3 + author).ceilToDouble() + 2;
   }
-
-  /// The status row's box: room for the "New" tag at the current scale.
-  static double statusHeight(BuildContext context) => math
-      .max(_statusHeight, MediaQuery.textScalerOf(context).scale(11) * 1.4 + 6)
-      .ceilToDouble();
 
   @override
   State<BookCard> createState() => _BookCardState();
@@ -142,7 +136,13 @@ class _BookCardState extends State<BookCard> {
                 alignment: Alignment.bottomLeft,
                 child: AspectRatio(
                   aspectRatio: 2 / 3,
-                  child: BookCoverHero(book: book),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      BookCoverHero(book: book),
+                      _CoverState(progress: _progress),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -221,16 +221,6 @@ class _BookCardState extends State<BookCard> {
               .ui(size: BookCard._authorSize, color: ka.inkMuted)
               .copyWith(height: 1.3),
         ),
-        // Status pinned to the bottom, so it lines up across a row however
-        // many lines the title took.
-        const Spacer(),
-        SizedBox(
-          height: BookCard.statusHeight(context),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: _StatusLine(progress: _progress),
-          ),
-        ),
       ],
     );
   }
@@ -291,51 +281,61 @@ class _BookCardState extends State<BookCard> {
   }
 }
 
-/// The tile's quiet status: a slim progress line with its percentage while
-/// reading, or a small "New" / "Finished" label.
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({required this.progress});
+/// The tile's state, worn on the cover: a slim progress sliver along the
+/// foot while reading, a small "New" tag (the accent, as news) or a quiet
+/// "Finished" tag in the top corner. Shelf tiles show progress the same
+/// way, so one glance reads the same everywhere.
+class _CoverState extends StatelessWidget {
+  const _CoverState({required this.progress});
 
   final double progress;
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final numbers = ka
-        .ui(size: 12, weight: FontWeight.w500, color: ka.inkMuted)
-        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    // The tag stays small on a small cover, whatever the text size (the
+    // state is part of the tile's spoken label).
+    final tagScale = MediaQuery.textScalerOf(
+      context,
+    ).clamp(maxScaleFactor: 1.15);
+    Widget tag(Widget child) => Positioned(
+      top: 6,
+      right: 6,
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: tagScale),
+        child: child,
+      ),
+    );
     if (progress >= 0.999) {
-      return Row(
+      return Stack(
         children: [
-          Icon(context.icons.check, size: 13, color: ka.inkMuted),
-          const SizedBox(width: 4),
-          Flexible(child: Text(l10n.lib2Finished, style: numbers, maxLines: 1)),
+          tag(
+            KaTag(
+              label: l10n.lib2Finished,
+              icon: context.icons.check,
+              tone: KaTagTone.onArtQuiet,
+            ),
+          ),
         ],
       );
     }
     if (progress <= 0.001) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          decoration: BoxDecoration(
-            color: ka.accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Text(
-            l10n.lib2New,
-            maxLines: 1,
-            style: ka.ui(size: 11, weight: FontWeight.w700, color: ka.accent),
-          ),
-        ),
+      return Stack(
+        children: [tag(KaTag(label: l10n.lib2New, tone: KaTagTone.onArt))],
       );
     }
-    return Row(
+    return Stack(
       children: [
-        Expanded(child: LibraryProgressBar(value: progress)),
-        const SizedBox(width: 8),
-        Text(l10n.lib2Percent((progress * 100).round()), style: numbers),
+        Positioned(
+          left: 7,
+          right: 7,
+          bottom: 7,
+          child: LibraryProgressBar(
+            value: progress,
+            height: 3,
+            track: Colors.black.withValues(alpha: 0.35),
+          ),
+        ),
       ],
     );
   }
