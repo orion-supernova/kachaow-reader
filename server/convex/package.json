@@ -1,0 +1,20 @@
+{
+  "name": "kachaow-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ka-Chaow backend on self-hosted Convex: Studio Voices (ElevenLabs proxy); later cloud sync.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "deploy": "convex deploy"
+  },
+  "dependencies": {
+    "convex": "^1.51.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

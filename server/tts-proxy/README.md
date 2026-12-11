@@ -1,5 +1,10 @@
 # Ka-Chaow TTS proxy (Studio Voices)
 
+> **Superseded.** Studio Voices now run on the self-hosted Convex backend in
+> [`../convex`](../convex/README.md) (`https://kachaow-api.walhallaa.com/v1/…`,
+> same HTTP contract minus App Check). This Firebase project was never
+> deployed; the code is kept for reference only.
+
 Firebase Cloud Functions v2 (Node 20, TypeScript) that let Ka-Chaow Pro users
 narrate with ElevenLabs voices **without any ElevenLabs key in the app**. The
 app sends the RevenueCat app user id; the proxy checks the `pro` entitlement
