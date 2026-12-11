@@ -37,6 +37,27 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Friend invites: kachaow://add/<code> (the invite page and
+                 QR codes open the app through it). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="kachaow" android:host="add"/>
+            </intent-filter>
+        </activity>
+        <!-- Sign in with Apple's web flow returns here: our server bounces
+             Apple's form post to intent://callback?…;scheme=signinwithapple. -->
+        <activity
+            android:name="com.aboutyou.dart_packages.sign_in_with_apple.SignInWithAppleCallback"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="signinwithapple"/>
+                <data android:path="callback"/>
+            </intent-filter>
         </activity>
         <!-- Books from other apps arrive here, not on MainActivity: a
              transparent trampoline (com.kachaow.reader.ImportActivity) copies

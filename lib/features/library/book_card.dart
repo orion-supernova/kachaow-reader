@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../social/private_books.dart';
 import '../../core/constants.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
@@ -228,6 +229,7 @@ class _BookCardState extends State<BookCard> {
 
   Future<void> _showMenu(BuildContext context, {Offset? at}) async {
     final l10n = AppLocalizations.of(context)!;
+    final privacy = privateBookMenuItem(context, book.id);
     final action = await showLibraryMenu<String>(
       context,
       at: at ?? _cardCenter(context),
@@ -242,6 +244,7 @@ class _BookCardState extends State<BookCard> {
           icon: context.icons.rename,
           label: l10n.rename,
         ),
+        ?privacy,
         LibraryMenuItem(
           value: 'delete',
           icon: context.icons.delete,
@@ -250,7 +253,9 @@ class _BookCardState extends State<BookCard> {
         ),
       ],
     );
-    if (action == 'delete') {
+    if (action == kPrivateBookAction && context.mounted) {
+      await togglePrivateBook(context, book.id);
+    } else if (action == 'delete') {
       widget.onDelete();
     } else if (action == 'collection' && context.mounted) {
       showCollectionPicker(context, bookId: book.id);

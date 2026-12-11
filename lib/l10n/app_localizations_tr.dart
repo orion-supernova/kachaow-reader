@@ -4058,4 +4058,534 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get figureClose => 'Kapat';
+
+  @override
+  String get socialFriends => 'Arkadaşlar';
+
+  @override
+  String get socialSignedOutIntro => 'Arkadaşlarının şu an ne okuduğunu gör. İsteğe bağlı ve gizliliğe önem verir.';
+
+  @override
+  String get socialPointNowTitle => 'Şu an okuyor';
+
+  @override
+  String get socialPointNowBody => 'Arkadaşların açık olan kitabını görür, sen de onlarınkini. Telefonundan başka hiçbir şey çıkmaz.';
+
+  @override
+  String get socialPointAddTitle => 'Yalnızca kabul ettiğin kişiler';
+
+  @override
+  String get socialPointAddBody => 'Arkadaşlarını bağlantıyla, QR koduyla ya da kullanıcı adıyla ekle. İkinizin de onaylaması gerekir.';
+
+  @override
+  String get socialPointPrivacyTitle => 'Karar senin';
+
+  @override
+  String get socialPointPrivacyBody => 'Paylaşımı istediğin an kapat, bir kitabı gizli tut ya da gizli oturumda oku.';
+
+  @override
+  String get socialContinueApple => 'Apple ile devam et';
+
+  @override
+  String get socialContinueGoogle => 'Google ile devam et';
+
+  @override
+  String get socialSigningIn => 'Giriş yapılıyor…';
+
+  @override
+  String get socialSignInOptional => 'Hesap açmak isteğe bağlı. Okuma ve dinleme hesapsız da aynı şekilde çalışır.';
+
+  @override
+  String get socialFinishSetupIntro => 'Bir adım kaldı. Arkadaşlarının seni bulabilmesi için bir ad ve kullanıcı adı seç.';
+
+  @override
+  String get socialFinishSetup => 'Profilimi oluştur';
+
+  @override
+  String get socialSetupTitle => 'Profilin';
+
+  @override
+  String get socialSetupIntro => 'Arkadaşların seni böyle görecek. Sonra değiştirebilirsin.';
+
+  @override
+  String get socialDisplayName => 'Ad';
+
+  @override
+  String get socialDisplayNameHint => 'Adın';
+
+  @override
+  String get socialDisplayNameNote => 'En fazla 40 karakter. Başkasıyla aynı olabilir.';
+
+  @override
+  String get socialUsername => 'Kullanıcı adı';
+
+  @override
+  String get socialUsernameHint => 'kullaniciadi';
+
+  @override
+  String get socialUsernameRules => '3 ile 20 karakter arası: a–z harfler, rakamlar, nokta ve alt çizgi.';
+
+  @override
+  String get socialUsernameChecking => 'Bakılıyor…';
+
+  @override
+  String get socialUsernameAvailable => 'Kullanılabilir';
+
+  @override
+  String get socialUsernameYours => 'Bu senin kullanıcı adın';
+
+  @override
+  String get socialUsernameTaken => 'Bu ad alınmış';
+
+  @override
+  String get socialUsernameTooShort => 'En az 3 karakter kullan.';
+
+  @override
+  String get socialUsernameTooLong => 'En fazla 20 karakter kullan.';
+
+  @override
+  String get socialUsernameChars => 'Yalnızca a–z harfler, rakamlar, nokta ve alt çizgi kullanılabilir.';
+
+  @override
+  String get socialUsernameDotEdge => 'Kullanıcı adı nokta ile başlayamaz ya da bitemez.';
+
+  @override
+  String get socialUsernameDotDouble => 'Art arda iki nokta kullanılamaz.';
+
+  @override
+  String get socialUsernameReserved => 'Bu ad ayrılmış.';
+
+  @override
+  String get socialUsernameNotAllowed => 'Bu ada izin verilmiyor.';
+
+  @override
+  String get socialShareActivity => 'Etkinliğimi paylaş';
+
+  @override
+  String get socialShareActivityDesc => 'Arkadaşların şu an okuduğun kitabı görür';
+
+  @override
+  String get socialShareActivitySetupDesc => 'Arkadaşların şu an okuduğun kitabı görebilir. Yalnızca kabul ettiğin arkadaşların.';
+
+  @override
+  String get socialAgeConfirm => '16 yaşından büyüğüm';
+
+  @override
+  String get socialAgeConfirmDesc => 'Arkadaşlar özelliği 16 yaş ve üstü okurlar için.';
+
+  @override
+  String get socialAgeRequired => 'Arkadaşlar özelliği 16 yaşından itibaren kullanılabilir.';
+
+  @override
+  String get socialSetupDone => 'Tamam';
+
+  @override
+  String get socialSaving => 'Kaydediliyor…';
+
+  @override
+  String get socialSave => 'Kaydet';
+
+  @override
+  String get socialRetry => 'Tekrar dene';
+
+  @override
+  String get socialRequests => 'Arkadaşlık istekleri';
+
+  @override
+  String get socialWantsToBeFriends => 'arkadaş olmak istiyor';
+
+  @override
+  String get socialAccept => 'Kabul et';
+
+  @override
+  String get socialDecline => 'Reddet';
+
+  @override
+  String get socialNow => 'Şimdi';
+
+  @override
+  String get socialEarlierToday => 'Bugün daha önce';
+
+  @override
+  String get socialReadingNow => 'Şu an okuyor';
+
+  @override
+  String get socialListeningNow => 'Şu an dinliyor';
+
+  @override
+  String get socialFinished => 'Bitirdi';
+
+  @override
+  String socialReadMinutes(int minutes) {
+    return '$minutes dk okudu';
+  }
+
+  @override
+  String socialListenedMinutes(int minutes) {
+    return '$minutes dk dinledi';
+  }
+
+  @override
+  String get socialAgoNow => 'şimdi';
+
+  @override
+  String socialAgoMinutes(int minutes) {
+    return '$minutes dk';
+  }
+
+  @override
+  String socialAgoHours(int hours) {
+    return '$hours sa';
+  }
+
+  @override
+  String socialNotInLibrary(String title) {
+    return '\"$title\" henüz kitaplığında yok.';
+  }
+
+  @override
+  String get socialEmptyNoFriends => 'Henüz arkadaşın yok';
+
+  @override
+  String get socialEmptyNoFriendsBody => 'Bir arkadaşına davet bağlantını gönder ya da QR kodunu göster.';
+
+  @override
+  String get socialEmptyQuiet => 'Şimdilik sessiz';
+
+  @override
+  String get socialEmptyQuietBody => 'Bir arkadaşın kitap açtığında burada göreceksin.';
+
+  @override
+  String get socialAddFriend => 'Arkadaş ekle';
+
+  @override
+  String get socialYourFriends => 'Arkadaşların';
+
+  @override
+  String socialFriendCount(int count, int cap) {
+    return '$count/$cap arkadaş';
+  }
+
+  @override
+  String get socialAccount => 'Hesap';
+
+  @override
+  String get socialFind => 'Bul';
+
+  @override
+  String get socialFindNote => 'Kullanıcı adını tam olarak yaz. Okur listesine kimse göz atamaz.';
+
+  @override
+  String get socialAdd => 'Ekle';
+
+  @override
+  String socialAddNamed(String name) {
+    return '$name ekle';
+  }
+
+  @override
+  String get socialRequested => 'İstek gönderildi';
+
+  @override
+  String get socialAlreadyFriends => 'Zaten arkadaşsınız';
+
+  @override
+  String get socialThatsYou => 'Bu sensin';
+
+  @override
+  String socialRequestSent(String name) {
+    return '$name kişisine istek gönderildi';
+  }
+
+  @override
+  String socialNowFriends(String name) {
+    return '$name ile artık arkadaşsınız';
+  }
+
+  @override
+  String get socialInviteHeader => 'Davet bağlantısı';
+
+  @override
+  String get socialInviteFooter => 'Bağlantına sahip olan herkes sana istek gönderebilir. Kimi kabul edeceğine yine sen karar verirsin.';
+
+  @override
+  String get socialShareInvite => 'Davet bağlantısını paylaş';
+
+  @override
+  String get socialShowQr => 'QR kodunu göster';
+
+  @override
+  String get socialHideQr => 'QR kodunu gizle';
+
+  @override
+  String socialInviteShareText(String url) {
+    return 'Ka-Chaow\'da arkadaş olalım, birbirimizin ne okuduğunu görelim: $url';
+  }
+
+  @override
+  String get socialInviteBody => 'Ka-Chaow\'da arkadaş olmak istiyor. Arkadaşlar yalnızca şu an okuduğun kitabı görür.';
+
+  @override
+  String get socialInviteExpired => 'Bu davetin süresi dolmuş';
+
+  @override
+  String get socialInviteExpiredBody => 'Arkadaşından yeni bir bağlantı iste.';
+
+  @override
+  String get socialClose => 'Kapat';
+
+  @override
+  String get socialMuted => 'sessizde';
+
+  @override
+  String get socialSentRequests => 'Gönderilen istekler';
+
+  @override
+  String get socialCancelRequest => 'Vazgeç';
+
+  @override
+  String get socialBlocked => 'Engellenenler';
+
+  @override
+  String get socialBlockedFooter => 'Engellediğin kişiler seni bulamaz ve ekleyemez. Bu onlara bildirilmez.';
+
+  @override
+  String get socialUnblock => 'Engeli kaldır';
+
+  @override
+  String get socialMute => 'Sessize al';
+
+  @override
+  String get socialUnmute => 'Sesini aç';
+
+  @override
+  String get socialMuteDesc => 'Okuduklarını listende gizle. Bu onlara bildirilmez.';
+
+  @override
+  String socialMutedToast(String name) {
+    return '$name sessize alındı';
+  }
+
+  @override
+  String socialUnmutedToast(String name) {
+    return '$name artık sessizde değil';
+  }
+
+  @override
+  String get socialRemoveFriend => 'Arkadaşlıktan çıkar';
+
+  @override
+  String get socialRemoveDesc => 'Artık birbirinizin okuduklarını görmezsiniz. Bu onlara bildirilmez.';
+
+  @override
+  String socialRemoveConfirmTitle(String name) {
+    return '$name arkadaşlıktan çıkarılsın mı?';
+  }
+
+  @override
+  String socialRemovedToast(String name) {
+    return '$name artık arkadaşın değil';
+  }
+
+  @override
+  String get socialBlock => 'Engelle';
+
+  @override
+  String get socialBlockDesc => 'Seni bir daha bulamaz ve ekleyemez. Bu onlara bildirilmez.';
+
+  @override
+  String socialBlockConfirmTitle(String name) {
+    return '$name engellensin mi?';
+  }
+
+  @override
+  String socialBlockedToast(String name) {
+    return '$name engellendi';
+  }
+
+  @override
+  String get socialReport => 'Bildir';
+
+  @override
+  String socialReportTitle(String name) {
+    return '$name kişisini bildir';
+  }
+
+  @override
+  String get socialReportName => 'Rahatsız edici ad ya da kullanıcı adı';
+
+  @override
+  String get socialReportSpam => 'Spam';
+
+  @override
+  String get socialReportHarassment => 'Taciz';
+
+  @override
+  String get socialReportImpersonation => 'Başkasının kimliğine bürünme';
+
+  @override
+  String get socialReportOther => 'Başka bir şey';
+
+  @override
+  String get socialReportDetailsHint => 'Bilmemiz gereken bir şey var mı? (isteğe bağlı)';
+
+  @override
+  String get socialReportAlsoBlock => 'Ayrıca engelle';
+
+  @override
+  String get socialReportSend => 'Bildirimi gönder';
+
+  @override
+  String get socialReportSent => 'Teşekkürler. İnceleyeceğiz.';
+
+  @override
+  String get socialProfile => 'Profil';
+
+  @override
+  String get socialPrivacy => 'Gizlilik';
+
+  @override
+  String get socialPrivacyFooter => 'Etkinliğini yalnızca kabul ettiğin arkadaşların görür. Bir kitabı gizlemek için menüsünden \"Bu kitabı gizli tut\" seçeneğini kullan. Tek bir okuma için okuma menüsünden gizli oturum başlat.';
+
+  @override
+  String get socialSignInMethods => 'Giriş yöntemleri';
+
+  @override
+  String get socialLinked => 'Bağlı';
+
+  @override
+  String get socialLinkApple => 'Apple hesabını bağla';
+
+  @override
+  String get socialLinkGoogle => 'Google hesabını bağla';
+
+  @override
+  String get socialLinkFooter => 'İkisini de bağlarsan hangi telefonda olursan ol iki yolla da giriş yapabilirsin.';
+
+  @override
+  String get socialLinkedToast => 'Hesabına bağlandı';
+
+  @override
+  String get socialResetInvite => 'Yeni davet bağlantısı oluştur';
+
+  @override
+  String get socialResetInviteFooter => 'Eski bağlantın ve QR kodun artık çalışmaz.';
+
+  @override
+  String get socialResetInviteConfirm => 'Yeni bağlantı oluştur';
+
+  @override
+  String get socialResetInviteDone => 'Yeni davet bağlantın hazır';
+
+  @override
+  String get socialHelp => 'Yardım';
+
+  @override
+  String get socialContactDesc => 'Bir sorunu bildir ya da merak ettiğini sor';
+
+  @override
+  String get socialSignOut => 'Çıkış yap';
+
+  @override
+  String get socialSignOutConfirmTitle => 'Çıkış yapılsın mı?';
+
+  @override
+  String get socialSignOutConfirmBody => 'Kitapların ve ilerlemen bu cihazda kalır. Tekrar giriş yapana kadar arkadaşların etkinliğini görmez.';
+
+  @override
+  String get socialDeleteAccount => 'Hesabı sil';
+
+  @override
+  String get socialDeleteConfirmTitle => 'Hesabın silinsin mi?';
+
+  @override
+  String get socialDeleteConfirmBody => 'Bu işlem profilini, arkadaşlarını ve etkinliğini kalıcı olarak siler. Kitapların ve okuma geçmişin bu cihazda kalır.';
+
+  @override
+  String get socialDeleteNeedsApple => 'Hesabını silmek için Apple ile onayla.';
+
+  @override
+  String get socialDeletedToast => 'Hesabın silindi';
+
+  @override
+  String get socialUsernameChangeIntro => 'Kullanıcı adını 30 günde bir değiştirebilirsin. Eski adın 30 gün boyunca sana ayrılır, böylece kimse onu alamaz.';
+
+  @override
+  String socialUsernameHeld(String username, String date) {
+    return '@$username $date tarihine kadar sana ayrıldı. O zamana kadar geri alabilirsin.';
+  }
+
+  @override
+  String socialUsernameNextChange(String date) {
+    return '$date tarihinde yeniden değiştirebilirsin.';
+  }
+
+  @override
+  String get socialUsernameSaved => 'Kullanıcı adı kaydedildi';
+
+  @override
+  String get socialSettingsHeader => 'Hesap ve arkadaşlar';
+
+  @override
+  String get socialSettingsSignedOut => 'Arkadaş eklemek için giriş yap';
+
+  @override
+  String get socialKeepBookPrivate => 'Bu kitabı gizli tut';
+
+  @override
+  String get socialShowBookToFriends => 'Arkadaşlarıma göster';
+
+  @override
+  String get socialBookPrivateToast => 'Arkadaşların bu kitabı görmeyecek';
+
+  @override
+  String get socialBookSharedToast => 'Arkadaşların bu kitabı yeniden görebilir';
+
+  @override
+  String get socialPrivateSession => 'Gizli oturum';
+
+  @override
+  String get socialPrivateSessionOffDesc => 'Arkadaşlarına görünmeden oku';
+
+  @override
+  String get socialPrivateSessionOnDesc => 'Bu kitabı kapatana kadar açık';
+
+  @override
+  String get socialPrivateSessionOnToast => 'Gizli oturum açık. Bu kitabı kapatana kadar arkadaşların onu görmeyecek.';
+
+  @override
+  String get socialPrivateSessionOffToast => 'Gizli oturum kapandı';
+
+  @override
+  String get socialErrOffline => 'Sunucuya ulaşılamıyor. Bağlantını kontrol edip tekrar dene.';
+
+  @override
+  String get socialErrSignedOut => 'Oturumun kapandı. Devam etmek için yeniden giriş yap.';
+
+  @override
+  String get socialErrCooldown => 'Kullanıcı adını 30 günde bir değiştirebilirsin.';
+
+  @override
+  String get socialErrNotFound => 'Bu kullanıcı adıyla kimse bulunamadı.';
+
+  @override
+  String get socialErrFriendLimit => 'Arkadaş sınırına ulaştın.';
+
+  @override
+  String get socialErrTheirFriendLimit => 'Bu kişi arkadaş sınırına ulaşmış.';
+
+  @override
+  String get socialErrRateLimited => 'Kısa sürede çok fazla deneme oldu. Biraz sonra tekrar dene.';
+
+  @override
+  String get socialErrAlreadyLinked => 'Bu hesap zaten başka bir profile bağlı.';
+
+  @override
+  String get socialErrNotConfigured => 'Bu giriş yöntemi henüz kullanılamıyor.';
+
+  @override
+  String get socialErrSignIn => 'Giriş yapılamadı. Lütfen tekrar dene.';
+
+  @override
+  String get socialErrGeneric => 'Bir şeyler ters gitti. Lütfen tekrar dene.';
 }

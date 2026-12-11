@@ -16,6 +16,28 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Ka-Chaow</string>
+	<!-- App links: friend invites (kachaow://add/<code>, from the invite
+	     page and QR codes) and Google Sign-In's return (the iOS client's
+	     reversed id, set in Flutter/Social.xcconfig). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.walhallaa.kachaowReader.invite</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kachaow</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.walhallaa.kachaowReader.google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
 	<!-- "Open in…" / "Copy to Ka-Chaow": other apps (Files, Mail, Safari
 	     downloads, chat apps) offer Ka-Chaow for these formats. Alternate
 	     rank: never the default viewer. The file is copied in

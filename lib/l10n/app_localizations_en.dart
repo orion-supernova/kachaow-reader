@@ -4081,4 +4081,534 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get figureClose => 'Close';
+
+  @override
+  String get socialFriends => 'Friends';
+
+  @override
+  String get socialSignedOutIntro => 'See what your friends are reading right now. Optional, and private by design.';
+
+  @override
+  String get socialPointNowTitle => 'Reading now';
+
+  @override
+  String get socialPointNowBody => 'Friends see the book you have open, and you see theirs. Nothing else leaves your phone.';
+
+  @override
+  String get socialPointAddTitle => 'Only people you accept';
+
+  @override
+  String get socialPointAddBody => 'Add friends by link, QR code or username. Both of you have to say yes.';
+
+  @override
+  String get socialPointPrivacyTitle => 'You decide';
+
+  @override
+  String get socialPointPrivacyBody => 'Turn sharing off any time, keep a book private, or read in a private session.';
+
+  @override
+  String get socialContinueApple => 'Continue with Apple';
+
+  @override
+  String get socialContinueGoogle => 'Continue with Google';
+
+  @override
+  String get socialSigningIn => 'Signing in…';
+
+  @override
+  String get socialSignInOptional => 'An account is optional. Reading and listening work the same without one.';
+
+  @override
+  String get socialFinishSetupIntro => 'One more step: pick a name and a username so friends can find you.';
+
+  @override
+  String get socialFinishSetup => 'Set up my profile';
+
+  @override
+  String get socialSetupTitle => 'Your profile';
+
+  @override
+  String get socialSetupIntro => 'This is how friends see you. You can change it later.';
+
+  @override
+  String get socialDisplayName => 'Name';
+
+  @override
+  String get socialDisplayNameHint => 'Your name';
+
+  @override
+  String get socialDisplayNameNote => 'Up to 40 characters. It doesn\'t have to be unique.';
+
+  @override
+  String get socialUsername => 'Username';
+
+  @override
+  String get socialUsernameHint => 'username';
+
+  @override
+  String get socialUsernameRules => '3 to 20 characters: letters a–z, numbers, dot and underscore.';
+
+  @override
+  String get socialUsernameChecking => 'Checking…';
+
+  @override
+  String get socialUsernameAvailable => 'Available';
+
+  @override
+  String get socialUsernameYours => 'This is your username';
+
+  @override
+  String get socialUsernameTaken => 'Already taken';
+
+  @override
+  String get socialUsernameTooShort => 'Use at least 3 characters.';
+
+  @override
+  String get socialUsernameTooLong => 'Use at most 20 characters.';
+
+  @override
+  String get socialUsernameChars => 'Only letters a–z, numbers, dot and underscore.';
+
+  @override
+  String get socialUsernameDotEdge => 'A username can\'t start or end with a dot.';
+
+  @override
+  String get socialUsernameDotDouble => 'Use one dot at a time.';
+
+  @override
+  String get socialUsernameReserved => 'This name is reserved.';
+
+  @override
+  String get socialUsernameNotAllowed => 'This name isn\'t allowed.';
+
+  @override
+  String get socialShareActivity => 'Share my activity';
+
+  @override
+  String get socialShareActivityDesc => 'Friends see the book you\'re reading now';
+
+  @override
+  String get socialShareActivitySetupDesc => 'Friends can see the book you\'re reading now. Only friends you accept.';
+
+  @override
+  String get socialAgeConfirm => 'I\'m 16 or older';
+
+  @override
+  String get socialAgeConfirmDesc => 'Friends is for readers aged 16 and up.';
+
+  @override
+  String get socialAgeRequired => 'Friends is available from age 16.';
+
+  @override
+  String get socialSetupDone => 'Done';
+
+  @override
+  String get socialSaving => 'Saving…';
+
+  @override
+  String get socialSave => 'Save';
+
+  @override
+  String get socialRetry => 'Try again';
+
+  @override
+  String get socialRequests => 'Friend requests';
+
+  @override
+  String get socialWantsToBeFriends => 'wants to be friends';
+
+  @override
+  String get socialAccept => 'Accept';
+
+  @override
+  String get socialDecline => 'Decline';
+
+  @override
+  String get socialNow => 'Now';
+
+  @override
+  String get socialEarlierToday => 'Earlier today';
+
+  @override
+  String get socialReadingNow => 'Reading now';
+
+  @override
+  String get socialListeningNow => 'Listening now';
+
+  @override
+  String get socialFinished => 'Finished';
+
+  @override
+  String socialReadMinutes(int minutes) {
+    return 'Read $minutes min';
+  }
+
+  @override
+  String socialListenedMinutes(int minutes) {
+    return 'Listened $minutes min';
+  }
+
+  @override
+  String get socialAgoNow => 'now';
+
+  @override
+  String socialAgoMinutes(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String socialAgoHours(int hours) {
+    return '${hours}h';
+  }
+
+  @override
+  String socialNotInLibrary(String title) {
+    return '\"$title\" isn\'t in your library yet.';
+  }
+
+  @override
+  String get socialEmptyNoFriends => 'No friends yet';
+
+  @override
+  String get socialEmptyNoFriendsBody => 'Send a friend your invite link or show them your QR code.';
+
+  @override
+  String get socialEmptyQuiet => 'All quiet for now';
+
+  @override
+  String get socialEmptyQuietBody => 'When a friend opens a book, you\'ll see it here.';
+
+  @override
+  String get socialAddFriend => 'Add a friend';
+
+  @override
+  String get socialYourFriends => 'Your friends';
+
+  @override
+  String socialFriendCount(int count, int cap) {
+    return '$count of $cap friends';
+  }
+
+  @override
+  String get socialAccount => 'Account';
+
+  @override
+  String get socialFind => 'Find';
+
+  @override
+  String get socialFindNote => 'Type the exact username. Nobody can browse the list of readers.';
+
+  @override
+  String get socialAdd => 'Add';
+
+  @override
+  String socialAddNamed(String name) {
+    return 'Add $name';
+  }
+
+  @override
+  String get socialRequested => 'Request sent';
+
+  @override
+  String get socialAlreadyFriends => 'You\'re already friends';
+
+  @override
+  String get socialThatsYou => 'That\'s you';
+
+  @override
+  String socialRequestSent(String name) {
+    return 'Request sent to $name';
+  }
+
+  @override
+  String socialNowFriends(String name) {
+    return 'You and $name are now friends';
+  }
+
+  @override
+  String get socialInviteHeader => 'Invite link';
+
+  @override
+  String get socialInviteFooter => 'Anyone with your link can send you a request. You still decide who to accept.';
+
+  @override
+  String get socialShareInvite => 'Share invite link';
+
+  @override
+  String get socialShowQr => 'Show QR code';
+
+  @override
+  String get socialHideQr => 'Hide QR code';
+
+  @override
+  String socialInviteShareText(String url) {
+    return 'Let\'s be friends on Ka-Chaow and see what each other is reading: $url';
+  }
+
+  @override
+  String get socialInviteBody => 'Wants to be friends on Ka-Chaow. Friends only see the book you\'re reading now.';
+
+  @override
+  String get socialInviteExpired => 'This invite has expired';
+
+  @override
+  String get socialInviteExpiredBody => 'Ask your friend for a new link.';
+
+  @override
+  String get socialClose => 'Close';
+
+  @override
+  String get socialMuted => 'muted';
+
+  @override
+  String get socialSentRequests => 'Sent requests';
+
+  @override
+  String get socialCancelRequest => 'Cancel';
+
+  @override
+  String get socialBlocked => 'Blocked';
+
+  @override
+  String get socialBlockedFooter => 'Blocked people can\'t find you or add you, and they aren\'t told.';
+
+  @override
+  String get socialUnblock => 'Unblock';
+
+  @override
+  String get socialMute => 'Mute';
+
+  @override
+  String get socialUnmute => 'Unmute';
+
+  @override
+  String get socialMuteDesc => 'Hide their reading from your list. They aren\'t told.';
+
+  @override
+  String socialMutedToast(String name) {
+    return '$name is muted';
+  }
+
+  @override
+  String socialUnmutedToast(String name) {
+    return '$name is unmuted';
+  }
+
+  @override
+  String get socialRemoveFriend => 'Remove friend';
+
+  @override
+  String get socialRemoveDesc => 'You stop seeing each other\'s reading. They aren\'t told.';
+
+  @override
+  String socialRemoveConfirmTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String socialRemovedToast(String name) {
+    return '$name is no longer a friend';
+  }
+
+  @override
+  String get socialBlock => 'Block';
+
+  @override
+  String get socialBlockDesc => 'They can\'t find you or add you again, and they aren\'t told.';
+
+  @override
+  String socialBlockConfirmTitle(String name) {
+    return 'Block $name?';
+  }
+
+  @override
+  String socialBlockedToast(String name) {
+    return '$name is blocked';
+  }
+
+  @override
+  String get socialReport => 'Report';
+
+  @override
+  String socialReportTitle(String name) {
+    return 'Report $name';
+  }
+
+  @override
+  String get socialReportName => 'Offensive name or username';
+
+  @override
+  String get socialReportSpam => 'Spam';
+
+  @override
+  String get socialReportHarassment => 'Harassment';
+
+  @override
+  String get socialReportImpersonation => 'Pretending to be someone else';
+
+  @override
+  String get socialReportOther => 'Something else';
+
+  @override
+  String get socialReportDetailsHint => 'Anything we should know? (optional)';
+
+  @override
+  String get socialReportAlsoBlock => 'Also block them';
+
+  @override
+  String get socialReportSend => 'Send report';
+
+  @override
+  String get socialReportSent => 'Thanks. We\'ll take a look.';
+
+  @override
+  String get socialProfile => 'Profile';
+
+  @override
+  String get socialPrivacy => 'Privacy';
+
+  @override
+  String get socialPrivacyFooter => 'Only friends you accept ever see your activity. To hide one book, use \"Keep this one private\" in its menu. For a single sitting, start a private session from the reader menu.';
+
+  @override
+  String get socialSignInMethods => 'Sign-in methods';
+
+  @override
+  String get socialLinked => 'Linked';
+
+  @override
+  String get socialLinkApple => 'Link Apple';
+
+  @override
+  String get socialLinkGoogle => 'Link Google';
+
+  @override
+  String get socialLinkFooter => 'Link both to sign in either way, on any phone.';
+
+  @override
+  String get socialLinkedToast => 'Linked to your account';
+
+  @override
+  String get socialResetInvite => 'Make a new invite link';
+
+  @override
+  String get socialResetInviteFooter => 'Your old link and QR code stop working.';
+
+  @override
+  String get socialResetInviteConfirm => 'Make new link';
+
+  @override
+  String get socialResetInviteDone => 'New invite link ready';
+
+  @override
+  String get socialHelp => 'Help';
+
+  @override
+  String get socialContactDesc => 'Report a problem or ask anything';
+
+  @override
+  String get socialSignOut => 'Sign out';
+
+  @override
+  String get socialSignOutConfirmTitle => 'Sign out?';
+
+  @override
+  String get socialSignOutConfirmBody => 'Your books and progress stay on this device. Friends just won\'t see your activity until you sign in again.';
+
+  @override
+  String get socialDeleteAccount => 'Delete account';
+
+  @override
+  String get socialDeleteConfirmTitle => 'Delete your account?';
+
+  @override
+  String get socialDeleteConfirmBody => 'This removes your profile, friends and activity for good. Your books and reading stay on this device.';
+
+  @override
+  String get socialDeleteNeedsApple => 'Confirm with Apple to delete your account.';
+
+  @override
+  String get socialDeletedToast => 'Your account is deleted';
+
+  @override
+  String get socialUsernameChangeIntro => 'You can change your username once every 30 days. Your old one stays yours for 30 days, so nobody else can take it.';
+
+  @override
+  String socialUsernameHeld(String username, String date) {
+    return '@$username is held for you until $date. You can take it back until then.';
+  }
+
+  @override
+  String socialUsernameNextChange(String date) {
+    return 'You can change it again on $date.';
+  }
+
+  @override
+  String get socialUsernameSaved => 'Username saved';
+
+  @override
+  String get socialSettingsHeader => 'Account & friends';
+
+  @override
+  String get socialSettingsSignedOut => 'Sign in to add friends';
+
+  @override
+  String get socialKeepBookPrivate => 'Keep this one private';
+
+  @override
+  String get socialShowBookToFriends => 'Show to friends';
+
+  @override
+  String get socialBookPrivateToast => 'Friends won\'t see this book';
+
+  @override
+  String get socialBookSharedToast => 'Friends can see this book again';
+
+  @override
+  String get socialPrivateSession => 'Private session';
+
+  @override
+  String get socialPrivateSessionOffDesc => 'Read without appearing to friends';
+
+  @override
+  String get socialPrivateSessionOnDesc => 'On until you close this book';
+
+  @override
+  String get socialPrivateSessionOnToast => 'Private session on. Friends won\'t see this book until you close it.';
+
+  @override
+  String get socialPrivateSessionOffToast => 'Private session off';
+
+  @override
+  String get socialErrOffline => 'Can\'t reach the server. Check your connection and try again.';
+
+  @override
+  String get socialErrSignedOut => 'You\'ve been signed out. Sign in again to continue.';
+
+  @override
+  String get socialErrCooldown => 'You can change your username once every 30 days.';
+
+  @override
+  String get socialErrNotFound => 'No one found with that username.';
+
+  @override
+  String get socialErrFriendLimit => 'You\'ve reached the friend limit.';
+
+  @override
+  String get socialErrTheirFriendLimit => 'They\'ve reached the friend limit.';
+
+  @override
+  String get socialErrRateLimited => 'That\'s a lot at once. Try again in a little while.';
+
+  @override
+  String get socialErrAlreadyLinked => 'That account is already linked to another profile.';
+
+  @override
+  String get socialErrNotConfigured => 'This sign-in method isn\'t available yet.';
+
+  @override
+  String get socialErrSignIn => 'Sign-in didn\'t work. Please try again.';
+
+  @override
+  String get socialErrGeneric => 'Something went wrong. Please try again.';
 }

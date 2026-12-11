@@ -109,6 +109,8 @@ class ReaderMenuActions {
     this.showLayout,
     this.onToggleFullscreen,
     this.fullscreen = false,
+    this.onTogglePrivateSession,
+    this.privateSession = false,
   });
 
   final VoidCallback onContents;
@@ -131,6 +133,10 @@ class ReaderMenuActions {
   /// Full screen in or out (it is in the action bar too, room allowing).
   final VoidCallback? onToggleFullscreen;
   final bool fullscreen;
+
+  /// Friend activity's private session (shown only while sharing is on).
+  final VoidCallback? onTogglePrivateSession;
+  final bool privateSession;
 }
 
 /// The reader menu: the reading layout up top, then four big, clearly
@@ -200,6 +206,18 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
                         // The toolbar button's state, and like it never
                         // lit: the exit glyph and title say it all.
                         onTap: () => run(a.onToggleFullscreen!),
+                      ),
+                    ],
+                    if (a.onTogglePrivateSession != null) ...[
+                      const ReaderCardDivider(indent: 66),
+                      _MenuRow(
+                        icon: a.privateSession ? icons.lock : icons.lockOpen,
+                        title: l10n.socialPrivateSession,
+                        subtitle: a.privateSession
+                            ? l10n.socialPrivateSessionOnDesc
+                            : l10n.socialPrivateSessionOffDesc,
+                        active: a.privateSession,
+                        onTap: () => run(a.onTogglePrivateSession!),
                       ),
                     ],
                     if (a.onToggleLineGuide != null) ...[
