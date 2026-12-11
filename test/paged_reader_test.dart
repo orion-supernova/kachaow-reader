@@ -267,6 +267,49 @@ void main() {
     expect(_status(tester)!.page, 1);
   });
 
+  testWidgets('a search can be cleared from the page and by closing it', (
+    tester,
+  ) async {
+    await _pumpReader(tester);
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    Future<void> openSearch() async {
+      await tester.tap(find.byTooltip(l10n.readerMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.readerSearch));
+      await tester.pumpAndSettle();
+    }
+
+    await openSearch();
+    await tester.enterText(find.byType(TextField), 'zephyr');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.textContaining('Zephyr'));
+    await tester.pumpAndSettle();
+    // The lit term shows over the page, with a way to clear it.
+    expect(find.text('zephyr'), findsOneWidget);
+    await tester.tap(find.byTooltip(l10n.rs2ClearSearch));
+    await tester.pumpAndSettle();
+    expect(find.text('zephyr'), findsNothing);
+
+    // A new search starts empty.
+    await openSearch();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    await tester.enterText(find.byType(TextField), 'zephyr');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.textContaining('Zephyr'));
+    await tester.pumpAndSettle();
+
+    // Reopened from the pill it keeps the term; closed without a result,
+    // the search ends and the page loses its highlight.
+    await tester.tap(find.text('zephyr'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'zephyr');
+    await tester.tap(find.byTooltip(l10n.rs2Close));
+    await tester.pumpAndSettle();
+    expect(find.text('zephyr'), findsNothing);
+    await openSearch();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+  });
+
   testWidgets('contents lists chapters and jumps to one', (tester) async {
     await _pumpReader(tester);
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));

@@ -1038,6 +1038,21 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   ),
                 ),
               ),
+            // A search result is lit on the page: a pill names the term, to
+            // reopen the search or clear it.
+            if (isNormal && _highlightQuery != null)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 52,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: _SearchTermPill(
+                    term: _highlightQuery!,
+                    onOpen: () => _showSearch(query: _highlightQuery),
+                    onClear: _clearSearchHighlight,
+                  ),
+                ),
+              ),
             // Top: one quiet title line where the page prints its head —
             // nothing else, so the page keeps the screen.
             Positioned(
@@ -1745,18 +1760,30 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     paragraphs: _paragraphs,
   );
 
-  void _showSearch({String? query}) {
+  Future<void> _showSearch({String? query}) async {
     if (_controller.isPlaying) _controller.pause();
-    showSearchSheet(
+    var jumped = false;
+    await showSearchSheet(
       context,
       paragraphs: _paragraphs,
       chapters: _chapters,
       initialQuery: query ?? _highlightQuery ?? '',
       onJump: (hit, query) {
+        jumped = true;
         setState(() => _highlightQuery = query);
         _jumpTo(hit.token);
       },
     );
+    // Closed without choosing a result: the search is over, so the page
+    // loses its highlight and the next search starts empty.
+    if (!jumped && mounted && _highlightQuery != null) {
+      setState(() => _highlightQuery = null);
+    }
+  }
+
+  void _clearSearchHighlight() {
+    Haptics.tap();
+    setState(() => _highlightQuery = null);
   }
 
   /// The token range that counts as "here" for the bookmark ribbon: the
@@ -2639,4 +2666,83 @@ class _StatusBuilderState extends State<_StatusBuilder> {
   @override
   Widget build(BuildContext context) =>
       widget.builder(context, widget.valueListenable.value, null);
+}
+
+/// The lit search term over the page: tap it to reopen the search, tap the
+/// cross to clear the highlight.
+class _SearchTermPill extends StatelessWidget {
+  const _SearchTermPill({
+    required this.term,
+    required this.onOpen,
+    required this.onClear,
+  });
+
+  final String term;
+  final VoidCallback onOpen;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width - 48,
+      ),
+      decoration: BoxDecoration(
+        color: ka.surfaceRaised,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: ka.hairline),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: KaPressable(
+              onTap: onOpen,
+              semanticLabel: '${l10n.readerSearch}: $term',
+              hoverColor: Colors.transparent,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(context.icons.search, size: 16, color: ka.accent),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        term,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ka.ui(size: 15, weight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          KaPressable(
+            onTap: onClear,
+            tooltip: l10n.rs2ClearSearch,
+            semanticLabel: l10n.rs2ClearSearch,
+            pressedScale: 0.85,
+            hoverColor: Colors.transparent,
+            child: SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(context.icons.close, size: 18, color: ka.inkMuted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
