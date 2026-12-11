@@ -126,12 +126,13 @@ const code = (r: ProxyResponse) => (body(r).error as { code: string } | undefine
 describe('tiers and units', () => {
   it('maps tiers to models from env, never outside the allow-list', () => {
     assert.deepEqual(resolveTiers({}), {
-      standard: { model: 'eleven_flash_v2_5', weight: 1 },
-      premium: { model: 'eleven_multilingual_v2', weight: 2 },
+      standard: { model: 'eleven_v4_turbo', weight: 1 },
+      premium: { model: 'eleven_v4', weight: 2 },
     });
-    const t = resolveTiers({ standardModel: 'eleven_turbo_v2_5', premiumModel: 'eleven_v3', premiumWeight: '2.5' });
-    assert.equal(t.standard.model, 'eleven_turbo_v2_5');
-    assert.equal(t.premium.model, 'eleven_multilingual_v2', 'unknown model falls back');
+    const t = resolveTiers({ standardModel: 'eleven_flash_v2_5', premiumModel: 'eleven_v3', premiumWeight: '2.5' });
+    assert.equal(t.standard.model, 'eleven_flash_v2_5', 'the old models stay selectable (rollback)');
+    assert.equal(t.premium.model, 'eleven_v4', 'unknown or excluded model (v3) falls back');
+    assert.equal(resolveTiers({ premiumModel: 'eleven_multilingual_v2' }).premium.model, 'eleven_multilingual_v2');
     assert.equal(t.premium.weight, 2.5);
     assert.equal(resolveTiers({ premiumWeight: '0.1' }).premium.weight, 2, 'weights below 1 are refused');
   });
@@ -181,7 +182,7 @@ describe('tiers and units', () => {
     const models = w.calls
       .filter((c) => c.url.includes('text-to-speech'))
       .map((c) => JSON.parse(String(c.init?.body)).model_id);
-    assert.deepEqual(models, ['eleven_flash_v2_5', 'eleven_multilingual_v2']);
+    assert.deepEqual(models, ['eleven_v4_turbo', 'eleven_v4']);
     const bad = await tts(w, 's1', 'hi', { tier: 'PREMIUM' });
     assert.equal(bad.status, 400);
   });

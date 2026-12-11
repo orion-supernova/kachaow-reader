@@ -7,6 +7,8 @@
 - Hand-made HTML pages (premium.html, next-steps.html) keep their own
   look and get the same sidebar injected.
 - docs/ui-review/*.png becomes a screenshot gallery.
+- A Markdown link to an .mp3 or .wav file, e.g. [▶ name](audio/x.mp3),
+  becomes an inline audio player.
 
 To add a doc: drop a .md file in docs/ and list it in NAV below.
 """
@@ -37,6 +39,7 @@ NAV = [
         ("ui-review", "UI review", "Screenshots of every redesigned screen, light and dark"),
         ("accessibility.md", "Accessibility", "Screen readers, text size, contrast"),
         ("voices-research.md", "Voices research", "On-device and cloud voice options"),
+        ("voice-quality.md", "Studio Voices quality", "Why ours sounded worse than ElevenReader, A/B samples, the fix"),
     ]),
 ]
 
@@ -61,6 +64,11 @@ def inline(text: str) -> str:
 
     def link(m):
         label, href = m.group(1), m.group(2)
+        if re.search(r"\.(mp3|wav)$", href, re.I):
+            # Pages are built into site/, one level below the docs.
+            src = href if re.match(r"[a-z]+:|/", href) else "../" + href
+            return (f'<span class="kd-audio"><span>{label}</span>'
+                    f'<audio controls preload="none" src="{src}"></audio></span>')
         if not re.match(r"[a-z]+:", href):
             href = re.sub(r"\.md(#|$)", r".html\1", href)
         ext = ' target="_blank" rel="noopener"' if href.startswith("http") else ""
@@ -233,6 +241,9 @@ text-decoration:none;color:var(--ink)}
 .kd-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
 .kd-gallery figure{margin:0}.kd-gallery img{width:100%;border-radius:14px;border:1px solid var(--hair);display:block}
 .kd-gallery figcaption{font-size:12px;color:var(--muted);margin-top:6px}
+.kd-audio{display:inline-flex;flex-direction:column;gap:4px;margin:2px 0;font-size:13px;color:var(--muted)}
+.kd-audio audio{height:34px;width:250px;max-width:100%}
+.kd-main td .kd-audio audio{width:150px;min-width:150px}
 """
 
 JS = """

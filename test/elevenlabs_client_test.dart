@@ -210,6 +210,30 @@ void main() {
       expect(reported?.remaining, 94, reason: 'X-Quota-* headers reported');
     });
 
+    test('sends stitching ids and reports the request id', () async {
+      late http.Request seen;
+      String? id;
+      final client = _client((req) async {
+        seen = req;
+        return http.Response(
+          '${jsonEncode(chunk('Hi', [1, 2], 0))}\n',
+          200,
+          headers: {'x-tts-request-id': 'abcDEF123456'},
+        );
+      });
+      await client
+          .streamWithTimestamps(
+            voiceId: 'v1',
+            text: 'Hi',
+            previousRequestIds: ['prev12345678'],
+            onRequestId: (v) => id = v,
+          )
+          .toList();
+      final body = jsonDecode(seen.body) as Map;
+      expect(body['previousRequestIds'], ['prev12345678']);
+      expect(id, 'abcDEF123456');
+    });
+
     test('splitter handles braces inside strings and partial input', () {
       final s = JsonObjectSplitter();
       expect(s.add('{"a":"}{"'), isEmpty);

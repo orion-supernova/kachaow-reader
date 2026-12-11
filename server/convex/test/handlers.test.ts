@@ -122,8 +122,12 @@ describe('POST /tts', () => {
     assert.equal((upstream.init?.headers as Record<string, string>)['xi-api-key'], 'el_secret');
     const sent = JSON.parse(String(upstream.init?.body));
     assert.equal(sent.text, 'Hello there.');
-    assert.equal(sent.model_id, 'eleven_flash_v2_5', 'Standard tier by default');
-    assert.equal(sent.voice_settings, undefined, 'no rate: natural speed');
+    assert.equal(sent.model_id, 'eleven_v4_turbo', 'Standard tier by default');
+    assert.deepEqual(
+      sent.voice_settings,
+      { stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true },
+      'pinned narration settings; no rate: natural speed',
+    );
     assert.equal(w.quota.docs.get('user:pro-user')?.units, 12);
   });
 
@@ -184,7 +188,7 @@ describe('POST /tts', () => {
     const legacy = await handleTts(request({ voiceId: 'v1', text: 'Hi', modelId: 'eleven_v3_expensive' }), w.deps);
     assert.equal(legacy.status, 200);
     const sent = JSON.parse(String(w.calls.filter((c) => c.url.includes('text-to-speech')).pop()!.init?.body));
-    assert.equal(sent.model_id, 'eleven_flash_v2_5');
+    assert.equal(sent.model_id, 'eleven_v4_turbo');
   });
 
   it('refunds the characters when ElevenLabs fails', async () => {
@@ -206,9 +210,38 @@ describe('POST /tts', () => {
   it('forwards an explicit rate as a clamped voice speed', async () => {
     await handleTts(request({ voiceId: 'v1', text: 'Hi', rate: 3, languageCode: 'tr' }), w.deps);
     const sent = JSON.parse(String(w.calls.find((c) => c.url.includes('text-to-speech'))!.init?.body));
-    assert.deepEqual(sent.voice_settings, { speed: 1.2 });
+    assert.equal(sent.voice_settings.speed, 1.2);
+    assert.equal(sent.voice_settings.stability, 0.5);
     assert.equal(sent.language_code, 'tr');
     assert.equal(sent.apply_text_normalization, 'on');
+  });
+
+  it('forwards context and stitching ids, and returns the request id', async () => {
+    w.tts = () =>
+      new Response('{"audio_base64":"AAAA"}\n', { status: 200, headers: { 'request-id': 'Q8tvxM0m2ZrCksJeCdFG' } });
+    const r = await handleTts(
+      request({
+        voiceId: 'v1',
+        text: 'Hi there.',
+        previousText: 'Before.',
+        nextText: 'After.',
+        previousRequestIds: ['old1aaaaaaaa', 'bad id!', 'r2aaaaaaaaaa', 'r3aaaaaaaaaa', 'r4aaaaaaaaaa', 42],
+        languageCode: 'en',
+      }),
+      w.deps,
+    );
+    assert.equal(r.status, 200);
+    assert.equal(r.headers['X-Tts-Request-Id'], 'Q8tvxM0m2ZrCksJeCdFG');
+    const sent = JSON.parse(String(w.calls.find((c) => c.url.includes('text-to-speech'))!.init?.body));
+    assert.equal(sent.previous_text, 'Before.');
+    assert.equal(sent.next_text, 'After.');
+    assert.deepEqual(sent.previous_request_ids, ['r2aaaaaaaaaa', 'r3aaaaaaaaaa', 'r4aaaaaaaaaa'], 'last 3 well-formed');
+    assert.equal(sent.language_code, 'en');
+  });
+
+  it('omits the request id header when upstream sends none', async () => {
+    const r = await handleTts(request({ voiceId: 'v1', text: 'Hi' }), w.deps);
+    assert.equal(r.headers['X-Tts-Request-Id'], undefined);
   });
 
   it('test bypass token: inert unless configured, then skips the Pro check only', async () => {

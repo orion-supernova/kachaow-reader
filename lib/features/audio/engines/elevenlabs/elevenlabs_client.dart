@@ -45,6 +45,10 @@ class ElevenLabsClient {
   static const pcmFormat = 'pcm_24000';
   static const pcmSampleRate = 24000;
 
+  /// The proxy's id for a synthesis, for request stitching (lower-case:
+  /// `package:http` lower-cases response header names).
+  static const requestIdHeader = 'x-tts-request-id';
+
   Future<Map<String, String>> _headers({bool json = false}) async {
     final h = await auth.headers();
     if (h == null) {
@@ -161,13 +165,20 @@ class ElevenLabsClient {
   /// flows across sentence boundaries. Synthesis is always at natural
   /// speed: the reading rate is applied at playback. [tier] picks the
   /// quality (and the credits per character); the server picks the model.
+  ///
+  /// Request stitching: [onRequestId] receives the id of this generation
+  /// (`X-Tts-Request-Id`); passing it back as [previousRequestIds] with the
+  /// next utterance makes the voice carry on the same delivery instead of
+  /// starting afresh. Unknown or expired ids are ignored upstream.
   Stream<ElevenLabsChunk> streamWithTimestamps({
     required String voiceId,
     required String text,
     StudioVoiceTier tier = StudioVoiceTier.standard,
     String? previousText,
     String? nextText,
+    List<String>? previousRequestIds,
     String? languageCode,
+    void Function(String requestId)? onRequestId,
   }) async* {
     final headers = await _headers(json: true);
     final request = http.Request('POST', _uri('tts'))
@@ -179,6 +190,8 @@ class ElevenLabsClient {
         if (previousText != null && previousText.isNotEmpty)
           'previousText': previousText,
         if (nextText != null && nextText.isNotEmpty) 'nextText': nextText,
+        if (previousRequestIds != null && previousRequestIds.isNotEmpty)
+          'previousRequestIds': previousRequestIds,
         'languageCode': ?languageCode,
       });
 
@@ -202,6 +215,8 @@ class ElevenLabsClient {
         retryAfter: response.headers['retry-after'],
       );
     }
+    final requestId = response.headers[requestIdHeader];
+    if (requestId != null && requestId.isNotEmpty) onRequestId?.call(requestId);
 
     final splitter = JsonObjectSplitter();
     try {

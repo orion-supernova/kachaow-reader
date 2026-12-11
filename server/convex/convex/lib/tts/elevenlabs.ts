@@ -2,20 +2,67 @@ import { Clock, FetchLike, Logger, silentLogger, timeoutSignal } from './types';
 
 export const ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io';
 
-/** Models the app may ask for. Anything else is refused (cost control). */
+/**
+ * Models the tiers may map to. Anything else is refused (cost control).
+ * Upstream price per character, as ElevenLabs bills it (the `character-cost`
+ * response header, checked 2026-12-11): the Flash / Turbo class (Flash
+ * v2.5, Turbo v2.5, v4 Turbo) costs half a credit, the full models
+ * (Multilingual v2, v4) one credit. Eleven v3 is left out on purpose: it
+ * refuses `previous_text`/`next_text` and request stitching, which
+ * sentence-by-sentence narration depends on.
+ */
 export const ALLOWED_MODELS = [
+  'eleven_v4',
+  'eleven_v4_turbo',
   'eleven_multilingual_v2',
   'eleven_flash_v2_5',
   'eleven_turbo_v2_5',
 ] as const;
-export const DEFAULT_MODEL = 'eleven_flash_v2_5';
 
 /**
  * Audio format the proxy always requests: raw 16-bit mono PCM at 24 kHz.
  * The app streams it straight into its audio engine (no decoder) and gets
- * character timestamps alongside for word highlighting.
+ * character timestamps alongside for word highlighting. (`pcm_44100` needs
+ * the ElevenLabs Pro plan and adds nothing audible on a phone speaker for
+ * speech; see docs/voice-quality.md.)
  */
 export const OUTPUT_FORMAT = 'pcm_24000';
+
+/**
+ * Narration voice settings, pinned so every request (and every chunk of a
+ * book) sounds the same whatever is stored on the voice: ElevenLabs'
+ * defaults, which suit long-form reading. Lower stability gets livelier but
+ * drifts between chunks; style > 0 costs latency and over-acts prose.
+ */
+export const NARRATION_VOICE_SETTINGS = {
+  stability: 0.5,
+  similarity_boost: 0.75,
+  style: 0,
+  use_speaker_boost: true,
+} as const;
+
+/** Models that refuse `previous_text`/`next_text` and request ids (400). */
+export function supportsContext(modelId: string): boolean {
+  return !modelId.startsWith('eleven_v3');
+}
+
+/** Models that take a `language_code` (Multilingual v2 ignores it). */
+export function supportsLanguageCode(modelId: string): boolean {
+  return modelId !== 'eleven_multilingual_v2';
+}
+
+/**
+ * Low-latency models skip number and date normalisation unless asked
+ * ("1984" read digit by digit, "Dr." as "D R").
+ */
+export function needsNormalizationFlag(modelId: string): boolean {
+  return modelId.includes('flash') || modelId.includes('turbo');
+}
+
+/** A plausible ElevenLabs `request-id` (what the stitching ids are). */
+export function isPlausibleRequestId(v: unknown): v is string {
+  return typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+}
 
 export interface TtsParams {
   voiceId: string;
@@ -23,6 +70,13 @@ export interface TtsParams {
   modelId: string;
   previousText?: string;
   nextText?: string;
+  /**
+   * Request ids of the utterances just before this one (oldest first, at
+   * most 3, under 2 h old): ElevenLabs then continues their prosody
+   * ("request stitching"). Upstream ignores [previousText] when these are
+   * sent; unknown or expired ids are ignored too.
+   */
+  previousRequestIds?: string[];
   languageCode?: string;
   /**
    * Optional ElevenLabs `voice_settings.speed` (0.7–1.2). The app does NOT
@@ -38,23 +92,27 @@ export function buildTtsRequest(
   apiKey: string,
   baseUrl = ELEVENLABS_BASE_URL,
 ): { url: string; init: RequestInit } {
+  const model = params.modelId;
   const body: Record<string, unknown> = {
     text: params.text,
-    model_id: params.modelId,
+    model_id: model,
   };
-  if (params.previousText) body.previous_text = params.previousText;
-  if (params.nextText) body.next_text = params.nextText;
-  // Only the v2.5 models accept a language override.
-  if (params.languageCode && params.modelId.includes('v2_5')) {
+  if (supportsContext(model)) {
+    if (params.previousText) body.previous_text = params.previousText;
+    if (params.nextText) body.next_text = params.nextText;
+    const ids = (params.previousRequestIds ?? []).filter(isPlausibleRequestId).slice(-3);
+    if (ids.length > 0) body.previous_request_ids = ids;
+  }
+  if (params.languageCode && supportsLanguageCode(model)) {
     body.language_code = params.languageCode;
   }
-  // Flash/Turbo skip number and date normalisation unless asked.
-  if (params.modelId !== 'eleven_multilingual_v2') {
+  if (needsNormalizationFlag(model)) {
     body.apply_text_normalization = 'on';
   }
-  if (params.speed !== undefined) {
-    body.voice_settings = { speed: params.speed };
-  }
+  body.voice_settings =
+    params.speed !== undefined
+      ? { ...NARRATION_VOICE_SETTINGS, speed: params.speed }
+      : { ...NARRATION_VOICE_SETTINGS };
   return {
     url:
       `${baseUrl}/v1/text-to-speech/${encodeURIComponent(params.voiceId)}` +
@@ -106,7 +164,7 @@ export function toCuratedVoice(raw: unknown): CuratedVoice | null {
  * The Studio Voices offered, in display order, when `CURATED_VOICE_IDS` is
  * unset. All are ElevenLabs *premade* voices (every account has them, no
  * library slots used), 6 female and 6 male, and all read Turkish through
- * the multilingual models the proxy allows. Checked against the account's
+ * every model the proxy allows. Checked against the account's
  * `/v2/voices` on 2026-12-11.
  */
 export const DEFAULT_CURATED_VOICE_IDS: readonly string[] = [
