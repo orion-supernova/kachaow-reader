@@ -344,8 +344,10 @@ class ReaderActionBar extends StatelessWidget {
                     fullscreen
                         ? l10n.rc2ExitFullscreen
                         : l10n.rc2EnterFullscreen,
+                    // Never lit: while full screen is on, the bar only
+                    // shows as a peek, and then this button is the way
+                    // out (the exit glyph says so), not an "active" mode.
                     onToggleFullscreen,
-                    selected: fullscreen,
                   ),
                 btn(icons.more, l10n.readerMenu, onMenu),
               ],

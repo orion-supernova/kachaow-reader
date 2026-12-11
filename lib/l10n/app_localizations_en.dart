@@ -4060,4 +4060,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lgmTurnOff => 'Turn Off Line Guide';
+
+  @override
+  String get lgmMoreSettings => 'More settings';
 }

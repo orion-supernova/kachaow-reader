@@ -4038,4 +4038,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lgmTurnOff => 'Satır kılavuzunu kapat';
+
+  @override
+  String get lgmMoreSettings => 'Diğer ayarlar';
 }

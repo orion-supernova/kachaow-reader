@@ -30,17 +30,10 @@ RsvpController _cursor(WidgetTester tester) =>
 dynamic _guided(WidgetTester tester) =>
     tester.state(find.byType(GuidedBookView));
 
-/// The undo pill's fade (it stays mounted so it can fade out).
-double _undoOpacity(WidgetTester tester) => tester
-    .widget<AnimatedOpacity>(
-      find
-          .ancestor(
-            of: find.text(l10n.jumpedPosition),
-            matching: find.byType(AnimatedOpacity),
-          )
-          .first,
-    )
-    .opacity;
+/// Whether the "Position changed · Undo" pill is up (1) or gone (0). It
+/// leaves the tree once it has faded out.
+double _undoOpacity(WidgetTester tester) =>
+    find.text(l10n.jumpedPosition).evaluate().isEmpty ? 0 : 1;
 
 Future<void> _play(WidgetTester tester, Duration d) async {
   for (var t = Duration.zero; t < d; t += const Duration(milliseconds: 100)) {

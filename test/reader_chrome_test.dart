@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
@@ -110,17 +111,19 @@ double _topBarOpacity(WidgetTester tester) => tester
     )
     .opacity;
 
-/// The one-time hint's fade (it stays mounted so it can fade out).
-double _hintOpacity(WidgetTester tester, String message) => tester
-    .widget<AnimatedOpacity>(
-      find
-          .ancestor(
-            of: find.text(message),
-            matching: find.byType(AnimatedOpacity),
-          )
-          .first,
-    )
-    .opacity;
+/// Whether the one-time hint is up (1) or gone (0): it leaves the
+/// floating-actions column once it has faded out.
+double _hintOpacity(WidgetTester tester, String message) =>
+    find.text(message).evaluate().isEmpty ? 0 : 1;
+
+/// The toolbar's full-screen button (by its current tooltip).
+KaIconButton _fsButton(WidgetTester tester, String tooltip) =>
+    tester.widget<KaIconButton>(
+      find.ancestor(
+        of: find.byTooltip(tooltip),
+        matching: find.byType(KaIconButton),
+      ),
+    );
 
 void main() {
   late AppLocalizations l10n;
@@ -274,6 +277,103 @@ void main() {
       expect(find.byType(ReaderScreen), findsOneWidget);
       expect(_topBarOpacity(tester), 1.0);
       expect(find.byTooltip(l10n.rc2EnterFullscreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('one state: enter, peek with a tap, leave — the button '
+        'always says what it will do and is never lit; reopening starts '
+        'windowed', (tester) async {
+      final modes = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemChrome.setEnabledSystemUIMode') {
+            modes.add(call.arguments);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final c = await _pumpReader(
+        tester,
+        (s) => s.copyWith(
+          readingMode: ReaderMode.normal,
+          pageTurnStyle: PageTurnStyle.slide,
+          fullscreenHintSeen: true,
+        ),
+      );
+      expect(_fsButton(tester, l10n.rc2EnterFullscreen).selected, isFalse);
+
+      // Enter: chrome and system bars away.
+      await tester.tap(find.byTooltip(l10n.rc2EnterFullscreen));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 0.0);
+      expect(modes.last, 'SystemUiMode.immersiveSticky');
+
+      // Tap the middle: a peek. Still full screen (system bars stay
+      // hidden), and the button offers the way out, not a lit state.
+      final before = modes.length;
+      await tester.tapAt(const Offset(195, 420));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 1.0);
+      expect(modes.length, before, reason: 'the system bars stay away');
+      expect(find.byTooltip(l10n.rc2EnterFullscreen), findsNothing);
+      final peek = _fsButton(tester, l10n.rc2ExitFullscreen);
+      expect(peek.selected, isFalse, reason: 'never shown as active');
+      expect(peek.filled, isFalse);
+
+      // The menu's row reads the same state.
+      await tester.tap(find.byTooltip(l10n.readerMenu));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.rc2ExitFullscreen), findsOneWidget);
+      expect(find.text(l10n.rc2EnterFullscreen), findsNothing);
+      await tester.tapAt(const Offset(195, 80));
+      await tester.pumpAndSettle();
+
+      // Tap the middle again: the peek ends, full screen goes on.
+      await tester.tapAt(const Offset(195, 420));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 0.0);
+      await tester.tapAt(const Offset(195, 420));
+      await _settle(tester);
+
+      // Leave from the button: bars back, button back to "Full screen".
+      await tester.tap(find.byTooltip(l10n.rc2ExitFullscreen));
+      await _settle(tester);
+      expect(modes.last, 'SystemUiMode.edgeToEdge');
+      expect(_topBarOpacity(tester), 1.0);
+      expect(_fsButton(tester, l10n.rc2EnterFullscreen).selected, isFalse);
+
+      // Full screen isn't persisted: closing the book while in it gives the
+      // bars back, and the book reopens windowed.
+      await tester.tap(find.byTooltip(l10n.rc2EnterFullscreen));
+      await _settle(tester);
+      expect(modes.last, 'SystemUiMode.immersiveSticky');
+      await tester.pumpWidget(const SizedBox());
+      expect(modes.last, 'SystemUiMode.edgeToEdge');
+      final book = (await c.read(libraryRepositoryProvider).getBook('b1'))!;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: buildThemeData(KaTheme.obsidian),
+            home: ReaderScreen(book: book),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await _settle(tester);
+      expect(_topBarOpacity(tester), 1.0);
+      expect(find.byTooltip(l10n.rc2EnterFullscreen), findsOneWidget);
+      expect(find.byTooltip(l10n.rc2ExitFullscreen), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

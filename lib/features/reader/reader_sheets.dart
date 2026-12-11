@@ -25,6 +25,7 @@ import 'annotations/notebook.dart';
 import 'annotations/notes_export.dart' show chapterIndexFor;
 import 'book_search.dart';
 import 'line_guide_controls.dart';
+import 'line_guide_menu.dart' show lineGuideDimmingOptions;
 import 'normal_book_view.dart' show PageStatus;
 import 'page_numbers.dart' show PageCount;
 import 'paged/book_layout.dart';
@@ -104,7 +105,7 @@ class ReaderMenuActions {
     required this.onAppearance,
     this.onToggleLineGuide,
     this.lineGuideOn = false,
-    this.onLineGuideOptions,
+    this.onLineGuideSettings,
     this.showLayout,
     this.onToggleFullscreen,
     this.fullscreen = false,
@@ -116,9 +117,10 @@ class ReaderMenuActions {
   final VoidCallback? onToggleLineGuide;
   final bool lineGuideOn;
 
-  /// Opens the Line Guide's own menu (dimming, turn off). While the guide
-  /// is on, the row opens it and the switch turns the guide off.
-  final VoidCallback? onLineGuideOptions;
+  /// Opens the Line Guide's full settings (style, colour, lines, pace…).
+  /// While the guide is on, the row shows the dimming levels inline with a
+  /// "More settings" link to these; the switch only ever toggles.
+  final VoidCallback? onLineGuideSettings;
 
   /// Offer the Pages / Scroll switch at the top. Defaults to Read mode,
   /// which is when the Line Guide toggle is offered too.
@@ -195,26 +197,18 @@ Future<void> showReaderMenu(BuildContext context, ReaderMenuActions a) {
                         subtitle: a.fullscreen
                             ? l10n.rx4MenuFullscreenExitDesc
                             : l10n.rx4MenuFullscreenDesc,
-                        active: a.fullscreen,
+                        // The toolbar button's state, and like it never
+                        // lit: the exit glyph and title say it all.
                         onTap: () => run(a.onToggleFullscreen!),
                       ),
                     ],
                     if (a.onToggleLineGuide != null) ...[
                       const ReaderCardDivider(indent: 66),
-                      _MenuRow(
-                        icon: icons.lineGuide,
-                        title: l10n.readerLineGuide,
-                        subtitle: l10n.rs2MenuLineGuideDesc,
-                        active: a.lineGuideOn,
-                        onTap: () => run(
-                          a.lineGuideOn && a.onLineGuideOptions != null
-                              ? a.onLineGuideOptions!
-                              : a.onToggleLineGuide!,
-                        ),
-                        trailing: KaSwitch(
-                          value: a.lineGuideOn,
-                          onChanged: (_) => run(a.onToggleLineGuide!),
-                        ),
+                      _LineGuideMenuSection(
+                        onToggle: a.onToggleLineGuide!,
+                        onMoreSettings: a.onLineGuideSettings == null
+                            ? null
+                            : () => run(a.onLineGuideSettings!),
                       ),
                     ],
                   ],
@@ -338,6 +332,113 @@ class _MenuRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The menu's Line Guide row, live: the switch turns the guide on or off
+/// in place (and only that), and while it's on the row opens up to show
+/// the dimming levels as a segmented control, plus a link to the full
+/// Line Guide settings — so its options are right where you turned it on.
+class _LineGuideMenuSection extends ConsumerWidget {
+  const _LineGuideMenuSection({required this.onToggle, this.onMoreSettings});
+
+  final VoidCallback onToggle;
+  final VoidCallback? onMoreSettings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final on = ref.watch(settingsProvider.select((s) => s.lineGuideEnabled));
+    final dimming = ref.watch(
+      settingsProvider.select((s) => s.lineGuideDimming),
+    );
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    void toggle() {
+      Haptics.tap();
+      onToggle();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MenuRow(
+          icon: context.icons.lineGuide,
+          title: l10n.readerLineGuide,
+          subtitle: l10n.rs2MenuLineGuideDesc,
+          active: on,
+          onTap: toggle,
+          trailing: KaSwitch(value: on, onChanged: (_) => toggle()),
+        ),
+        AnimatedSize(
+          duration: Duration(milliseconds: reduce ? 0 : 240),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !on
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  key: const ValueKey('line-guide-inline'),
+                  // Lined up under the row's title, past its icon tile.
+                  padding: const EdgeInsets.fromLTRB(66, 0, 14, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l10n.lgmDimming,
+                        style: ka.ui(
+                          size: 12.5,
+                          weight: FontWeight.w600,
+                          color: ka.inkMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      KaSegmented<LineGuideDimming>(
+                        value: dimming,
+                        height: 34,
+                        options: lineGuideDimmingOptions(l10n),
+                        onChanged: (v) => ref
+                            .read(settingsProvider.notifier)
+                            .update((x) => x.copyWith(lineGuideDimming: v)),
+                      ),
+                      if (onMoreSettings != null)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: KaPressable(
+                            onTap: onMoreSettings,
+                            pressedScale: 0.97,
+                            borderRadius: BorderRadius.circular(10),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      l10n.lgmMoreSettings,
+                                      style: ka.ui(
+                                        size: 14,
+                                        weight: FontWeight.w600,
+                                        color: ka.accent,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    context.icons.chevronRight,
+                                    size: 14,
+                                    color: ka.accent,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }
@@ -1173,13 +1274,17 @@ class _SearchRow extends StatelessWidget {
 Future<void> showAppearanceSheet(
   BuildContext context, {
   required bool readMode,
+  bool focusLineGuide = false,
 }) {
   return showReaderPanel<void>(
     context,
     panelWidth: 400,
     maxHeightFraction: 0.88,
     barrierColor: Colors.black.withValues(alpha: 0.08),
-    builder: (_) => _AppearanceSheet(readMode: readMode),
+    builder: (_) => _AppearanceSheet(
+      readMode: readMode,
+      focusLineGuide: focusLineGuide && readMode,
+    ),
   );
 }
 
@@ -1188,9 +1293,13 @@ Future<void> showAppearanceSheet(
 /// page's look (theme, size, font) and, behind Customize, the finer
 /// spacing. The Line Guide closes the sheet.
 class _AppearanceSheet extends ConsumerStatefulWidget {
-  const _AppearanceSheet({required this.readMode});
+  const _AppearanceSheet({required this.readMode, this.focusLineGuide = false});
 
   final bool readMode;
+
+  /// Open scrolled to the Line Guide's card (it is the sheet's last), as
+  /// "More settings" under the menu's Line Guide row does.
+  final bool focusLineGuide;
 
   @override
   ConsumerState<_AppearanceSheet> createState() => _AppearanceSheetState();
@@ -1198,6 +1307,31 @@ class _AppearanceSheet extends ConsumerStatefulWidget {
 
 class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
   bool _customize = false;
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focusLineGuide) {
+      // Twice: the first frame lays out the sheet, the second has the
+      // guide's controls (and so the full extent) in place.
+      void reveal() {
+        if (!mounted || !_scroll.hasClients) return;
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        reveal();
+        SchedulerBinding.instance.addPostFrameCallback((_) => reveal());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1248,6 +1382,7 @@ class _AppearanceSheetState extends ConsumerState<_AppearanceSheet> {
             // Slivers, so the live sample can pin under the header while
             // the Customize sliders below it scroll.
             child: CustomScrollView(
+              controller: _scroll,
               shrinkWrap: true,
               slivers: [
                 SliverPadding(

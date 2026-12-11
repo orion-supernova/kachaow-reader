@@ -7222,6 +7222,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn Off Line Guide'**
   String get lgmTurnOff;
+
+  /// No description provided for @lgmMoreSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get lgmMoreSettings;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

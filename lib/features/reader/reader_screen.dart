@@ -46,6 +46,7 @@ import 'page_numbers.dart';
 import 'page_readout.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
+import 'reader_floating_actions.dart';
 import 'reader_gesture_layer.dart';
 import 'reader_icons.dart';
 import 'reader_light.dart';
@@ -149,9 +150,14 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// chrome, another brings it back.
   bool _normalFocus = false;
 
-  /// Full screen: the chrome and the system bars step away (and, on
-  /// desktop, the window goes natively full screen). In Read mode the
-  /// chrome comes back with a tap on the middle of the page, as always.
+  /// Full screen — the one source of truth for the toolbar button, the
+  /// menu's row and the system bars. On: the chrome and the system bars
+  /// step away (and, on desktop, the window goes natively full screen).
+  /// A tap on the page brings the chrome back as a *peek*: full screen
+  /// (and the hidden system bars) stays on, and the button then shows the
+  /// exit glyph, never a lit "active" state. Only the button, the menu
+  /// row, Esc / F11 / ⌃⌘F or the OS's own control leave it. It lasts for
+  /// this visit to the book: reopening a book starts out of full screen.
   bool _fullscreen = false;
 
   /// The pacing surfaces' full-screen veil: chrome hidden until the next
@@ -336,6 +342,13 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the background the OS may have restored its bars (Android
+    // drops immersive mode): put full screen back as it was.
+    if (state == AppLifecycleState.resumed && _fullscreen) {
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
+      );
+    }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       // A hard kill from the background would otherwise lose up to ~40
@@ -988,40 +1001,36 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                 ),
               ),
             ),
-            // Undo pill for any cursor jump (scrub, sentence-flick, paragraph
-            // tap). Floats above the controls; auto-dismisses.
+            // The floating actions — the one-time full-screen hint, Guided's
+            // "Now reading" once the read paragraph has scrolled away, and
+            // "Position changed · Undo" after any cursor jump (scrub,
+            // sentence-flick, paragraph tap, search). One column above the
+            // bottom chrome, so they stack with a gap instead of landing on
+            // each other. Rendered above the chrome so all stay tappable.
             Positioned(
-              left: 0,
-              right: 0,
+              left: MediaQuery.paddingOf(context).left + 12,
+              right: MediaQuery.paddingOf(context).right + 12,
               bottom: chromeClearance,
-              child: _UndoPill(visible: _undoFrom != null, onUndo: _applyUndo),
-            ),
-            // "Jump to reading" — only in Book mode, when the read paragraph
-            // has scrolled off screen. Above the chrome so it stays tappable.
-            if (isBook)
-              Positioned(
-                right: 18,
-                // Sit above the controls when they're showing; drop low in
-                // Focus Mode. Rendered above the chrome so it stays tappable.
-                bottom: chromeClearance + 8,
-                child: ValueListenableBuilder<bool>(
-                  valueListenable: _bookController.activeOnScreen,
-                  builder: (context, onScreen, _) => _JumpToReadingButton(
-                    visible: !onScreen,
-                    onTap: _bookController.scrollToReading,
-                  ),
-                ),
-              ),
-            // The one-time full-screen hint.
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: 72 + safeBottom,
-              child: _FullscreenHint(
-                visible: _hintVisible,
-                message: isNormal
-                    ? l10n.rc2FullscreenHintPage
-                    : l10n.rc2FullscreenHintAny,
+              child: Builder(
+                builder: (context) {
+                  final hint = _hintVisible
+                      ? (isNormal
+                            ? l10n.rc2FullscreenHintPage
+                            : l10n.rc2FullscreenHintAny)
+                      : null;
+                  Widget actions(bool nowReading) => ReaderFloatingActions(
+                    hint: hint,
+                    showNowReading: nowReading,
+                    onNowReading: _bookController.scrollToReading,
+                    showUndo: _undoFrom != null,
+                    onUndo: _applyUndo,
+                  );
+                  if (!isBook) return actions(false);
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: _bookController.activeOnScreen,
+                    builder: (context, onScreen, _) => actions(!onScreen),
+                  );
+                },
               ),
             ),
             // The reader's own light — dimmer and warm wash — over the page
@@ -1252,11 +1261,12 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
     );
   }
 
-  void _showAppearance() {
+  void _showAppearance({bool focusLineGuide = false}) {
     if (_controller.isPlaying) _controller.pause();
     showAppearanceSheet(
       context,
       readMode: ref.read(settingsProvider).readingMode == ReaderMode.normal,
+      focusLineGuide: focusLineGuide,
     );
   }
 
@@ -1372,7 +1382,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   )
             : null,
         lineGuideOn: s.lineGuideEnabled,
-        onLineGuideOptions: isNormal ? () => _showLineGuideMenu(null) : null,
+        onLineGuideSettings: isNormal
+            ? () => _showAppearance(focusLineGuide: true)
+            : null,
         onToggleFullscreen: _toggleFullscreen,
         fullscreen: _fullscreen,
       ),
@@ -1626,213 +1638,6 @@ class _BookHint extends StatelessWidget {
               style: ka.ui(size: 11.5, color: ka.inkFaint),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The one-time full-screen hint: a frosted capsule that rises, says how
-/// the controls come back, and leaves on its own.
-class _FullscreenHint extends StatelessWidget {
-  const _FullscreenHint({required this.visible, required this.message});
-
-  final bool visible;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return IgnorePointer(
-      child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, 0.4),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 260),
-          child: Center(
-            child: Semantics(
-              liveRegion: true,
-              child: KaGlass(
-                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                opacity: 0.94,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 18, 10),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: ka.accent.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          // A fingertip "ripple": a dot in a ring.
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: ka.accent,
-                              border: Border.all(
-                                color: ka.accent.withValues(alpha: 0.35),
-                                width: 3,
-                                strokeAlign: BorderSide.strokeAlignOutside,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(
-                          message,
-                          style: ka.ui(
-                            size: 14,
-                            weight: FontWeight.w500,
-                            color: ka.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A quiet, on-brand undo affordance that slides up when the cursor jumps.
-class _UndoPill extends StatelessWidget {
-  const _UndoPill({required this.visible, required this.onUndo});
-
-  final bool visible;
-  final VoidCallback onUndo;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final l10n = AppLocalizations.of(context)!;
-    return IgnorePointer(
-      ignoring: !visible,
-      child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, 0.6),
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 200),
-          child: Center(
-            child: KaGlass(
-              borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-              opacity: 0.94,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(context.icons.history, size: 16, color: ka.inkMuted),
-                    const SizedBox(width: 9),
-                    Text(
-                      l10n.jumpedPosition,
-                      style: ka.ui(size: 13.5, color: ka.ink),
-                    ),
-                    const SizedBox(width: 8),
-                    KaPressable(
-                      onTap: onUndo,
-                      pressedScale: 0.94,
-                      borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        height: 36,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: ka.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Text(
-                          l10n.undo,
-                          style: ka.ui(
-                            size: 13.5,
-                            weight: FontWeight.w700,
-                            color: ka.accent,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Floats in (Book mode) when you've scrolled away from the paragraph being
-/// read; tapping snaps the page back to it.
-class _JumpToReadingButton extends StatelessWidget {
-  const _JumpToReadingButton({required this.visible, required this.onTap});
-
-  final bool visible;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return IgnorePointer(
-      ignoring: !visible,
-      child: AnimatedSlide(
-        offset: visible ? Offset.zero : const Offset(0, 0.6),
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-        child: AnimatedOpacity(
-          opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 180),
-          child: KaPressable(
-            onTap: onTap,
-            pressedScale: 0.94,
-            borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-            child: Container(
-              height: 40,
-              padding: const EdgeInsets.fromLTRB(14, 0, 16, 0),
-              decoration: BoxDecoration(
-                color: ka.accent,
-                borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                boxShadow: [
-                  BoxShadow(
-                    color: ka.accent.withValues(alpha: 0.3),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(context.icons.locate, size: 16, color: Colors.white),
-                  const SizedBox(width: 7),
-                  Text(
-                    AppLocalizations.of(context)!.nowReading,
-                    style: ka.ui(
-                      size: 13,
-                      weight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

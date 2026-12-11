@@ -2418,5 +2418,6 @@
   "lgmDimMedium": "Medium",
   "lgmDimLow": "Low",
   "lgmDimNone": "None",
-  "lgmTurnOff": "Turn Off Line Guide"
+  "lgmTurnOff": "Turn Off Line Guide",
+  "lgmMoreSettings": "More settings"
 }
