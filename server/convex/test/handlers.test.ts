@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'vitest';
 
-import { curateVoices, VoiceCatalog } from '../convex/lib/tts/elevenlabs';
+import {
+  curateVoices,
+  DEFAULT_CURATED_VOICE_IDS,
+  missingVoiceIds,
+  resolveCuratedVoiceIds,
+  VoiceCatalog,
+} from '../convex/lib/tts/elevenlabs';
 import { EntitlementChecker } from '../convex/lib/tts/entitlement';
 import {
   handleQuota,
@@ -12,7 +18,7 @@ import {
   ProxyResponse,
 } from '../convex/lib/tts/handlers';
 import { MemoryQuotaStore } from '../convex/lib/tts/quota';
-import { FetchLike, silentLogger } from '../convex/lib/tts/types';
+import { FetchLike, Logger, silentLogger } from '../convex/lib/tts/types';
 
 const NOW = Date.UTC(2026, 11, 11, 12);
 
@@ -257,6 +263,36 @@ describe('GET /voices', () => {
       [],
     );
     assert.deepEqual(list.map((v) => v.voice_id), ['a']);
+  });
+
+  it('uses the built-in curated list unless the env var overrides it', () => {
+    assert.deepEqual(resolveCuratedVoiceIds(''), [...DEFAULT_CURATED_VOICE_IDS]);
+    assert.deepEqual(resolveCuratedVoiceIds(' a, b ,'), ['a', 'b']);
+  });
+
+  it('the built-in list is 12 unique ids without the two that left the account', () => {
+    assert.equal(DEFAULT_CURATED_VOICE_IDS.length, 12);
+    assert.equal(new Set(DEFAULT_CURATED_VOICE_IDS).size, 12);
+    for (const gone of ['EXAVITQu4vr4xnAAx8sx', 'XB0fDUnXU5powFXDhCwa']) {
+      assert.ok(!DEFAULT_CURATED_VOICE_IDS.includes(gone), gone);
+    }
+    for (const id of DEFAULT_CURATED_VOICE_IDS) assert.match(id, /^[A-Za-z0-9]{20}$/);
+  });
+
+  it('warns about allowlisted voices the account lacks', async () => {
+    const warnings: Array<Record<string, unknown> | undefined> = [];
+    const log: Logger = { ...silentLogger, warn: (_m, d) => warnings.push(d) };
+    const fetchFn: FetchLike = async () =>
+      new Response(JSON.stringify({ voices: [{ voice_id: 'a', name: 'A' }] }), { status: 200 });
+    const catalog = new VoiceCatalog({
+      fetch: fetchFn,
+      apiKey: () => 'k',
+      allowIds: () => ['a', 'gone'],
+      log,
+    });
+    assert.deepEqual((await catalog.list()).map((v) => v.voice_id), ['a']);
+    assert.deepEqual(warnings, [{ missing: ['gone'] }]);
+    assert.deepEqual(missingVoiceIds([{ voice_id: 'a' }], ['a']), []);
   });
 });
 

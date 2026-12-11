@@ -4081,4 +4081,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get figureClose => 'Close';
+
+  @override
+  String get vinfraDownloadDamaged => 'The download arrived damaged, so we removed it. Please try again.';
+
+  @override
+  String get vinfraSpeedChecking => 'Checking this device…';
+
+  @override
+  String vinfraSpeedCheckingBody(String model) {
+    return 'Reading a short test sentence to see how smoothly $model runs here.';
+  }
+
+  @override
+  String get vinfraSpeedGreat => 'Runs great on this device';
+
+  @override
+  String get vinfraSpeedGreatBody => 'Reads smoothly with room to spare, even at faster speeds.';
+
+  @override
+  String get vinfraSpeedOk => 'Runs well on this device';
+
+  @override
+  String get vinfraSpeedOkBody => 'Keeps up at a normal pace. At very fast speeds you may hear short pauses.';
+
+  @override
+  String get vinfraSpeedTooSlow => 'Too slow for this device';
+
+  @override
+  String vinfraSpeedTooSlowTryModel(String model, String other) {
+    return '$model needs more power than this device has, so you’d hear pauses between sentences. $other will sound smoother here.';
+  }
+
+  @override
+  String vinfraSpeedTooSlowTryNeural(String model) {
+    return '$model needs more power than this device has, so you’d hear pauses between sentences. Neural voices will sound smoother here.';
+  }
+
+  @override
+  String get vinfraSpeedUnknown => 'How smooth is it here?';
+
+  @override
+  String vinfraSpeedUnknownBody(String model) {
+    return 'A quick test shows how well $model keeps up on this device.';
+  }
+
+  @override
+  String get vinfraSpeedFailed => 'Couldn’t check this device';
+
+  @override
+  String get vinfraSpeedFailedBody => 'Something got in the way. Try again in a moment.';
+
+  @override
+  String get vinfraSpeedCheckAction => 'Check speed';
+
+  @override
+  String get vinfraSpeedCheckAgain => 'Check again';
+
+  @override
+  String get vinfraKokoroHeadsUp => 'Needs a fast device';
+
+  @override
+  String get vinfraKokoroHeadsUpBody => 'Kokoro is demanding and runs slowly on many phones. We’ll check yours as soon as it downloads.';
 }

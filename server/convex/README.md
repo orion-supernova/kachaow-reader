@@ -80,7 +80,7 @@ All configuration is Convex deployment env vars (not files):
 | `MAX_CHARS_PER_REQUEST` | | 2500 | longest text per `tts` call |
 | `REQUESTS_PER_MINUTE` | | 30 | per customer |
 | `RC_ENTITLEMENT_ID` | | pro | |
-| `CURATED_VOICE_IDS` | | (all premade) | comma-separated ElevenLabs voice ids, display order |
+| `CURATED_VOICE_IDS` | | (built-in list) | comma-separated ElevenLabs voice ids, display order; unset uses `DEFAULT_CURATED_VOICE_IDS` in `lib/tts/elevenlabs.ts`. Missing ids are skipped and logged as a warning |
 | `TTS_TEST_BYPASS_TOKEN` | yes | unset | operator smoke tests only, see below; keep unset |
 
 The CLI talks to the self-hosted backend through two env vars; never put

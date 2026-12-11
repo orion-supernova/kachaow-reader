@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../../reader/neural_voices.dart' show extractVoiceArchive;
+import '../model_downloads/model_mirror.dart';
 import 'resumable_download.dart';
 import 'sherpa_tts_isolate.dart';
 
@@ -41,6 +42,16 @@ class AdvancedModel {
   final String licence;
 
   int get sizeMb => (archiveBytes / (1024 * 1024)).round();
+
+  /// The archive's file name (same on our mirror and upstream).
+  String get archiveFileName => Uri.parse(archiveUrl).pathSegments.last;
+
+  /// Where to fetch the archive from, best first: our mirror, then
+  /// [archiveUrl].
+  List<Uri> get sources => modelArchiveSources(archiveFileName);
+
+  /// Expected SHA-256 of the archive (see [kModelArchiveSha256]).
+  String get sha256 => kModelArchiveSha256[archiveFileName]!;
 
   bool speaks(String localeCode) =>
       languages.contains(localeCode.toLowerCase().split(RegExp('[-_]')).first);
@@ -113,8 +124,7 @@ class AdvancedVoice {
   }
 }
 
-const _release =
-    'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models';
+const _release = kModelOriginBase;
 
 /// The Advanced models, best first for this app's audience (EN + TR).
 /// Sizes are the exact release-asset sizes (see docs/voices-research.md).
@@ -264,15 +274,21 @@ class AdvancedVoiceStore extends ChangeNotifier {
     http.Client Function()? httpClient,
     Future<String> Function()? rootPath,
     Future<void> Function(String archive, String dest)? extract,
+    List<Uri> Function(AdvancedModel model)? sources,
+    Future<String> Function(String path)? hash,
   }) : _httpClient = httpClient ?? http.Client.new,
        _rootPathResolver = rootPath,
-       _extract = extract ?? extractVoiceArchive;
+       _extract = extract ?? extractVoiceArchive,
+       _sources = sources,
+       _hash = hash ?? sha256OfFile;
 
   static const _dirName = 'advanced_voices';
 
   final http.Client Function() _httpClient;
   final Future<String> Function()? _rootPathResolver;
   final Future<void> Function(String archive, String dest) _extract;
+  final List<Uri> Function(AdvancedModel model)? _sources;
+  final Future<String> Function(String path) _hash;
 
   String? _root;
   final Map<String, AdvancedModelStatus> _status = {};
@@ -423,21 +439,39 @@ class AdvancedVoiceStore extends ChangeNotifier {
     try {
       final root = await _resolveRoot();
       part = File('$root/$modelId.tar.bz2.part');
-      await downloadResumable(
-        client: client,
-        url: Uri.parse(model.archiveUrl),
+      // Our mirror first, the original release as the fallback; the
+      // SHA-256 is checked before anything is unpacked.
+      await fetchVerifiedArchive(
+        sources: _sources?.call(model) ?? model.sources,
         part: part,
-        expectedBytes: model.archiveBytes,
-        cancel: token,
-        onProgress: (received, _) {
-          _received[modelId] = received;
-          notifyListeners();
+        fileName: model.archiveFileName,
+        expectedSha256: model.sha256,
+        hash: _hash,
+        fetch: (url, file) async {
+          await downloadResumable(
+            client: client,
+            url: url,
+            part: file,
+            expectedBytes: model.archiveBytes,
+            cancel: token,
+            onProgress: (received, _) {
+              _received[modelId] = received;
+              notifyListeners();
+            },
+          );
+          try {
+            if (file.lengthSync() != model.archiveBytes) {
+              throw StateError('Download size mismatch');
+            }
+            await _assertBzip2(file);
+          } on StateError {
+            // Wrong bytes can't be resumed by the next source.
+            if (file.existsSync()) file.deleteSync();
+            _received[modelId] = 0;
+            rethrow;
+          }
         },
       );
-      if (part.lengthSync() != model.archiveBytes) {
-        throw StateError('Download size mismatch');
-      }
-      await _assertBzip2(part);
 
       _status[modelId] = AdvancedModelStatus.extracting;
       notifyListeners();
@@ -464,11 +498,15 @@ class AdvancedVoiceStore extends ChangeNotifier {
       _status[modelId] = AdvancedModelStatus.paused;
     } catch (e) {
       debugPrint('AdvancedVoiceStore download of $modelId failed: $e');
-      final keepPart = part != null && part.existsSync() && e is! StateError;
-      if (!keepPart && part != null && part.existsSync()) {
+      final keepPart =
+          part != null &&
+          part.existsSync() &&
+          e is! StateError &&
+          e is! ArchiveIntegrityException;
+      if (!keepPart) {
         // A corrupt/complete-but-wrong file can't be resumed; start over.
         try {
-          part.deleteSync();
+          if (part != null && part.existsSync()) part.deleteSync();
         } catch (_) {}
         _received[modelId] = 0;
       }
@@ -507,6 +545,7 @@ class AdvancedVoiceStore extends ChangeNotifier {
   }
 
   static String _describe(Object e) {
+    if (e is ArchiveIntegrityException) return ArchiveIntegrityException.code;
     if (e is StateError) return e.message;
     if (e is HttpException) return e.message;
     if (e is SocketException || e is http.ClientException) {

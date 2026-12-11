@@ -10,9 +10,12 @@ import '../../../core/ui/ka_ui.dart';
 import '../../../core/widgets/ka_dialog.dart';
 import '../../../core/widgets/ka_loader.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../audio/device_check/voice_speed_check.dart';
+import '../../audio/device_check/voice_speed_check_row.dart';
 import '../../audio/engines/advanced_voices.dart';
 import '../../audio/engines/sherpa_tts_isolate.dart';
 import '../../audio/engines/voice_tier.dart';
+import '../../audio/model_downloads/model_download_error_text.dart';
 import 'voice_tier_kit.dart';
 
 /// The Advanced tier (free): large on-device models, one card per model
@@ -45,6 +48,9 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
   void initState() {
     super.initState();
     _store = ref.read(advancedVoiceStoreProvider);
+    for (final model in kAdvancedModels) {
+      _lastStatus[model.id] = _store!.statusOf(model.id);
+    }
     _store!.addListener(_onStoreChanged);
   }
 
@@ -54,9 +60,14 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
     super.dispose();
   }
 
+  /// Last seen status per model, to notice a download finishing.
+  final Map<String, AdvancedModelStatus> _lastStatus = {};
+
   void _onStoreChanged() {
+    if (!mounted) return;
+    _checkFreshDownloads();
     final pending = _pendingVoice;
-    if (pending == null || !mounted) return;
+    if (pending == null) return;
     final voice = advancedVoiceById(pending);
     if (voice == null) return;
     final status = _store!.statusOf(voice.modelId);
@@ -66,6 +77,32 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
     } else if (status == AdvancedModelStatus.failed ||
         status == AdvancedModelStatus.notDownloaded) {
       _pendingVoice = null;
+    }
+  }
+
+  /// A model that just finished downloading gets timed right away, so the
+  /// reader learns how well it runs here before picking it for a book.
+  void _checkFreshDownloads() {
+    for (final model in kAdvancedModels) {
+      final now = _store!.statusOf(model.id);
+      final before = _lastStatus[model.id];
+      _lastStatus[model.id] = now;
+      if (now == AdvancedModelStatus.ready &&
+          before != null &&
+          before != AdvancedModelStatus.ready) {
+        final pending = advancedVoiceById(_pendingVoice ?? '');
+        final sel = VoiceSelection.parse(widget.selected);
+        startVoiceSpeedCheck(
+          ref,
+          model,
+          localeCode: widget.localeCode,
+          voiceId: pending?.modelId == model.id
+              ? pending!.id
+              : sel.tier == VoiceTier.advanced
+              ? sel.id
+              : null,
+        );
+      }
     }
   }
 
@@ -125,6 +162,9 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final store = ref.watch(advancedVoiceStoreProvider);
+    final checks = ref.watch(voiceSpeedCheckProvider);
+    final sel = VoiceSelection.parse(widget.selected);
+    final selectedAdvanced = sel.tier == VoiceTier.advanced ? sel.id : null;
     // Models that speak the app language first.
     final models = [
       ...kAdvancedModels.where((m) => m.speaks(widget.localeCode)),
@@ -143,6 +183,12 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
             margin: EdgeInsets.only(top: i == 0 ? 0 : 12),
             children: [
               _modelRow(context, l10n, store, model),
+              if (voiceSpeedRowVisible(store, checks, model))
+                VoiceSpeedCheckRow(
+                  model: model,
+                  localeCode: widget.localeCode,
+                  selectedVoiceId: selectedAdvanced,
+                ),
               for (final v in kAdvancedVoices.where(
                 (v) => v.modelId == model.id,
               ))
@@ -173,8 +219,10 @@ class _AdvancedSectionState extends ConsumerState<AdvancedSection> {
       ),
       AdvancedModelStatus.paused => l10n.vo4Paused('$percent'),
       AdvancedModelStatus.extracting => l10n.vo4Unpacking,
-      AdvancedModelStatus.failed =>
-        store.errorOf(model.id) ?? l10n.voiceDownloadFailed,
+      AdvancedModelStatus.failed => modelDownloadErrorText(
+        l10n,
+        store.errorOf(model.id),
+      ),
       _ => l10n.vo4ModelLanguages(langs, model.sizeMb),
     };
 

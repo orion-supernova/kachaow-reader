@@ -2478,5 +2478,64 @@
   "figureClose": "Close",
   "@figureClose": {
     "description": "Tooltip of the button that closes the full-screen picture viewer."
-  }
+  },
+  "vinfraDownloadDamaged": "The download arrived damaged, so we removed it. Please try again.",
+  "@vinfraDownloadDamaged": {
+    "description": "Shown under a voice when its downloaded file failed the integrity check and was deleted."
+  },
+  "vinfraSpeedChecking": "Checking this device…",
+  "@vinfraSpeedChecking": {
+    "description": "Title while a short test measures how fast an on-device voice model runs."
+  },
+  "vinfraSpeedCheckingBody": "Reading a short test sentence to see how smoothly {model} runs here.",
+  "@vinfraSpeedCheckingBody": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "vinfraSpeedGreat": "Runs great on this device",
+  "vinfraSpeedGreatBody": "Reads smoothly with room to spare, even at faster speeds.",
+  "vinfraSpeedOk": "Runs well on this device",
+  "vinfraSpeedOkBody": "Keeps up at a normal pace. At very fast speeds you may hear short pauses.",
+  "vinfraSpeedTooSlow": "Too slow for this device",
+  "vinfraSpeedTooSlowTryModel": "{model} needs more power than this device has, so you’d hear pauses between sentences. {other} will sound smoother here.",
+  "@vinfraSpeedTooSlowTryModel": {
+    "description": "Gentle warning; {other} is another voice model that ran well on this device.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "vinfraSpeedTooSlowTryNeural": "{model} needs more power than this device has, so you’d hear pauses between sentences. Neural voices will sound smoother here.",
+  "@vinfraSpeedTooSlowTryNeural": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "vinfraSpeedUnknown": "How smooth is it here?",
+  "vinfraSpeedUnknownBody": "A quick test shows how well {model} keeps up on this device.",
+  "@vinfraSpeedUnknownBody": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "vinfraSpeedFailed": "Couldn’t check this device",
+  "vinfraSpeedFailedBody": "Something got in the way. Try again in a moment.",
+  "vinfraSpeedCheckAction": "Check speed",
+  "@vinfraSpeedCheckAction": {
+    "description": "Button that runs the device speed test for a voice model."
+  },
+  "vinfraSpeedCheckAgain": "Check again",
+  "vinfraKokoroHeadsUp": "Needs a fast device",
+  "vinfraKokoroHeadsUpBody": "Kokoro is demanding and runs slowly on many phones. We’ll check yours as soon as it downloads."
 }

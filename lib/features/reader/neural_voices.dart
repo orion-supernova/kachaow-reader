@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../audio/model_downloads/model_mirror.dart';
+
 /// A downloadable on-device Piper voice (VITS model run by sherpa-onnx).
 class NeuralVoice {
   final String id; // e.g. 'en_US-amy-medium'
@@ -22,6 +24,16 @@ class NeuralVoice {
     required this.sizeMb,
     required this.archiveUrl,
   });
+
+  /// The archive's file name (same on our mirror and upstream).
+  String get archiveFileName => Uri.parse(archiveUrl).pathSegments.last;
+
+  /// Where to fetch the archive from, best first: our mirror, then
+  /// [archiveUrl].
+  List<Uri> get sources => modelArchiveSources(archiveFileName);
+
+  /// Expected SHA-256 of the archive (see [kModelArchiveSha256]).
+  String get sha256 => kModelArchiveSha256[archiveFileName]!;
 }
 
 // Catalog URLs follow the pattern:
@@ -32,7 +44,8 @@ const List<NeuralVoice> kNeuralVoiceCatalog = [
     name: 'Amy',
     localeCode: 'en',
     sizeMb: 64,
-    archiveUrl: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+    archiveUrl:
+        'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
         'tts-models/vits-piper-en_US-amy-medium.tar.bz2',
   ),
   NeuralVoice(
@@ -40,7 +53,8 @@ const List<NeuralVoice> kNeuralVoiceCatalog = [
     name: 'Lessac',
     localeCode: 'en',
     sizeMb: 64,
-    archiveUrl: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+    archiveUrl:
+        'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
         'tts-models/vits-piper-en_US-lessac-medium.tar.bz2',
   ),
   NeuralVoice(
@@ -48,7 +62,8 @@ const List<NeuralVoice> kNeuralVoiceCatalog = [
     name: 'Alba',
     localeCode: 'en',
     sizeMb: 64,
-    archiveUrl: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+    archiveUrl:
+        'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
         'tts-models/vits-piper-en_GB-alba-medium.tar.bz2',
   ),
   NeuralVoice(
@@ -56,7 +71,8 @@ const List<NeuralVoice> kNeuralVoiceCatalog = [
     name: 'Fahrettin',
     localeCode: 'tr',
     sizeMb: 64,
-    archiveUrl: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+    archiveUrl:
+        'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
         'tts-models/vits-piper-tr_TR-fahrettin-medium.tar.bz2',
   ),
   NeuralVoice(
@@ -64,7 +80,8 @@ const List<NeuralVoice> kNeuralVoiceCatalog = [
     name: 'Fettah',
     localeCode: 'tr',
     sizeMb: 64,
-    archiveUrl: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
+    archiveUrl:
+        'https://github.com/k2-fsa/sherpa-onnx/releases/download/'
         'tts-models/vits-piper-tr_TR-fettah-medium.tar.bz2',
   ),
 ];
@@ -186,10 +203,18 @@ class NeuralVoiceStore extends ChangeNotifier {
       partFile = File('$root/$id.tar.bz2.part');
       voiceDir = Directory('$root/$id');
 
-      await _downloadTo(voice.archiveUrl, partFile, (fraction) {
-        _progress[id] = fraction;
-        notifyListeners();
-      });
+      // Our mirror first, the original release as the fallback; the
+      // SHA-256 is checked before anything is unpacked.
+      await fetchVerifiedArchive(
+        sources: voice.sources,
+        part: partFile,
+        fileName: voice.archiveFileName,
+        expectedSha256: voice.sha256,
+        fetch: (url, file) => _downloadTo(url.toString(), file, (fraction) {
+          _progress[id] = fraction;
+          notifyListeners();
+        }),
+      );
 
       // Extraction has no measurable progress; let the UI spin.
       _progress.remove(id);
@@ -226,6 +251,7 @@ class NeuralVoiceStore extends ChangeNotifier {
   /// A short, human-readable cause for the settings row. Anything we throw
   /// ourselves already reads well; the rest get their type as a hint.
   static String _describe(Object e) {
+    if (e is ArchiveIntegrityException) return ArchiveIntegrityException.code;
     if (e is StateError) return e.message;
     if (e is HttpException) return e.message;
     if (e is SocketException) return 'No connection';
