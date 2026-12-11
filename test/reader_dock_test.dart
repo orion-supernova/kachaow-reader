@@ -190,4 +190,42 @@ void main() {
     expect(dock.book, isNull);
     expect(find.text('library'), findsOneWidget);
   });
+
+  testWidgets('a book closed from the reader opens again (Continue after exit)', (
+    tester,
+  ) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      home: Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => taps++,
+            child: const Text('library'),
+          ),
+        ),
+      ),
+      host: true,
+    );
+    final dock = ReaderDock.instance;
+    for (var round = 1; round <= 3; round++) {
+      expect(dock.open(_book()), isTrue);
+      await _frames(tester);
+      expect(dock.state, ReaderDockState.expanded, reason: 'round $round');
+      expect(
+        find.text('reading The Left Hand of Darkness'),
+        findsOneWidget,
+        reason: 'round $round: the reader shows',
+      );
+      // Exit the reader (its close/back).
+      await tester.binding.handlePopRoute();
+      await _frames(tester, 14);
+      expect(dock.state, ReaderDockState.idle, reason: 'round $round');
+      expect(tester.takeException(), isNull, reason: 'round $round');
+      // The library under it still takes taps.
+      await tester.tap(find.text('library'));
+      await tester.pump();
+      expect(taps, round, reason: 'round $round: library responds');
+    }
+  });
 }

@@ -197,7 +197,11 @@ class _ReaderDockHostState extends State<ReaderDockHost>
   );
 
   GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
-  final _base = _BaseRoute();
+  /// The docked navigator's floor. A route can't outlive its navigator, so
+  /// each fresh navigator (each [_open]) gets its own: reusing a disposed one
+  /// broke the second open of a book ("Cannot install a route after
+  /// disposing it"), which froze the app after leaving the reader.
+  _BaseRoute _base = _BaseRoute();
   _BackGuardRoute? _guard;
   bool _removingGuard = false;
   int _generation = 0;
@@ -233,6 +237,7 @@ class _ReaderDockHostState extends State<ReaderDockHost>
     setState(() {
       _generation++;
       _navKey = GlobalKey<NavigatorState>(debugLabel: 'dock$_generation');
+      _base = _BaseRoute();
       _dock._book = book;
       _dock._session = null;
     });
