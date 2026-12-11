@@ -173,7 +173,7 @@ void main() {
     await tester.pump();
     expect(ref.read(settingsProvider).pageSpread, PageSpread.double);
     final warm = find.ancestor(
-      of: find.text('Warm after sunset'),
+      of: find.text('Switch to warm colors after sunset'),
       matching: find.byType(Row),
     );
     final warmSwitch = find.descendant(

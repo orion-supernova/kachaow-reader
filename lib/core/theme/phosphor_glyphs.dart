@@ -51,6 +51,11 @@ abstract final class PhosphorRegular {
     fontPackage: 'phosphor_flutter',
     matchTextDirection: true,
   );
+  static const caretUp = IconData(
+    0xe13c,
+    fontFamily: 'PhosphorRegular',
+    fontPackage: 'phosphor_flutter',
+  );
   static const caretRight = IconData(
     0xe13a,
     fontFamily: 'PhosphorRegular',

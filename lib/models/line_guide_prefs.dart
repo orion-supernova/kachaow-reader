@@ -19,6 +19,37 @@ enum LineGuideStyle { dim, tint, underline, window }
 /// a dark-paper value, so it reads on every theme.
 enum LineGuideTint { yellow, blue, green, rose, neutral }
 
+/// How far the page outside the Line Guide band fades back (Apple Books'
+/// "Background Dimming"). Applies in every style: on its own in [dim],
+/// softened under the frost in [window], and behind a tinted or ruled band
+/// when the reader wants both.
+enum LineGuideDimming { high, medium, low, none }
+
+/// The veil's opacity for a [LineGuideDimming] level: how much of the
+/// paper colour is laid over the lines outside the band. Medium is the
+/// guide's long-standing default look (0.55).
+double lineGuideDimmingAlpha(LineGuideDimming d) => switch (d) {
+  LineGuideDimming.high => 0.75,
+  LineGuideDimming.medium => 0.55,
+  LineGuideDimming.low => 0.32,
+  LineGuideDimming.none => 0.0,
+};
+
+/// The level closest to a legacy veil strength (the old 0.2–0.85 slider),
+/// so an upgraded install keeps roughly the look it had.
+LineGuideDimming lineGuideDimmingNearest(double alpha) {
+  var best = LineGuideDimming.medium;
+  var gap = double.infinity;
+  for (final d in LineGuideDimming.values) {
+    final g = (lineGuideDimmingAlpha(d) - alpha).abs();
+    if (g < gap) {
+      gap = g;
+      best = d;
+    }
+  }
+  return best;
+}
+
 /// Where the band lands after a page turn.
 ///
 ///  * [top] — back to the first lines of the new page (forward turns),

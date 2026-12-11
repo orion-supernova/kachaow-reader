@@ -687,8 +687,8 @@
   "rdBrightnessDesc": "Dims the page inside the app only.",
   "rdWarmLight": "Warm light",
   "rdWarmLightDesc": "An amber wash that is gentler on the eyes at night. Text stays crisp.",
-  "rdAutoWarm": "Warm after sunset",
-  "rdAutoWarmDesc": "Warm light comes on by itself from 19:00 to 07:00, fading in over ten minutes.",
+  "rdAutoWarm": "Switch to warm colors after sunset",
+  "rdAutoWarmDesc": "Warm light turns on by itself at 19:00 and off at 07:00, easing in and out over ten minutes.",
   "rdSpacing": "Spacing",
   "rdPageLayout": "Page layout",
   "rdSpread": "Pages on screen",
@@ -2385,5 +2385,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "lgmStatusLabel": "Line Guide:",
+  "lgmStatusOn": "On",
+  "lgmStatusHint": "Shows the Line Guide options",
+  "lgmTitle": "Line Guide",
+  "lgmCollapse": "Close",
+  "lgmDimming": "Background Dimming",
+  "lgmDimHigh": "High",
+  "lgmDimMedium": "Medium",
+  "lgmDimLow": "Low",
+  "lgmDimNone": "None",
+  "lgmTurnOff": "Turn Off Line Guide"
 }

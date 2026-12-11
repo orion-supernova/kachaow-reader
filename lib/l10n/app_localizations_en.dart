@@ -1306,10 +1306,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdWarmLightDesc => 'An amber wash that is gentler on the eyes at night. Text stays crisp.';
 
   @override
-  String get rdAutoWarm => 'Warm after sunset';
+  String get rdAutoWarm => 'Switch to warm colors after sunset';
 
   @override
-  String get rdAutoWarmDesc => 'Warm light comes on by itself from 19:00 to 07:00, fading in over ten minutes.';
+  String get rdAutoWarmDesc => 'Warm light turns on by itself at 19:00 and off at 07:00, easing in and out over ten minutes.';
 
   @override
   String get rdSpacing => 'Spacing';
@@ -3980,4 +3980,37 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get lgmStatusLabel => 'Line Guide:';
+
+  @override
+  String get lgmStatusOn => 'On';
+
+  @override
+  String get lgmStatusHint => 'Shows the Line Guide options';
+
+  @override
+  String get lgmTitle => 'Line Guide';
+
+  @override
+  String get lgmCollapse => 'Close';
+
+  @override
+  String get lgmDimming => 'Background Dimming';
+
+  @override
+  String get lgmDimHigh => 'High';
+
+  @override
+  String get lgmDimMedium => 'Medium';
+
+  @override
+  String get lgmDimLow => 'Low';
+
+  @override
+  String get lgmDimNone => 'None';
+
+  @override
+  String get lgmTurnOff => 'Turn Off Line Guide';
 }

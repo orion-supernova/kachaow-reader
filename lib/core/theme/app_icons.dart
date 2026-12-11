@@ -36,6 +36,8 @@ class AppIconSet {
       _pick(PhosphorRegular.clockCounterClockwise, Icons.history_rounded);
   IconData get chevronDown =>
       _pick(PhosphorRegular.caretDown, Icons.keyboard_arrow_down_rounded);
+  IconData get chevronUp =>
+      _pick(PhosphorRegular.caretUp, Icons.keyboard_arrow_up_rounded);
   IconData get lockOpen =>
       _pick(PhosphorRegular.lockSimpleOpen, Icons.lock_open_rounded);
   IconData get lock => _pick(PhosphorRegular.lockSimple, Icons.lock_rounded);

@@ -542,11 +542,11 @@
   "rdPagesOfTotal": "{first}–{last} / {total}",
   "rdLight": "Işık",
   "rdBrightness": "Parlaklık",
-  "rdBrightnessDesc": "Yalnızca uygulamadaki sayfayı karartır.",
+  "rdBrightnessDesc": "Ekran parlaklığına dokunmaz, yalnızca uygulamadaki sayfayı karartır.",
   "rdWarmLight": "Sıcak ışık",
-  "rdWarmLightDesc": "Gece gözü daha az yoran kehribar bir ton. Yazı net kalır.",
-  "rdAutoWarm": "Gün batımından sonra sıcak",
-  "rdAutoWarmDesc": "Sıcak ışık 19.00 ile 07.00 arasında kendiliğinden açılır ve on dakikada yavaşça gelir.",
+  "rdWarmLightDesc": "Geceleri gözü daha az yoran, kehribar rengi bir ton. Yazılar net kalır.",
+  "rdAutoWarm": "Gün batımından sonra sıcak renklere geç",
+  "rdAutoWarmDesc": "Sıcak ışık akşam 19.00'da kendiliğinden açılır, sabah 07.00'de kapanır. Geçiş on dakikaya yayılır, göz yormaz.",
   "rdSpacing": "Aralıklar",
   "rdPageLayout": "Sayfa düzeni",
   "rdSpread": "Ekrandaki sayfa",
@@ -1631,5 +1631,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "lgmStatusLabel": "Satır Rehberi:",
+  "lgmStatusOn": "Açık",
+  "lgmStatusHint": "Satır Rehberi seçeneklerini gösterir",
+  "lgmTitle": "Satır Rehberi",
+  "lgmCollapse": "Kapat",
+  "lgmDimming": "Arka plan karartma",
+  "lgmDimHigh": "Yüksek",
+  "lgmDimMedium": "Orta",
+  "lgmDimLow": "Düşük",
+  "lgmDimNone": "Yok",
+  "lgmTurnOff": "Satır Rehberini kapat"
 }

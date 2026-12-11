@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import 'book_typography.dart';
 import 'line_guide.dart';
+import 'line_guide_menu.dart';
 import 'page_readout.dart';
 import 'reader_sheet_kit.dart';
 
@@ -101,17 +102,34 @@ class _LineGuideControlsState extends State<LineGuideControls> {
             ),
           ],
         ),
-        ReaderSliderRow(
-          label: l10n.lg3Strength,
-          value: s.lineGuideDim,
-          min: 0.2,
-          max: 0.85,
-          divisions: 13,
-          valueLabel: '${(s.lineGuideDim * 100).round()}%',
-          onChanged: (v) => set(
-            (x) => x.copyWith(lineGuideDim: (v * 20).round() / 20),
-            burst: true,
-          ),
+        const SizedBox(height: 14),
+        _Label(l10n.lgmDimming),
+        KaSegmented<LineGuideDimming>(
+          value: s.lineGuideDimming,
+          height: 34,
+          options: lineGuideDimmingOptions(l10n),
+          onChanged: (v) => set((x) => x.copyWith(lineGuideDimming: v)),
+        ),
+        // The dim style is all dimming; the others also have a tint, a
+        // rule or a frost whose strength is its own.
+        AnimatedSize(
+          duration: grow,
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: s.lineGuideStyle == LineGuideStyle.dim
+              ? const SizedBox(width: double.infinity, height: 6)
+              : ReaderSliderRow(
+                  label: l10n.lg3Strength,
+                  value: s.lineGuideDim,
+                  min: 0.2,
+                  max: 0.85,
+                  divisions: 13,
+                  valueLabel: '${(s.lineGuideDim * 100).round()}%',
+                  onChanged: (v) => set(
+                    (x) => x.copyWith(lineGuideDim: (v * 20).round() / 20),
+                    burst: true,
+                  ),
+                ),
         ),
         const SizedBox(height: 4),
         ReaderSwitchRow(
