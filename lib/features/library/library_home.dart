@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../player/reader_dock.dart';
 import 'book_card.dart' show LibraryProgressBar;
 import 'cover_art.dart';
+import 'cover_tone.dart';
 
 double _progressOf(Book b) =>
     b.tokenCount < 2 ? 0 : b.currentToken / (b.tokenCount - 1);
@@ -182,7 +183,6 @@ class BookShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     // Cover + gap + two caption lines, grown with the text size.
     final height =
@@ -196,7 +196,7 @@ class BookShelf extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
-          child: Semantics(header: true, child: Text(title, style: ka.title2)),
+          child: KaSectionHeader(title: title),
         ),
         SizedBox(
           height: height,
@@ -304,33 +304,12 @@ class LibraryNoResults extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 40, 32, 40),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(color: ka.fill, shape: BoxShape.circle),
-            child: Icon(context.icons.search, size: 24, color: ka.inkMuted),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l10n.uxNoSearchResults(query.trim()),
-            textAlign: TextAlign.center,
-            style: ka.headline,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.uxNoSearchResultsHint,
-            textAlign: TextAlign.center,
-            style: ka.callout,
-          ),
-        ],
-      ),
+    return KaEmptyState(
+      compact: true,
+      icon: context.icons.search,
+      title: l10n.uxNoSearchResults(query.trim()),
+      message: l10n.uxNoSearchResultsHint,
     );
   }
 }
@@ -374,6 +353,68 @@ class LibrarySkeleton extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The library's stage light: the top of the screen glows in the colour of
+/// the book you're reading (its cover's tone), pooling behind the
+/// continue-reading hero and dissolving into the canvas further down —
+/// so opening the app feels like walking back into that book's room.
+///
+/// The light drifts up and fades a little faster than the page scrolls
+/// (a gentle parallax), and is gone by the time the shelves arrive. With
+/// no book under way it falls back to a faint wash of the accent.
+class LibraryAmbience extends StatelessWidget {
+  const LibraryAmbience({
+    super.key,
+    required this.book,
+    required this.scroll,
+    required this.height,
+  });
+
+  final Book? book;
+  final ScrollController scroll;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    Widget glow(Color light, double intensity, {bool guardFaint = true}) =>
+        ListenableBuilder(
+          listenable: scroll,
+          builder: (context, child) {
+            final o = scroll.hasClients
+                ? scroll.offset.clamp(0.0, height).toDouble()
+                : 0.0;
+            if (o >= height) return const SizedBox.shrink();
+            return Transform.translate(
+              offset: Offset(0, -o * 0.35),
+              child: Opacity(opacity: 1 - o / height, child: child),
+            );
+          },
+          child: SizedBox(
+            height: height,
+            // Behind the hero no faint-tier text lives in the light (title,
+            // search, hero and shelf titles are ink, muted or accent), so it
+            // may glow as far as muted text allows. The empty library's
+            // "Works with" caption is faint: that light stays guarded.
+            child: KaAmbientGlow(
+              color: light,
+              intensity: intensity,
+              focus: const Alignment(-0.7, -0.15),
+              guardFaint: guardFaint,
+            ),
+          ),
+        );
+    final b = book;
+    if (b == null) {
+      return glow(KaAmbientGlow.lightFor(ka.accent, ka), 0.35);
+    }
+    return CoverToneBuilder(
+      book: b,
+      builder: (context, tone) =>
+          glow(KaAmbientGlow.lightFor(tone, ka), 1, guardFaint: false),
     );
   }
 }

@@ -5,6 +5,8 @@ import 'core/constants.dart';
 import 'core/nav/home_tab.dart';
 import 'core/nav/ka_nav_bar.dart';
 import 'core/theme/app_icons.dart';
+import 'core/theme/ka_theme.dart';
+import 'core/ui/ka_ui.dart';
 import 'core/window/live_resize.dart';
 import 'features/home_widget/home_widget_sync.dart';
 import 'features/library/incoming_files.dart';
@@ -150,6 +152,18 @@ class HomeShell extends ConsumerWidget {
                             child: pages,
                           );
                         },
+                      ),
+                    ),
+                    // Content dissolves into the canvas as it nears the
+                    // bar, instead of running hard into the glass.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: navClearance + 28,
+                      child: KaEdgeFade(
+                        color: KaTheme.of(context).canvas,
+                        solid: 0.3,
                       ),
                     ),
                     miniPlayer,

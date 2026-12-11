@@ -13,6 +13,7 @@ import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
+import '../../core/widgets/ka_page.dart' show KaLargeTitle;
 import '../../core/window/live_resize.dart';
 import '../../core/widgets/ka_dialog.dart';
 import '../../data/db/app_database.dart';
@@ -257,27 +258,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         return [
           if (resume != null)
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(gutter, 6, gutter, 6),
+              padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 6),
               sliver: SliverToBoxAdapter(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: ContinueReadingCard(book: resume),
+                child: KaEntrance(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: ContinueReadingCard(book: resume),
+                    ),
                   ),
                 ),
               ),
             ),
           if (inProgress.isNotEmpty)
             SliverPadding(
-              padding: const EdgeInsets.only(top: KaSpace.section),
+              padding: const EdgeInsets.only(top: KaSpace.section + 8),
               sliver: SliverToBoxAdapter(
-                child: BookShelf(
-                  title: l10n.uxShelfInProgress,
-                  books: inProgress,
-                  gutter: gutter,
-                  showProgress: true,
-                  onOpen: (b) => openShelfBook(context, b),
+                child: KaEntrance(
+                  index: 2,
+                  child: BookShelf(
+                    title: l10n.uxShelfInProgress,
+                    books: inProgress,
+                    gutter: gutter,
+                    showProgress: true,
+                    onOpen: (b) => openShelfBook(context, b),
+                  ),
                 ),
               ),
             ),
@@ -285,11 +291,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             SliverPadding(
               padding: const EdgeInsets.only(top: KaSpace.section),
               sliver: SliverToBoxAdapter(
-                child: BookShelf(
-                  title: l10n.uxShelfRecentlyAdded,
-                  books: recent,
-                  gutter: gutter,
-                  onOpen: openDetail,
+                child: KaEntrance(
+                  index: 4,
+                  child: BookShelf(
+                    title: l10n.uxShelfRecentlyAdded,
+                    books: recent,
+                    gutter: gutter,
+                    onOpen: openDetail,
+                  ),
                 ),
               ),
             ),
@@ -378,8 +387,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ],
     );
 
+    final shelf = books.value;
+    final ambienceBook = shelf == null || shelf.isEmpty
+        ? null
+        : (continueReadingBook(shelf) ?? shelf.first);
     final content = Stack(
       children: [
+        // The stage light, behind everything (see [LibraryAmbience]).
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: LibraryAmbience(
+            book: selectedCollection == null ? ambienceBook : null,
+            scroll: _scroll,
+            height: topInset + 560,
+          ),
+        ),
         Positioned.fill(child: scrollView),
         Positioned(
           left: 0,
@@ -431,8 +455,42 @@ class _LargeTitleHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final scaler = MediaQuery.textScalerOf(context);
+    // Large text: the title gets its own line below the actions (and may
+    // wrap) instead of being cut to "Libr…" beside them.
+    final roomy = scaler.scale(10) <= 13;
+    // The same signed title as every other top-level page (Stats,
+    // Settings): Fraunces and the accent pivot dot. It wraps rather than
+    // being cut short with large text.
+    final title = MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: scaler.clamp(maxScaleFactor: 1.6)),
+      child: KaLargeTitle(title: l10n.lib2LibraryTitle),
+    );
+    final actions = <Widget>[
+      if (!desktop) const StreakBadge(),
+      const _SortButton(),
+      Builder(
+        builder: (anchor) => KaIconButton(
+          icon: context.icons.add,
+          tooltip: l10n.lib2AddBook,
+          onPressed: () => _startImport(anchor, ref),
+        ),
+      ),
+      if (showSettings)
+        KaIconButton(
+          icon: context.icons.tune,
+          tooltip: l10n.settings,
+          onPressed: () {
+            Haptics.tap();
+            Navigator.of(
+              context,
+            ).push(KaPageRoute(builder: (_) => const SettingsScreen()));
+          },
+        ),
+    ];
     return Padding(
       padding: EdgeInsets.fromLTRB(
         gutter,
@@ -440,43 +498,24 @@ class _LargeTitleHeader extends ConsumerWidget {
         gutter - 6,
         desktop ? 10 : 8,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.lib2LibraryTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka
-                    .display(size: desktop ? 32 : 34, weight: FontWeight.w600)
-                    .copyWith(letterSpacing: -0.5),
-              ),
+      child: roomy
+          ? Row(
+              children: [
+                Expanded(child: title),
+                ...actions,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: actions,
+                ),
+                const SizedBox(height: 4),
+                Padding(padding: const EdgeInsets.only(right: 6), child: title),
+              ],
             ),
-          ),
-          if (!desktop) const StreakBadge(),
-          const _SortButton(),
-          Builder(
-            builder: (anchor) => KaIconButton(
-              icon: context.icons.add,
-              tooltip: l10n.lib2AddBook,
-              onPressed: () => _startImport(anchor, ref),
-            ),
-          ),
-          if (showSettings)
-            KaIconButton(
-              icon: context.icons.tune,
-              tooltip: l10n.settings,
-              onPressed: () {
-                Haptics.tap();
-                Navigator.of(
-                  context,
-                ).push(KaPageRoute(builder: (_) => const SettingsScreen()));
-              },
-            ),
-        ],
-      ),
     );
   }
 }
@@ -505,10 +544,11 @@ class _CompactBar extends StatelessWidget {
           ignoring: t < 1,
           child: Opacity(
             opacity: t,
-            child: KaGlass(
+            child: KaGlass.recipe(
+              KaGlassRecipe.bar,
+              ka: ka,
               border: false,
               tint: ka.canvas,
-              opacity: 0.82,
               child: Container(
                 height: topInset + 48,
                 padding: EdgeInsets.only(top: topInset),
@@ -540,27 +580,8 @@ class _ShelfHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Flexible(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ka.ui(size: 20, weight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          l10n.lib2BookCount(count),
-          style: ka.ui(size: 14, color: ka.inkMuted),
-        ),
-      ],
-    );
+    return KaSectionHeader(title: name, detail: l10n.lib2BookCount(count));
   }
 }
 
@@ -1239,7 +1260,7 @@ class _BookGridState extends ConsumerState<_BookGrid>
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             crossAxisSpacing: gap,
-            mainAxisSpacing: desktop ? 34 : 28,
+            mainAxisSpacing: desktop ? 30 : 22,
             mainAxisExtent: w * 1.5 + caption,
           ),
           itemCount: widget.books.length,

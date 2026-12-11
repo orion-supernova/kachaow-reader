@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/ka_theme.dart';
+
 /// Hand-painted stat visuals in the app's gauge language (see the reader's
 /// speedometer): rounded strokes, quiet scaffolding, a single accent,
 /// ink-token text. All painters compare the scalar fields they use in
@@ -243,40 +245,50 @@ class BarChartPainter extends CustomPainter {
       tp.dispose();
     }
 
-    // Dashed goal line over the bars, labelled at its end.
+    // Dashed goal line across the bars, its label a small accent tab
+    // sitting on the line at the leading end — drawn over the bars, so it
+    // stays legible whatever is underneath (it used to tuck under today's
+    // bar at the far end).
     if (goalSeconds > 0 && maxSeconds > 0 && !ghost) {
       final y = baseline - (goalSeconds / maxSeconds) * usable;
-      double end = size.width;
-      TextPainter? label;
-      if (goalLabel != null) {
-        label = TextPainter(
-          text: TextSpan(
-            text: goalLabel,
-            style: labelStyle.copyWith(color: accent),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        end = size.width - label.width - 6;
-      }
       final dash = Paint()
         ..color = accent.withValues(alpha: 0.55)
         ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round;
       const dashW = 4.0, dashGap = 4.0;
       var x = 0.0;
-      while (x < end) {
+      while (x < size.width) {
         canvas.drawLine(
           Offset(x, y),
-          Offset(math.min(x + dashW, end), y),
+          Offset(math.min(x + dashW, size.width), y),
           dash,
         );
         x += dashW + dashGap;
       }
-      if (label != null) {
-        label.paint(
-          canvas,
-          Offset(size.width - label.width, y - label.height / 2),
+      if (goalLabel != null) {
+        final label = TextPainter(
+          text: TextSpan(
+            text: goalLabel,
+            style: labelStyle.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: (labelStyle.fontSize ?? 12) * 0.9,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        const padX = 5.0, padY = 1.5;
+        final tab = RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            0,
+            y - label.height - padY * 2 - 2,
+            label.width + padX * 2,
+            label.height + padY * 2,
+          ),
+          const Radius.circular(5),
         );
+        canvas.drawRRect(tab, Paint()..color = KaTheme.accentFillFor(accent));
+        label.paint(canvas, Offset(padX, tab.top + padY));
         label.dispose();
       }
     }

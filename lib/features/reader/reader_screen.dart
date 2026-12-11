@@ -69,6 +69,7 @@ import '../ask/ask_sheet.dart' show openAskSheet;
 import 'sentence_flash_view.dart';
 import 'sentence_window.dart';
 import 'session_recorder.dart';
+import 'speed_stage.dart';
 import 'sleep_timer.dart';
 import 'tts_service.dart';
 import '../player/reader_dock.dart';
@@ -849,13 +850,21 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             book: widget.book,
             bottomInset: _bottomChrome,
           )
-        : ReaderGestureLayer(
-            controller: _controller,
-            positionLocked: _positionLocked,
-            onOpenBook: _openBook,
-            positionGesturesEnabled: positionGesturesEnabled,
-            onPositionJump: _showUndo,
-            child: SafeArea(child: _buildStage(settings, ka)),
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              // The single word's spotlight, edge to edge under the bars.
+              if (settings.kaChaowStyle != KaChaowStyle.sentence)
+                const SpeedStageLight(axisFraction: kOrpAxisFraction),
+              ReaderGestureLayer(
+                controller: _controller,
+                positionLocked: _positionLocked,
+                onOpenBook: _openBook,
+                positionGesturesEnabled: positionGesturesEnabled,
+                onPositionJump: _showUndo,
+                child: SafeArea(child: _buildStage(settings, ka)),
+              ),
+            ],
           );
 
     // Where the floating pills (undo, now reading) clear the bottom chrome
@@ -960,13 +969,15 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
           children: [
             // Base layer: the reading stage fills the screen. Mode switches
             // cross-fade in place — no translation, so surfaces never shift.
+            // The incoming Speed or Listen stage settles from a hair
+            // smaller (a focus pull), so changing modes feels like the same
+            // book coming into focus another way, not a new screen sliding
+            // in. Book pages only fade: their position handoff (Scroll ⇄
+            // Pages) reads line positions on screen, which a scale would
+            // skew.
             Positioned.fill(
-              child: AnimatedSwitcher(
-                duration: KaMotion.duration(context, KaMotion.base),
-                switchInCurve: KaMotion.standard,
-                switchOutCurve: KaMotion.exit,
-                transitionBuilder: (child, anim) =>
-                    FadeTransition(opacity: anim, child: child),
+              child: KaFadeThrough(
+                scale: isNormal || isBook ? 1 : 0.985,
                 child: SizedBox.expand(
                   // One key per surface type. The two flash modes share a
                   // stage, and the two BOOK surfaces share a key on purpose:
@@ -1065,6 +1076,19 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                     onOpen: () => _showSearch(query: _highlightQuery),
                     onClear: _clearSearchHighlight,
                   ),
+                ),
+              ),
+            // Speed playing with its chrome away: the distance travelled as
+            // one hairline along the bottom edge.
+            if (!isNormal && !isBook && !isAudio)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: safeBottom > 0 ? safeBottom - 10 : 0,
+                child: StageProgressLine(
+                  position: _controller.currentIndex,
+                  length: _controller.tokens.length,
+                  visible: !chromeVisible && playing,
                 ),
               ),
             // Top: one quiet title line where the page prints its head —
@@ -1961,19 +1985,24 @@ class _ChromeOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final reduce = KaMotion.reduced(context);
+    // Summoned a touch slower than it leaves: arriving chrome glides in on
+    // the emphasized curve, departing chrome melts away quickly.
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedSlide(
         offset: visible || reduce
             ? Offset.zero
             : Offset(0, fromTop ? -0.18 : 0.18),
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
+        duration: visible ? KaMotion.chromeIn : KaMotion.chromeOut,
+        curve: visible ? KaMotion.emphasized : KaMotion.exit,
         child: AnimatedOpacity(
           opacity: visible ? 1 : 0,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+          duration: KaMotion.duration(
+            context,
+            visible ? KaMotion.chromeIn : KaMotion.chromeOut,
+          ),
+          curve: visible ? KaMotion.standard : Curves.easeIn,
           child: child,
         ),
       ),

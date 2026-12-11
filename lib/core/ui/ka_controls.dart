@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../haptics.dart';
 import '../theme/ka_theme.dart';
+import '../theme/ka_tokens.dart';
 import 'ka_a11y.dart';
 import 'ka_pressable.dart';
 
@@ -398,8 +399,13 @@ class KaSegmented<T> extends StatelessWidget {
     final trackColor = dark
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.06);
+    // Dark: a lit pane of the raised surface (a white wash reads grey and
+    // flat); light: paper white with a soft lift.
     final thumbColor = dark
-        ? Colors.white.withValues(alpha: 0.18)
+        ? Color.alphaBlend(
+            Colors.white.withValues(alpha: 0.1),
+            ka.surfaceRaised,
+          )
         : Colors.white;
     var index = options.indexWhere((o) => o.$1 == value);
     if (index < 0) index = 0;
@@ -425,10 +431,8 @@ class KaSegmented<T> extends StatelessWidget {
                 child: Stack(
                   children: [
                     AnimatedPositioned(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
+                      duration: KaMotion.duration(context, KaMotion.slow),
+                      curve: KaMotion.glide,
                       left: segW * index,
                       top: 0,
                       bottom: 0,
@@ -437,6 +441,12 @@ class KaSegmented<T> extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: thumbColor,
                           borderRadius: BorderRadius.circular(height / 2.6 - 2),
+                          border: dark
+                              ? Border.all(
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                  width: 0.6,
+                                )
+                              : null,
                           boxShadow: dark
                               ? null
                               : const [
@@ -619,15 +629,21 @@ class KaButton extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: large ? 26 : 18),
               decoration: BoxDecoration(
                 color: bg,
+                // The primary action is lit from above: the fill settles a
+                // shade deeper toward its foot, so it reads as a pressable
+                // object, not a printed stripe. It only ever darkens from
+                // [accentFill], so white text keeps AA everywhere on it.
+                gradient: style == KaButtonStyle.primary
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [bg, bg, Color.lerp(bg, Colors.black, 0.1)!],
+                        stops: const [0, 0.4, 1],
+                      )
+                    : null,
                 borderRadius: BorderRadius.circular(h / 2),
-                boxShadow: style == KaButtonStyle.primary && !dark
-                    ? [
-                        BoxShadow(
-                          color: ka.accent.withValues(alpha: 0.28),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ]
+                boxShadow: style == KaButtonStyle.primary
+                    ? KaShadows.glow(ka.accent, strength: dark ? 0.55 : 0.85)
                     : null,
               ),
               child: content,

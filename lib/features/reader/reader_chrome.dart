@@ -116,23 +116,34 @@ class ReaderTitleLine extends StatelessWidget {
     final hasButtons = leading != null || trailing.isNotEmpty;
     // Buttons sit close to the edges; a bare title keeps the page margin.
     final edge = hasButtons ? 10.0 : 28.0;
+    // Solid over the page's own running head, then an eased melt into the
+    // page (no visible edge where the chrome ends and the paper begins).
+    const melt = 30.0;
+    final solid =
+        (pad.top + kBookHeaderBand) / (pad.top + kBookHeaderBand + melt);
     final scrim = IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [paper, paper, paper.withValues(alpha: 0)],
-            // Solid over the page's own running head, then a short fade
-            // into the page.
+            colors: [
+              paper,
+              paper,
+              paper.withValues(alpha: 0.8),
+              paper.withValues(alpha: 0.35),
+              paper.withValues(alpha: 0),
+            ],
             stops: [
               0,
-              (pad.top + kBookHeaderBand) / (pad.top + kBookHeaderBand + 14),
+              solid,
+              solid + (1 - solid) * 0.3,
+              solid + (1 - solid) * 0.65,
               1,
             ],
           ),
         ),
-        child: SizedBox(height: pad.top + kBookHeaderBand + 14),
+        child: SizedBox(height: pad.top + kBookHeaderBand + melt),
       ),
     );
     final line = IgnorePointer(
@@ -1540,10 +1551,10 @@ class _ReaderControlsState extends State<ReaderControls> {
                       size: 38,
                       iconSize: 17,
                       onPressed: () {
-                        Haptics.tick();
-                        controller.setTargetWpm(
-                          wpm - controller.settings.wpmStep,
-                        );
+                        final next = wpm - controller.settings.wpmStep;
+                        // The slowest pace is felt, not just seen.
+                        next <= _minWpm ? Haptics.boundary() : Haptics.tick();
+                        controller.setTargetWpm(next);
                       },
                     ),
                     // Large text shrinks the figure to the room between the
@@ -1562,10 +1573,9 @@ class _ReaderControlsState extends State<ReaderControls> {
                       size: 38,
                       iconSize: 17,
                       onPressed: () {
-                        Haptics.tick();
-                        controller.setTargetWpm(
-                          wpm + controller.settings.wpmStep,
-                        );
+                        final next = wpm + controller.settings.wpmStep;
+                        next >= _maxWpm ? Haptics.boundary() : Haptics.tick();
+                        controller.setTargetWpm(next);
                       },
                     ),
                   ],

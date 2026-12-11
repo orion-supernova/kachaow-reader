@@ -1,14 +1,19 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
 import '../theme/ka_theme.dart';
+import '../theme/ka_tokens.dart';
 import 'ka_pressable.dart';
 
 /// Frosted glass: a backdrop blur under a translucent tint of the canvas
-/// and a hairline edge. For chrome that floats over content (the tab bar,
-/// the reader's bars, toolbars over scrolling lists).
+/// and a rim that catches the light — brighter along the top edge, fading
+/// to a hairline at the bottom — so the pane reads as a material with a
+/// thickness, not a flat cut-out. For chrome that floats over content (the
+/// tab bar, the reader's bars, toolbars over scrolling lists). See
+/// [KaGlassRecipe] for the standard blur / opacity pairs.
 class KaGlass extends StatelessWidget {
   const KaGlass({
     super.key,
@@ -20,6 +25,19 @@ class KaGlass extends StatelessWidget {
     this.border = true,
     this.shadow = false,
   });
+
+  /// Glass made to a [recipe].
+  KaGlass.recipe(
+    KaGlassRecipe recipe, {
+    super.key,
+    required KaTheme ka,
+    required this.child,
+    this.borderRadius = BorderRadius.zero,
+    this.tint,
+    this.border = true,
+    this.shadow = false,
+  }) : opacity = recipe.opacity(ka),
+       blur = recipe.blur;
 
   final Widget child;
   final BorderRadius borderRadius;
@@ -41,39 +59,66 @@ class KaGlass extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: shadow
-            ? [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
-                  blurRadius: 30,
-                  offset: const Offset(0, 10),
-                ),
-              ]
-            : null,
+        boxShadow: shadow ? KaShadows.of(ka, KaElevation.floating) : null,
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
         child: BackdropFilter(
           filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: base.withValues(alpha: opacity),
-              borderRadius: borderRadius,
-              border: border
-                  ? Border.all(
-                      color: dark
-                          ? Colors.white.withValues(alpha: 0.09)
-                          : Colors.black.withValues(alpha: 0.07),
-                      width: 0.6,
-                    )
-                  : null,
+          child: CustomPaint(
+            foregroundPainter: border
+                ? _GlassRimPainter(radius: borderRadius, dark: dark)
+                : null,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: base.withValues(alpha: opacity),
+                borderRadius: borderRadius,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         ),
       ),
     );
   }
+}
+
+/// The glass pane's rim: a hairline stroked with a vertical gradient, lit
+/// at the top edge (where light would catch a sheet of glass) and settling
+/// into a plain hairline below.
+class _GlassRimPainter extends CustomPainter {
+  _GlassRimPainter({required this.radius, required this.dark});
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    const w = 0.8;
+    final rect = (Offset.zero & size).deflate(w / 2);
+    final rrect = radius.toRRect(rect);
+    final top = dark
+        ? Colors.white.withValues(alpha: 0.2)
+        : Colors.white.withValues(alpha: 0.95);
+    final rest = dark
+        ? Colors.white.withValues(alpha: 0.07)
+        : Colors.black.withValues(alpha: 0.07);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [top, rest, rest],
+        stops: [0, math.min(1, 22 / size.height), 1],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(_GlassRimPainter old) =>
+      old.radius != radius || old.dark != dark;
 }
 
 /// A grouped list in the Apple "inset grouped" manner: an optional small
@@ -288,17 +333,24 @@ Future<T?> showKaSheet<T>(
   Color? barrierColor,
 }) {
   final ka = KaTheme.of(context);
+  final reduce = KaMotion.reduced(context);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: scrollControlled,
     useSafeArea: true,
     showDragHandle: false,
     backgroundColor: ka.surfaceRaised,
-    barrierColor:
-        barrierColor ??
-        Colors.black.withValues(
-          alpha: ka.brightness == Brightness.dark ? 0.5 : 0.22,
-        ),
+    // Sheets rise on the emphasized curve (quick start, long glide) and
+    // drop away faster than they came; under reduce motion they appear.
+    sheetAnimationStyle: reduce
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: KaMotion.page,
+            reverseDuration: KaMotion.base,
+            curve: KaMotion.emphasized,
+            reverseCurve: KaMotion.exit,
+          ),
+    barrierColor: barrierColor ?? ka.scrim,
     constraints: BoxConstraints(
       maxWidth: 640,
       maxHeight: MediaQuery.sizeOf(context).height * maxHeightFraction,

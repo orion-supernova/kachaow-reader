@@ -5,14 +5,18 @@ import 'package:flutter/material.dart';
 
 import '../constants.dart';
 import '../theme/ka_theme.dart';
+import '../theme/ka_tokens.dart';
 import '../ui/ka_a11y.dart';
+import '../ui/ka_ambient.dart';
 import 'ka_back_button.dart';
 
 /// The page frame for the shell's screens (Settings and its sub-pages,
 /// Stats): a large editorial title signed with the accent "pivot" dot, a
 /// slim bar that frosts over the content and picks up the small title once
 /// the large one scrolls away, and a content column capped at [maxWidth] on
-/// wide windows.
+/// wide windows. A faint stage light of the accent pools behind the title
+/// (the same light the library draws from a book's cover), so every top
+/// level page shares one atmosphere.
 ///
 /// The back button appears whenever the route can pop. Bottom padding
 /// follows the media padding, which inside the home shell already includes
@@ -26,7 +30,11 @@ class KaPage extends StatefulWidget {
     this.actions = const [],
     this.intro,
     this.maxWidth = 720,
+    this.ambient,
   });
+
+  /// The colour of the light behind the title; the accent by default.
+  final Color? ambient;
 
   final String title;
 
@@ -59,9 +67,17 @@ class KaPage extends StatefulWidget {
 
 class _KaPageState extends State<KaPage> {
   bool _compact = false;
+  final _offset = ValueNotifier<double>(0);
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
 
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    _offset.value = n.metrics.pixels;
     final compact = n.metrics.pixels > 46;
     if (compact != _compact) setState(() => _compact = compact);
     return false;
@@ -131,10 +147,15 @@ class _KaPageState extends State<KaPage> {
                   : Duration.zero,
               child: ClipRect(
                 child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  filter: ui.ImageFilter.blur(
+                    sigmaX: KaGlassRecipe.bar.blur,
+                    sigmaY: KaGlassRecipe.bar.blur,
+                  ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: ka.canvas.withValues(alpha: 0.78),
+                      color: ka.canvas.withValues(
+                        alpha: KaGlassRecipe.bar.opacity(ka),
+                      ),
                       border: Border(
                         bottom: BorderSide(color: ka.hairline, width: 0.6),
                       ),
@@ -182,10 +203,37 @@ class _KaPageState extends State<KaPage> {
       ),
     );
 
+    const glowHeight = 380.0;
+    final glow = Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: top + glowHeight,
+      child: ValueListenableBuilder<double>(
+        valueListenable: _offset,
+        builder: (context, o, child) {
+          final d = o.clamp(0.0, glowHeight);
+          return Opacity(
+            opacity: 1 - d / glowHeight,
+            child: Transform.translate(
+              offset: Offset(0, -d * 0.35),
+              child: child,
+            ),
+          );
+        },
+        child: KaAmbientGlow(
+          color: KaAmbientGlow.lightFor(widget.ambient ?? ka.accent, ka),
+          intensity: ka.isDark ? 0.42 : 0.3,
+          focus: const Alignment(-0.8, -0.6),
+        ),
+      ),
+    );
+
     return Scaffold(
       backgroundColor: ka.canvas,
       body: Stack(
         children: [
+          glow,
           Positioned.fill(child: scroll),
           Positioned(left: 0, right: 0, top: 0, child: bar),
         ],
