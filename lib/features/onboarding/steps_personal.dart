@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
+import '../../core/pro/pro.dart';
+import '../../core/pro/typography_tiers.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
@@ -14,6 +16,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../library/import_flow.dart';
+import '../pro/pro_badge.dart';
 import '../pro/pro_glyphs.dart';
 import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 
@@ -172,6 +175,7 @@ class LookStep extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final ka = KaTheme.of(context);
     final s = ref.watch(settingsProvider);
+    final pro = ref.watch(proStatusProvider);
     void update(AppSettings Function(AppSettings) f) =>
         ref.read(settingsProvider.notifier).update(f);
     final look = PreviewLook(s);
@@ -253,18 +257,22 @@ class LookStep extends ConsumerWidget {
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               children: [
+                // The free pages only: no paywall in the middle of
+                // onboarding. A Pro user (redoing it) sees them all.
                 for (final id in PageThemeId.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: _PageSwatch(
-                      key: ValueKey('ob-page-${id.name}'),
-                      id: id,
-                      base: KaTheme.forId(s.themeId),
-                      selected: s.pageTheme == id,
-                      label: pageThemeLabel(l10n, id),
-                      onTap: () => update((x) => x.copyWith(pageTheme: id)),
+                  if (pro || !pageThemeIsPro(id))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: _PageSwatch(
+                        key: ValueKey('ob-page-${id.name}'),
+                        id: id,
+                        base: KaTheme.forId(s.themeId),
+                        selected: s.pageTheme == id,
+                        label: pageThemeLabel(l10n, id),
+                        pro: pageThemeIsPro(id),
+                        onTap: () => update((x) => x.copyWith(pageTheme: id)),
+                      ),
                     ),
-                  ),
               ],
             ),
           ),
@@ -331,6 +339,7 @@ class _PageSwatch extends StatelessWidget {
     required this.selected,
     required this.label,
     required this.onTap,
+    this.pro = false,
   });
 
   final PageThemeId id;
@@ -338,6 +347,9 @@ class _PageSwatch extends StatelessWidget {
   final bool selected;
   final String label;
   final VoidCallback onTap;
+
+  /// A Pro page (only offered to Pro users): carries the Pro badge.
+  final bool pro;
 
   @override
   Widget build(BuildContext context) {
@@ -368,13 +380,26 @@ class _PageSwatch extends StatelessWidget {
                 ),
               ),
               alignment: Alignment.center,
-              child: Text(
-                'Aa',
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 15,
-                  color: ink,
-                ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Center(
+                    child: Text(
+                      'Aa',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 15,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                  if (pro)
+                    const Positioned(
+                      top: 2,
+                      right: 2,
+                      child: ProBadge(compact: true),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 5),

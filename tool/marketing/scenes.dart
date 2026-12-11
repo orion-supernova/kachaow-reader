@@ -248,7 +248,7 @@ final scenes = <Scene>[
         locale,
         theme: KaThemeId.atelier,
         tweak: (s) =>
-            mode(ReaderMode.normal)(s).copyWith(pageTheme: PageThemeId.ivory),
+            mode(ReaderMode.normal)(s).copyWith(pageTheme: PageThemeId.sepia),
         at: chapterAt,
       );
       showAppearanceSheet(

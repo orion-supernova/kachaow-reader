@@ -19,6 +19,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
@@ -150,6 +151,8 @@ Future<_Rig> _boot(
       tokenCacheStoreProvider.overrideWithValue(_MemoryTokenCache(tokens)),
     ],
   );
+  // Every font and page theme renders (the Pro ones fall back otherwise).
+  container.read(proStatusProvider.notifier).set(true);
   container.read(settingsProvider.notifier).update((s) {
     final b = s.copyWith(
       themeId: theme,

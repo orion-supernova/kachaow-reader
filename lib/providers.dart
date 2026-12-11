@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/pro/pro.dart';
+import 'core/pro/typography_tiers.dart';
 import 'data/db/app_database.dart';
 import 'data/repositories/library_repository.dart';
 import 'data/repositories/settings_repository.dart';
@@ -80,19 +82,50 @@ final lastHighlightColorProvider =
       LastHighlightColorNotifier.new,
     );
 
+/// The app's settings, as they render.
+///
+/// [state] is what every surface reads: the saved settings, with a Pro font
+/// or page theme swapped for the default while Pro isn't active
+/// ([entitledTypography]). That fallback never overwrites the saved choice
+/// ([saved]), so a lapsed subscriber's font and page come back as soon as
+/// Pro does.
 class SettingsNotifier extends Notifier<AppSettings> {
+  late AppSettings _saved;
+
+  /// The settings as stored, before the Pro fallback.
+  AppSettings get saved => _saved;
+
   @override
   AppSettings build() {
-    final s = ref.read(settingsRepositoryProvider).load();
-    if (!s.followSystemLanguage) return s;
-    // "System default": start in the device's language.
-    final system = systemLanguageCode();
-    return s.localeCode == system ? s : s.copyWith(localeCode: system);
+    var s = ref.read(settingsRepositoryProvider).load();
+    if (s.followSystemLanguage) {
+      // "System default": start in the device's language.
+      final system = systemLanguageCode();
+      if (s.localeCode != system) s = s.copyWith(localeCode: system);
+    }
+    _saved = s;
+    ref.listen<bool>(
+      proStatusProvider,
+      (_, pro) => state = entitledTypography(_saved, pro: pro),
+    );
+    return entitledTypography(s, pro: ref.read(proStatusProvider));
   }
 
   void update(AppSettings Function(AppSettings) transform) {
-    state = transform(state);
-    ref.read(settingsRepositoryProvider).save(state);
+    final before = state;
+    final next = transform(before);
+    // A font or page the change didn't touch keeps its saved value (maybe
+    // a Pro choice hidden by the fallback); one it did set is taken.
+    _saved = next.copyWith(
+      readingFont: next.readingFont == before.readingFont
+          ? _saved.readingFont
+          : next.readingFont,
+      pageTheme: next.pageTheme == before.pageTheme
+          ? _saved.pageTheme
+          : next.pageTheme,
+    );
+    state = entitledTypography(_saved, pro: ref.read(proStatusProvider));
+    ref.read(settingsRepositoryProvider).save(_saved);
   }
 }
 
