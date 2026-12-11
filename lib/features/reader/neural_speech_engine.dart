@@ -104,7 +104,9 @@ class NeuralSpeechEngine
       }
       final client = await (_isolateFuture ??= SherpaTtsIsolate.spawn());
       if (_loadedKey != spec.loadKey) {
-        _prefetched.clear();
+        for (final p in List.of(_prefetched)) {
+          _drop(p);
+        }
         await client.load(spec);
         _loadedKey = spec.loadKey;
       }
@@ -150,22 +152,16 @@ class NeuralSpeechEngine
   @override
   Future<void> prefetch(String text, double rate) async {
     final spec = _spec;
-    final isolateFuture = _isolateFuture;
-    if (_unavailable || spec == null || isolateFuture == null) return;
+    if (_unavailable || spec == null || _isolateFuture == null) return;
     final speed = naturalSpeedForRate(rate);
     if (_findPrefetched(text, spec, speed) != null) return;
-    final entry = _Prefetched(
-      text,
-      spec,
-      speed,
-      isolateFuture.then((client) => _synthesize(client, spec, text, speed)),
-    );
+    final entry = _Prefetched(text, spec, speed, _schedule(text, spec, speed));
     _prefetched.add(entry);
     while (_prefetched.length > _maxPrefetched) {
-      _prefetched.removeAt(0);
+      _drop(_prefetched.first);
     }
     try {
-      await entry.audio;
+      await entry.job.future;
     } catch (_) {
       _prefetched.remove(entry);
     }
@@ -180,6 +176,54 @@ class NeuralSpeechEngine
       }
     }
     return null;
+  }
+
+  /// Synthesis jobs waiting for the isolate. The isolate runs one job at a
+  /// time and can't drop one it has been sent, so jobs wait HERE and are
+  /// sent one by one: stale lookahead can still be dropped, and the
+  /// sentence about to play jumps the queue.
+  final List<_SynthJob> _queue = [];
+  _SynthJob? _running;
+
+  _SynthJob _schedule(
+    String text,
+    SherpaModelSpec spec,
+    double speed, {
+    bool urgent = false,
+  }) {
+    final job = _SynthJob(text, spec, speed);
+    urgent ? _queue.insert(0, job) : _queue.add(job);
+    _pump();
+    return job;
+  }
+
+  void _promote(_SynthJob job) {
+    if (_queue.remove(job)) _queue.insert(0, job);
+  }
+
+  /// Forgets a lookahead entry; if its job hasn't reached the isolate yet,
+  /// it never will.
+  void _drop(_Prefetched entry) {
+    _prefetched.remove(entry);
+    if (_queue.remove(entry.job)) {
+      entry.job.completer.completeError(StateError('prefetch dropped'));
+    }
+  }
+
+  Future<void> _pump() async {
+    if (_running != null || _queue.isEmpty) return;
+    final job = _running = _queue.removeAt(0);
+    try {
+      final client = await _isolateFuture!;
+      job.completer.complete(
+        await _synthesize(client, job.spec, job.text, job.speed),
+      );
+    } catch (e, st) {
+      job.completer.completeError(e, st);
+    } finally {
+      _running = null;
+      unawaited(_pump());
+    }
   }
 
   /// Synthesizes and aligns: trimmed audio plus word marks read from the
@@ -217,16 +261,25 @@ class NeuralSpeechEngine
     try {
       final speed = naturalSpeedForRate(rate);
       final pre = _findPrefetched(text, spec, speed);
+      // Lookahead made for another speed or model is useless now: drop what
+      // hasn't started so it doesn't hold this sentence up (a speed change
+      // otherwise waited behind 2-3 stale syntheses).
+      for (final p in List.of(_prefetched)) {
+        if (!identical(p, pre) && (p.spec != spec || p.speed != speed)) {
+          _drop(p);
+        }
+      }
       AlignedSpeech aligned;
       if (pre != null) {
         _prefetched.remove(pre);
+        _promote(pre.job);
         try {
-          aligned = await pre.audio;
+          aligned = await pre.job.future;
         } catch (_) {
-          aligned = await _synthesize(await isolateFuture, spec, text, speed);
+          aligned = await _schedule(text, spec, speed, urgent: true).future;
         }
       } else {
-        aligned = await _synthesize(await isolateFuture, spec, text, speed);
+        aligned = await _schedule(text, spec, speed, urgent: true).future;
       }
       _synthSpeed = speed;
       if (gen != _generation) return false; // stopped mid-synthesis
@@ -308,14 +361,23 @@ class NeuralSpeechEngine
 }
 
 class _Prefetched {
-  _Prefetched(this.text, this.spec, this.speed, this.audio) {
+  _Prefetched(this.text, this.spec, this.speed, this.job);
+  final String text;
+  final SherpaModelSpec spec;
+  final double speed;
+  final _SynthJob job;
+}
+
+class _SynthJob {
+  _SynthJob(this.text, this.spec, this.speed) {
     // Failures surface to whoever awaits; never as an unhandled error.
-    audio.ignore();
+    completer.future.ignore();
   }
   final String text;
   final SherpaModelSpec spec;
   final double speed;
-  final Future<AlignedSpeech> audio;
+  final completer = Completer<AlignedSpeech>();
+  Future<AlignedSpeech> get future => completer.future;
 }
 
 final neuralSpeechEngineProvider = Provider<NeuralSpeechEngine>((ref) {
