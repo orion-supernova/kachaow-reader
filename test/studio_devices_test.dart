@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/features/audio/engines/elevenlabs/elevenlabs_auth.dart';
@@ -30,6 +31,8 @@ void main() {
     test('reads plan, tiers and minutes from the server', () {
       final q = TtsQuota.fromJson({
         'plan': 'lifetime',
+        'tier': 'pro',
+        'cloudAsk': {'limit': 0, 'used': 0, 'remaining': 0},
         'limit': 40000,
         'used': 4000,
         'remaining': 36000,
@@ -41,6 +44,9 @@ void main() {
         ],
       })!;
       expect(q.plan, ProPlan.lifetime);
+      expect(q.tier, ProTier.pro);
+      expect(q.cloudAsk!.limit, 0);
+      expect(q.creditsLeft, 40);
       expect(q.minutesLeft(StudioVoiceTier.standard), 40);
       expect(q.minutesLeft(StudioVoiceTier.premium), 20);
       expect(q.minutesTotal(StudioVoiceTier.standard), 44);

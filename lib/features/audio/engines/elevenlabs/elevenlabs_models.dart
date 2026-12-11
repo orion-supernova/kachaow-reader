@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../../core/pro/pro.dart';
 import 'elevenlabs_alignment.dart';
 
 /// Why a cloud-voice call failed, in the terms the UI needs.
@@ -168,8 +169,10 @@ class TtsQuota {
     required this.remaining,
     this.resetsAt,
     this.plan,
+    this.tier,
     this.charsPerMinute = defaultCharsPerMinute,
     this.weights = const {},
+    this.cloudAsk,
   });
 
   /// Characters of speech per minute (the server's `charsPerMinute`).
@@ -180,7 +183,16 @@ class TtsQuota {
   final int remaining;
   final DateTime? resetsAt;
   final ProPlan? plan;
+
+  /// Pro or Ultra, as the server sees the purchase.
+  final ProTier? tier;
   final int charsPerMinute;
+
+  /// This month's cloud Ask questions (Ultra; zero limit on Pro).
+  final CloudAskQuota? cloudAsk;
+
+  /// Credits left (one per Standard minute), to one decimal.
+  double get creditsLeft => (remaining / charsPerMinute * 10).floorToDouble() / 10;
 
   /// Credits per character, by tier (from the server; defaults otherwise).
   final Map<StudioVoiceTier, double> weights;
@@ -207,6 +219,8 @@ class TtsQuota {
           remaining: remaining,
           resetsAt: resetsAt ?? previous.resetsAt,
           plan: plan ?? previous.plan,
+          tier: tier ?? previous.tier,
+          cloudAsk: cloudAsk ?? previous.cloudAsk,
           charsPerMinute: weights.isEmpty
               ? previous.charsPerMinute
               : charsPerMinute,
@@ -240,9 +254,15 @@ class TtsQuota {
         'subscription' => ProPlan.subscription,
         _ => null,
       },
+      tier: switch (json['tier']) {
+        'ultra' => ProTier.ultra,
+        'pro' => ProTier.pro,
+        _ => null,
+      },
       charsPerMinute:
           (json['charsPerMinute'] as num?)?.toInt() ?? defaultCharsPerMinute,
       weights: weights,
+      cloudAsk: CloudAskQuota.fromJson(json['cloudAsk']),
     );
   }
 
@@ -257,6 +277,35 @@ class TtsQuota {
       used: int.tryParse(headers['x-quota-used'] ?? '') ?? limit - remaining,
       remaining: remaining,
       resetsAt: DateTime.tryParse(headers['x-quota-resets-at'] ?? ''),
+    );
+  }
+}
+
+/// The monthly cloud Ask counter (`cloudAsk` in `GET /quota`).
+class CloudAskQuota {
+  const CloudAskQuota({
+    required this.limit,
+    required this.used,
+    required this.remaining,
+    this.resetsAt,
+  });
+
+  final int limit;
+  final int used;
+  final int remaining;
+  final DateTime? resetsAt;
+
+  static CloudAskQuota? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final limit = (json['limit'] as num?)?.toInt();
+    if (limit == null) return null;
+    final used = (json['used'] as num?)?.toInt() ?? 0;
+    return CloudAskQuota(
+      limit: limit,
+      used: used,
+      remaining:
+          (json['remaining'] as num?)?.toInt() ?? (limit - used).clamp(0, limit),
+      resetsAt: DateTime.tryParse(json['resetsAt']?.toString() ?? ''),
     );
   }
 }

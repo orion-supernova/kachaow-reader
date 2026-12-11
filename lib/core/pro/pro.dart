@@ -14,11 +14,64 @@ import '../../providers.dart' show sharedPrefsProvider;
 /// product identifiers are [ProProductIds].
 const String kProEntitlement = 'pro';
 
+/// The Ultra entitlement: subscriptions only, with the large cloud
+/// allowances. Ultra products carry `pro` too, so Ultra includes Pro.
+const String kUltraEntitlement = 'ultra';
+
 /// Store product identifiers (identical on the App Store and Google Play).
 abstract final class ProProductIds {
   static const monthly = 'kachaow_pro_monthly';
   static const yearly = 'kachaow_pro_yearly';
   static const lifetime = 'kachaow_pro_lifetime';
+}
+
+/// Ultra store products (subscriptions only, never lifetime).
+abstract final class UltraProductIds {
+  static const monthly = 'kachaow_ultra_monthly';
+  static const yearly = 'kachaow_ultra_yearly';
+}
+
+/// What the reader has: nothing, Pro (monthly, yearly or lifetime) or
+/// Ultra (Pro plus the large cloud allowances). Features that differ by tier
+/// read [proTierProvider]; on/off Pro gates keep using [proStatusProvider].
+enum ProTier {
+  free,
+  pro,
+  ultra;
+
+  bool get isPro => this != ProTier.free;
+  bool get isUltra => this == ProTier.ultra;
+}
+
+/// SharedPreferences key of the last tier the store confirmed.
+const kProTierLastKnownKey = 'pro.lastKnownTier';
+
+/// The current tier, kept in step with [proStatusProvider] by
+/// `lib/features/pro/` (free until the store answers, or in tests).
+final proTierProvider = NotifierProvider<ProTierStatus, ProTier>(
+  ProTierStatus.new,
+);
+
+class ProTierStatus extends Notifier<ProTier> {
+  @override
+  ProTier build() {
+    final pro = ref.read(proStatusProvider);
+    if (!pro) return ProTier.free;
+    try {
+      final saved = ref.read(sharedPrefsProvider).getString(kProTierLastKnownKey);
+      return saved == ProTier.ultra.name ? ProTier.ultra : ProTier.pro;
+    } catch (_) {
+      return ProTier.pro;
+    }
+  }
+
+  /// Set by the purchases layer when the entitlements change.
+  void set(ProTier tier) {
+    state = tier;
+    try {
+      ref.read(sharedPrefsProvider).setString(kProTierLastKnownKey, tier.name);
+    } catch (_) {}
+  }
 }
 
 /// Features that can be gated behind Pro. Whether each is actually gated is

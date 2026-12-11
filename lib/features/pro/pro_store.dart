@@ -62,6 +62,13 @@ class ProStoreState {
 
   bool get isPro => debugOverride ?? entitlement.active;
 
+  /// Free, Pro or Ultra (a developer "Pro on" override means Pro).
+  ProTier get tier => !isPro
+      ? ProTier.free
+      : debugOverride == null && entitlement.ultra
+      ? ProTier.ultra
+      : ProTier.pro;
+
   ProPlan? plan(ProPlanKind kind) {
     for (final p in plans) {
       if (p.kind == kind) return p;
@@ -118,6 +125,9 @@ class ProStoreController extends Notifier<ProStoreState> {
     final status = ref.read(proStatusProvider);
     if (status != next.isPro) {
       ref.read(proStatusProvider.notifier).set(next.isPro);
+    }
+    if (ref.read(proTierProvider) != next.tier) {
+      ref.read(proTierProvider.notifier).set(next.tier);
     }
   }
 

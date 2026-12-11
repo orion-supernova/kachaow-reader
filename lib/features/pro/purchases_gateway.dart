@@ -107,11 +107,13 @@ class ProPlan {
 /// Where a Pro entitlement came from (decides "Manage subscription").
 enum ProStore { appStore, playStore, other }
 
-/// The `pro` entitlement as the store sees it.
+/// The `pro` entitlement as the store sees it (and whether `ultra` is
+/// active too).
 @immutable
 class ProEntitlement {
   const ProEntitlement({
     required this.active,
+    this.ultra = false,
     this.productId,
     this.willRenew = false,
     this.isTrial = false,
@@ -123,6 +125,9 @@ class ProEntitlement {
   static const none = ProEntitlement(active: false);
 
   final bool active;
+
+  /// The `ultra` entitlement is active (Ultra subscriptions also carry `pro`).
+  final bool ultra;
   final String? productId;
   final bool willRenew;
   final bool isTrial;
@@ -140,6 +145,7 @@ class ProEntitlement {
   bool operator ==(Object other) =>
       other is ProEntitlement &&
       other.active == active &&
+      other.ultra == ultra &&
       other.productId == productId &&
       other.willRenew == willRenew &&
       other.isTrial == isTrial &&
@@ -150,6 +156,7 @@ class ProEntitlement {
   @override
   int get hashCode => Object.hash(
     active,
+    ultra,
     productId,
     willRenew,
     isTrial,

@@ -211,12 +211,16 @@ class RevenueCatGateway implements PurchasesGateway {
   };
 
   static ProEntitlement _entitlementFrom(CustomerInfo info) {
-    final e = info.entitlements.all[kProEntitlement];
+    final ultra = info.entitlements.all[kUltraEntitlement];
+    final ultraActive = ultra != null && ultra.isActive;
+    // Ultra products carry `pro` too; prefer the Ultra entitlement's details.
+    final e = ultraActive ? ultra : info.entitlements.all[kProEntitlement];
     if (e == null || !e.isActive) {
       return ProEntitlement(active: false, managementUrl: info.managementURL);
     }
     return ProEntitlement(
       active: true,
+      ultra: ultraActive,
       productId: e.productIdentifier,
       willRenew: e.willRenew,
       isTrial: e.periodType == PeriodType.trial,

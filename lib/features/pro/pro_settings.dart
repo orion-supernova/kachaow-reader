@@ -12,7 +12,9 @@ import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_page.dart';
 import '../../l10n/app_localizations.dart';
+import '../audio/engines/elevenlabs/elevenlabs_auth.dart';
 import '../onboarding/onboarding_state.dart';
+import '../settings/voice_tiers/studio_devices_screen.dart';
 import 'paywall_screen.dart';
 import 'pro_actions.dart';
 import 'pro_badge.dart';
@@ -281,6 +283,17 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                 subtitle: l10n.ob4RestoreLine,
                 onTap: _restoring ? null : _restore,
               ),
+              // Studio Voices' soft device limit: see and free device slots.
+              if (pro && TtsProxyConfig.enabled)
+                KaListRow(
+                  key: const ValueKey('pro-devices'),
+                  leading: KaIconBadge(
+                    icon: KaGlyphs.headphonesFill,
+                    color: const Color(0xFF8A5CC7),
+                  ),
+                  title: l10n.devicesTitle,
+                  onTap: () => openStudioDevices(context),
+                ),
             ],
           ),
           KaGroup(
