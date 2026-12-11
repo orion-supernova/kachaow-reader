@@ -16,7 +16,7 @@ abstract final class TtsProxyConfig {
   /// Override per build: `--dart-define=TTS_PROXY_URL=https://…`.
   static const baseUrl = String.fromEnvironment(
     'TTS_PROXY_URL',
-    defaultValue: 'https://kachaow.walhallaa.com',
+    defaultValue: 'https://kachaow-api.walhallaa.com/v1',
   );
 
   /// Compile-time kill switch: `--dart-define=STUDIO_VOICES=false` builds
