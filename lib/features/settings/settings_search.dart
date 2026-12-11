@@ -155,12 +155,11 @@ class SettingsSearchField extends StatelessWidget {
   /// The keyboard's search key (after the keyboard is dropped).
   final ValueChanged<String>? onSubmitted;
 
-  static bool _apple(BuildContext context) => switch (Theme.of(
-    context,
-  ).platform) {
-    TargetPlatform.iOS || TargetPlatform.macOS => true,
-    _ => false,
-  };
+  static bool _apple(BuildContext context) =>
+      switch (Theme.of(context).platform) {
+        TargetPlatform.iOS || TargetPlatform.macOS => true,
+        _ => false,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -222,9 +221,7 @@ class SettingsSearchField extends StatelessWidget {
             haptic: false,
             hoverColor: Colors.transparent,
             child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: KaA11y.minTarget(context),
-              ),
+              constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),
               child: Padding(
                 padding: const EdgeInsets.only(left: 12, right: 2),
                 child: Center(
@@ -248,9 +245,7 @@ class SettingsSearchField extends StatelessWidget {
         children: [
           Expanded(child: field),
           AnimatedSize(
-            duration: animate
-                ? const Duration(milliseconds: 220)
-                : Duration.zero,
+            duration: animate ? KaMotion.settle : Duration.zero,
             curve: Curves.easeOutCubic,
             alignment: Alignment.centerLeft,
             child: cancel,
@@ -263,11 +258,7 @@ class SettingsSearchField extends StatelessWidget {
 
 /// The way out at the end of the field: the system close mark.
 class _RoundIconButton extends StatelessWidget {
-  const _RoundIconButton({
-    super.key,
-    required this.label,
-    required this.onTap,
-  });
+  const _RoundIconButton({super.key, required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
@@ -292,7 +283,7 @@ class _SettingsSpotlightState extends State<SettingsSpotlight>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: KaMotion.breath,
   );
 
   @override

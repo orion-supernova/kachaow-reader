@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -49,26 +48,22 @@ class SettingRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: ka.ui(size: 15.5, weight: FontWeight.w500)),
+        Text(label, style: ka.ui(size: 16, weight: FontWeight.w500)),
         if (hasDescription)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: KaSpace.xxs),
             child: Text(
               desc,
-              style: ka
-                  .ui(size: 12.5)
-                  .copyWith(color: ka.inkMuted, height: 1.3),
+              style: ka.ui(size: 13, color: ka.inkMuted).copyWith(height: 1.35),
             ),
           ),
       ],
     );
 
+    // Flush with the group's rules and header, like every KaListRow.
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        stacked ? 14 : 10,
-        16,
-        stacked ? 12 : 10,
+      padding: EdgeInsets.symmetric(
+        vertical: stacked ? KaSpace.m + 2 : KaSpace.m - 1,
       ),
       child: stacked
           ? Column(
@@ -163,9 +158,9 @@ class SettingSlider extends StatelessWidget {
               textAlign: TextAlign.right,
               maxLines: 1,
               softWrap: false,
-              style: ka
-                  .ui(size: 14, weight: FontWeight.w600, color: ka.inkMuted)
-                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+              style: ka.tabular(
+                ka.serif(size: 15, color: ka.inkMuted, style: FontStyle.italic),
+              ),
             ),
           ),
         ],
@@ -217,8 +212,8 @@ class SettingSegmented<T> extends StatelessWidget {
   }
 }
 
-/// Wrapping single-choice pills, in the same language as the library's
-/// collection chips: hairline outline at rest, accent fill when selected.
+/// Wrapping single choice for more options than fit as segments: the
+/// shared [KaChoiceWords] (small-caps words with the pivot dot).
 class SettingChoiceChips<T> extends StatelessWidget {
   const SettingChoiceChips({
     super.key,
@@ -232,55 +227,8 @@ class SettingChoiceChips<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final (v, l) in options)
-          Semantics(
-            button: true,
-            selected: v == value,
-            inMutuallyExclusiveGroup: true,
-            child: KaPressable(
-              haptic: false,
-              onTap: v == value
-                  ? null
-                  : () {
-                      Haptics.tick();
-                      onChanged(v);
-                    },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                curve: Curves.easeOut,
-                constraints: const BoxConstraints(minHeight: 40),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: v == value ? ka.accent : ka.fill,
-                  borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    l,
-                    style: ka
-                        .ui(
-                          size: 13,
-                          weight: v == value
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                        )
-                        .copyWith(color: v == value ? Colors.white : ka.ink),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      KaChoiceWords<T>(value: value, options: options, onChanged: onChanged);
 }
 
 /// A tappable row that opens something (a page, a sheet): label, optional
@@ -313,14 +261,17 @@ class SettingNavRow extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (value != null) ...[
-              Text(value!, style: ka.ui(size: 15, color: ka.inkMuted)),
-              const SizedBox(width: 6),
+              Text(
+                value!,
+                style: ka.serif(
+                  size: 15,
+                  color: ka.inkMuted,
+                  style: FontStyle.italic,
+                ),
+              ),
+              const SizedBox(width: KaSpace.s),
             ],
-            Icon(
-              context.icons.chevronRight,
-              size: 16,
-              color: ka.inkFaint.withValues(alpha: 0.7),
-            ),
+            Icon(context.icons.chevronRight, size: 14, color: ka.inkMuted),
           ],
         ),
       ),
@@ -342,9 +293,9 @@ class SettingValueRow extends StatelessWidget {
       label: label,
       child: SelectableText(
         value,
-        style: ka
-            .ui(size: 15, color: ka.inkMuted)
-            .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        style: ka.tabular(
+          ka.serif(size: 15, color: ka.inkMuted, style: FontStyle.italic),
+        ),
       ),
     );
   }

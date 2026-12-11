@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
+import '../../core/format/letter_case.dart';
+import '../../core/theme/ka_pro_tones.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
@@ -41,7 +45,7 @@ final proTierLevelProvider = Provider<ProTierLevel>((ref) {
 
 /// Ultra's own colour: a warm gold beside Ka-Chaow red, used only for
 /// marks and glows (never for text, so contrast never depends on it).
-const Color kUltraGold = Color(0xFFE2A84B);
+const Color kUltraGold = KaProTones.ultraGold;
 
 /// The plans of [tier], in the order the paywall lists them.
 List<ProPlanKind> planKindsOf(PaywallTier tier) => switch (tier) {
@@ -69,8 +73,9 @@ String tierName(AppLocalizations l10n, PaywallTier t) => switch (t) {
   PaywallTier.ultra => l10n.uxTierUltra,
 };
 
-/// The Pro / Ultra switch over the plans: a large two-way capsule; Ultra's
-/// side carries a gold spark.
+/// The Pro / Ultra switch over the plans: the two tiers as words with
+/// their seals, over a hairline; the pivot dot glides to sit under the
+/// chosen one (Ultra's in its gold).
 class PaywallTierSwitch extends StatelessWidget {
   const PaywallTierSwitch({
     super.key,
@@ -85,94 +90,88 @@ class PaywallTierSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    const h = 50.0;
+    final target = math.max(48.0, KaA11y.minTarget(context));
+    final index = PaywallTier.values.indexOf(value);
     return Semantics(
       label: l10n.uxTierPicker,
       container: true,
-      child: Container(
-        height: h,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: ka.fill,
-          borderRadius: BorderRadius.circular(h / 2),
-        ),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final half = c.maxWidth / 2;
-            return Stack(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final half = c.maxWidth / 2;
+          return SizedBox(
+            height: target + KaRules.dot,
+            child: Stack(
               children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: KaRules.dot / 2,
+                  child: const KaRule.hairline(),
+                ),
                 AnimatedPositioned(
                   duration: KaMotion.duration(context, KaMotion.slow),
-                  curve: KaMotion.emphasized,
-                  left: value == PaywallTier.pro ? 0 : half,
-                  top: 0,
+                  curve: KaMotion.glide,
+                  left: half * index + half / 2 - KaRules.dot / 2,
                   bottom: 0,
-                  width: half,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: ka.surfaceRaised,
-                      borderRadius: BorderRadius.circular(h / 2),
-                      border: value == PaywallTier.ultra
-                          ? Border.all(
-                              color: kUltraGold.withValues(alpha: 0.7),
-                              width: 1.2,
-                            )
-                          : null,
-                      boxShadow: KaShadows.card(ka),
-                    ),
+                  width: KaRules.dot,
+                  height: KaRules.dot,
+                  child: KaPivotDot(
+                    color: value == PaywallTier.ultra
+                        ? KaProTones.ultraGold
+                        : ka.accent,
                   ),
                 ),
-                Row(
-                  children: [
-                    for (final t in PaywallTier.values)
-                      Expanded(
-                        child: KaPressable(
-                          key: ValueKey('tier-${t.name}'),
-                          onTap: () {
-                            if (t == value) return;
-                            Haptics.tick();
-                            onChanged(t);
-                          },
-                          haptic: false,
-                          pressedScale: 0.96,
-                          selected: t == value,
-                          semanticLabel: tierName(l10n, t),
-                          hoverColor: Colors.transparent,
-                          child: Center(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                KaMark(
-                                  t == PaywallTier.pro
-                                      ? KaMarkKind.seal
-                                      : KaMarkKind.ultraSeal,
-                                  size: 18,
-                                  filled: t == value,
-                                  color: t == value ? ka.ink : ka.inkMuted,
-                                ),
-                                const SizedBox(width: 7),
-                                Text(
-                                  tierName(l10n, t),
-                                  maxLines: 1,
-                                  style: ka.ui(
-                                    size: 16,
-                                    weight: t == value
-                                        ? FontWeight.w700
-                                        : FontWeight.w600,
+                Positioned.fill(
+                  bottom: KaRules.dot,
+                  child: Row(
+                    children: [
+                      for (final t in PaywallTier.values)
+                        Expanded(
+                          child: KaPressable(
+                            key: ValueKey('tier-${t.name}'),
+                            onTap: () {
+                              if (t == value) return;
+                              Haptics.tick();
+                              onChanged(t);
+                            },
+                            haptic: false,
+                            pressedScale: 0.96,
+                            selected: t == value,
+                            semanticLabel: tierName(l10n, t),
+                            hoverColor: Colors.transparent,
+                            child: Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  KaMark(
+                                    t == PaywallTier.pro
+                                        ? KaMarkKind.seal
+                                        : KaMarkKind.ultraSeal,
+                                    size: 18,
+                                    filled: t == value,
                                     color: t == value ? ka.ink : ka.inkMuted,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: KaSpace.s),
+                                  Text(
+                                    context.upper(tierName(l10n, t)),
+                                    maxLines: 1,
+                                    style: ka.smallCaps(
+                                      size: 15,
+                                      color: t == value ? ka.ink : ka.inkMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -181,9 +180,10 @@ class PaywallTierSwitch extends StatelessWidget {
 /// One line of a tier's checklist.
 typedef _Feat = (IconData glyph, String text, bool strong, KaMarkKind? mark);
 
-/// What the chosen tier brings: a tagline and a checklist, cross-fading
-/// as the tier changes. Ultra opens with "Everything in Pro" and lists
-/// only what it adds.
+/// What the chosen tier brings, as a ruled panel: the tier's name in
+/// display type, its tagline as a margin note and the list of what it
+/// unlocks, each with its glyph and dot. Cross-fades as the tier changes.
+/// Ultra opens with "Everything in Pro" and lists only what it adds.
 class PaywallTierSummary extends StatelessWidget {
   const PaywallTierSummary({super.key, required this.tier});
 
@@ -207,7 +207,12 @@ class PaywallTierSummary extends StatelessWidget {
               ),
         ],
         PaywallTier.ultra => [
-          (KaGlyphs.sealCheckFill, l10n.uxFeatEverythingInPro, true, KaMarkKind.seal),
+          (
+            KaGlyphs.sealCheckFill,
+            l10n.uxFeatEverythingInPro,
+            true,
+            KaMarkKind.seal,
+          ),
           (KaGlyphs.speakerHighFill, l10n.uxFeatStudioHours, false, null),
           (KaGlyphs.fileTextFill, l10n.uxFeatAskCloud, false, KaMarkKind.ask),
         ],
@@ -218,79 +223,39 @@ class PaywallTierSummary extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final ultra = tier == PaywallTier.ultra;
-    final mark = ultra ? kUltraGold : ka.accent;
-    final body = Container(
+    final mark = ultra ? KaProTones.ultraGold : ka.accent;
+    final body = KaRuledPanel(
       key: ValueKey(tier),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(KaRadius.lg),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              mark.withValues(alpha: ka.isDark ? 0.14 : 0.08),
-              ka.surface,
-            ),
-            ka.surface,
-          ],
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                tierName(l10n, tier),
-                style: ka.title1.copyWith(fontSize: 24),
-              ),
+              Text(tierName(l10n, tier), style: ka.display(size: 28)),
               if (ultra) ...[
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: kUltraGold.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(KaRadius.pill),
-                  ),
-                  child: Text(
-                    l10n.uxUltraBadge,
-                    style: ka.ui(size: 11.5, weight: FontWeight.w700),
-                  ),
-                ),
+                const SizedBox(width: KaSpace.m),
+                KaTag(label: l10n.uxUltraBadge, tone: KaTagTone.neutral),
               ],
             ],
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: KaSpace.xxs),
           Text(
             ultra ? l10n.uxTierUltraTagline : l10n.uxTierProTagline,
-            style: ka.callout,
+            style: ka.marginNote,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: KaSpace.m),
           for (final (glyph, text, strong, drawn) in features(l10n, tier))
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: KaSpace.m),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: mark.withValues(alpha: ka.isDark ? 0.2 : 0.13),
-                      shape: BoxShape.circle,
-                    ),
-                    child: drawn != null
-                        ? Center(child: KaMark(drawn, size: 16, color: mark))
-                        : Icon(glyph, size: 14, color: mark),
-                  ),
-                  const SizedBox(width: 12),
+                  KaIconBadge(icon: glyph, mark: drawn, color: mark, size: 26),
+                  const SizedBox(width: KaSpace.m),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 3),
+                      padding: const EdgeInsets.only(top: KaSpace.xxs),
                       child: Text(
                         text,
                         style: ka.ui(
@@ -319,7 +284,9 @@ class PaywallTierSummary extends StatelessWidget {
   }
 }
 
-/// Pro and Ultra side by side, row by row.
+/// Pro and Ultra side by side, row by row, set as a ruled table: a dot
+/// where a tier includes something (in the tier's colour in the column
+/// you're looking at), a ring where it doesn't, words where it differs.
 class PaywallCompareTable extends StatelessWidget {
   const PaywallCompareTable({super.key, required this.highlight});
 
@@ -330,7 +297,7 @@ class PaywallCompareTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    // null = a check / a dash; a string = a value.
+    // A bool = included or not; a string = a value.
     final rows = <(String, Object, Object)>[
       (l10n.uxCmpStudio, l10n.uxCmpStudioPro, l10n.uxCmpStudioUltra),
       (l10n.uxCmpAsk, l10n.uxCmpOnDevice, l10n.uxCmpCloud),
@@ -338,163 +305,101 @@ class PaywallCompareTable extends StatelessWidget {
         if (f != ProFeature.elevenLabsVoices)
           (proFeatureCopy(l10n, f).title, true, true),
     ];
+    Color tone(PaywallTier t) =>
+        t == PaywallTier.ultra ? KaProTones.ultraGold : ka.accent;
     Widget cell(Object v, PaywallTier col) {
       final on = col == highlight;
       if (v is bool) {
         return Semantics(
           label: v ? l10n.uxCmpIncluded : l10n.uxCmpNotIncluded,
-          child: Icon(
-            v ? KaGlyphs.checkCircleFill : KaGlyphs.x,
-            size: v ? 18 : 14,
-            color: v
-                ? (col == PaywallTier.ultra ? kUltraGold : ka.accent)
-                : ka.inkFaint,
+          child: KaPivotDot(
+            size: KaRules.dot,
+            hollow: !v,
+            color: !v ? ka.inkFaint : (on ? tone(col) : ka.ink),
           ),
         );
       }
       return Text(
         v as String,
         textAlign: TextAlign.center,
-        style: ka.ui(
-          size: 12.5,
-          weight: on ? FontWeight.w700 : FontWeight.w500,
-          color: on ? ka.ink : ka.inkMuted,
-        ),
+        style: on
+            ? ka.serif(size: 13.5)
+            : ka.serif(size: 13.5, color: ka.inkMuted),
       );
     }
 
     const colW = 84.0;
     Widget header(PaywallTier t) => SizedBox(
       width: colW,
-      child: Text(
-        tierName(l10n, t),
-        textAlign: TextAlign.center,
-        style: ka.ui(
-          size: 13.5,
-          weight: FontWeight.w700,
-          color: t == highlight ? ka.ink : ka.inkMuted,
-        ),
+      child: Column(
+        children: [
+          Text(
+            context.upper(tierName(l10n, t)),
+            textAlign: TextAlign.center,
+            style: ka.smallCaps(
+              size: 13,
+              color: t == highlight ? ka.ink : ka.inkMuted,
+            ),
+          ),
+          const SizedBox(height: KaSpace.xs),
+          AnimatedOpacity(
+            opacity: t == highlight ? 1 : 0,
+            duration: KaMotion.duration(context, KaMotion.quick),
+            child: KaPivotDot(size: 5, color: tone(t)),
+          ),
+        ],
       ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text(l10n.uxCompareTitle, style: ka.title2),
-        ),
-        Container(
-          decoration: BoxDecoration(
-            color: ka.surface,
-            borderRadius: BorderRadius.circular(KaRadius.lg),
+          padding: const EdgeInsets.only(bottom: KaSpace.m),
+          child: Semantics(
+            header: true,
+            child: Text(l10n.uxCompareTitle, style: ka.display(size: 24)),
           ),
-          child: Stack(
-            children: [
-              // The highlighted column, washed.
-              Positioned(
-                top: 6,
-                bottom: 6,
-                right: highlight == PaywallTier.ultra ? 8 : 8 + colW,
-                width: colW,
-                child: AnimatedContainer(
-                  duration: KaMotion.duration(context, KaMotion.base),
-                  decoration: BoxDecoration(
-                    color:
-                        (highlight == PaywallTier.ultra
-                                ? kUltraGold
-                                : ka.accent)
-                            .withValues(alpha: ka.isDark ? 0.1 : 0.07),
-                    borderRadius: BorderRadius.circular(KaRadius.md),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(child: SizedBox()),
-                        header(PaywallTier.pro),
-                        header(PaywallTier.ultra),
-                      ],
+        ),
+        const KaRule.section(),
+        const SizedBox(height: KaSpace.m),
+        Row(
+          children: [
+            const Expanded(child: SizedBox()),
+            header(PaywallTier.pro),
+            header(PaywallTier.ultra),
+          ],
+        ),
+        for (final (i, (label, pro, ultra)) in rows.indexed) ...[
+          if (i > 0) const KaRule.hairline(),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: MergeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: KaSpace.s),
+                      child: Text(label, style: ka.serif(size: 15)),
                     ),
-                    const SizedBox(height: 6),
-                    for (final (i, (label, pro, ultra)) in rows.indexed)
-                      Container(
-                        constraints: const BoxConstraints(minHeight: 42),
-                        decoration: BoxDecoration(
-                          border: i == 0
-                              ? null
-                              : Border(
-                                  top: BorderSide(
-                                    color: ka.hairline.withValues(alpha: 0.6),
-                                    width: 0.6,
-                                  ),
-                                ),
-                        ),
-                        child: MergeSemantics(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  child: Text(
-                                    label,
-                                    style: ka.ui(
-                                      size: 14,
-                                      weight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(
-                                width: colW,
-                                child: Center(
-                                  child: cell(pro, PaywallTier.pro),
-                                ),
-                              ),
-                              SizedBox(
-                                width: colW,
-                                child: Center(
-                                  child: cell(ultra, PaywallTier.ultra),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                  ),
+                  SizedBox(
+                    width: colW,
+                    child: Center(child: cell(pro, PaywallTier.pro)),
+                  ),
+                  SizedBox(
+                    width: colW,
+                    child: Center(child: cell(ultra, PaywallTier.ultra)),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
+        const KaRule.hairline(),
         // The same promise as the Pro-only list: reading itself is free.
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(top: 1),
-                child: Icon(
-                  KaGlyphs.sealCheckFill,
-                  size: 15,
-                  color: Color(0xFF3B9878),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  l10n.ob4FreeStaysFree,
-                  style: ka.ui(size: 13, color: ka.inkMuted),
-                ),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.only(top: KaSpace.m),
+          child: KaMarginNote(l10n.ob4FreeStaysFree),
         ),
       ],
     );

@@ -47,6 +47,7 @@ import 'settings_search.dart';
 import 'settings_widgets.dart';
 import 'theme_picker.dart';
 import 'voice_settings_screen.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// The tunable areas of the app — focused screens, each grouping related
 /// knobs into labelled cards, so the index stays a short list and no screen
@@ -107,13 +108,13 @@ extension on SettingsCategory {
   /// One calm, distinct hue per category, tuned to sit well on both the
   /// warm Atelier paper and the dark identities.
   Color get hue => switch (this) {
-    SettingsCategory.reading => const Color(0xFFE0703F),
-    SettingsCategory.pages => const Color(0xFFC49230),
-    SettingsCategory.pacing => const Color(0xFF3B9878),
-    SettingsCategory.display => const Color(0xFF4A79CF),
-    SettingsCategory.audio => const Color(0xFF8C60C8),
-    SettingsCategory.wellbeing => const Color(0xFFD2577E),
-    SettingsCategory.about => const Color(0xFF7A828D),
+    SettingsCategory.reading => KaPigments.persimmon,
+    SettingsCategory.pages => KaPigments.ochre,
+    SettingsCategory.pacing => KaPigments.sea,
+    SettingsCategory.display => KaPigments.blue,
+    SettingsCategory.audio => KaPigments.violet,
+    SettingsCategory.wellbeing => KaPigments.rose,
+    SettingsCategory.about => KaPigments.slate,
   };
 }
 
@@ -182,11 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  List<Widget> _results(
-    BuildContext context,
-    AppLocalizations l10n,
-    String q,
-  ) {
+  List<Widget> _results(BuildContext context, AppLocalizations l10n, String q) {
     final hits = searchSettings<SettingsCategory>(
       settingsSearchIndex(l10n),
       q,
@@ -381,7 +378,7 @@ class _SettingsIndex extends ConsumerWidget {
               key: const ValueKey('settings-support-contact'),
               leading: KaIconBadge(
                 icon: KaGlyphs.envelopeSimpleFill,
-                color: const Color(0xFF4A79CF),
+                color: KaPigments.blue,
               ),
               title: l10n.contactUs,
               subtitle: l10n.contactUsDesc,
@@ -400,7 +397,7 @@ class _SettingsIndex extends ConsumerWidget {
             KaListRow(
               leading: KaIconBadge(
                 icon: KaGlyphs.shieldCheckFill,
-                color: const Color(0xFF3B9878),
+                color: KaPigments.sea,
               ),
               title: l10n.ob4Privacy,
               onTap: () => openProLink(context, ProLinks.privacy),
@@ -408,7 +405,7 @@ class _SettingsIndex extends ConsumerWidget {
             KaListRow(
               leading: KaIconBadge(
                 icon: KaGlyphs.fileTextFill,
-                color: const Color(0xFFC49230),
+                color: KaPigments.ochre,
               ),
               title: l10n.ob4Terms,
               onTap: () => openProLink(context, ProLinks.terms),
@@ -586,7 +583,7 @@ class _SettingsCategoryScreenState
         await Scrollable.ensureVisible(
           target,
           alignment: 0.3,
-          duration: Duration(milliseconds: reduce ? 0 : 380),
+          duration: reduce ? Duration.zero : KaMotion.slow,
           curve: Curves.easeOutCubic,
         );
         return;
@@ -623,7 +620,7 @@ class _SettingsCategoryScreenState
     if (burst) {
       _burstSnapshot ??= ref.read(settingsProvider);
       _burstTimer?.cancel();
-      _burstTimer = Timer(const Duration(milliseconds: 450), _commitBurst);
+      _burstTimer = Timer(KaMotion.dwell, _commitBurst);
       ref.read(settingsProvider.notifier).update(f);
     } else {
       _commitBurst(); // an open drag ends before a discrete change
@@ -717,9 +714,10 @@ class _SettingsCategoryScreenState
 
     return KaPage(
       title: widget.category.title(context),
+      // Every page opens with its own line, set as the page's intro.
       intro: widget.category == SettingsCategory.pacing
           ? l10n.uiPacingIntro
-          : null,
+          : widget.category.blurb(context),
       children: [
         SizedBox(key: _probeKey, height: preview != null ? 14 : 0),
         ?preview,
@@ -922,8 +920,9 @@ class _SettingsCategoryScreenState
           description: l10n.pv3PagesLinkDesc,
           onTap: () => Navigator.of(context).push(
             KaPageRoute(
-              builder: (_) =>
-                  const SettingsCategoryScreen(category: SettingsCategory.pages),
+              builder: (_) => const SettingsCategoryScreen(
+                category: SettingsCategory.pages,
+              ),
             ),
           ),
         ),
@@ -1308,10 +1307,8 @@ class _SettingsCategoryScreenState
             max: 2.5,
             divisions: 15,
             valueLabel: '${_dec(s.lengthMulLong, 2)}×',
-            onChanged: (v) => _pace(
-              PacingFocus.tricky,
-              (x) => x.copyWith(lengthMulLong: v),
-            ),
+            onChanged: (v) =>
+                _pace(PacingFocus.tricky, (x) => x.copyWith(lengthMulLong: v)),
           ),
           SettingSlider(
             label: l10n.nameNumberCare,
@@ -1321,10 +1318,8 @@ class _SettingsCategoryScreenState
             max: 2,
             divisions: 10,
             valueLabel: '${_dec(s.complexityMul, 2)}×',
-            onChanged: (v) => _pace(
-              PacingFocus.tricky,
-              (x) => x.copyWith(complexityMul: v),
-            ),
+            onChanged: (v) =>
+                _pace(PacingFocus.tricky, (x) => x.copyWith(complexityMul: v)),
           ),
         ],
       ),
@@ -1377,8 +1372,7 @@ class _SettingsCategoryScreenState
     AppLocalizations l10n,
   ) {
     // The flashed word's preview grows with the word-size slider.
-    final wordPreview =
-        16 + (s.readingFontSize - 28) / (80 - 28) * 22;
+    final wordPreview = 16 + (s.readingFontSize - 28) / (80 - 28) * 22;
     return [
       (
         null,
@@ -1625,9 +1619,9 @@ class _SettingsCategoryScreenState
         key: const ValueKey('settings-highlights-export'),
         label: l10n.hxSettingsRow,
         description: l10n.hxSettingsRowDesc,
-        onTap: () => Navigator.of(context).push(
-          KaPageRoute<void>(builder: (_) => const ExportSettingsScreen()),
-        ),
+        onTap: () => Navigator.of(
+          context,
+        ).push(KaPageRoute<void>(builder: (_) => const ExportSettingsScreen())),
       ),
       SettingNavRow(
         key: const ValueKey('settings-contact-us'),
@@ -1701,10 +1695,7 @@ class _PagePreview extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     // The shared live sample (page theme, font and every type knob). The
     // Line Guide has its own live preview in its group.
-    return TypographySample(
-      settings: s,
-      maxHeight: 200,
-    );
+    return TypographySample(settings: s, maxHeight: 200);
   }
 }
 
@@ -1756,7 +1747,7 @@ class _AdvancedToggle extends StatelessWidget {
           description: l10n.pv3AdvancedDesc,
           child: AnimatedRotation(
             turns: open ? 0.5 : 0,
-            duration: Duration(milliseconds: reduce ? 0 : 220),
+            duration: reduce ? Duration.zero : KaMotion.base,
             curve: Curves.easeOutCubic,
             child: Icon(
               context.icons.chevronDown,

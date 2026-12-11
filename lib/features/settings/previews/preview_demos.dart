@@ -232,7 +232,9 @@ class _PageTurnDemoState extends State<PageTurnDemo>
       _fingerFrom = _finger;
       if (_settleTo >= 1) Haptics.tick();
     }
-    _settle.duration = Duration(milliseconds: reduce ? 1 : 360);
+    _settle.duration = reduce
+        ? const Duration(microseconds: 1000)
+        : KaMotion.staggerMax;
     _settle.forward(from: 0);
   }
 
@@ -279,7 +281,7 @@ class _PageTurnDemoState extends State<PageTurnDemo>
                     _fingerFrom = _grab;
                     _settleFrom = 0;
                     _settleTo = 1;
-                    _settle.duration = const Duration(milliseconds: 600);
+                    _settle.duration = KaMotion.gridEntrance;
                     _settle.forward(from: 0);
                   },
                   child: PageTurnStage(
@@ -423,10 +425,7 @@ class _SpeedDemoState extends State<SpeedDemo>
                     right: 0,
                     bottom: 12,
                     child: Center(
-                      child: _PlayBadge(
-                        playing: _clock.playing,
-                        look: look,
-                      ),
+                      child: _PlayBadge(playing: _clock.playing, look: look),
                     ),
                   ),
                 ],
@@ -437,7 +436,10 @@ class _SpeedDemoState extends State<SpeedDemo>
         const SizedBox(height: 16),
         Row(
           children: [
-            Text(l10n.pv3Speed, style: ka.ui(size: 14, weight: FontWeight.w600)),
+            Text(
+              l10n.pv3Speed,
+              style: ka.ui(size: 14, weight: FontWeight.w600),
+            ),
             const Spacer(),
             Text(
               '${_wpm.round()} ${l10n.wpm}',

@@ -284,9 +284,7 @@ class RsvpPreview extends StatelessWidget {
                       listenable: frame,
                       builder: (context, _) => CustomPaint(
                         painter: OrpWordPainter(
-                          token: frame.value < 0
-                              ? null
-                              : tokens[frame.value],
+                          token: frame.value < 0 ? null : tokens[frame.value],
                           settings: s,
                           ka: look.page,
                           axisFraction: 0.42,
@@ -323,7 +321,10 @@ class RsvpPreview extends StatelessWidget {
 double _restAt(StreamSchedule schedule) {
   final tokens = schedule.tokens;
   for (var i = 0; i < tokens.length; i++) {
-    final letters = tokens[i].text.replaceAll(RegExp(r'[^\p{L}]', unicode: true), '');
+    final letters = tokens[i].text.replaceAll(
+      RegExp(r'[^\p{L}]', unicode: true),
+      '',
+    );
     if (letters.length >= 5) {
       return (schedule.starts[i] + schedule.starts[i + 1]) / 2000;
     }
@@ -699,11 +700,7 @@ class _FlowPainter extends CustomPainter {
     final cx = size.width / 2;
     final base = size.height - 13;
     final pill = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(cx, base),
-        width: width + 24,
-        height: 20,
-      ),
+      Rect.fromCenter(center: Offset(cx, base), width: width + 24, height: 20),
       const Radius.circular(10),
     );
     canvas.drawRRect(
@@ -724,11 +721,7 @@ class _FlowPainter extends CustomPainter {
           0.55 +
           0.45 * math.sin(t * 9.0 + b * 1.7) * math.cos(t * 5.3 + b * 0.6);
       final h = 2 + 11 * env * wobble.abs() * speaking;
-      canvas.drawLine(
-        Offset(x, base - h / 2),
-        Offset(x, base + h / 2),
-        paint,
-      );
+      canvas.drawLine(Offset(x, base - h / 2), Offset(x, base + h / 2), paint);
     }
   }
 

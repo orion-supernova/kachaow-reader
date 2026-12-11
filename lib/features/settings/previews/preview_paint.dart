@@ -73,7 +73,11 @@ Color previewStageColor(KaTheme ka) => ka.brightness == Brightness.dark
 class PreviewText {
   PreviewText(AppLocalizations l10n)
     : title = l10n.ty3SampleTitle,
-      paragraphs = [l10n.ty3SampleText1, l10n.ty3SampleText2, l10n.pv3SampleText3],
+      paragraphs = [
+        l10n.ty3SampleText1,
+        l10n.ty3SampleText2,
+        l10n.pv3SampleText3,
+      ],
       pacing = l10n.pv3PacingSample,
       words = l10n.pv3RsvpSample;
 
@@ -246,16 +250,16 @@ void paintMiniPage(
   final folio = TextPainter(
     text: TextSpan(
       text: '${12 + variant}',
-      style: look.text(
-        fs * 0.85,
-        color: look.ink.withValues(alpha: 0.45),
-      ),
+      style: look.text(fs * 0.85, color: look.ink.withValues(alpha: 0.45)),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
   folio.paint(
     canvas,
-    Offset(r.center.dx - folio.width / 2, r.bottom - margin * 0.55 - folio.height / 2),
+    Offset(
+      r.center.dx - folio.width / 2,
+      r.bottom - margin * 0.55 - folio.height / 2,
+    ),
   );
   folio.dispose();
 }
@@ -324,7 +328,12 @@ void _paintGreekedPage(Canvas canvas, Rect r, PreviewLook look, int variant) {
 }
 
 /// A sheet of paper's shadow on the stage.
-void paintPageShadow(Canvas canvas, Rect r, {required bool dark, double lift = 1}) {
+void paintPageShadow(
+  Canvas canvas,
+  Rect r, {
+  required bool dark,
+  double lift = 1,
+}) {
   final rr = RRect.fromRectAndRadius(r, const Radius.circular(2.5));
   canvas.drawRRect(
     rr.shift(Offset(0, 1.5 * lift)),
@@ -345,7 +354,12 @@ void paintPageShadow(Canvas canvas, Rect r, {required bool dark, double lift = 1
 }
 
 /// Smooth 0→1 over [a, b] (clamped), eased.
-double phase(double t, double a, double b, [Curve curve = Curves.easeInOutCubic]) {
+double phase(
+  double t,
+  double a,
+  double b, [
+  Curve curve = Curves.easeInOutCubic,
+]) {
   if (t <= a) return 0;
   if (t >= b) return 1;
   return curve.transform((t - a) / (b - a));

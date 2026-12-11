@@ -401,7 +401,7 @@ class _CircularProgressRingState extends State<CircularProgressRing>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spin = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: KaMotion.flourish,
   );
 
   @override

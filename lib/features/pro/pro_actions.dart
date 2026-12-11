@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import 'pro_config.dart';
 import 'pro_glyphs.dart';
 import 'purchases_gateway.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// Runs [apply] for a typography choice (a font, page theme or preset).
 /// A free choice, or any choice for a Pro user, applies at once. A Pro
@@ -108,35 +109,35 @@ ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
         body: l10n.ob4BenefitElevenLabsBody,
         headline: l10n.ob4HeadlineElevenLabs,
         glyph: KaGlyphs.headphonesFill,
-        hue: const Color(0xFF8C60C8),
+        hue: KaPigments.violet,
       ),
       ProFeature.annotationExport => ProFeatureCopy(
         title: l10n.ob4BenefitExport,
         body: l10n.ob4BenefitExportBody,
         headline: l10n.ob4HeadlineExport,
         glyph: KaGlyphs.highlighterFill,
-        hue: const Color(0xFFC49230),
+        hue: KaPigments.ochre,
       ),
       ProFeature.advancedStats => ProFeatureCopy(
         title: l10n.ob4BenefitStats,
         body: l10n.ob4BenefitStatsBody,
         headline: l10n.ob4HeadlineStats,
         glyph: KaGlyphs.chartLineUpFill,
-        hue: const Color(0xFF3B9878),
+        hue: KaPigments.sea,
       ),
       ProFeature.premiumTypography => ProFeatureCopy(
         title: l10n.ob4BenefitType,
         body: l10n.ob4BenefitTypeBody,
         headline: l10n.ob4HeadlineType,
         glyph: KaGlyphs.textAaFill,
-        hue: const Color(0xFFE0703F),
+        hue: KaPigments.persimmon,
       ),
       ProFeature.unlimitedCollections => ProFeatureCopy(
         title: l10n.ob4BenefitCollections,
         body: l10n.ob4BenefitCollectionsBody(kFreeCollectionLimit),
         headline: l10n.ob4HeadlineCollections,
         glyph: KaGlyphs.foldersFill,
-        hue: const Color(0xFFD2577E),
+        hue: KaPigments.rose,
       ),
       ProFeature.recaps => ProFeatureCopy(
         title: l10n.recapBenefit,
@@ -144,7 +145,7 @@ ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
         headline: l10n.recapBenefitHeadline,
         glyph: KaGlyphs.bookOpenTextFill,
         mark: KaMarkKind.ask,
-        hue: const Color(0xFF4F7BC8),
+        hue: KaPigments.cornflower,
       ),
     };
 

@@ -76,17 +76,14 @@ class PreviewClock {
       _t = activeSeconds;
       _ticker?.stop();
       _notify();
-      _rest = Timer(
-        Duration(milliseconds: (restSeconds * 1000).round()),
-        () {
-          _rest = null;
-          if (_listeners.isEmpty) return;
-          _cycle++;
-          _t = 0;
-          _ticker?.start();
-          _notify();
-        },
-      );
+      _rest = Timer(Duration(milliseconds: (restSeconds * 1000).round()), () {
+        _rest = null;
+        if (_listeners.isEmpty) return;
+        _cycle++;
+        _t = 0;
+        _ticker?.start();
+        _notify();
+      });
       return;
     }
     _t = s;
@@ -121,7 +118,8 @@ class PreviewTime extends ChangeNotifier {
   int get cycle => _still ? 0 : _cycle;
 
   /// Continuous motion time across cycles.
-  double get playhead => _still ? stillAt : _cycle * PreviewClock.activeSeconds + _t;
+  double get playhead =>
+      _still ? stillAt : _cycle * PreviewClock.activeSeconds + _t;
 
   /// True when the preview is showing its still frame.
   bool get still => _still;

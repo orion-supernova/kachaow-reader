@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
-import '../../core/widgets/ka_shell_glyphs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 
@@ -28,7 +27,7 @@ class ThemePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (i, (id, name)) in options.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if (i > 0) const SizedBox(width: KaSpace.m),
           Expanded(
             child: _ThemeTile(
               id: id,
@@ -63,82 +62,16 @@ class _ThemeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final t = KaTheme.forId(id);
-    final anim = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 220);
-    return Semantics(
-      button: true,
+    // The same picture-choice frame as the reader's turn-style picker:
+    // ink frame and the pivot dot under the name when chosen.
+    return KaChoiceFrame(
       selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: name,
       onTap: onTap,
-      excludeSemantics: true,
-      child: KaPressable(
-        onTap: onTap,
-        haptic: false,
-        pressedScale: 0.95,
-        hoverColor: Colors.transparent,
-        child: Column(
-          children: [
-            AnimatedContainer(
-              duration: anim,
-              curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                  color: selected ? ka.accent : Colors.transparent,
-                  width: 2,
-                ),
-              ),
-              child: AspectRatio(aspectRatio: 0.8, child: _Miniature(t: t)),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedSwitcher(
-                  duration: anim,
-                  transitionBuilder: (c, a) =>
-                      ScaleTransition(scale: a, child: c),
-                  child: selected
-                      ? Padding(
-                          key: const ValueKey('on'),
-                          padding: const EdgeInsets.only(right: 5),
-                          child: Container(
-                            width: 16,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: ka.accent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              context.glyphs.check,
-                              size: 10,
-                              color: Colors.white,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey('off')),
-                ),
-                Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka.ui(
-                      size: 13,
-                      weight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? ka.ink : ka.inkMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+      semanticLabel: name,
+      label: name,
+      child: AspectRatio(
+        aspectRatio: 0.8,
+        child: _Miniature(t: KaTheme.forId(id)),
       ),
     );
   }
@@ -153,7 +86,6 @@ class _Miniature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = t.brightness == Brightness.dark;
     Widget line(double f, {double alpha = 0.22}) => FractionallySizedBox(
       widthFactor: f,
       alignment: Alignment.centerLeft,
@@ -168,25 +100,8 @@ class _Miniature extends StatelessWidget {
     );
     return ExcludeSemantics(
       child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: t.canvas,
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.08)
-                : Colors.black.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.25 : 0.07),
-              blurRadius: 10,
-              offset: const Offset(0, 1.5),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+        color: t.canvas,
+        padding: const EdgeInsets.all(KaSpace.m),
         // Drawn at a fixed design size and scaled, so it holds on a
         // 320pt phone as well as a wide window.
         child: FittedBox(
@@ -199,13 +114,11 @@ class _Miniature extends StatelessWidget {
                 Text(
                   'Aa',
                   textScaler: TextScaler.noScaling,
-                  style: TextStyle(
-                    fontFamily: t.velocityChrome ? kMonoFamily : kDisplayFamily,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w600,
-                    color: t.ink,
-                    height: 1,
-                  ),
+                  style:
+                      (t.velocityChrome
+                              ? t.mono(size: 20)
+                              : t.display(size: 20))
+                          .copyWith(color: t.ink, height: 1),
                 ),
                 line(0.9, alpha: 0.28),
                 line(0.7),

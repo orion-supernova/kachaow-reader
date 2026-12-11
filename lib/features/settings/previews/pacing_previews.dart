@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/format/letter_case.dart';
+import '../../../core/theme/ka_pigments.dart';
 import '../../../engine/pacing.dart';
 import '../../../ingestion/enrichment/orp_calculator.dart';
 import '../../../l10n/app_localizations.dart';
@@ -31,9 +32,9 @@ PaceKind paceKindOf(Token t) {
 /// The hue each pacing reason wears, in every preview and legend.
 Color paceKindColor(PaceKind k, Color accent) => switch (k) {
   PaceKind.punctuation => accent,
-  PaceKind.long => const Color(0xFF4A79CF),
-  PaceKind.name => const Color(0xFF3B9878),
-  PaceKind.common => const Color(0xFFC49230),
+  PaceKind.long => KaPigments.blue,
+  PaceKind.name => KaPigments.sea,
+  PaceKind.common => KaPigments.ochre,
   PaceKind.plain => accent,
 };
 
@@ -301,10 +302,7 @@ class _TapePainter extends CustomPainter {
         );
         canvas.drawRRect(
           rBase,
-          Paint()
-            ..color = m < 1 && lit
-                ? hue.withValues(alpha: 0.75)
-                : neutral,
+          Paint()..color = m < 1 && lit ? hue.withValues(alpha: 0.75) : neutral,
         );
         if (m > 1) {
           final rx = RRect.fromLTRBR(
@@ -355,7 +353,11 @@ class _TapePainter extends CustomPainter {
       ..color = look.accent
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(headX, barY - 4), Offset(headX, barY + barH + 4), head2);
+    canvas.drawLine(
+      Offset(headX, barY - 4),
+      Offset(headX, barY + barH + 4),
+      head2,
+    );
     canvas.drawCircle(Offset(headX, barY - 5), 2.4, head2);
     // Fade the tape's ends into the paper.
     for (final (x, w, flip) in [
@@ -510,7 +512,8 @@ class _FocusWord extends StatefulWidget {
 class _FocusWordState extends State<_FocusWord> {
   late final DerivedFrame<int> _frame = DerivedFrame<int>(
     widget.time,
-    (t) => (t.playhead / FocusPointPreview._hold).floor() % widget.tokens.length,
+    (t) =>
+        (t.playhead / FocusPointPreview._hold).floor() % widget.tokens.length,
   );
 
   @override

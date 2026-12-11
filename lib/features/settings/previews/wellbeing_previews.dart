@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/ka_pigments.dart';
 import '../../../core/theme/ka_theme.dart';
+import '../../../core/theme/ka_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import 'preview_clock.dart';
 import 'preview_paint.dart';
@@ -11,7 +13,7 @@ import 'preview_paint.dart';
 /// filling, the 20-20-20 rest, and a Pomodoro round — each a small loop
 /// in the app's own colours.
 
-const _breakGreen = Color(0xFF3B9878);
+const _breakGreen = KaPigments.sea;
 
 TextStyle _num(KaTheme ka, double size, {Color? color}) => ka
     .ui(size: size, weight: FontWeight.w700, color: color ?? ka.ink)
@@ -33,7 +35,7 @@ class _Card extends StatelessWidget {
     return ExcludeSemantics(
       child: AnimatedOpacity(
         opacity: dimmed ? 0.55 : 1,
-        duration: const Duration(milliseconds: 220),
+        duration: KaMotion.settle,
         child: Container(
           height: height,
           decoration: BoxDecoration(
@@ -172,7 +174,12 @@ class _WeekPainter extends CustomPainter {
     const days = 7;
     final w = math.min(22.0, (size.width - 6 * 6) / days);
     for (var d = 0; d < days; d++) {
-      final lit = phase(time.t, 0.6 + d * 0.42, 0.9 + d * 0.42, Curves.easeOutBack);
+      final lit = phase(
+        time.t,
+        0.6 + d * 0.42,
+        0.9 + d * 0.42,
+        Curves.easeOutBack,
+      );
       final x = d * (w + 6);
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(x, 0, w, size.height),
@@ -309,7 +316,8 @@ class _RestPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(w * 0.84, h * 0.3),
       7,
-      Paint()..color = const Color(0xFFE0A33F).withValues(alpha: 0.35 + 0.5 * away),
+      Paint()
+        ..color = KaPigments.ochre.withValues(alpha: 0.35 + 0.5 * away),
     );
     // An open book, bottom left.
     final bc = Offset(w * 0.22, h * 0.76);
@@ -347,7 +355,11 @@ class _RestPainter extends CustomPainter {
     canvas.clipPath(lid);
     // Looking down at the book, then up and out to the hills.
     final look = Offset.lerp(const Offset(-3, 4), const Offset(7, -2), away)!;
-    canvas.drawCircle(eye + look, 6, Paint()..color = ka.ink.withValues(alpha: 0.85));
+    canvas.drawCircle(
+      eye + look,
+      6,
+      Paint()..color = ka.ink.withValues(alpha: 0.85),
+    );
     canvas.drawCircle(
       eye + look + const Offset(1.8, -1.8),
       1.6,
@@ -543,20 +555,39 @@ class _DialPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..color = color;
     final workSweep = 2 * math.pi * workShare;
-    canvas.drawArc(rect, start + gap, workSweep - gap * 2, false,
-        arc(ka.accent.withValues(alpha: 0.22)));
-    canvas.drawArc(rect, start + workSweep + gap,
-        2 * math.pi - workSweep - gap * 2, false,
-        arc(_breakGreen.withValues(alpha: 0.25)));
+    canvas.drawArc(
+      rect,
+      start + gap,
+      workSweep - gap * 2,
+      false,
+      arc(ka.accent.withValues(alpha: 0.22)),
+    );
+    canvas.drawArc(
+      rect,
+      start + workSweep + gap,
+      2 * math.pi - workSweep - gap * 2,
+      false,
+      arc(_breakGreen.withValues(alpha: 0.25)),
+    );
     final p = _sweep(time.t);
     final done = 2 * math.pi * p;
     if (done > gap) {
-      canvas.drawArc(rect, start + gap, math.min(done, workSweep - gap) - gap,
-          false, arc(ka.accent));
+      canvas.drawArc(
+        rect,
+        start + gap,
+        math.min(done, workSweep - gap) - gap,
+        false,
+        arc(ka.accent),
+      );
     }
     if (done > workSweep + gap) {
-      canvas.drawArc(rect, start + workSweep + gap, done - workSweep - gap,
-          false, arc(_breakGreen));
+      canvas.drawArc(
+        rect,
+        start + workSweep + gap,
+        done - workSweep - gap,
+        false,
+        arc(_breakGreen),
+      );
     }
     final hand = start + done;
     canvas.drawCircle(

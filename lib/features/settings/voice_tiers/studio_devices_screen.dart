@@ -64,7 +64,9 @@ class _StudioDevicesScreenState extends ConsumerState<StudioDevicesScreen> {
     Haptics.tap();
     setState(() => _removing = device.id);
     try {
-      final d = await ref.read(elevenLabsClientProvider).removeDevice(device.id);
+      final d = await ref
+          .read(elevenLabsClientProvider)
+          .removeDevice(device.id);
       if (!mounted) return;
       setState(() => _devices = d);
       // A freed slot may let this device back in: try Studio Voices again.
@@ -138,7 +140,7 @@ class _StudioDevicesScreenState extends ConsumerState<StudioDevicesScreen> {
             )
           else if (d == null)
             const Padding(
-              padding: EdgeInsets.all(32),
+              padding: EdgeInsets.all(KaSpace.xxxl),
               child: Center(child: CircularProgressIndicator.adaptive()),
             )
           else if (d.devices.isEmpty)

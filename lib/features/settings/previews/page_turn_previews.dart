@@ -285,13 +285,7 @@ class _TurnPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _paintCurl(
-    Canvas canvas,
-    Size s,
-    int front,
-    double e,
-    CurlGeometry? g,
-  ) {
+  void _paintCurl(Canvas canvas, Size s, int front, double e, CurlGeometry? g) {
     if (e <= 0 || g == null) {
       canvas.drawPicture(pages.picture(front));
       return;
@@ -402,7 +396,8 @@ CurlGeometry? curlAt(Size size, double e) {
   final grab = Offset(size.width, size.height);
   final end = fullyTurnedFinger(grab, size);
   final k = Curves.easeInOutSine.transform(e.clamp(0.0, 1.0));
-  final finger = Offset.lerp(grab, end, k)! -
+  final finger =
+      Offset.lerp(grab, end, k)! -
       Offset(0, size.height * 0.32 * math.sin(math.pi * k));
   return curlFor(grab: grab, finger: finger, size: size);
 }
@@ -455,14 +450,10 @@ void paintFoldFallback(
   canvas.drawPath(
     Path.combine(PathOperation.intersect, pagePath, half(1)),
     Paint()
-      ..shader = ui.Gradient.linear(
-        o,
-        o + n * shadowW,
-        [
-          Colors.black.withValues(alpha: dark ? 0.4 : 0.22),
-          Colors.black.withValues(alpha: 0),
-        ],
-      ),
+      ..shader = ui.Gradient.linear(o, o + n * shadowW, [
+        Colors.black.withValues(alpha: dark ? 0.4 : 0.22),
+        Colors.black.withValues(alpha: 0),
+      ]),
   );
   canvas.restore();
 
@@ -478,10 +469,22 @@ void paintFoldFallback(
     ..translateByDouble(o.dx, o.dy, 0, 1)
     ..multiply(
       Matrix4(
-        1 - 2 * n.dx * n.dx, -2 * n.dx * n.dy, 0, 0, //
-        -2 * n.dx * n.dy, 1 - 2 * n.dy * n.dy, 0, 0,
-        0, 0, 1, 0,
-        0, 0, 0, 1,
+        1 - 2 * n.dx * n.dx,
+        -2 * n.dx * n.dy,
+        0,
+        0, //
+        -2 * n.dx * n.dy,
+        1 - 2 * n.dy * n.dy,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
       ),
     )
     ..translateByDouble(-o.dx, -o.dy, 0, 1);
@@ -508,13 +511,9 @@ void paintFoldFallback(
   canvas.drawPath(
     visibleFlap,
     Paint()
-      ..shader = ui.Gradient.linear(
-        o,
-        o - n * s.width * 0.3,
-        [
-          Colors.black.withValues(alpha: dark ? 0.25 : 0.1),
-          Colors.white.withValues(alpha: dark ? 0.04 : 0.12),
-        ],
-      ),
+      ..shader = ui.Gradient.linear(o, o - n * s.width * 0.3, [
+        Colors.black.withValues(alpha: dark ? 0.25 : 0.1),
+        Colors.white.withValues(alpha: dark ? 0.04 : 0.12),
+      ]),
   );
 }

@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/theme/ka_pro_tones.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
@@ -42,8 +42,8 @@ class PaywallRoute extends PageRouteBuilder<bool> {
     : super(
         fullscreenDialog: true,
         opaque: true,
-        transitionDuration: const Duration(milliseconds: 380),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
+        transitionDuration: KaMotion.page,
+        reverseTransitionDuration: KaMotion.chromeIn,
         pageBuilder: (context, _, _) => PaywallView(
           feature: feature,
           onClose: (pro) => Navigator.of(context).pop(pro),
@@ -51,8 +51,8 @@ class PaywallRoute extends PageRouteBuilder<bool> {
         transitionsBuilder: (context, animation, _, child) {
           final curved = CurvedAnimation(
             parent: animation,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+            curve: KaMotion.emphasized,
+            reverseCurve: KaMotion.exit,
           );
           if (MediaQuery.disableAnimationsOf(context)) {
             return FadeTransition(opacity: curved, child: child);
@@ -378,7 +378,6 @@ class _PaywallViewState extends ConsumerState<PaywallView> {
                   slivers: [
                     SliverToBoxAdapter(
                       child: NightPanel(
-                        bottomRadius: 30,
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
                             gutter + mq.padding.left,
@@ -454,16 +453,19 @@ class NightPanel extends StatelessWidget {
 class NightGlowPainter extends CustomPainter {
   const NightGlowPainter();
 
+  /// The ink identity the night stage is printed in.
+  static const KaTheme _night = KaTheme.obsidian;
+
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF17151D), Color(0xFF0C0B10)],
+          colors: [_night.surface, _night.canvas],
         ).createShader(rect),
     );
     // A warm accent bloom behind the word.
@@ -475,15 +477,15 @@ class NightGlowPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFE23F3F).withValues(alpha: 0.30),
-            const Color(0xFFE23F3F).withValues(alpha: 0.0),
+            _night.accent.withValues(alpha: 0.30),
+            _night.accent.withValues(alpha: 0.0),
           ],
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
-    // Faint speed lines.
+    // Faint ruled lines, like a page's ruling under the type.
     final line = Paint()
-      ..color = Colors.white.withValues(alpha: 0.045)
-      ..strokeWidth = 1;
+      ..color = _night.ink.withValues(alpha: 0.045)
+      ..strokeWidth = KaRules.hairline;
     for (var i = 0; i < 7; i++) {
       final y = size.height * (0.18 + i * 0.1);
       final x0 = size.width * (0.1 + (i % 3) * 0.12);
@@ -517,7 +519,7 @@ class _PaywallHero extends StatelessWidget {
     final headline = f == null
         ? l10n.ob4PaywallHeadline
         : proFeatureCopy(l10n, f).headline;
-    const ink = Color(0xFFF4EFE6);
+    final ink = KaTheme.obsidian.ink;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -544,12 +546,11 @@ class _PaywallHero extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           tiers ? l10n.uxPaywallSubTiers : l10n.ob4PaywallSub,
-          style: KaTheme.of(context)
-              .ui(
-                size: compact ? 14.5 : 15.5,
-                color: ink.withValues(alpha: 0.72),
-              )
-              .copyWith(height: 1.4),
+          style: KaTheme.of(context).serif(
+            size: compact ? 15 : 16.5,
+            color: KaTheme.obsidian.inkMuted,
+            style: FontStyle.italic,
+          ),
         ),
       ],
     );
@@ -566,37 +567,30 @@ class ProWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    const red = Color(0xFFE23F3F);
-    final fg = onDark ? const Color(0xFFF4EFE6) : ka.ink;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: small ? 8 : 11,
-        vertical: small ? 3 : 5,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-        color: onDark
-            ? Colors.white.withValues(alpha: 0.08)
-            : red.withValues(alpha: 0.10),
-        border: Border.all(
-          color: onDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : red.withValues(alpha: 0.25),
-          width: 0.8,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final ka = onDark ? KaTheme.obsidian : KaTheme.of(context);
+    // The seal and the name set in small capitals on the page, a rule
+    // under them: an imprint, not a pill.
+    return IntrinsicWidth(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KaMark.seal(size: small ? 14 : 16, filled: true, color: red),
-          SizedBox(width: small ? 4 : 6),
-          Text(
-            'KA-CHAOW PRO',
-            style: ka
-                .ui(size: small ? 10.5 : 12, weight: FontWeight.w700, color: fg)
-                .copyWith(letterSpacing: 1.4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              KaMark.seal(
+                size: small ? 14 : 17,
+                filled: true,
+                color: ka.accent,
+              ),
+              SizedBox(width: small ? KaSpace.xs : KaSpace.s),
+              Text(
+                'Ka-Chaow Pro',
+                style: ka.smallCaps(size: small ? 11 : 13, color: ka.ink),
+              ),
+            ],
           ),
+          SizedBox(height: small ? KaSpace.xxs : KaSpace.xs),
+          KaRule.hairline(color: ka.ink.withValues(alpha: 0.35)),
         ],
       ),
     );
@@ -612,7 +606,7 @@ class FlashWord extends StatefulWidget {
     required this.words,
     required this.size,
     required this.color,
-    this.period = const Duration(milliseconds: 1100),
+    this.period = KaMotion.flashWord,
     this.ticks = true,
   });
 
@@ -651,7 +645,7 @@ class _FlashWordState extends State<FlashWord> {
   @override
   Widget build(BuildContext context) {
     final word = widget.words[_i % widget.words.length];
-    const red = Color(0xFFE23F3F);
+    final red = KaTheme.of(context).accent;
     return Semantics(
       label: widget.words.join(', '),
       child: ExcludeSemantics(
@@ -687,12 +681,9 @@ class _Tick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 3,
+    width: KaRules.heavy,
     height: height,
-    decoration: BoxDecoration(
-      color: const Color(0xFFE23F3F),
-      borderRadius: BorderRadius.circular(2),
-    ),
+    color: KaTheme.of(context).accent,
   );
 }
 
@@ -725,14 +716,13 @@ class OrpWordLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final chars = word.characters.toList();
     final p = math.min(pivotIndex(word), math.max(0, chars.length - 1));
-    final style = TextStyle(
-      fontFamily: 'Literata',
-      fontSize: size,
-      fontWeight: FontWeight.w500,
-      color: color,
-      height: 1.0,
-      letterSpacing: -0.5,
-    );
+    final style = KaTheme.of(context)
+        .serif(size: size, color: color)
+        .copyWith(
+          fontWeight: FontWeight.w500,
+          height: 1.0,
+          letterSpacing: -0.5,
+        );
     return Row(
       children: [
         Expanded(
@@ -764,6 +754,9 @@ class OrpWordLine extends StatelessWidget {
   }
 }
 
+/// The paywall's way out: the close mark (or the word, in onboarding's
+/// "Not now") in the night panel's ink, on a disc of the night so it
+/// stays legible once the plans scroll under it.
 class _CloseButton extends StatelessWidget {
   const _CloseButton({required this.onTap, this.label});
 
@@ -773,36 +766,32 @@ class _CloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    const night = KaTheme.obsidian;
     final text = label;
-    const fg = Color(0xFFF4EFE6);
-    return KaPressable(
+    final button = KaCloseButton(
       key: const ValueKey('paywall-close'),
-      onTap: onTap,
-      pressedScale: 0.9,
+      onPressed: onTap,
       tooltip: text ?? l10n.ob4Close,
-      semanticLabel: text ?? l10n.ob4Close,
-      child: KaTapTarget(
-        child: ExcludeSemantics(
-          child: Container(
-            height: 34,
-            padding: EdgeInsets.symmetric(horizontal: text == null ? 0 : 14),
-            width: text == null ? 34 : null,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(17),
-            ),
-            alignment: Alignment.center,
-            child: text == null
-                ? KaMark.close(size: 15, color: fg)
-                : Text(
-                    text,
-                    style: KaTheme.of(
-                      context,
-                    ).ui(size: 14, weight: FontWeight.w600, color: fg),
-                  ),
+      word: text,
+      color: night.ink,
+    );
+    final disc = BoxDecoration(
+      color: night.canvas.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(KaRadius.pill),
+    );
+    if (text != null) return DecoratedBox(decoration: disc, child: button);
+    // A small disc behind the mark; the full target stays around it.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ExcludeSemantics(
+          child: SizedBox.square(
+            dimension: 32,
+            child: DecoratedBox(decoration: disc),
           ),
         ),
-      ),
+        button,
+      ],
     );
   }
 }
@@ -811,6 +800,9 @@ class _CloseButton extends StatelessWidget {
 // Benefits
 // ---------------------------------------------------------------------------
 
+/// What Pro brings, set as a ruled list: each benefit's glyph with its
+/// dot, a title and a line. The feature that opened the paywall leads,
+/// marked with the pivot dot. On the night panel it takes the ink theme.
 class _Benefits extends StatelessWidget {
   const _Benefits({required this.feature});
 
@@ -819,123 +811,80 @@ class _Benefits extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final ka = KaTheme.of(context);
     final order = [
       ?feature,
       for (final f in proBenefitsHere())
         if (f != feature) f,
     ];
-    return LayoutBuilder(
-      builder: (context, c) {
-        final onDark = c.maxWidth > 0 && _onHero(context);
-        final titleColor = onDark ? const Color(0xFFF4EFE6) : ka.ink;
-        final bodyColor = onDark
-            ? const Color(0xFFF4EFE6).withValues(alpha: 0.62)
-            : ka.inkMuted;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KaGroup(
+          header: l10n.ob4WhatYouGet,
+          margin: EdgeInsets.zero,
+          dividerIndent: 46,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 10),
-              child: Text(
-                context.upper(l10n.ob4WhatYouGet),
-                style: ka
-                    .ui(size: 12, weight: FontWeight.w700, color: bodyColor)
-                    .copyWith(letterSpacing: 1.1),
-              ),
-            ),
             for (final (i, f) in order.indexed)
               _BenefitRow(
                 copy: proFeatureCopy(l10n, f),
                 highlighted: i == 0 && feature != null,
-                titleColor: titleColor,
-                bodyColor: bodyColor,
               ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Row(
-                children: [
-                  Icon(
-                    KaGlyphs.sealCheckFill,
-                    size: 15,
-                    color: const Color(0xFF3B9878),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.ob4FreeStaysFree,
-                      style: ka.ui(size: 13, color: bodyColor),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
-        );
-      },
+        ),
+        const SizedBox(height: KaSpace.m),
+        KaMarginNote(l10n.ob4FreeStaysFree),
+      ],
     );
   }
-
-  static bool _onHero(BuildContext context) =>
-      context.findAncestorWidgetOfExactType<NightPanel>() != null;
 }
 
 class _BenefitRow extends StatelessWidget {
-  const _BenefitRow({
-    required this.copy,
-    required this.highlighted,
-    required this.titleColor,
-    required this.bodyColor,
-  });
+  const _BenefitRow({required this.copy, required this.highlighted});
 
   final ProFeatureCopy copy;
   final bool highlighted;
-  final Color titleColor;
-  final Color bodyColor;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
-      decoration: highlighted
-          ? BoxDecoration(
-              color: copy.hue.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            )
-          : null,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (highlighted) const SizedBox(width: 6),
           KaIconBadge(
             icon: copy.glyph,
             mark: copy.mark,
-            color: copy.hue,
-            size: 32,
+            color: highlighted ? ka.accent : copy.hue,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: KaSpace.l),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 1),
-                Text(
-                  copy.title,
-                  style: ka.ui(
-                    size: 15.5,
-                    weight: FontWeight.w600,
-                    color: titleColor,
-                  ),
+                Row(
+                  children: [
+                    if (highlighted) ...[
+                      const KaPivotDot(size: 6),
+                      const SizedBox(width: KaSpace.s),
+                    ],
+                    Flexible(
+                      child: Text(
+                        copy.title,
+                        style: ka.ui(
+                          size: 16,
+                          weight: highlighted
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: KaSpace.xxs),
                 Text(
                   copy.body,
-                  style: ka
-                      .ui(size: 13, color: bodyColor)
-                      .copyWith(height: 1.32),
+                  style: ka.serif(size: 14.5, color: ka.inkMuted),
                 ),
               ],
             ),
@@ -1021,7 +970,7 @@ class _PlansSection extends StatelessWidget {
       children: [
         for (final p in ordered)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: KaSpace.xs),
             child: _PlanCard(
               plan: p,
               selected: p.kind == selected,
@@ -1060,6 +1009,10 @@ String? monthlyEquivalent(ProPlan p, String locale) {
   }
 }
 
+/// One plan, set as a ruled panel: its name in small capitals led by the
+/// dot (filled when chosen, a ring otherwise; Ultra's in its gold), the
+/// saving or trial as a tag at the end of that line, then the price in
+/// display figures with its period and what it works out to.
 class _PlanCard extends StatelessWidget {
   const _PlanCard({
     required this.plan,
@@ -1077,135 +1030,70 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final dark = ka.brightness == Brightness.dark;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final perMonth = monthlyEquivalent(plan, locale);
     final trial = plan.hasTrial ? plan.trial : null;
-    // Ultra's plans wear its gold; Pro's the accent.
-    final mark = plan.kind.isUltra ? kUltraGold : ka.accent;
 
     final details = <String>[
       if (perMonth != null) l10n.ob4PerMonthEquivalent(perMonth),
       if (plan.kind == ProPlanKind.lifetime) l10n.ob4LifetimeLine,
       if (plan.kind.isMonthly) l10n.ob4MonthlyLine,
     ];
+    final trialTag = trial == null
+        ? null
+        : KaTag(
+            label: trial.isFree
+                ? l10n.ob4TrialBadge(trial.days)
+                : l10n.ob4IntroBadge,
+            tone: KaTagTone.neutral,
+          );
 
-    final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: selected
-            ? Color.alphaBlend(
-                mark.withValues(alpha: dark ? 0.12 : 0.06),
-                ka.surfaceRaised,
-              )
-            : ka.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: selected ? mark : ka.ink.withValues(alpha: 0.08),
-          width: selected ? 1.8 : 1,
-        ),
-        boxShadow: selected && !dark
-            ? [
-                BoxShadow(
-                  color: mark.withValues(alpha: 0.14),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ]
-            : null,
-      ),
-      child: Row(
-        children: [
-          _Radio(selected: selected, color: mark),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      planTitle(l10n, plan.kind),
-                      style: ka.ui(size: 16, weight: FontWeight.w700),
-                    ),
-                    if (trial != null)
-                      _Tag(
-                        text: trial.isFree
-                            ? l10n.ob4TrialBadge(trial.days)
-                            : l10n.ob4IntroBadge,
-                        color: const Color(0xFF3B9878),
-                      ),
-                  ],
-                ),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    details.join(' · '),
-                    style: ka
-                        .ui(size: 12.5, color: ka.inkMuted)
-                        .copyWith(height: 1.3),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                plan.priceString,
-                style: ka
-                    .ui(size: 17, weight: FontWeight.w700)
-                    .copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-              ),
-              Text(
-                planPeriod(l10n, plan.kind),
-                style: ka.ui(size: 12, color: ka.inkMuted),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    return Semantics(
+    return KaRuledPanel(
+      key: ValueKey('plan-${plan.kind.name}'),
+      eyebrow: planTitle(l10n, plan.kind),
+      mark: savePercent > 0 ? KaTag(label: l10n.ob4Save(savePercent)) : null,
       selected: selected,
-      button: true,
-      inMutuallyExclusiveGroup: true,
-      label:
+      accent: plan.kind.isUltra ? KaProTones.ultraGold : null,
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(KaSpace.l, KaSpace.s, 0, KaSpace.m),
+      semanticLabel:
           '${plan.kind.isUltra ? '${l10n.uxTierUltra} ' : ''}'
           '${planTitle(l10n, plan.kind)}, ${plan.priceString} '
           '${planPeriod(l10n, plan.kind)}',
-      child: KaPressable(
-        key: ValueKey('plan-${plan.kind.name}'),
-        onTap: onTap,
-        pressedScale: 0.98,
-        borderRadius: BorderRadius.circular(18),
-        child: Stack(
-          clipBehavior: Clip.none,
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Padding(
-              padding: EdgeInsets.only(top: savePercent > 0 ? 9 : 0),
-              child: card,
-            ),
-            if (savePercent > 0)
-              Positioned(
-                top: 0,
-                right: 16,
-                child: _Tag(
-                  text: l10n.ob4Save(savePercent),
-                  color: ka.accent,
-                  solid: true,
-                ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (trialTag != null) ...[
+                    trialTag,
+                    const SizedBox(height: KaSpace.xs),
+                  ],
+                  if (details.isNotEmpty)
+                    Text(details.join(' · '), style: ka.marginNote),
+                ],
               ),
+            ),
+            const SizedBox(width: KaSpace.m),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  plan.priceString,
+                  style: ka.tabular(
+                    ka.displayNumeral(
+                      26,
+                      color: selected ? ka.ink : ka.inkMuted,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: KaSpace.xxs),
+                KaSmallCaps(planPeriod(l10n, plan.kind), size: 11),
+              ],
+            ),
           ],
         ),
       ),
@@ -1213,129 +1101,38 @@ class _PlanCard extends StatelessWidget {
   }
 }
 
-class _Radio extends StatelessWidget {
-  const _Radio({required this.selected, this.color});
-  final bool selected;
-
-  /// The fill when selected (the accent by default).
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final fill = color ?? ka.accent;
-    // White on the red, ink on the light gold.
-    final check = fill.computeLuminance() > 0.35 ? ka.ink : Colors.white;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? fill : Colors.transparent,
-        border: Border.all(
-          color: selected ? fill : ka.inkFaint.withValues(alpha: 0.6),
-          width: 1.6,
-        ),
-      ),
-      child: selected
-          ? Icon(Icons.check_rounded, size: 14, color: check)
-          : null,
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.text, required this.color, this.solid = false});
-
-  final String text;
-  final Color color;
-  final bool solid;
-
-  @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: solid ? color : color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-      ),
-      child: Text(
-        text,
-        style: ka
-            .ui(
-              size: 11,
-              weight: FontWeight.w700,
-              color: solid ? Colors.white : color,
-            )
-            .copyWith(letterSpacing: 0.2),
-      ),
-    );
-  }
-}
-
-/// Calm placeholders while the store answers: three soft cards breathing.
-class _PlanSkeletons extends StatefulWidget {
+/// Calm placeholders while the store answers: three ruled panels with
+/// their figures still shimmering.
+class _PlanSkeletons extends StatelessWidget {
   const _PlanSkeletons({super.key});
 
   @override
-  State<_PlanSkeletons> createState() => _PlanSkeletonsState();
-}
-
-class _PlanSkeletonsState extends State<_PlanSkeletons>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _c.stop();
-    } else if (!_c.isAnimating) {
-      _c.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Semantics(
       label: l10n.ob4LoadingPlans,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => Column(
-          children: [
-            for (var i = 0; i < 3; i++)
-              Container(
-                height: 70,
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: Color.lerp(
-                    ka.fill,
-                    ka.ink.withValues(alpha: 0.10),
-                    _c.value,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                ),
+      child: Column(
+        children: [
+          for (var i = 0; i < 3; i++)
+            const KaRuledPanel(
+              padding: EdgeInsets.symmetric(vertical: KaSpace.l),
+              child: Row(
+                children: [
+                  KaSkeleton(width: 110, height: 14, radius: KaRadius.button),
+                  Spacer(),
+                  KaSkeleton(width: 70, height: 26, radius: KaRadius.button),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
 }
 
+/// The store isn't answering (or has nothing to sell): a ruled notice
+/// with its glyph, a display line, the reason and, where it helps, a way
+/// to try again.
 class _StoreNotice extends StatelessWidget {
   const _StoreNotice({
     super.key,
@@ -1353,33 +1150,23 @@ class _StoreNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
+    return KaRuledPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Icon(glyph, size: 20, color: ka.inkMuted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: ka.ui(size: 16, weight: FontWeight.w700),
-                ),
-              ),
+              const SizedBox(width: KaSpace.m),
+              Expanded(child: Text(title, style: ka.display(size: 20))),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.4),
-          ),
-          if (action != null) ...[const SizedBox(height: 12), action!],
+          const SizedBox(height: KaSpace.s),
+          Text(body, style: ka.serif(size: 15, color: ka.inkMuted)),
+          if (action != null) ...[
+            const SizedBox(height: KaSpace.m),
+            Align(alignment: AlignmentDirectional.centerStart, child: action!),
+          ],
         ],
       ),
     );
@@ -1437,15 +1224,12 @@ class _PurchaseBar extends StatelessWidget {
 
     final terms = ready ? planTerms(l10n, p) : null;
 
-    return KaGlass(
-      opacity: 0.92,
-      border: false,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: ka.ink.withValues(alpha: 0.07), width: 0.6),
-          ),
-        ),
+    // A band of the page ruled off at its top: the plans scroll under it.
+    return KaPaper(
+      vignette: false,
+      child: KaBand(
+        edge: KaBandEdge.top,
+        color: Colors.transparent,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             20 + mq.padding.left,
@@ -1471,9 +1255,7 @@ class _PurchaseBar extends StatelessWidget {
                   terms,
                   key: const ValueKey('paywall-terms'),
                   textAlign: TextAlign.center,
-                  style: ka
-                      .ui(size: compact ? 10.5 : 11.5, color: ka.inkMuted)
-                      .copyWith(height: compact ? 1.25 : 1.35),
+                  style: ka.finePrint.copyWith(height: compact ? 1.25 : 1.35),
                 ),
               ],
               SizedBox(height: compact ? 0 : 4),
@@ -1563,60 +1345,16 @@ class _BusyButton extends StatelessWidget {
   }
 }
 
-/// Three soft dots pulsing in turn (the purchase in-flight indicator).
-class _Dots extends StatefulWidget {
+/// The purchase in flight: the pivot dot breathing, reversed out of the
+/// primary button's ink.
+class _Dots extends StatelessWidget {
   const _Dots();
 
   @override
-  State<_Dots> createState() => _DotsState();
-}
-
-class _DotsState extends State<_Dots> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      label: l10n.ob4Working,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < 3; i++)
-              Container(
-                width: 7,
-                height: 7,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(
-                    alpha:
-                        0.35 +
-                        0.65 *
-                            (0.5 +
-                                0.5 *
-                                    math.sin(
-                                      (_c.value - i * 0.18) * 2 * math.pi,
-                                    )),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaDotPulse(
+    color: KaTheme.of(context).canvas,
+    semanticLabel: AppLocalizations.of(context)!.ob4Working,
+  );
 }
 
 /// Restore · Terms · Privacy: one line scaled to fit at the default text
@@ -1689,11 +1427,7 @@ class _Dot extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 3,
-    height: 3,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
+  Widget build(BuildContext context) => KaPivotDot(size: 3, color: color);
 }
 
 // ---------------------------------------------------------------------------
@@ -1716,51 +1450,36 @@ class _ProWelcome extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final badge = Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: const Color(0xFF3B9878).withValues(alpha: 0.14),
-      ),
-      child: Icon(
-        KaGlyphs.sealCheckFill,
-        size: 34,
-        color: const Color(0xFF3B9878),
-      ),
-    );
-    return Container(
+    // The seal, pressed: you have it now.
+    final seal = KaMark.seal(size: 56, filled: true, color: ka.ink);
+    return KaRuledPanel(
       key: const ValueKey('paywall-welcome'),
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: KaSpace.xxl),
       child: Column(
         children: [
           if (reduce)
-            badge
+            seal
           else
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.4, end: 1),
-              duration: const Duration(milliseconds: 520),
-              curve: Curves.easeOutBack,
+              duration: KaMotion.slow,
+              curve: KaMotion.pop,
               builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: badge,
+              child: seal,
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: KaSpace.l),
           Text(
             celebrate ? l10n.ob4WelcomePro : l10n.ob4AlreadyPro,
             textAlign: TextAlign.center,
-            style: ka.display(size: 24),
+            style: ka.display(size: 26),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: KaSpace.s),
           Text(
             l10n.ob4WelcomeProBody,
             textAlign: TextAlign.center,
-            style: ka.ui(size: 14.5, color: ka.inkMuted).copyWith(height: 1.4),
+            style: ka.serif(size: 15.5, color: ka.inkMuted),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: KaSpace.xl),
           KaButton(
             key: const ValueKey('paywall-done'),
             label: l10n.ob4Done,

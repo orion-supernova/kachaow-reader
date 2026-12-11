@@ -137,9 +137,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // Colour overlay has four options: chips, not a squeezed segmented bar.
+    // Colour overlay has four options: wrapping words, not a squeezed
+    // segmented bar.
     expect(find.byType(SettingChoiceChips<IrlenTint>), findsOneWidget);
-    await tester.tap(find.text('Mint'));
+    await tester.tap(find.text('MINT'));
     await tester.pump();
     expect(ref.read(settingsProvider).irlenTint, IrlenTint.mint);
 

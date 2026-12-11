@@ -387,7 +387,6 @@ class _CountPill extends StatelessWidget {
   }
 }
 
-
 /// The leading tile: "Aa" set in the typeface itself for fonts, the
 /// package's initial for code.
 class _LicenseGlyph extends StatelessWidget {
@@ -421,12 +420,9 @@ class _LicenseGlyph extends StatelessWidget {
           maxLines: 1,
           textScaler: TextScaler.noScaling,
           style: font
-              ? TextStyle(
-                  fontFamily: package.name,
-                  fontSize: 17,
-                  height: 1.1,
-                  color: ka.accent,
-                )
+              ? ka
+                    .serif(size: 17, color: ka.accent)
+                    .copyWith(fontFamily: package.name, height: 1.1)
               : ka.ui(size: 16, weight: FontWeight.w700, color: ka.inkMuted),
         ),
       ),
@@ -706,22 +702,17 @@ class _FontSpecimen extends StatelessWidget {
           children: [
             Text(
               'Aa',
-              style: TextStyle(
-                fontFamily: family,
-                fontSize: 44,
-                height: 1.1,
-                color: ka.ink,
-              ),
+              // A specimen in the licensed face itself.
+              style: ka
+                  .serif(size: 44, color: ka.ink)
+                  .copyWith(fontFamily: family, height: 1.1),
             ),
             const SizedBox(height: 8),
             Text(
               l10n.fx4LicensesFontSpecimen,
-              style: TextStyle(
-                fontFamily: family,
-                fontSize: 18,
-                height: 1.4,
-                color: ka.inkMuted,
-              ),
+              style: ka
+                  .serif(size: 18, color: ka.inkMuted)
+                  .copyWith(fontFamily: family, height: 1.4),
             ),
           ],
         ),

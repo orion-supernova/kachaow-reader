@@ -211,7 +211,7 @@ class _QualityCard extends StatelessWidget {
     final card = AnimatedContainer(
       duration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
-          : const Duration(milliseconds: 180),
+          : KaMotion.brisk,
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       decoration: BoxDecoration(
         color: selected

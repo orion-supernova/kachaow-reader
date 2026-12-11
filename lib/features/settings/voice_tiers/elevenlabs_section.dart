@@ -312,7 +312,7 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
       data: (voices) => voices.isEmpty
           ? [
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(KaSpace.l),
                 child: Text(
                   l10n.vo4CloudNoVoices,
                   style: ka.ui(size: 13.5, color: ka.inkMuted),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/pro/pro.dart';
+import '../../core/theme/ka_pigments.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
@@ -23,9 +24,11 @@ import 'pro_glyphs.dart';
 import 'pro_store.dart';
 import 'purchases_gateway.dart';
 
-/// The Ka-Chaow Pro card atop Settings. Free: a small night-stage invite
-/// with "Try Pro"; a tap opens the plans. Pro: the status and plan; a tap
-/// opens [ProManageScreen] (status, restore, manage subscription).
+/// The Ka-Chaow Pro panel atop Settings: a ruled panel with the seal (a
+/// ring while you don't have Pro, pressed once you do), the name in
+/// display type and a line under it. Free: "Try Pro" opens the plans.
+/// Pro: the status and plan; a tap opens [ProManageScreen] (status,
+/// restore, manage subscription).
 class ProSettingsCard extends ConsumerWidget {
   const ProSettingsCard({super.key});
 
@@ -35,9 +38,8 @@ class ProSettingsCard extends ConsumerWidget {
     final ka = KaTheme.of(context);
     final store = ref.watch(proStoreProvider);
     final pro = store.isPro;
-    const ink = Color(0xFFF4EFE6);
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: KaSpace.l),
       child: KaPressable(
         key: const ValueKey('settings-pro-card'),
         // Free: straight to the plans (they list every feature, restore
@@ -50,86 +52,56 @@ class ProSettingsCard extends ConsumerWidget {
         onLongPress: ref.watch(proDevMenuEnabledProvider)
             ? () => showProDeveloperSheet(context)
             : null,
-        pressedScale: 0.98,
-        borderRadius: BorderRadius.circular(20),
+        pressedScale: 0.99,
+        pressedOpacity: 0.7,
         semanticLabel: pro ? l10n.ob4ProActive : l10n.ob4ProCardTitle,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: NightPanel(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(13),
+        child: KaRuledPanel(
+          padding: const EdgeInsets.symmetric(vertical: KaSpace.l),
+          child: Row(
+            children: [
+              KaMark.seal(size: 34, filled: pro, color: ka.ink),
+              const SizedBox(width: KaSpace.l),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pro ? l10n.ob4ProActive : l10n.ob4ProCardTitle,
+                      style: ka.display(size: 21),
                     ),
-                    child: Center(
-                      child: KaMark.seal(
-                        size: 26,
-                        filled: pro,
-                        color: Colors.white,
-                      ),
+                    const SizedBox(height: KaSpace.xxs),
+                    Text(
+                      pro
+                          ? proStatusLine(l10n, store, context)
+                          : l10n.ob4ProCardBody,
+                      style: ka.marginNote,
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pro ? l10n.ob4ProActive : l10n.ob4ProCardTitle,
-                          style: ka.ui(
-                            size: 16,
-                            weight: FontWeight.w700,
-                            color: ink,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          pro
-                              ? proStatusLine(l10n, store, context)
-                              : l10n.ob4ProCardBody,
-                          style: ka
-                              .ui(size: 13, color: ink.withValues(alpha: 0.65))
-                              .copyWith(height: 1.3),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  // Buying Pro swaps the CTA for a quiet chevron with a
-                  // short cross-fade rather than a jump.
-                  // Gives way (the label shortens) before the row overflows at
-                  // large text.
-                  Flexible(
-                    child: AnimatedSwitcher(
-                      duration: Duration(
-                        milliseconds: MediaQuery.disableAnimationsOf(context)
-                            ? 0
-                            : 240,
-                      ),
-                      child: !pro
-                          ? KaButton(
-                              key: const ValueKey('settings-pro-try'),
-                              label: l10n.ob4ProCardCta,
-                              onPressed: () =>
-                                  ProPaywall.presenter(context, null),
-                            )
-                          : Icon(
-                              KaGlyphs.caretRight,
-                              key: const ValueKey('settings-pro-caret'),
-                              size: 16,
-                              color: ink.withValues(alpha: 0.5),
-                            ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: KaSpace.m),
+              // Buying Pro swaps the call to action for a quiet arrow with
+              // a short cross-fade rather than a jump. It gives way (the
+              // label shortens) before the row overflows at large text.
+              Flexible(
+                child: AnimatedSwitcher(
+                  duration: KaMotion.duration(context, KaMotion.base),
+                  child: !pro
+                      ? KaButton(
+                          key: const ValueKey('settings-pro-try'),
+                          label: l10n.ob4ProCardCta,
+                          style: KaButtonStyle.tonal,
+                          onPressed: () => ProPaywall.presenter(context, null),
+                        )
+                      : Icon(
+                          KaGlyphs.caretRight,
+                          key: const ValueKey('settings-pro-caret'),
+                          size: 16,
+                          color: ka.inkMuted,
+                        ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -216,16 +188,12 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
             onLongPress: ref.watch(proDevMenuEnabledProvider)
                 ? () => showProDeveloperSheet(context)
                 : null,
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: ka.surface,
-                borderRadius: BorderRadius.circular(20),
-              ),
+            child: KaRuledPanel(
+              padding: const EdgeInsets.symmetric(vertical: KaSpace.l),
               child: Row(
                 children: [
-                  KaMark.seal(size: 32, filled: pro, color: ka.ink),
-                  const SizedBox(width: 14),
+                  KaMark.seal(size: 34, filled: pro, color: ka.ink),
+                  const SizedBox(width: KaSpace.l),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,16 +201,14 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                         Text(
                           pro ? l10n.ob4ProActive : l10n.ob4ProInactive,
                           key: const ValueKey('pro-status'),
-                          style: ka.ui(size: 17, weight: FontWeight.w700),
+                          style: ka.display(size: 21),
                         ),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: KaSpace.xxs),
                         Text(
                           pro
                               ? proStatusLine(l10n, store, context)
                               : l10n.ob4ProCardBody,
-                          style: ka
-                              .ui(size: 13.5, color: ka.inkMuted)
-                              .copyWith(height: 1.35),
+                          style: ka.marginNote,
                         ),
                       ],
                     ),
@@ -269,7 +235,7 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                   key: const ValueKey('pro-manage'),
                   leading: KaIconBadge(
                     icon: KaGlyphs.wrenchFill,
-                    color: const Color(0xFF4A79CF),
+                    color: KaPigments.blue,
                   ),
                   title: l10n.ob4Manage,
                   subtitle: l10n.ob4ManageLine,
@@ -279,7 +245,7 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                 key: const ValueKey('pro-restore'),
                 leading: KaIconBadge(
                   icon: KaGlyphs.arrowCounterClockwiseFill,
-                  color: const Color(0xFF3B9878),
+                  color: KaPigments.sea,
                 ),
                 title: _restoring ? l10n.ob4Restoring : l10n.ob4Restore,
                 subtitle: l10n.ob4RestoreLine,
@@ -291,7 +257,7 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
                   key: const ValueKey('pro-devices'),
                   leading: KaIconBadge(
                     icon: KaGlyphs.headphonesFill,
-                    color: const Color(0xFF8A5CC7),
+                    color: KaPigments.violet,
                   ),
                   title: l10n.devicesTitle,
                   onTap: () => openStudioDevices(context),

@@ -154,7 +154,9 @@ class PreviewRow extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               caption!,
-              style: ka.ui(size: 12.5, color: ka.inkMuted).copyWith(height: 1.3),
+              style: ka
+                  .ui(size: 12.5, color: ka.inkMuted)
+                  .copyWith(height: 1.3),
             ),
           ],
         ],
@@ -163,9 +165,9 @@ class PreviewRow extends StatelessWidget {
   }
 }
 
-/// One option of a visual choice: an animated preview over its name and a
-/// short line, in a soft card that lifts and takes an accent ring when
-/// chosen.
+/// One option of a visual choice: an animated preview in the shared
+/// [KaChoiceFrame] (ink frame and the pivot dot under the name when
+/// chosen), with an optional short line under it.
 class PreviewChoiceTile extends StatelessWidget {
   const PreviewChoiceTile({
     super.key,
@@ -195,106 +197,35 @@ class PreviewChoiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final pad = compact ? 4.0 : 6.0;
-    return KaPressable(
+    final frame = KaChoiceFrame(
+      selected: selected,
       onTap: () {
         Haptics.tick();
         onTap();
       },
-      haptic: false,
-      selected: selected,
       semanticLabel: caption == null ? label : '$label. $caption',
-      pressedScale: 0.96,
-      borderRadius: BorderRadius.circular(KaTheme.radiusCard + 2),
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: reduce ? 0 : 220),
-        curve: Curves.easeOutCubic,
-        padding: EdgeInsets.all(pad),
-        decoration: BoxDecoration(
-          color: selected
-              ? (dark ? Colors.white.withValues(alpha: 0.1) : ka.surfaceRaised)
-              : (fill ?? previewStageColor(ka)),
-          borderRadius: BorderRadius.circular(KaTheme.radiusCard + 2),
-          border: Border.all(
-            color: selected ? ka.accent : Colors.transparent,
-            width: 1.8,
-          ),
-          boxShadow: selected && !dark
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
-        child: ExcludeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(KaTheme.radiusCard - 4),
-                child: SizedBox(height: previewHeight, child: preview),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  4,
-                  compact ? 4 : 8,
-                  4,
-                  compact ? 0 : 3,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: compact ? TextAlign.center : TextAlign.start,
-                        style: ka.ui(
-                          size: compact ? 12 : 14,
-                          weight: selected ? FontWeight.w700 : FontWeight.w600,
-                          color: selected ? ka.ink : ka.inkMuted,
-                        ),
-                      ),
-                    ),
-                    if (selected && !compact)
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: ka.accent,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          context.icons.check,
-                          size: 11,
-                          color: Colors.white,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (caption != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 1, 4, 3),
-                  child: Text(
-                    caption!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka
-                        .ui(size: 11.5, color: ka.inkMuted)
-                        .copyWith(height: 1.25),
-                  ),
-                ),
-            ],
-          ),
-        ),
+      label: label,
+      child: ColoredBox(
+        color: fill ?? previewStageColor(ka),
+        child: SizedBox(height: previewHeight, child: preview),
       ),
+    );
+    if (caption == null || compact) return frame;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        frame,
+        ExcludeSemantics(
+          child: Text(
+            caption!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: ka.finePrint,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -366,7 +297,7 @@ class PreviewCaptionBar extends StatelessWidget {
         children: [
           Expanded(
             child: AnimatedSwitcher(
-              duration: Duration(milliseconds: reduce ? 0 : 200),
+              duration: reduce ? Duration.zero : KaMotion.swift,
               layoutBuilder: (current, previous) => Stack(
                 alignment: Alignment.centerLeft,
                 children: [...previous, ?current],
