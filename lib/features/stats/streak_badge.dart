@@ -103,25 +103,23 @@ class StreakBadge extends ConsumerWidget {
             ],
           );
 
-    return Semantics(
-      button: true,
-      label: l10n.streakBadgeSemantics(streak, minutes),
-      child: KaPressable(
-        haptic: false,
-        pressedScale: 0.92,
-        onTap: () {
-          Haptics.tap();
-          if (HomeShellScope.of(context)) {
-            ref.read(homeTabProvider.notifier).select(HomeTab.stats);
-          } else {
-            Navigator.of(
-              context,
-            ).push(KaPageRoute(builder: (_) => const StatsScreen()));
-          }
-        },
-        borderRadius: BorderRadius.circular(22),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+    return KaPressable(
+      semanticLabel: l10n.streakBadgeSemantics(streak, minutes),
+      haptic: false,
+      pressedScale: 0.92,
+      onTap: () {
+        Haptics.tap();
+        if (HomeShellScope.of(context)) {
+          ref.read(homeTabProvider.notifier).select(HomeTab.stats);
+        } else {
+          Navigator.of(
+            context,
+          ).push(KaPageRoute(builder: (_) => const StatsScreen()));
+        }
+      },
+      borderRadius: BorderRadius.circular(22),
+      child: ExcludeSemantics(
+        child: KaTapTarget(
           child: Padding(
             padding: expanded
                 ? const EdgeInsets.symmetric(horizontal: 4, vertical: 8)

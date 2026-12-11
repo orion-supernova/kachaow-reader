@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants.dart';
@@ -52,8 +53,7 @@ class BookCard extends StatefulWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final title = (scaler.scale(_titleSize) * _titleHeight * 2).ceilToDouble();
     final author = scaler.scale(_authorSize) * 1.3;
-    return (title + 3 + author + 8 + statusHeight(context)).ceilToDouble() +
-        1;
+    return (title + 3 + author + 8 + statusHeight(context)).ceilToDouble() + 1;
   }
 
   /// The status row's box: room for the "New" tag at the current scale.
@@ -157,6 +157,14 @@ class _BookCardState extends State<BookCard> {
     return Semantics(
       button: true,
       label: l10n.lib2CardSemantics(book.title, _status(l10n)),
+      // The gestures below are excluded, so their actions are named here:
+      // open on activation, the book's menu as an action (it is a long
+      // press or right click by touch and mouse).
+      onTap: widget.onOpen,
+      onLongPress: () => _showMenu(context),
+      customSemanticsActions: {
+        CustomSemanticsAction(label: l10n.lg3More): () => _showMenu(context),
+      },
       child: FocusableActionDetector(
         mouseCursor: SystemMouseCursors.click,
         onShowHoverHighlight: (v) => setState(() => _hovered = v),

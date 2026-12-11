@@ -7228,6 +7228,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get figureClose;
+
+  /// Accessibility: action that opens the whole-book view from the Ka-Chaow stage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Book view'**
+  String get a11yOpenBookView;
+
+  /// Accessibility: what the Ka-Chaow stage reads as while words are flashing.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing'**
+  String get a11yStagePlaying;
+
+  /// Accessibility hint on the paused Ka-Chaow stage. 'More actions' refers to the screen reader's actions menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays from this sentence. More actions step by sentence.'**
+  String get a11yStageHintPaused;
+
+  /// Accessibility hint on the Ka-Chaow stage while it plays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses'**
+  String get a11yStageHintPlaying;
+
+  /// Title of a card shown in Ka-Chaow when a screen reader is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow is a visual mode'**
+  String get a11yRsvpNoticeTitle;
+
+  /// Body of the card shown in Ka-Chaow when a screen reader is on.
+  ///
+  /// In en, this message translates to:
+  /// **'It flashes words faster than a screen reader can speak them. Listen reads the book aloud at your pace.'**
+  String get a11yRsvpNoticeBody;
+
+  /// Button: switch the reader to Listen mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Listen'**
+  String get a11yRsvpNoticeListen;
+
+  /// Button: dismiss the screen-reader card and keep Ka-Chaow.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay here'**
+  String get a11yRsvpNoticeStay;
+
+  /// Accessibility action: turn to the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get a11yNextPage;
+
+  /// Accessibility action: turn to the previous page.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get a11yPreviousPage;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -408,6 +408,7 @@ class _ColorDot extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: KaPressable(
         onTap: onTap,
@@ -468,6 +469,7 @@ class _IconToggle extends StatelessWidget {
       button: true,
       toggled: active,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: KaPressable(
         onTap: onTap,
@@ -489,11 +491,7 @@ class _IconToggle extends StatelessWidget {
                     ? activeColor.withValues(alpha: 0.22)
                     : Colors.transparent,
               ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: active ? activeColor : color,
-              ),
+              child: Icon(icon, size: 18, color: active ? activeColor : color),
             ),
           ),
         ),
@@ -619,10 +617,7 @@ class AnnotationActions {
   Future<void> _adopt(int id) async {
     final h = await ref.read(libraryRepositoryProvider).getHighlight(id);
     if (h == null) return;
-    selection.select(
-      TokenRange(h.startToken, h.endToken),
-      highlightId: h.id,
-    );
+    selection.select(TokenRange(h.startToken, h.endToken), highlightId: h.id);
   }
 
   Future<void> note() async {

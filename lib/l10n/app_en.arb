@@ -2478,5 +2478,45 @@
   "figureClose": "Close",
   "@figureClose": {
     "description": "Tooltip of the button that closes the full-screen picture viewer."
+  },
+  "a11yOpenBookView": "Open Book view",
+  "@a11yOpenBookView": {
+    "description": "Accessibility: action that opens the whole-book view from the Ka-Chaow stage."
+  },
+  "a11yStagePlaying": "Playing",
+  "@a11yStagePlaying": {
+    "description": "Accessibility: what the Ka-Chaow stage reads as while words are flashing."
+  },
+  "a11yStageHintPaused": "Plays from this sentence. More actions step by sentence.",
+  "@a11yStageHintPaused": {
+    "description": "Accessibility hint on the paused Ka-Chaow stage. 'More actions' refers to the screen reader's actions menu."
+  },
+  "a11yStageHintPlaying": "Pauses",
+  "@a11yStageHintPlaying": {
+    "description": "Accessibility hint on the Ka-Chaow stage while it plays."
+  },
+  "a11yRsvpNoticeTitle": "Ka-Chaow is a visual mode",
+  "@a11yRsvpNoticeTitle": {
+    "description": "Title of a card shown in Ka-Chaow when a screen reader is on."
+  },
+  "a11yRsvpNoticeBody": "It flashes words faster than a screen reader can speak them. Listen reads the book aloud at your pace.",
+  "@a11yRsvpNoticeBody": {
+    "description": "Body of the card shown in Ka-Chaow when a screen reader is on."
+  },
+  "a11yRsvpNoticeListen": "Switch to Listen",
+  "@a11yRsvpNoticeListen": {
+    "description": "Button: switch the reader to Listen mode."
+  },
+  "a11yRsvpNoticeStay": "Stay here",
+  "@a11yRsvpNoticeStay": {
+    "description": "Button: dismiss the screen-reader card and keep Ka-Chaow."
+  },
+  "a11yNextPage": "Next page",
+  "@a11yNextPage": {
+    "description": "Accessibility action: turn to the next page."
+  },
+  "a11yPreviousPage": "Previous page",
+  "@a11yPreviousPage": {
+    "description": "Accessibility action: turn to the previous page."
   }
 }

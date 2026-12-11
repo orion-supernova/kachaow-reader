@@ -162,6 +162,10 @@ class _KaNavButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: item.label,
+      // The visual layers below are excluded, so the action is declared
+      // here: without it VoiceOver / TalkBack / Switch Control could focus
+      // the tab but not open it.
+      onTap: onTap,
       excludeSemantics: true,
       child: KaPressable(
         onTap: onTap,
@@ -188,15 +192,24 @@ class _KaNavButton extends StatelessWidget {
               const SizedBox(height: 3),
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 180),
+                // The small label sits on the accent pill, where accent
+                // text falls under AA: the filled accent glyph marks the
+                // selection, the label stays in ink.
                 style: ka.ui(
                   size: 11,
                   weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
+                  color: selected ? ka.ink : ka.inkMuted,
                 ),
+                // Like the system tab bars, the label grows only a little
+                // with large text (the capsule has a fixed height); the
+                // tab's name is still announced in full.
                 child: Text(
                   item.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.3),
                 ),
               ),
             ],

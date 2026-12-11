@@ -4058,4 +4058,34 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get figureClose => 'Kapat';
+
+  @override
+  String get a11yOpenBookView => 'Kitap görünümünü aç';
+
+  @override
+  String get a11yStagePlaying => 'Oynatılıyor';
+
+  @override
+  String get a11yStageHintPaused => 'Bu cümleden oynatır. Diğer eylemlerle cümle cümle ilerleyebilirsin.';
+
+  @override
+  String get a11yStageHintPlaying => 'Duraklatır';
+
+  @override
+  String get a11yRsvpNoticeTitle => 'Ka-Chaow görsel bir mod';
+
+  @override
+  String get a11yRsvpNoticeBody => 'Kelimeleri ekran okuyucunun söyleyebileceğinden hızlı gösterir. Dinle modu kitabı senin hızında sesli okur.';
+
+  @override
+  String get a11yRsvpNoticeListen => 'Dinle\'ye geç';
+
+  @override
+  String get a11yRsvpNoticeStay => 'Burada kal';
+
+  @override
+  String get a11yNextPage => 'Sonraki sayfa';
+
+  @override
+  String get a11yPreviousPage => 'Önceki sayfa';
 }

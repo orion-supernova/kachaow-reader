@@ -93,6 +93,7 @@ class _FigureBlock extends StatelessWidget {
             button: true,
             label: figure.alt ?? caption ?? l10n.figureLabel,
             hint: l10n.figureOpenHint,
+            onTap: () => openFigureViewer(context, figures, index),
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,

@@ -1512,57 +1512,71 @@ class _NormalBookViewState extends ConsumerState<NormalBookView>
           // Translucent tap layer under the list: toggles the chrome (or
           // steps the Line Guide) without blocking scroll drags or the
           // paragraphs' bookmark long-press.
-          return GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTapUp: (d) {
-              if (_handleTouched) return;
-              // While something is selected a tap only puts it down.
-              if (_selection.isActive) {
-                _selection.clear();
-                return;
-              }
-              if (_openHighlightAt(d.globalPosition)) return;
-              if (guideOn && settings.lineGuideTapToMove) {
-                _onGuideTap(d, viewport, bandTop, bandHeight);
-              } else {
-                widget.onSurfaceTap?.call();
-              }
-            },
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: OverlayPortal(
-                    controller: _menuPortal,
-                    overlayChildBuilder: _menu,
-                    child: list,
-                  ),
-                ),
-                // The header band (running head) and a soft foot.
-                Positioned.fill(
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: widget.controller.currentIndex,
-                    builder: (context, index, _) => BookEdgeBands(
-                      header: _chapterTitleAt(index),
-                      showHeader: widget.headerVisible,
+          //
+          // Screen readers get one clear action instead of the raw tap
+          // (which, synthesized at the corner, could step the guide or
+          // open a highlight): with the controls away, "Show controls".
+          final showControls =
+              !widget.chromeVisible && widget.onSurfaceTap != null;
+          return Semantics(
+            container: true,
+            label: showControls
+                ? AppLocalizations.of(context)!.rx4ShowControls
+                : null,
+            onTap: showControls ? widget.onSurfaceTap : null,
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              behavior: HitTestBehavior.translucent,
+              onTapUp: (d) {
+                if (_handleTouched) return;
+                // While something is selected a tap only puts it down.
+                if (_selection.isActive) {
+                  _selection.clear();
+                  return;
+                }
+                if (_openHighlightAt(d.globalPosition)) return;
+                if (guideOn && settings.lineGuideTapToMove) {
+                  _onGuideTap(d, viewport, bandTop, bandHeight);
+                } else {
+                  widget.onSurfaceTap?.call();
+                }
+              },
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: OverlayPortal(
+                      controller: _menuPortal,
+                      overlayChildBuilder: _menu,
+                      child: list,
                     ),
                   ),
-                ),
-                if (guideOn)
+                  // The header band (running head) and a soft foot.
                   Positioned.fill(
-                    child: IgnorePointer(
-                      child: LineGuideVeil(
-                        bandTop: bandTop,
-                        bandHeight: bandHeight,
-                        look: LineGuideLook.of(settings, ka),
-                        left: textInset,
-                        textLeft: textInset,
-                        textRight: constraints.maxWidth - textInset,
-                        playing: _autoScrolling,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: widget.controller.currentIndex,
+                      builder: (context, index, _) => BookEdgeBands(
+                        header: _chapterTitleAt(index),
+                        showHeader: widget.headerVisible,
                       ),
                     ),
                   ),
-                ..._handles(ka),
-              ],
+                  if (guideOn)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: LineGuideVeil(
+                          bandTop: bandTop,
+                          bandHeight: bandHeight,
+                          look: LineGuideLook.of(settings, ka),
+                          left: textInset,
+                          textLeft: textInset,
+                          textRight: constraints.maxWidth - textInset,
+                          playing: _autoScrolling,
+                        ),
+                      ),
+                    ),
+                  ..._handles(ka),
+                ],
+              ),
             ),
           );
         },

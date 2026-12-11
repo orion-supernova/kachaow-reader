@@ -49,6 +49,14 @@ class ObStepFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The demos are pictures of the app in a fixed stage: their text grows
+    // a little with the reader's size, the step's own words fully.
+    final visual = this.visual == null
+        ? null
+        : MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: this.visual!,
+          );
     return LayoutBuilder(
       builder: (context, c) {
         final size = Size(c.maxWidth, c.maxHeight);
@@ -114,9 +122,12 @@ class ObStepFrame extends StatelessWidget {
           );
         }
 
+        // Larger text scrolls the whole step (demo, words and controls)
+        // instead of squeezing the demo to nothing.
+        final bigText = MediaQuery.textScalerOf(context).scale(10) > 12;
         final column = ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: scrollable || visual == null
+          child: scrollable || visual == null || bigText
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -148,7 +159,7 @@ class ObStepFrame extends StatelessWidget {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(child: visual!),
+                    Expanded(child: visual),
                     SizedBox(height: compact ? 14 : 22),
                     words,
                     if (extra != null) ...[
@@ -649,11 +660,11 @@ class ObChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(KaTheme.radiusPill),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: 44,
+          height: KaA11y.minTarget(context),
           constraints: const BoxConstraints(minWidth: 56),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: selected ? ka.accent : ka.fill,
+            color: selected ? ka.accentFill : ka.fill,
             borderRadius: BorderRadius.circular(KaTheme.radiusPill),
           ),
           child: Center(

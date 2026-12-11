@@ -202,7 +202,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         8,
       ),
       child: SizedBox(
-        height: 44,
+        height: KaA11y.minTarget(context),
         child: Row(
           children: [
             SizedBox(

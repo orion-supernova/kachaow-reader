@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../haptics.dart';
 import '../theme/ka_theme.dart';
+import 'ka_a11y.dart';
 import 'ka_pressable.dart';
 
 /// A switch with Apple proportions (51 × 31) in the app's colours: the
@@ -160,6 +161,7 @@ class KaSlider extends StatefulWidget {
     this.onChangeEnd,
     this.semanticLabel,
     this.semanticValue,
+    this.semanticFormat,
     this.color,
   });
 
@@ -173,6 +175,10 @@ class KaSlider extends StatefulWidget {
   final Widget? trailing;
   final String? semanticLabel;
   final String? semanticValue;
+
+  /// Spells a value for screen readers (the value after a step up or down
+  /// is announced in the same words as [semanticValue]).
+  final String Function(double value)? semanticFormat;
 
   /// Fill colour; defaults to the accent.
   final Color? color;
@@ -255,7 +261,7 @@ class _KaSliderState extends State<KaSlider> {
                 }
               : null,
           child: SizedBox(
-            height: 44,
+            height: KaA11y.minTarget(context),
             child: Stack(
               alignment: Alignment.centerLeft,
               children: [
@@ -316,12 +322,15 @@ class _KaSliderState extends State<KaSlider> {
       },
     );
 
+    // Flutter needs a value with each step preview; callers that spell the
+    // value ("250 wpm") pass [semanticFormat] so the previews match it.
+    final format = widget.semanticFormat ?? (v) => v.toStringAsFixed(1);
     return Semantics(
       slider: true,
       label: widget.semanticLabel,
-      value: widget.semanticValue ?? widget.value.toStringAsFixed(1),
-      increasedValue: enabled ? _stepped(1).toStringAsFixed(1) : null,
-      decreasedValue: enabled ? _stepped(-1).toStringAsFixed(1) : null,
+      value: widget.semanticValue ?? format(widget.value),
+      increasedValue: enabled ? format(_stepped(1)) : null,
+      decreasedValue: enabled ? format(_stepped(-1)) : null,
       onIncrease: enabled ? () => _nudge(1) : null,
       onDecrease: enabled ? () => _nudge(-1) : null,
       child: Focus(
@@ -395,81 +404,101 @@ class KaSegmented<T> extends StatelessWidget {
     var index = options.indexWhere((o) => o.$1 == value);
     if (index < 0) index = 0;
     final n = options.length;
+    // The track is drawn [height] tall; each segment's hit area spans the
+    // platform's minimum touch target around it.
+    final target = math.max(height, KaA11y.minTarget(context));
     return LayoutBuilder(
       builder: (context, c) {
         final segW = (c.maxWidth - 4) / n;
-        return Container(
-          height: height,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: trackColor,
-            borderRadius: BorderRadius.circular(height / 2.6),
-          ),
+        return SizedBox(
+          height: target,
           child: Stack(
+            alignment: Alignment.center,
             children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
-                left: segW * index,
-                top: 0,
-                bottom: 0,
-                width: segW,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: thumbColor,
-                    borderRadius: BorderRadius.circular(height / 2.6 - 2),
-                    boxShadow: dark
-                        ? null
-                        : const [
-                            BoxShadow(
-                              color: Color(0x1F000000),
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
-                            ),
-                            BoxShadow(
-                              color: Color(0x0A000000),
-                              blurRadius: 1,
-                              offset: Offset(0, 1),
-                            ),
-                          ],
-                  ),
+              Container(
+                height: height,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(height / 2.6),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      left: segW * index,
+                      top: 0,
+                      bottom: 0,
+                      width: segW,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: thumbColor,
+                          borderRadius: BorderRadius.circular(height / 2.6 - 2),
+                          boxShadow: dark
+                              ? null
+                              : const [
+                                  BoxShadow(
+                                    color: Color(0x1F000000),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 3),
+                                  ),
+                                  BoxShadow(
+                                    color: Color(0x0A000000),
+                                    blurRadius: 1,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Row(
-                children: [
-                  for (final (i, (v, label)) in options.indexed)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: i == index,
-                        inMutuallyExclusiveGroup: true,
-                        child: MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: onChanged == null || i == index
-                                ? null
-                                : () {
-                                    Haptics.tick();
-                                    onChanged!(v);
-                                  },
-                            child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: AnimatedDefaultTextStyle(
-                                    duration: const Duration(milliseconds: 200),
-                                    style: ka.ui(
-                                      size: 13,
-                                      weight: i == index
-                                          ? FontWeight.w600
-                                          : FontWeight.w500,
-                                      color: i == index ? ka.ink : ka.inkMuted,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Row(
+                  children: [
+                    for (final (i, (v, label)) in options.indexed)
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: i == index,
+                          inMutuallyExclusiveGroup: true,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: onChanged == null || i == index
+                                  ? null
+                                  : () {
+                                      Haptics.tick();
+                                      onChanged!(v);
+                                    },
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: AnimatedDefaultTextStyle(
+                                      duration: const Duration(
+                                        milliseconds: 200,
+                                      ),
+                                      style: ka.ui(
+                                        size: 13,
+                                        weight: i == index
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: i == index
+                                            ? ka.ink
+                                            : ka.inkMuted,
+                                      ),
+                                      child: Text(label, maxLines: 1),
                                     ),
-                                    child: Text(label, maxLines: 1),
                                   ),
                                 ),
                               ),
@@ -477,8 +506,8 @@ class KaSegmented<T> extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -536,7 +565,7 @@ class KaButton extends StatelessWidget {
     final ka = KaTheme.of(context);
     final dark = ka.brightness == Brightness.dark;
     final (Color bg, Color fg) = switch (style) {
-      KaButtonStyle.primary => (ka.accent, Colors.white),
+      KaButtonStyle.primary => (ka.accentFill, Colors.white),
       KaButtonStyle.ink => (ka.ink, ka.canvas),
       KaButtonStyle.tonal => (
         destructive
@@ -579,30 +608,38 @@ class KaButton extends StatelessWidget {
         pressedOpacity: 0.85,
         borderRadius: BorderRadius.circular(h / 2),
         semanticLabel: label,
-        child: Container(
-          height: h,
-          padding: EdgeInsets.symmetric(horizontal: large ? 26 : 18),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(h / 2),
-            boxShadow: style == KaButtonStyle.primary && !dark
-                ? [
-                    BoxShadow(
-                      color: ka.accent.withValues(alpha: 0.28),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : null,
+        // The label is the whole announcement: the visible text is not read
+        // a second time. The hit area reaches the platform minimum even
+        // where the capsule is drawn smaller.
+        child: KaTapTarget(
+          width: false,
+          child: ExcludeSemantics(
+            child: Container(
+              height: h,
+              padding: EdgeInsets.symmetric(horizontal: large ? 26 : 18),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(h / 2),
+                boxShadow: style == KaButtonStyle.primary && !dark
+                    ? [
+                        BoxShadow(
+                          color: ka.accent.withValues(alpha: 0.28),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: content,
+            ),
           ),
-          child: content,
         ),
       ),
     );
   }
 }
 
-/// A round icon button (44pt target) with an optional soft fill: the
+/// A round icon button (44pt / 48dp target) with an optional soft fill: the
 /// toolbar control everywhere (library header, reader chrome, sheets).
 class KaIconButton extends StatelessWidget {
   const KaIconButton({
@@ -625,7 +662,8 @@ class KaIconButton extends StatelessWidget {
   /// Sit on a soft circular fill (the default) or bare.
   final bool filled;
 
-  /// Visible circle diameter; the hit target is never below 44.
+  /// Visible circle diameter; the hit target is never below the platform
+  /// minimum (44pt on Apple platforms, 48dp elsewhere).
   final double size;
   final double iconSize;
   final Color? color;
@@ -646,7 +684,7 @@ class KaIconButton extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.08)
             : Colors.black.withValues(alpha: 0.05));
     final fg = color ?? (selected ? ka.accent : ka.ink);
-    final target = math.max(44.0, size);
+    final target = math.max(KaA11y.minTarget(context), size);
     return KaPressable(
       onTap: onPressed,
       pressedScale: 0.9,

@@ -73,6 +73,7 @@ class _ThemeTile extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       label: name,
+      onTap: onTap,
       excludeSemantics: true,
       child: KaPressable(
         onTap: onTap,

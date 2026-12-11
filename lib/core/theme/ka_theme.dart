@@ -144,6 +144,24 @@ class KaTheme extends ThemeExtension<KaTheme> {
       ? Colors.white.withValues(alpha: 0.08)
       : Colors.black.withValues(alpha: 0.055);
 
+  /// The accent as a solid fill under white text (primary buttons,
+  /// selected chips): the accent itself where white on it already reaches
+  /// WCAG AA (4.5:1), else the same red a shade deeper until it does. The
+  /// ORP red on the dark identities sits just under AA with white text.
+  Color get accentFill => accentFillFor(accent);
+
+  static final Map<Color, Color> _fills = {};
+
+  /// [accentFill] for any accent (page themes may override the accent).
+  static Color accentFillFor(Color accent) => _fills.putIfAbsent(accent, () {
+    double ratio(Color c) => 1.05 / (c.computeLuminance() + 0.05);
+    var hsl = HSLColor.fromColor(accent);
+    while (ratio(hsl.toColor()) < 4.5 && hsl.lightness > 0.05) {
+      hsl = hsl.withLightness(hsl.lightness - 0.005);
+    }
+    return hsl.toColor();
+  });
+
   static KaTheme of(BuildContext context) =>
       Theme.of(context).extension<KaTheme>()!;
 

@@ -237,14 +237,8 @@ class _KaToastState extends State<_KaToast>
                 pressedScale: 0.92,
                 semanticLabel: widget.actionLabel,
                 borderRadius: BorderRadius.circular(22),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 44,
-                    minHeight: 44,
-                  ),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
+                child: KaTapTarget(
+                  child: ExcludeSemantics(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
