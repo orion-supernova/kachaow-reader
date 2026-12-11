@@ -85,26 +85,26 @@ Thanks for reading with us. We'd love to hear what you think."""
 TR_DESC = """Ka-Chaow Reader ile daha çok okursun, hem de daha az yorularak. Kendi kitaplarını ekle, o an nasıl istiyorsan öyle oku: sayfaları çevir, dinle, rehberli vurguyu takip et ya da Ka-Chaow ile kelimeler tek tek gelsin, gözlerin sabit kalsın.
 
 DÖRT OKUMA BİÇİMİ
-• Ka-Chaow: Kelimeler tek tek, kırmızı bir odak harfiyle gelir. Virgülde ve noktada doğal bir duraksama olur. İstersen kelime yerine bütün cümleyi göster.
-• Rehberli: Sayfa senin hızınla kelime kelime ya da cümle cümle aydınlanır, sayfayı da kendisi çevirir.
+• Ka-Chaow: Kelimeler tek tek, kırmızı odak harfinin üstünde belirir. Virgülde ve noktada doğal bir şekilde duraksar. İstersen kelime kelime değil, cümle cümle oku.
+• Rehberli: Sayfa senin hızında kelime kelime ya da cümle cümle aydınlanır, sayfayı da kendisi çevirir.
 • Dinle: Kitap sesli okunur, okunan kelimeler ekranda yanar.
-• Oku: Kâğıt hissi veren sakin bir sayfa. Sayfayı kıvırarak ya da kaydırarak çevir, istersen tek bir uzun sayfa gibi aşağı kaydır; seçim senin.
-Modu istediğin zaman değiştir; kaldığın yer kaybolmaz.
+• Oku: Kâğıt hissi veren sakin bir sayfa. Sayfaları kıvırarak ya da kaydırarak çevir, istersen tek uzun bir sayfa gibi aşağı kaydır.
+Modu istediğin zaman değiştir, kaldığın yer kaybolmaz.
 
 HIZI SEN BELİRLE
-Dakikadaki kelime sayısını ayarla, okurken de değiştir. Okuma yavaş yavaş hızlanarak başlar; uzun ya da az rastlanan kelimelerde biraz daha beklenir, böylece anlamı kaçırmazsın.
+Dakikadaki kelime sayısını ayarla, okurken de değiştir. Okuma yavaş yavaş hızlanarak başlar. Uzun ya da az rastlanan kelimelerde biraz daha bekler, anlamı kaçırmazsın.
 
 İSTEDİĞİN GİBİ DİNLE
-• Ücretsiz sistem sesleri ve cihazına indirip internetsiz kullanabileceğin ücretsiz sesler. Daha doğal, insana yakın okuyan Gelişmiş sesler de bunlara dahil.
+• Ücretsiz sistem seslerini kullan ya da ücretsiz sesleri cihazına indirip internetsiz dinle. Daha doğal, insana yakın okuyan Gelişmiş sesler de bunlara dahil.
 • Okuma sürerken hızı anında değiştir.
 • Uyku zamanlayıcısı: istediğin dakika sonunda ya da bölüm bitince.
-• Kilit ekranından oynatma kontrolü.
+• Kilit ekranından oynat, duraklat.
 
 HER KİTABINI GETİR
-EPUB, PDF, DOCX, TXT, Markdown, HTML, RTF, ODT, FB2, MOBI ve AZW3 (DRM'siz). İçe aktarılan kitaplar rahat okunsun diye toparlanır: sayfa üst ve alt bilgileri ayıklanır, bölünmüş satırlar ve kelimeler birleştirilir, başlıklar bulunur. Taranmış PDF'ler cihazda metin tanımayla okunur.
+EPUB, PDF, DOCX, TXT, Markdown, HTML, RTF, ODT, FB2, MOBI ve AZW3 (DRM'siz). Ka-Chaow eklediğin kitabı rahat okuman için toparlar: sayfa üst ve alt bilgilerini ayıklar, bölünmüş satırları ve kelimeleri birleştirir, başlıkları bulur. Taranmış PDF'leri de cihazında metin tanımayla okur.
 
 SAYFANI KENDİNE GÖRE AYARLA
-OpenDyslexic ve Atkinson Hyperlegible Next dahil okuma yazı tipleri (on yazı tipinin tamamı Pro'da). Boyutu, satır ve paragraf aralığını, kenar boşluklarını, girintiyi ve kalınlığı ayarla. Türkçe ve İngilizce için özenli heceleme, kâğıt beyazından kapkaraya sayfa temaları, gün batımından sonra kendiliğinden açılan sıcak ışık, renk filtreleri ve istersen satır kılavuzu.
+OpenDyslexic ve Atkinson Hyperlegible Next dahil okuma yazı tipleri (on yazı tipinin tamamı Pro'da). Boyutu, satır ve paragraf aralığını, kenar boşluklarını, girintiyi ve kalınlığı ayarla. Türkçe ve İngilizce metinlerde heceleme özenle yapılır. Kâğıt beyazından kapkaraya bir sayfa teması seç. Gün batımından sonra sıcak ışık kendiliğinden açılsın, istersen renk filtresi ya da satır kılavuzu kullan.
 
 OKUMAYI ALIŞKANLIK YAP
 Günlük hedefini koy, serini bozma, her başarını paylaşılabilir bir kartla kutla. Bugünü, bu haftayı ve serini tek bakışta gör.
@@ -113,22 +113,22 @@ VURGULAR VE NOTLAR
 Beğendiğin yerleri vurgula, not al, yer imi ekle, bütün kitapta arama yap, kelimelerin anlamına bak.
 
 ODAĞINI KORU
-Molalı odak turları, dinlenme hatırlatmaları ve istersen arka planda beyaz, pembe ya da kahverengi gürültü.
+Molalı odak turlarıyla oku, göz molası hatırlatmalarını aç. İstersen arka planda beyaz, pembe ya da kahverengi gürültü çalsın.
 
 KA-CHAOW PRO
 Yukarıdaki her şey ücretsiz. Pro ile gelenler:
 • Bulut sesler: Kendi bulut ses hesabını bağla, her kitabı stüdyo kalitesinde dinle (internet bağlantısı gerekir). Ka-Chaow Stüdyo Sesler yakında geliyor.
-• Canlı Etkinlik: Kitabın ve uyku zamanlayıcın Kilit Ekranı'nda ve Dynamic Island'da.
-• Vurguları ve not defterlerini dışa aktarma.
+• Canlı Etkinlik: Kitabını ve uyku zamanlayıcını Kilit Ekranı'ndan ve Dynamic Island'dan takip et, zamanlayıcıyı oradan ayarla.
+• Vurgularını ve notlarını dışa aktar.
 • Tüm yazı tipleri ve sayfa temaları.
-• Okuma geçmişinin tamamı ve grafikler.
+• Okuma geçmişinin tamamını grafiklerle gör.
 • Sınırsız koleksiyon.
 
-Pro'yu aylık, yıllık (1 hafta ücretsiz deneme ile) ya da tek seferlik ödemeyle ömür boyu alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir; aboneliklerini App Store hesap ayarlarından yönetebilirsin.
+Pro'yu aylık, yıllık (1 hafta ücretsiz deneme ile) ya da tek seferlik ödemeyle ömür boyu alabilirsin. Abonelikler, dönem bitmeden en az 24 saat önce iptal edilmezse kendiliğinden yenilenir. Aboneliklerini App Store hesap ayarlarından yönetebilirsin.
 
 Hesap açmana gerek yok. Kitaplığın cihazında saklanır.
 
-Türkçe ve İngilizce olarak kullanılabilir."""
+Uygulamayı Türkçe ve İngilizce kullanabilirsin."""
 
 TR_WHATS_NEW = """Ka-Chaow Reader 1.0'a hoş geldin!
 • Dört okuma biçimi: Ka-Chaow, Rehberli, Dinle ve Oku.

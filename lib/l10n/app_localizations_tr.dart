@@ -354,19 +354,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get speedStepDesc => 'Hızlandır ya da yavaşlat düğmesine her dokunduğunda hız ne kadar değişsin.';
 
   @override
-  String get resumeRampDesc => 'Ara verdikten sonra hemen tam hıza geçmez, yavaş yavaş hızlanır; böylece metne yeniden alışırsın.';
+  String get resumeRampDesc => 'Ara verdikten sonra yavaş yavaş hızlanır, metne kolayca yeniden alışırsın.';
 
   @override
   String get rewindOnResumeDesc => 'Devam ettiğinde kaç kelime geriden başlansın. Böylece nerede kaldığını kolayca hatırlarsın.';
 
   @override
-  String get highlightPivotDesc => 'Her kelimeyi aynı harfin üstünde sabitler; böylece gözlerin hiç kıpırdamadan okursun.';
+  String get highlightPivotDesc => 'Her kelime aynı noktada belirir, gözlerin hiç kıpırdamadan okursun.';
 
   @override
   String get pivotPositionDesc => 'Kırmızı harf kelimenin neresinde dursun.';
 
   @override
-  String get crosshairsDesc => 'Odak harfinin üstünde ve altında küçük çizgiler.';
+  String get crosshairsDesc => 'Odak harfinin üstüne ve altına küçük çizgiler koyar.';
 
   @override
   String get readingFontDesc => '';
@@ -375,7 +375,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get wordSizeDesc => '';
 
   @override
-  String get bionicReadingDesc => 'Her kelimenin baş harflerini kalın yazar; gözün bu kısımlara tutunarak daha rahat ilerler.';
+  String get bionicReadingDesc => 'Kelimelerin ilk harflerini kalın yazar, gözün metinde daha rahat ilerler.';
 
   @override
   String get bionicStrengthDesc => '';
@@ -396,7 +396,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get nameNumberCareDesc => 'İsim ve sayılarda biraz daha bekler.';
 
   @override
-  String get transitionClicksDesc => 'Her yeni kelimede yumuşak bir tık sesi.';
+  String get transitionClicksDesc => 'Her yeni kelimede yumuşak bir tık sesi duyarsın.';
 
   @override
   String get clickPitchDesc => '';
@@ -414,7 +414,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get restRemindersDesc => '20 dakikada bir, 20 saniyeliğine 6 metre uzağa bakmanı hatırlatır. Gözlerin dinlenir.';
 
   @override
-  String get pomodoroDesc => 'Kısa molalar vererek odaklı turlar halinde oku.';
+  String get pomodoroDesc => 'Odaklı turlarla oku, aralarda kısa molalar ver.';
 
   @override
   String get workIntervalDesc => '';
@@ -646,7 +646,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get colourOverlayDesc => 'Göz yorgunluğunu azaltmak için tüm uygulamaya hafif bir renk tonu verir.';
+  String get colourOverlayDesc => 'Tüm uygulamaya hafif bir renk tonu verir, gözlerin daha az yorulur.';
 
   @override
   String get settingChanged => 'Ayar değişti';
@@ -906,7 +906,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readerLineGuide => 'Satır kılavuzu';
 
   @override
-  String get readerLineGuideDesc => 'Okuduğun satırların çevresini karartır, böylece gözün satırı kaybetmez. Kılavuzu taşımak için üstüne ya da altına dokun veya basılı tutup sürükle.';
+  String get readerLineGuideDesc => 'Okuduğun satırların çevresini karartır, gözün satırı kaybetmez. Taşımak için bandın üstüne ya da altına dokun, istersen basılı tutup sürükle.';
 
   @override
   String get readerLineGuideLines => 'Odaktaki satırlar';
@@ -919,7 +919,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String readerLineGuideAutoPaceDesc(int wpm) {
-    return 'Kılavuz dakikada $wpm kelime hızla kendiliğinden aşağı iner. Başlatmak ya da durdurmak için banda dokun.';
+    return 'Kılavuz dakikada $wpm kelime hızında kendi kendine ilerler. Başlatmak ya da durdurmak için banda dokun.';
   }
 
   @override
@@ -938,7 +938,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readerYouAreHere => 'Buradasın';
 
   @override
-  String get readerNoChapters => 'Bu kitapta bölüm başlığı yok, bu yüzden tek uzun bir bölüm olarak okunur.';
+  String get readerNoChapters => 'Bu kitapta bölüm başlığı yok, kitabı baştan sona tek bölüm gibi okursun.';
 
   @override
   String get readerFocusLine => 'Satır kılavuzu açık';
@@ -953,7 +953,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readerKaChaowModeDesc => 'Tempolu: kelime, cümle ya da rehberli sayfa';
 
   @override
-  String get readerListenModeDesc => 'Sesli okunur, metin de eşlik eder';
+  String get readerListenModeDesc => 'Sen dinlerken metin de akar';
 
   @override
   String get readerScrubToPage => 'Kitapta ilerlemek için sürükle';
@@ -1007,17 +1007,17 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String uiStatsBarChartSemantics(int daysRead, int daysMet, int goal, int today) {
-    return 'Son 14 günün okuma süresi grafiği. $daysRead gün okuma yapıldı, $daysMet gün $goal dakikalık hedefe ulaşıldı. Bugün: $today dakika.';
+    return 'Son 14 günün okuma süresi grafiği. $daysRead gün okudun, $daysMet gün $goal dakikalık hedefe ulaştın. Bugün: $today dakika.';
   }
 
   @override
   String uiStatsHeatmapSemantics(int weeks, int daysRead, int daysMet) {
-    return 'Son $weeks haftanın okuma takvimi. $daysRead gün okuma yapıldı, $daysMet gün günlük hedefe ulaşıldı.';
+    return 'Son $weeks haftanın okuma takvimi. $daysRead gün okudun, $daysMet gün günlük hedefe ulaştın.';
   }
 
   @override
   String uiStatsRingSemantics(int minutes, int goal) {
-    return 'Bugün $goal dakikanın $minutes dakikası okundu';
+    return 'Bugün $goal dakikalık hedefin $minutes dakikasını okudun';
   }
 
   @override
@@ -1146,13 +1146,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiGroupAdvancedPacing => 'Gelişmiş çarpanlar';
 
   @override
-  String get uiPacingIntro => 'Ka-Chaow ve Rehberli modda bazı kelimeler ekranda biraz daha uzun kalır, böylece anlamı kaçırmazsın. Ayarladıkça çubukların nasıl değiştiğini izle.';
+  String get uiPacingIntro => 'Ka-Chaow ve Rehberli modda bazı kelimeler ekranda biraz daha uzun kalır, anlamı kaçırmazsın. Ayarladıkça çubukların nasıl değiştiğini izle.';
 
   @override
   String get uiPageTurn => 'Sayfa çevirme';
 
   @override
-  String get uiPageTurnDesc => 'Oku modunda sayfaların nasıl geçeceği.';
+  String get uiPageTurnDesc => 'Oku modunda sayfalar nasıl geçsin?';
 
   @override
   String get uiPageTurnCurl => 'Kıvrılma';
@@ -1188,7 +1188,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiLineGuide => 'Satır kılavuzu';
 
   @override
-  String get uiLineGuideDesc => 'Bir okuma cetveli: okuduğun birkaç satırı aydınlık tutar, gerisini karartır. Böylece gözün satırı kaybetmez.';
+  String get uiLineGuideDesc => 'Okuma cetveli gibi çalışır: okuduğun satırları aydınlık tutar, gerisini karartır. Gözün satırı kaybetmez.';
 
   @override
   String get uiLineGuideLines => 'Banttaki satır sayısı';
@@ -1350,7 +1350,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rdWarmLight => 'Sıcak ışık';
 
   @override
-  String get rdWarmLightDesc => 'Geceleri gözünü daha az yoran kehribar bir ton. Yazılar yine net kalır.';
+  String get rdWarmLightDesc => 'Sayfaya kehribar rengi bir ton verir, geceleri gözün daha az yorulur. Yazılar net kalır.';
 
   @override
   String get rdAutoWarm => 'Gün batımından sonra sıcak renklere geç';
@@ -1368,7 +1368,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rdSpread => 'Ekranda kaç sayfa';
 
   @override
-  String get rdSpreadDesc => 'Otomatik: geniş ve yatay ekranda, açık bir kitap gibi karşılıklı iki sayfa gösterir.';
+  String get rdSpreadDesc => 'Otomatik seçersen geniş, yatay ekranda karşılıklı iki sayfa görürsün, tıpkı açık bir kitap gibi.';
 
   @override
   String get rdSpreadAuto => 'Otomatik';
@@ -1397,19 +1397,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get impNoReadableText => 'Bu dosyadan okunabilir metin çıkarılamadı. Taranmış bir PDF ise içinde metin değil, görüntü vardır.';
 
   @override
-  String get impLittleText => 'Çok az metin çıkarılabildi. Dosya büyük ölçüde görsellerden oluşuyor ya da desteklenmeyen bir düzende olabilir.';
+  String get impLittleText => 'Çok az metin çıkarılabildi. Dosya çoğunlukla görsellerden oluşuyor ya da düzeni desteklenmiyor olabilir.';
 
   @override
   String get impCancelled => 'İçe aktarma iptal edildi.';
 
   @override
-  String get impPdfScannedNoOcr => 'Bu PDF taranmış sayfalardan oluşuyor (seçilebilir metin yok) ve bu cihazda metin tanıma kullanılamıyor.';
+  String get impPdfScannedNoOcr => 'Bu PDF taranmış sayfalardan oluşuyor, içinde seçilebilir metin yok. Bu cihazda metin tanıma da kullanılamıyor.';
 
   @override
   String get impPdfPassword => 'Bu PDF parola korumalı. Parolayı kaldırıp (örneğin yeni bir PDF olarak yazdırıp) yeniden içe aktar.';
 
   @override
-  String get impPdfDamaged => 'Bu PDF açılamadı — dosya hasarlı görünüyor.';
+  String get impPdfDamaged => 'Bu PDF açılamadı. Dosya hasarlı görünüyor.';
 
   @override
   String get impPdfUnreadable => 'Bu PDF okunamadı.';
@@ -1425,7 +1425,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sayfa metin tanımayla okundu; ara sıra yanlış okunmuş kelimeler olabilir.',
+      other: '$count sayfa metin tanımayla okundu. Arada yanlış okunmuş kelimeler olabilir.',
     );
     return '$_temp0';
   }
@@ -1445,7 +1445,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sayfa görüntü olarak kayıtlı. Bu cihazda metin tanıma kullanılamadığı için bu sayfalar atlandı.',
+      other: '$count sayfa resim hâlinde kayıtlı. Bu cihazda metin tanıma kullanılamadığı için bu sayfaları atladık.',
     );
     return '$_temp0';
   }
@@ -1458,7 +1458,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sayfadaki yazı tipleri metne çevrilemiyor; bu sayfalardaki metin bozuk ya da eksik olabilir.',
+      other: '$count sayfanın yazı tipi metne çevrilemedi. Bu sayfalardaki metin bozuk ya da eksik olabilir.',
     );
     return '$_temp0';
   }
@@ -1480,7 +1480,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get impHtmlNoText => 'Bu sayfada okunabilir metin yok.';
 
   @override
-  String get impEpubOpenFailed => 'Bu EPUB açılamadı. Dosya hasarlı olabilir ya da aslında EPUB değildir.';
+  String get impEpubOpenFailed => 'Bu EPUB açılamadı. Dosya hasarlı ya da aslında EPUB değil.';
 
   @override
   String get impEpubUnreadable => 'Bu EPUB okunamadı. Dosya bozuk, boş ya da desteklenmeyen bir yapıda olabilir.';
@@ -1656,7 +1656,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count sayfa bozuk ya da eksik olabilir. Kitabın geri kalanı sorunsuz; yine de ekleyebilirsin.',
+      other: '$count sayfa bozuk ya da eksik olabilir. Kitabın geri kalanı sorunsuz, yine de ekleyebilirsin.',
     );
     return '$_temp0';
   }
@@ -1699,7 +1699,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lib2EmptyTitle => 'Rafın seni bekliyor';
 
   @override
-  String get lib2EmptyBody => 'Sevdiğin bir kitabı ekle; ister kelime kelime hızla oku, ister sayfalarını çevir, ister dinle.';
+  String get lib2EmptyBody => 'Sevdiğin bir kitabı ekle. İster kelime kelime hızla oku, ister sayfalarını çevir, ister dinle.';
 
   @override
   String get lib2AddFirstBook => 'İlk kitabını ekle';
@@ -1842,7 +1842,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sh2StatsEmptyTitle => 'Okuma hikâyen burada başlıyor';
 
   @override
-  String get sh2StatsEmptyBody => 'Bir kitap aç ve birkaç dakika oku. Günlük halkan, serin ve hızın okudukça burada dolmaya başlar.';
+  String get sh2StatsEmptyBody => 'Bir kitap aç, birkaç dakika oku. Okudukça günlük halkan, serin ve hızın burada belirmeye başlar.';
 
   @override
   String get sh2StatsEmptyChart => 'Son iki haftan burada şekillenecek';
@@ -1943,7 +1943,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rs2SearchEmptyTitle => 'Tüm kitapta ara';
 
   @override
-  String get rs2SearchEmptyBody => 'Eşleşmeler okuma sırasıyla, geçtikleri cümleyle birlikte görünür.';
+  String get rs2SearchEmptyBody => 'Sonuçları kitaptaki sırasıyla, geçtikleri cümlenin içinde görürsün.';
 
   @override
   String get rs2SearchNoneBody => 'Daha kısa bir kelime dene ya da yazımı kontrol et.';
@@ -2050,7 +2050,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ty3ThemeBlack => 'Siyah';
 
   @override
-  String get ty3AutoDesc => 'Otomatik, uygulama temanın sayfa rengini kullanır.';
+  String get ty3AutoDesc => 'Otomatik seçersen sayfa, uygulama temanın rengini alır.';
 
   @override
   String get ty3Font => 'Yazı tipi';
@@ -2143,7 +2143,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ty3TypeGroup => 'Yazı';
 
   @override
-  String get ty3PageThemeDesc => 'Tüm okuma modlarının kâğıdı ve mürekkebi.';
+  String get ty3PageThemeDesc => 'Tüm okuma modlarında kâğıt ve yazı rengini belirler.';
 
   @override
   String get ty3PresetDefault => 'Varsayılan';
@@ -2214,7 +2214,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get lg3Readout => 'Alt çubuk';
 
   @override
-  String get lg3ReadoutDesc => 'Sayfanın altındaki çubukta ne görüneceği. Okurken çubuğa dokunarak değiştirebilirsin.';
+  String get lg3ReadoutDesc => 'Sayfanın altındaki çubukta ne görünsün? Okurken çubuğa dokunarak da değiştirebilirsin.';
 
   @override
   String get lg3ReadoutPages => 'Sayfalar';
@@ -2371,7 +2371,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pv3ModeReadBlurb => 'Gerçek sayfaları kendi hızında çevir.';
 
   @override
-  String get pv3ModeListenBlurb => 'Kitap sesli okunur; her kelime söylenirken parlar.';
+  String get pv3ModeListenBlurb => 'Kitap sana sesli okunur, her kelime okundukça parlar.';
 
   @override
   String get pv3ModeGuidedBlurb => 'Yumuşak bir vurgu sayfada senin hızında ilerler.';
@@ -2385,7 +2385,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get pv3FlashDesc => 'Bir seferde tek kelime ya da bütün bir cümle.';
+  String get pv3FlashDesc => 'Kelimeleri tek tek ya da cümle cümle gör.';
 
   @override
   String get pv3GuidedHighlightDesc => 'Sayfayı kelime kelime ya da cümle cümle takip et.';
@@ -2394,7 +2394,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pv3PagesLink => 'Sayfa çevirme ve yazı';
 
   @override
-  String get pv3PagesLinkDesc => 'Kıvrılma, kaydırma ya da akış; sayfa rengi, yazı tipi ve boyutu.';
+  String get pv3PagesLinkDesc => 'Sayfa geçişleri, sayfa rengi, yazı tipi ve boyutu.';
 
   @override
   String get pv3GroupSpeed => 'Hız';
@@ -2403,7 +2403,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pv3Speed => 'Hız';
 
   @override
-  String get pv3FocusCaption => 'Kırmızı harf yerinde durur; her kelime ona göre hizalanır.';
+  String get pv3FocusCaption => 'Kırmızı harf hep aynı yerde durur, her kelime ona göre hizalanır.';
 
   @override
   String get pv3TurnKeywords => 'kıvrılma kaydırma geçiş akış sayfa çevirme';
@@ -2541,7 +2541,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pv3DemoFocusHint => 'Kırmızı harfi taşımak için yana sürükle. Başka bir kelime için dokun.';
 
   @override
-  String get pv3DemoFocusTip => 'Çoğu kişi kırmızı harfin kelimenin yaklaşık üçte birinde durmasını sever.';
+  String get pv3DemoFocusTip => 'Çoğu kişi kırmızı harfi kelimenin üçte birine yakın bir yerde sever.';
 
   @override
   String pv3FocusReadout(String percent, String letter) {
@@ -2677,10 +2677,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rx4ModeGuidedDesc => 'Sayfa, senin hızında kelime kelime aydınlanır';
 
   @override
-  String get rx4ModeKaChaowDesc => 'Bir seferde tek kelime ya da tek cümle, hızla';
+  String get rx4ModeKaChaowDesc => 'Kelimeler tek tek ya da cümle cümle, hızla akar';
 
   @override
-  String get rx4MenuFullscreenDesc => 'Yalnızca sayfa, ekranda başka hiçbir şey yok';
+  String get rx4MenuFullscreenDesc => 'Ekranda yalnızca sayfa kalsın';
 
   @override
   String get rx4MenuFullscreenExitDesc => 'Durum çubuğunu ve kontrolleri geri getir';
@@ -2879,7 +2879,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count gün hedefe ulaşıldı',
+      other: '$count gün hedefe ulaştın',
     );
     return '$_temp0';
   }
@@ -2992,7 +2992,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4KaChaowTitle => 'Ka-Chaow: kelimeler tek tek';
 
   @override
-  String get ob4KaChaowBody => 'Kelimeler gözünün zaten baktığı yere gelir ve her biri kırmızı harfinin üstünde ortalanır. Gözün satırda gezinmek zorunda kalmadığı için zorlanmadan daha hızlı okursun. Duraklatmak için dokun.';
+  String get ob4KaChaowBody => 'Kelimeler gözünün baktığı yere gelir, her biri kırmızı harfine göre hizalanır. Gözün satırda gezinmediği için zorlanmadan daha hızlı okursun. Duraklatmak için dokun.';
 
   @override
   String get ob4ReadTitle => 'Oku: sayfaları kendin çevir';
@@ -3070,7 +3070,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4GuidedTitle => 'Rehberli: vurgu sana tempo tutar';
 
   @override
-  String get ob4GuidedBody => 'Yumuşak bir vurgu sayfada senin hızında ilerler. Böylece yerini kaybetmezsin ve vurgu seni nazikçe ileri taşır.';
+  String get ob4GuidedBody => 'Yumuşak bir vurgu sayfada senin hızında ilerler. Yerini hiç kaybetmezsin, vurgu seni nazikçe ileri taşır.';
 
   @override
   String get ob4GuidedWord => 'Kelime kelime';
@@ -3085,7 +3085,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4RhythmTitle => 'Okuma ritmin';
 
   @override
-  String get ob4RhythmBody => 'Küçük bir günlük hedef kalıcı bir alışkanlık kurar. İkisini de istediğin zaman değiştirebilirsin.';
+  String get ob4RhythmBody => 'Günlük küçük bir hedef, okumayı kalıcı bir alışkanlığa çevirir. İkisini de istediğin zaman değiştirebilirsin.';
 
   @override
   String get ob4GoalLabel => 'Günlük hedef';
@@ -3103,7 +3103,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4ModeGuidedLine => 'Tempoyu bir vurgu belirler';
 
   @override
-  String get ob4ModeKaChaowLine => 'Her seferinde tek kelime, hızlı';
+  String get ob4ModeKaChaowLine => 'Kelimeler tek tek, hızla akar';
 
   @override
   String get ob4LookTitle => 'Görünümün';
@@ -3127,7 +3127,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PageLabel => 'Sayfa';
 
   @override
-  String get ob4LookFootnote => 'Yazı tipi, aralıklar ve daha fazlası Ayarlar → Sayfalar\'da. Pro\'yla tüm sayfa renkleri ve 10 yazı tipinin hepsi açılır.';
+  String get ob4LookFootnote => 'Yazı tipini, aralıkları ve daha fazlasını Ayarlar → Sayfalar\'dan değiştirebilirsin. Pro\'yla tüm sayfa renkleri ve 10 yazı tipinin hepsi açılır.';
 
   @override
   String get ob4SpeedTitle => 'Ne kadar hızlı okuyorsun?';
@@ -3168,7 +3168,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String ob4SpeedResultBody(int wpm) {
-    return 'Ka-Chaow göz gezdirmeyi ortadan kaldırıp seni tek bir noktaya odakladığı için biraz daha yüksek bir hız bile rahat gelir. Bu yüzden $wpm kelime/dk ile başlıyoruz; istediğin zaman değiştirebilirsin.';
+    return 'Ka-Chaow göz gezdirmeyi ortadan kaldırıp seni tek noktaya odaklattığı için biraz daha yüksek bir hız bile rahat hissettirir. Bu yüzden $wpm kelime/dk ile başlıyoruz, istediğin zaman değiştirebilirsin.';
   }
 
   @override
@@ -3241,7 +3241,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4SampleTitle => 'Ezop\'tan Beş Masal';
 
   @override
-  String get ob4SampleFailed => 'Örnek kitap eklenemedi. Onun yerine kendi kitabını içe aktarmayı dene.';
+  String get ob4SampleFailed => 'Örnek kitap eklenemedi. Kendi kitabını eklemeyi dene.';
 
   @override
   String get ob4OfferTitle => 'Yeni: bir dakikalık tur';
@@ -3312,7 +3312,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4BenefitLive => 'Canlı Etkinlik';
 
   @override
-  String get ob4BenefitLiveBody => 'Kitabın ve uyku zamanlayıcın Kilit Ekranı\'nda ve Dynamic Island\'da.';
+  String get ob4BenefitLiveBody => 'Kitabını ve uyku zamanlayıcını Kilit Ekranı\'ndan ve Dynamic Island\'dan takip et.';
 
   @override
   String get ob4HeadlineElevenLabs => 'Her kitaba stüdyo kalitesinde ses';
@@ -3395,12 +3395,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String ob4TermsIntro(String introPrice, int days, String price, String period, String store) {
-    return 'İlk $days gün $introPrice, ardından $period $price. İptal edilene kadar otomatik yenilenir; $store üzerinden istediğin zaman iptal et.';
+    return 'İlk $days gün $introPrice, ardından $period $price. İptal edilene kadar otomatik yenilenir. İstediğin zaman $store üzerinden iptal edebilirsin.';
   }
 
   @override
   String ob4TermsRenew(String price, String period, String store) {
-    return '$period $price. İptal edilene kadar otomatik yenilenir; yenilemeden en az 24 saat önce $store üzerinden istediğin zaman iptal et.';
+    return '$period $price. İptal edilene kadar otomatik yenilenir. Yenilemeden en az 24 saat önce $store üzerinden iptal edebilirsin.';
   }
 
   @override
@@ -3433,7 +3433,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4RestoreNothing => 'Bu hesap için önceki bir Pro satın alımı bulunamadı.';
 
   @override
-  String get ob4RestoreFailed => 'Geri yüklenemedi. Lütfen tekrar dene.';
+  String get ob4RestoreFailed => 'Geri yüklenemedi. Bir kez daha dene.';
 
   @override
   String get ob4Terms => 'Kullanım Koşulları';
@@ -3469,7 +3469,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4StoreErrorBody => 'Bağlantını kontrol edip tekrar dene.';
 
   @override
-  String get ob4StoreEmptyBody => 'Şu an uygun plan yok. Lütfen biraz sonra tekrar dene.';
+  String get ob4StoreEmptyBody => 'Şu an gösterilecek plan yok. Biraz sonra tekrar dene.';
 
   @override
   String get ob4PurchasePending => 'Satın alımın onay bekliyor. Onaylanır onaylanmaz Pro açılır.';
@@ -3642,7 +3642,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4TierSystem => 'Cihaz sesleri';
 
   @override
-  String get vo4TierSystemDesc => 'Cihazında hazır gelir, her zaman kullanılabilir.';
+  String get vo4TierSystemDesc => 'Cihazında hazır gelir, her zaman kullanabilirsin.';
 
   @override
   String get vo4TierNeural => 'Nöral sesler';
@@ -3654,7 +3654,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4TierAdvanced => 'Gelişmiş sesler';
 
   @override
-  String get vo4TierAdvancedDesc => 'Daha büyük cihaz içi modeller sayesinde daha zengin ve daha canlı bir okuma. İnternetsiz çalışır, her şey cihazında kalır.';
+  String get vo4TierAdvancedDesc => 'Cihazındaki daha büyük modeller kitabı daha canlı ve etkileyici okur. İnternetsiz çalışır, her şey cihazında kalır.';
 
   @override
   String get vo4StudioSoonTitle => 'Ka-Chaow Stüdyo Sesler';
@@ -3669,7 +3669,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4TierCloud => 'ElevenLabs';
 
   @override
-  String get vo4TierCloudDesc => 'Kendi ElevenLabs hesabınla stüdyo kalitesinde bulut sesleri. İnternet gerekir; kullanım ElevenLabs planından düşer.';
+  String get vo4TierCloudDesc => 'Kendi ElevenLabs hesabınla stüdyo kalitesinde bulut seslerini kullan. İnternet gerekir, kullanım ElevenLabs planından düşer.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3782,7 +3782,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4CloudKeyHint => 'sk_…';
 
   @override
-  String get vo4CloudKeyHelp => 'Yalnızca Ka-Chaow için Text to Speech, Voices (read) ve User (read) izinleri olan bir anahtar oluştur ve bir kredi sınırı koy. Anahtar cihazının anahtar zincirinde saklanır ve yalnızca ElevenLabs\'e gönderilir.';
+  String get vo4CloudKeyHelp => 'Ka-Chaow\'a özel, Text to Speech, Voices (read) ve User (read) izinleri olan bir anahtar oluştur, bir de kredi sınırı koy. Anahtar cihazının anahtar zincirinde saklanır, yalnızca ElevenLabs\'e gönderilir.';
 
   @override
   String get vo4CloudKeyPaste => 'Yapıştır';
@@ -3878,7 +3878,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dupSimilarTitle => 'Bu kitap sende zaten var gibi';
 
   @override
-  String get dupExactBody => 'Bu dosyayı daha önce eklemişsin; birebir aynısı kitaplığında duruyor.';
+  String get dupExactBody => 'Bu dosyayı daha önce eklemişsin. Birebir aynısı kitaplığında duruyor.';
 
   @override
   String get dupSimilarBody => 'Kitaplığında adı da uzunluğu da aynı olan bir kitap var. Büyük ihtimalle aynı kitabın başka bir kopyası ya da baskısı.';
@@ -3914,16 +3914,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dupReplace => 'Yenisiyle değiştir';
 
   @override
-  String get dupReplaceSubExact => 'Dosya yeniden yüklenir; kaldığın yer, yer imlerin ve vurguların korunur';
+  String get dupReplaceSubExact => 'Dosyayı yeniden yükle. Kaldığın yer, yer imlerin ve vurguların kalır';
 
   @override
-  String get dupReplaceSubSimilar => 'Yeni dosya eskisinin yerine geçer; kaldığın yer, yer imlerin ve vurguların korunur';
+  String get dupReplaceSubSimilar => 'Eskisinin yerine yeni dosyayı kullan. Kaldığın yer, yer imlerin ve vurguların kalır';
 
   @override
   String get dupKeepBoth => 'İkisi de kalsın';
 
   @override
-  String get dupKeepBothSub => 'Bunu ayrı bir kopya olarak ekle';
+  String get dupKeepBothSub => 'Bunu ayrı bir kopya hâlinde ekle';
 
   @override
   String get dupChecking => 'Kitaplığına bakıyoruz…';
@@ -3933,12 +3933,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String dupReplacedKept(String title) {
-    return '“$title” güncellendi; kaldığın yer ve notların korundu';
+    return '“$title” güncellendi, kaldığın yer ve notların duruyor';
   }
 
   @override
   String dupReplacedApprox(String title) {
-    return '“$title” güncellendi; seni yeni metinde kaldığın yere en yakın noktaya taşıdık';
+    return '“$title” güncellendi. Seni yeni metinde kaldığın yere en yakın noktaya taşıdık';
   }
 
   @override
