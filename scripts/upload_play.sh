@@ -61,6 +61,9 @@ except Exception: pass" 2>/dev/null; }
 EMAIL=$(jf "$JSON" client_email); KEY=$(jf "$JSON" private_key)
 echo "Package : $PKG"
 echo "Track   : $TRACK"
+# Built apart from the curl payload: inside it, bash brace-expanded the
+# Python dict literals and sent broken JSON.
+NOTES_JSON=$(python3 -c 'import json,sys;print(json.dumps([{"language":"en-US","text":sys.argv[1]},{"language":"tr-TR","text":sys.argv[2]}],ensure_ascii=False))' "$NOTES" "$NOTES_TR")
 $CHECK || echo "Bundle  : $AAB ($(du -h "$AAB" | cut -f1))"
 echo "Account : $EMAIL"
 echo
@@ -111,7 +114,7 @@ echo "    uploaded versionCode $VC"
 assign() { # status
     curl -s -w '\n%{http_code}' -X PUT "$API/edits/$EDIT/tracks/$TRACK" "${AUTH[@]}" \
       -H "Content-Type: application/json" \
-      -d "{\"track\":\"$TRACK\",\"releases\":[{\"versionCodes\":[\"$VC\"],\"status\":\"$1\",\"releaseNotes\":$(python3 -c "import json,sys;print(json.dumps([{'language':'en-US','text':sys.argv[1]},{'language':'tr-TR','text':sys.argv[2]}],ensure_ascii=False))" "$NOTES" "$NOTES_TR")}]}"
+      -d "{\"track\":\"$TRACK\",\"releases\":[{\"versionCodes\":[\"$VC\"],\"status\":\"$1\",\"releaseNotes\":$NOTES_JSON}]}"
 }
 
 echo "3/4 assigning to '$TRACK'…"
@@ -129,6 +132,17 @@ fi
 echo "4/4 committing…"
 R=$(curl -s -w '\n%{http_code}' -X POST "$API/edits/$EDIT:commit" "${AUTH[@]}" -H "Content-Length: 0")
 CODE=$(tail -n1 <<<"$R"); BODY=$(sed '$d' <<<"$R")
+# Google may only reject `completed` on a never-published app at commit
+# time: switch the same edit to a draft and commit again.
+if [ "$CODE" != "200" ] && [ "$STATUS" != "draft" ] && grep -qi "draft" <<<"$BODY"; then
+    echo "    app has never been published — committing as draft"
+    STATUS=draft
+    R=$(assign "$STATUS"); CODE=$(tail -n1 <<<"$R"); BODY=$(sed '$d' <<<"$R")
+    if [ "$CODE" = "200" ]; then
+        R=$(curl -s -w '\n%{http_code}' -X POST "$API/edits/$EDIT:commit" "${AUTH[@]}" -H "Content-Length: 0")
+        CODE=$(tail -n1 <<<"$R"); BODY=$(sed '$d' <<<"$R")
+    fi
+fi
 if [ "$CODE" != "200" ]; then
     echo "❌ Commit failed (HTTP $CODE)"; err <<<"$BODY"; cleanup; exit 1
 fi
