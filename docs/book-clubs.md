@@ -1,8 +1,110 @@
 # Book clubs
 
-Status: proposal, 2026-12-11. Nothing is built. This page covers what a club
-is, how people get in, spoiler-safe discussion, moderation, the Convex data
-model and a rough effort estimate.
+Status: version 1 built, 2026-12-11. It is waiting for the server deploy and
+a test on real phones. The first section says what v1 ships and what comes
+next. The rest is the original proposal, kept for the reasoning behind it.
+Where v1 differs from the proposal, the first section wins.
+
+## What version 1 ships
+
+Decisions taken before building:
+
+- **Free for everyone.** Every signed-in reader can create and join clubs.
+  There is no Pro gate. Rate limits guard cost and abuse instead.
+- **No friends needed.** A club is shared with an invite link, a QR code or a
+  short code. Joining a club never makes people friends.
+- **No remote push.** Version 1 uses in-app badges and one local
+  notification at most a day.
+
+### Server (Convex)
+
+- Tables `clubs`, `clubMembers` and `clubPosts`. The `reports` table gains
+  the reasons `spoiler` and `offTopic`, plus optional `clubId`, `postId` and
+  `excerpt` fields.
+- `clubs/clubs.ts`: list your clubs, preview an invite, create, join, leave,
+  rename, change the book, make a new invite link, roles, hand over
+  ownership, remove a member, delete a club, progress and hiding it.
+- `clubs/posts.ts`: the club page (spoiler-filtered), post, reply, delete or
+  remove a post, mark read, report.
+- `clubs/http.ts`: the invite web page at `/v1/club/<code>`. It shows the club
+  name, its book and member count, with buttons to open the app or get it.
+- Non-members get `not_found` for every club call, so club ids leak nothing.
+- Deleting an account leaves every club (ownership passes on) and deletes
+  that person's posts. Deleted clubs are purged in the background, and the
+  hourly sweep picks up any purge that stalled.
+
+### Spoiler safety
+
+Filtering happens on the server. A post's text never reaches a phone whose
+reader hasn't got there.
+
+- Every post stores a position: a percentage of the book with one decimal,
+  plus the chapter number when the app knows it.
+- A reply's position is the further of the writer's place and the parent
+  post's place. So a reply never gives away more than its thread.
+- You see posts up to your place plus a margin of 0.5%. Once you finish the
+  book, you see everything. Your own posts always show.
+- Posts further ahead come back only as counts per chapter number ("2 posts
+  further ahead, Chapter 9"). No text, no author and no chapter title.
+- "Show anyway" asks for confirmation. Then the app asks the server for posts
+  up to that place. The choice lasts until the app restarts.
+- Posts from people you blocked, or who blocked you, are hidden both ways.
+- When the club changes its book, old posts stay with the old book and never
+  show for the new one.
+
+### App
+
+- The Friends tab has a **Book clubs** section. It lists your clubs with
+  unread counts and offers "Start a club" and "Join with a code".
+- **Creating:** a name, plus a book from your library. The book you opened
+  last is picked for you. Only the title, author, language and, for bundled
+  or free classics, its source are shared.
+- **Members without the book:** the club card offers the quickest way in.
+  Bundled starter books are added in one tap. Free classics from Project
+  Gutenberg or Wikisource download straight away. For any other book it can
+  search Free classics, or the member links a copy they already have.
+- **Club page:** the book, everyone's place on one progress bar, and the
+  discussion grouped by place in the book with covers for what's ahead. There
+  is a composer that pins each post to your current place.
+- **Reader:** the reader menu shows "Discuss in (club)" when one of your
+  clubs reads this book. It opens the composer pinned to the page you're on.
+- **Invites:** a sheet with a QR code, the copyable code and a share button.
+  `kachaow://club/<code>` links and the web page both open a join preview.
+- **Settings:** rename, change the book, new invite link, roles, hand over,
+  remove members, report, leave, delete. You can also hide your progress, turn
+  reminders off and pick which copy in your library is the club book.
+- **Progress** is sent when you close the book in the reader and when a club
+  page opens. It is the furthest place you reached, sent at most once a minute.
+- **Nudges:** when the app goes to the background with unread posts, it
+  schedules one local notification two hours later, at most once every 20
+  hours: "Your club posted about chapters you've read." Opening the app cancels it.
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| Members per club | 30 |
+| Clubs per person | 10 |
+| Moderators per club | 3 |
+| New clubs | 3 a day |
+| Joins | 20 a day, per account and per device |
+| Posts | 30 an hour per club, 200 a day |
+| Management actions | 60 a day |
+| New invite links | 3 an hour, 10 a day |
+| Invite page views | 60 an hour per IP |
+| Post length | 1,000 characters |
+| Club name | 40 characters |
+| Reports | 20 a day (shared with friends) |
+
+### What's next
+
+- **Remote push** (APNs and FCM, device tokens, a sender on the server). The
+  rule stays the same: a notification never quotes a post that is ahead.
+- A finish date with a reminder three days before.
+- Quoting a passage from the reader into a post, and reactions.
+- Join approval for owners who want it, and pinned posts.
+- A badge on the Friends tab for unread club posts.
+- Universal links (`https://…/club/<code>` opening the app directly).
 
 ## What a club is
 
