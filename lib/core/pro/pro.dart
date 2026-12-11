@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers.dart' show sharedPrefsProvider;
+
 /// Ka-Chaow Pro: the shared entitlement interface.
 ///
 /// Every feature that is (or may become) Pro-only asks this file, never
@@ -49,13 +51,28 @@ enum ProFeature {
 /// live RevenueCat-backed value; until then (and in tests) it is false.
 final proStatusProvider = NotifierProvider<ProStatus, bool>(ProStatus.new);
 
+/// SharedPreferences key of the last entitlement the store confirmed, so a
+/// Pro reader's fonts and themes don't flash to the defaults at launch while
+/// the store is still answering (or when it's offline).
+const kProLastKnownKey = 'pro.lastKnown';
+
 class ProStatus extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    try {
+      return ref.read(sharedPrefsProvider).getBool(kProLastKnownKey) ?? false;
+    } catch (_) {
+      return false; // No prefs (some tests).
+    }
+  }
 
   /// Set by the purchases layer when the entitlement changes.
-  // ignore: use_setters_to_change_properties
-  void set(bool active) => state = active;
+  void set(bool active) {
+    state = active;
+    try {
+      ref.read(sharedPrefsProvider).setBool(kProLastKnownKey, active);
+    } catch (_) {}
+  }
 }
 
 /// Whether [feature] requires Pro. Kept as data so the product decision
