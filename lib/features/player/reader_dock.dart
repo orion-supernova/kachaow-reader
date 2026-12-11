@@ -94,6 +94,16 @@ class ReaderDock extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts [book] in the minimized state without a host (widget tests and
+  /// screenshots of the mini-player); null clears it.
+  @visibleForTesting
+  void debugShowMinimized(Book? book, {ListenSession? session}) {
+    _book = book;
+    _session = session;
+    _state = book == null ? ReaderDockState.idle : ReaderDockState.minimized;
+    notifyListeners();
+  }
+
   /// Whether [context] sits inside the dock (the reader offers "minimize"
   /// only there).
   static bool isDocked(BuildContext context) =>
@@ -162,9 +172,13 @@ class _DockScope extends InheritedWidget {
 /// `MaterialApp.builder`), so it sits above every route: expanded, the
 /// reader covers the app; minimized, it stays mounted but offstage.
 class ReaderDockHost extends StatefulWidget {
-  const ReaderDockHost({super.key, required this.child});
+  const ReaderDockHost({super.key, required this.child, this.readerBuilder});
 
   final Widget child;
+
+  /// Builds the docked page for a book; the reader by default (tests use
+  /// a stand-in).
+  final Widget Function(Book book)? readerBuilder;
 
   @override
   State<ReaderDockHost> createState() => _ReaderDockHostState();
@@ -229,8 +243,9 @@ class _ReaderDockHostState extends State<ReaderDockHost>
     final generation = _generation;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || generation != _generation) return;
+      final build = widget.readerBuilder ?? (b) => ReaderScreen(book: b);
       _navKey.currentState?.push(
-        KaPageRoute<void>(builder: (_) => ReaderScreen(book: book)),
+        KaPageRoute<void>(builder: (_) => build(book)),
       );
     });
   }

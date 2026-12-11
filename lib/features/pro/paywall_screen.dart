@@ -155,7 +155,7 @@ class _PaywallViewState extends ConsumerState<PaywallView> {
         KaToast.show(context, message: m, icon: context.icons.info);
     switch (outcome.kind) {
       case PurchaseResultKind.success:
-        Haptics.press();
+        Haptics.success();
         setState(() => _celebrate = true);
       case PurchaseResultKind.cancelled:
         break;

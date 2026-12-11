@@ -940,9 +940,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
             // cross-fade in place — no translation, so surfaces never shift.
             Positioned.fill(
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                switchInCurve: Curves.easeOut,
-                switchOutCurve: Curves.easeIn,
+                duration: KaMotion.duration(context, KaMotion.base),
+                switchInCurve: KaMotion.standard,
+                switchOutCurve: KaMotion.exit,
                 transitionBuilder: (child, anim) =>
                     FadeTransition(opacity: anim, child: child),
                 child: SizedBox.expand(
