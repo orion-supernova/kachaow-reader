@@ -176,14 +176,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _search = TextEditingController();
   String _query = '';
 
-  /// 0 → 1 as the large title scrolls under the compact bar.
+  /// How far the page has scrolled under the compact bar (clamped: the
+  /// bar is settled by [_CompactBar.settled]).
   final _compact = ValueNotifier<double>(0);
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final t = ((_scroll.offset - 36) / 24).clamp(0.0, 1.0);
+      final t = _scroll.offset.clamp(0.0, _CompactBar.settled);
       if (t != _compact.value) _compact.value = t;
     });
   }
@@ -557,8 +558,11 @@ class _LargeTitleHeader extends ConsumerWidget {
   }
 }
 
-/// The compact glass bar with the small title that fades in once the large
-/// title has scrolled away.
+/// The compact bar: a band of the page itself (paper or ink with its
+/// grain), ruled off at the foot, with the small title. The paper turns
+/// solid within the first few points of scroll, so the search line,
+/// collections and books always pass *under* it and never show through;
+/// the small title fades in once the large one has gone.
 class _CompactBar extends StatelessWidget {
   const _CompactBar({
     required this.progress,
@@ -566,41 +570,65 @@ class _CompactBar extends StatelessWidget {
     required this.title,
   });
 
+  /// The scroll offset, clamped to [settled].
   final ValueListenable<double> progress;
   final double topInset;
   final String title;
+
+  /// Past this offset the bar is fully drawn.
+  static const double settled = 56;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     return ValueListenableBuilder<double>(
       valueListenable: progress,
-      builder: (context, t, _) {
-        if (t <= 0) return const SizedBox.shrink();
+      builder: (context, offset, _) {
+        if (offset <= 0) return const SizedBox.shrink();
+        // Only the large title's own top is under the band while the
+        // paper firms up; everything below it arrives under solid paper.
+        final paper = (offset / KaSpace.s).clamp(0.0, 1.0);
+        final label = ((offset - 32) / 24).clamp(0.0, 1.0);
         return IgnorePointer(
-          ignoring: t < 1,
+          ignoring: label < 1,
           child: Opacity(
-            opacity: t,
-            // The page itself, cut off by a rule: paper, not glass.
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: ka.hairline, width: KaRules.rule),
-                ),
-              ),
-              child: KaPaper(
-                vignette: false,
-                child: Container(
-                  height: topInset + 48,
-                  padding: EdgeInsets.only(top: topInset),
-                  alignment: Alignment.center,
-                  child: Text(
-                    title,
-                    style: ka.display(size: 18, weight: FontWeight.w500),
+            opacity: paper,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                KaPaper(
+                  vignette: false,
+                  child: KaBand(
+                    color: Colors.transparent,
+                    child: Container(
+                      height: topInset + 48,
+                      padding: EdgeInsets.only(top: topInset),
+                      alignment: Alignment.center,
+                      child: Opacity(
+                        opacity: label,
+                        child: Text(
+                          title,
+                          style: ka.display(size: 18, weight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                // Under the rule the page melts in over a few points, so
+                // a line of type passing beneath fades out rather than
+                // being sliced by the rule.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [ka.canvas, ka.canvas.withValues(alpha: 0)],
+                    ),
+                  ),
+                  child: const SizedBox(height: KaSpace.xl),
+                ),
+              ],
             ),
           ),
         );
@@ -695,10 +723,11 @@ class LibrarySidebar extends ConsumerWidget {
 
     return SizedBox(
       width: 248,
-      child: KaGlass(
-        tint: ka.surface,
-        opacity: ka.brightness == Brightness.dark ? 0.72 : 0.66,
-        border: false,
+      // A column of the page in the raised paper, ruled off from the
+      // content beside it.
+      child: KaPaper(
+        color: ka.surface,
+        vignette: false,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(right: BorderSide(color: ka.hairline, width: 0.6)),
@@ -920,7 +949,7 @@ class _SidebarRowState extends State<_SidebarRow> {
           hoverColor: Colors.transparent,
           borderRadius: BorderRadius.circular(9),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: KaMotion.duration(context, KaMotion.quick),
             margin: const EdgeInsets.symmetric(vertical: 1),
             constraints: const BoxConstraints(minHeight: 34),
             padding: EdgeInsets.fromLTRB(10, 0, onManage != null ? 0 : 10, 0),
@@ -1222,7 +1251,7 @@ class _BookGridState extends ConsumerState<_BookGrid>
 
   late final AnimationController _entrance = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 640),
+    duration: KaMotion.gridEntrance,
   );
 
   void _onLiveResize() {

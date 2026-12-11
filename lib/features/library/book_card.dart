@@ -156,7 +156,7 @@ class _BookCardState extends State<BookCard> {
                     scale: _pressed
                         ? 0.96
                         : (_hovered && !reduce ? 1.025 : 1.0),
-                    duration: Duration(milliseconds: _pressed ? 110 : 220),
+                    duration: _pressed ? KaMotion.press : KaMotion.settle,
                     curve: Curves.easeOutCubic,
                     alignment: Alignment.bottomCenter,
                     child: Align(
@@ -228,7 +228,7 @@ class _BookCardState extends State<BookCard> {
       children: [
         AnimatedScale(
           scale: _pressed ? 0.96 : (_hovered && !reduce ? 1.025 : 1.0),
-          duration: Duration(milliseconds: _pressed ? 110 : 220),
+          duration: _pressed ? KaMotion.press : KaMotion.settle,
           curve: Curves.easeOutCubic,
           child: SizedBox(
             width: BookCard.rowCoverWidth,
@@ -288,9 +288,8 @@ class _BookCardState extends State<BookCard> {
             book.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            strutStyle: const StrutStyle(
-              fontFamily: kSerifFamily,
-              fontSize: BookCard._titleSize,
+            strutStyle: StrutStyle.fromTextStyle(
+              ka.serif(size: BookCard._titleSize),
               height: BookCard._titleHeight,
               forceStrutHeight: true,
             ),
@@ -304,7 +303,7 @@ class _BookCardState extends State<BookCard> {
           book.author.isNotEmpty ? book.author : formatLabel(book.format),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: ka.marginNote.copyWith(fontSize: BookCard._authorSize),
+          style: ka.marginNoteSmall,
         ),
       ],
     );

@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/format/letter_case.dart';
-import '../../core/theme/ka_theme.dart';
+import '../../core/theme/ka_cover_type.dart';
+import '../../core/theme/ka_pigments.dart';
+
+export '../../core/theme/ka_pigments.dart' show CoverPalette;
 
 /// A stable 32-bit FNV-1a hash of [text]. Unlike [String.hashCode] (which
 /// Dart does not promise is stable across platforms, SDK versions or
@@ -21,36 +24,8 @@ int stableCoverHash(String text) {
   return h;
 }
 
-/// One jacket colourway: a paper colour (with a slightly deeper lower
-/// tone), the ink the type is set in, and a spot colour for ornaments.
-@immutable
-class CoverPalette {
-  const CoverPalette(this.paper, this.paperLow, this.ink, this.spot);
-
-  final Color paper;
-  final Color paperLow;
-  final Color ink;
-  final Color spot;
-}
-
-/// Hand-picked colourways: printed-jacket colours rather than random hues,
-/// so any shelf of generated covers looks curated.
-const List<CoverPalette> kCoverPalettes = [
-  CoverPalette(Color(0xFF1E2A3A), Color(0xFF151E2B), Color(0xFFF1E6CF), Color(0xFFC9A45C)), // midnight & brass
-  CoverPalette(Color(0xFF2F4A3A), Color(0xFF223629), Color(0xFFF3EBD8), Color(0xFFE0B36A)), // forest
-  CoverPalette(Color(0xFFC4673F), Color(0xFFAE5733), Color(0xFFFFF4E6), Color(0xFF2B1C14)), // terracotta
-  CoverPalette(Color(0xFFE3B24C), Color(0xFFD29B33), Color(0xFF2A2117), Color(0xFF8C2F1E)), // ochre
-  CoverPalette(Color(0xFF6E1F25), Color(0xFF56161C), Color(0xFFF6E7D7), Color(0xFFE7A87C)), // oxblood
-  CoverPalette(Color(0xFFBCC6AA), Color(0xFFA8B593), Color(0xFF223022), Color(0xFF7A4B2A)), // sage
-  CoverPalette(Color(0xFF4A3456), Color(0xFF392845), Color(0xFFF4E3EC), Color(0xFFF0A0A8)), // dusk plum
-  CoverPalette(Color(0xFF1F5E63), Color(0xFF174B50), Color(0xFFEAF4EF), Color(0xFFF2B880)), // deep teal
-  CoverPalette(Color(0xFFEEE6D7), Color(0xFFE0D5C1), Color(0xFF1F1B16), Color(0xFFC93030)), // bone & red
-  CoverPalette(Color(0xFF2C4C8C), Color(0xFF213C72), Color(0xFFF4EFE4), Color(0xFFF5C451)), // ink blue
-  CoverPalette(Color(0xFFECC6B8), Color(0xFFDFB2A2), Color(0xFF3A1F1C), Color(0xFF8E3B46)), // blush
-  CoverPalette(Color(0xFF2A2A2C), Color(0xFF1E1E20), Color(0xFFF0ECE4), Color(0xFFF07F3C)), // charcoal & tangerine
-  CoverPalette(Color(0xFF6B6A3A), Color(0xFF57562E), Color(0xFFF6F0DC), Color(0xFFE9C46A)), // olive
-  CoverPalette(Color(0xFFAAC7D7), Color(0xFF94B6C9), Color(0xFF1C2B36), Color(0xFFB5452F)), // sky
-];
+/// Hand-picked jacket colourways ([KaPigments.jackets]).
+const List<CoverPalette> kCoverPalettes = KaPigments.jackets;
 
 /// The jacket typographic layouts.
 enum CoverLayout { classic, band, sun, frame, stripe, arcs }
@@ -278,14 +253,7 @@ class _CoverPainter extends CustomPainter {
     final maxSize = math.min(box.width * 0.26, box.height * 0.5);
     // Low floor: a single very long word must shrink rather than break.
     const minSize = 3.0;
-    TextStyle style(double s) => TextStyle(
-      fontFamily: kDisplayFamily,
-      fontSize: s,
-      fontWeight: FontWeight.w600,
-      height: 1.08,
-      letterSpacing: -s * 0.01,
-      color: color,
-    );
+    TextStyle style(double s) => KaCoverType.title(s, color);
     final words = title.split(RegExp(r'\s+'));
 
     bool fits(double s) {
@@ -342,14 +310,7 @@ class _CoverPainter extends CustomPainter {
     final text = upperCaseFor(author, languageCode);
     var size = math.min(box.width * 0.075, box.height * 0.8);
     final minSize = math.max(3.5, box.width * 0.04);
-    TextStyle style(double s) => TextStyle(
-      fontFamily: kUiFamily,
-      fontSize: s,
-      fontWeight: FontWeight.w700,
-      letterSpacing: s * 0.14,
-      height: 1.1,
-      color: color.withValues(alpha: 0.82),
-    );
+    TextStyle style(double s) => KaCoverType.author(s, color);
     while (size > minSize && _measure(text, style(size)).width > box.width) {
       size *= 0.92;
     }

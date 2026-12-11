@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/ka_theme.dart';
 
 /// Hand-painted stat visuals in the app's gauge language (see the reader's
 /// speedometer): rounded strokes, quiet scaffolding, a single accent,
@@ -12,13 +11,21 @@ import '../../core/theme/ka_theme.dart';
 /// Circular daily-goal ring: a soft track, and accent progress from 12
 /// o'clock that deepens along its sweep and ends in a small bright cap.
 /// Past 100% a lighter lap runs over the first.
+///
+/// With [ink] it is drawn in the Ink & Light manner instead: a hairline
+/// circle, the progress as an ink stroke ending in the accent pivot dot,
+/// and past 100% a second, finer ink lap.
 class GoalRingPainter extends CustomPainter {
   GoalRingPainter({
     required this.progress,
     required this.track,
     required this.accent,
     this.strokeWidth = 8,
+    this.ink,
   });
+
+  /// Draw as an ink line ending in the dot (see the class note).
+  final Color? ink;
 
   /// 0..∞ — values past 1 draw a second, lighter lap.
   final double progress;
@@ -28,6 +35,7 @@ class GoalRingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (ink case final ink?) return _paintInk(canvas, size, ink);
     final center = size.center(Offset.zero);
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
@@ -92,19 +100,70 @@ class GoalRingPainter extends CustomPainter {
     }
   }
 
+  void _paintInk(Canvas canvas, Size size, Color ink) {
+    final dot = strokeWidth * 1.6;
+    final center = size.center(Offset.zero);
+    final radius = (math.min(size.width, size.height) - dot * 2) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    const start = -math.pi / 2;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = track,
+    );
+    final sweep = math.pi * 2 * progress.clamp(0.0, 1.0);
+    if (sweep > 0) {
+      canvas.drawArc(
+        rect,
+        start,
+        sweep,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..color = ink,
+      );
+    }
+    if (progress > 1) {
+      canvas.drawArc(
+        rect.deflate(strokeWidth * 2.2),
+        start,
+        math.pi * 2 * math.min(progress - 1, 1.0),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth * 0.5
+          ..color = ink.withValues(alpha: 0.7),
+      );
+    }
+    // The pivot dot: where today stands (at the top before anything).
+    final a = start + sweep;
+    canvas.drawCircle(
+      center + Offset(math.cos(a), math.sin(a)) * radius,
+      dot,
+      Paint()..color = accent,
+    );
+  }
+
   @override
   bool shouldRepaint(covariant GoalRingPainter old) =>
+      old.ink != ink ||
       old.progress != progress ||
       old.track != track ||
       old.accent != accent ||
       old.strokeWidth != strokeWidth;
 }
 
-/// Daily minutes for the last N days: rounded bars on a quiet baseline, a
-/// dashed goal line with a small label, and weekday letters beneath.
-/// Today is full accent; other days recede; days that met the goal sit a
-/// step brighter than the rest. With [ghost], nothing has been read yet and
-/// the chart draws a faint placeholder silhouette instead of data.
+/// Daily minutes for the last N days, drawn as ink: each day a fine stem
+/// rising from a hairline baseline and ending in a dot, like a line of
+/// type ending in the pivot dot. Today's dot is the accent; days that met
+/// the goal end in a solid ink dot, the rest in a hollow one. The goal is
+/// a dotted hairline with its word in small capitals at the leading end.
+/// With [ghost], nothing has been read yet and faint stems sketch what
+/// will be there.
 class BarChartPainter extends CustomPainter {
   BarChartPainter({
     required this.daySeconds,
@@ -113,10 +172,11 @@ class BarChartPainter extends CustomPainter {
     required this.accent,
     required this.hairline,
     required this.labelStyle,
+    required this.ink,
     this.todayLabelStyle,
     this.goalLabel,
+    this.goalLabelStyle,
     this.ghost = false,
-    this.neutral,
   }) : assert(daySeconds.length == dayLabels.length);
 
   /// Oldest → newest; the last entry is today.
@@ -127,18 +187,21 @@ class BarChartPainter extends CustomPainter {
   final Color hairline;
   final TextStyle labelStyle;
 
+  /// The stems and dots.
+  final Color ink;
+
   /// Style for today's weekday letter; defaults to [labelStyle].
   final TextStyle? todayLabelStyle;
 
-  /// A short word drawn at the goal line's end ("goal").
+  /// A short word set at the goal line's leading end ("goal").
   final String? goalLabel;
+  final TextStyle? goalLabelStyle;
   final bool ghost;
-
-  /// Fill for days short of the goal; defaults to [hairline].
-  final Color? neutral;
 
   static const _labelBand = 22.0;
   static const _top = 14.0;
+  static const _stem = 1.4;
+  static const _dot = 3.6;
 
   /// Placeholder heights for [ghost] mode.
   static const _ghostShape = [
@@ -170,63 +233,85 @@ class BarChartPainter extends CustomPainter {
       (goalSeconds * 1.2).round(),
     );
 
+    // The goal's word stands in the margin at the leading edge, level
+    // with its dotted line; the days are set in the room beside it.
+    final showGoal = goalSeconds > 0 && maxSeconds > 0 && !ghost;
+    TextPainter? goalTp;
+    if (showGoal && goalLabel != null) {
+      goalTp = TextPainter(
+        text: TextSpan(text: goalLabel, style: goalLabelStyle ?? labelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+    }
+    final inset = goalTp == null ? 0.0 : goalTp.width + 8;
     final n = daySeconds.length;
-    final slot = size.width / n;
-    final barWidth = math.min(slot * 0.56, 18.0);
+    final slot = (size.width - inset) / n;
 
     canvas.drawLine(
-      Offset(0, baseline + 0.5),
+      Offset(inset, baseline + 0.5),
       Offset(size.width, baseline + 0.5),
       Paint()
         ..color = hairline
-        ..strokeWidth = 1,
+        ..strokeWidth = 0.8,
     );
 
+    // The goal first, so the stems are drawn over it.
+    if (showGoal) {
+      final y = baseline - (goalSeconds / maxSeconds) * usable;
+      final dots = Paint()..color = ink.withValues(alpha: 0.45);
+      for (var x = inset + 1; x < size.width; x += 5) {
+        canvas.drawCircle(Offset(x, y), 0.8, dots);
+      }
+      if (goalTp != null) {
+        goalTp.paint(canvas, Offset(0, y - goalTp.height / 2));
+        goalTp.dispose();
+      }
+    }
+
     for (var i = 0; i < n; i++) {
-      final cx = slot * i + slot / 2;
+      final cx = inset + slot * i + slot / 2;
       final isToday = i == n - 1;
       final seconds = daySeconds[i];
 
       double h;
-      Color color;
       if (ghost) {
         h = _ghostShape[i % _ghostShape.length] * usable * 0.5;
-        color = hairline.withValues(alpha: 0.6);
       } else {
         h = maxSeconds <= 0 ? 0 : seconds / maxSeconds * usable;
-        if (seconds > 0) h = math.max(h, barWidth * 0.6);
-        final met = goalSeconds > 0 && seconds >= goalSeconds;
-        // Red means "goal met" (and today); other days stay neutral, so
-        // the chart reads at a glance without turning into a red wall.
-        color = isToday
-            ? accent
-            : met
-            ? accent.withValues(alpha: 0.55)
-            : neutral ?? hairline;
+        if (seconds > 0) h = math.max(h, _dot * 2.5);
       }
+      final met = !ghost && goalSeconds > 0 && seconds >= goalSeconds;
 
       if (h > 0) {
-        final r = Rect.fromLTRB(
-          cx - barWidth / 2,
-          baseline - h,
-          cx + barWidth / 2,
-          baseline,
+        final top = Offset(cx, baseline - h);
+        canvas.drawLine(
+          Offset(cx, baseline),
+          top,
+          Paint()
+            ..color = ghost ? hairline : ink.withValues(alpha: 0.8)
+            ..strokeWidth = _stem,
         );
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            r,
-            topLeft: Radius.circular(barWidth / 2),
-            topRight: Radius.circular(barWidth / 2),
-            bottomLeft: const Radius.circular(2),
-            bottomRight: const Radius.circular(2),
-          ),
-          Paint()..color = color,
-        );
+        if (ghost) {
+          canvas.drawCircle(top, _dot * 0.7, Paint()..color = hairline);
+        } else if (isToday) {
+          canvas.drawCircle(top, _dot + 0.6, Paint()..color = accent);
+        } else if (met) {
+          canvas.drawCircle(top, _dot, Paint()..color = ink);
+        } else {
+          canvas.drawCircle(
+            top,
+            _dot - 0.6,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.1
+              ..color = ink.withValues(alpha: 0.8),
+          );
+        }
       } else {
         // An empty day keeps a quiet dot so the axis stays legible.
         canvas.drawCircle(
-          Offset(cx, baseline - 3),
-          1.6,
+          Offset(cx, baseline - 2),
+          1.4,
           Paint()..color = hairline,
         );
       }
@@ -244,54 +329,6 @@ class BarChartPainter extends CustomPainter {
       );
       tp.dispose();
     }
-
-    // Dashed goal line across the bars, its label a small accent tab
-    // sitting on the line at the leading end — drawn over the bars, so it
-    // stays legible whatever is underneath (it used to tuck under today's
-    // bar at the far end).
-    if (goalSeconds > 0 && maxSeconds > 0 && !ghost) {
-      final y = baseline - (goalSeconds / maxSeconds) * usable;
-      final dash = Paint()
-        ..color = accent.withValues(alpha: 0.55)
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round;
-      const dashW = 4.0, dashGap = 4.0;
-      var x = 0.0;
-      while (x < size.width) {
-        canvas.drawLine(
-          Offset(x, y),
-          Offset(math.min(x + dashW, size.width), y),
-          dash,
-        );
-        x += dashW + dashGap;
-      }
-      if (goalLabel != null) {
-        final label = TextPainter(
-          text: TextSpan(
-            text: goalLabel,
-            style: labelStyle.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: (labelStyle.fontSize ?? 12) * 0.9,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        const padX = 5.0, padY = 1.5;
-        final tab = RRect.fromRectAndRadius(
-          Rect.fromLTWH(
-            0,
-            y - label.height - padY * 2 - 2,
-            label.width + padX * 2,
-            label.height + padY * 2,
-          ),
-          const Radius.circular(5),
-        );
-        canvas.drawRRect(tab, Paint()..color = KaTheme.accentFillFor(accent));
-        label.paint(canvas, Offset(padX, tab.top + padY));
-        label.dispose();
-      }
-    }
   }
 
   @override
@@ -301,11 +338,12 @@ class BarChartPainter extends CustomPainter {
       old.goalSeconds != goalSeconds ||
       old.accent != accent ||
       old.hairline != hairline ||
+      old.ink != ink ||
       old.labelStyle != labelStyle ||
       old.todayLabelStyle != todayLabelStyle ||
       old.goalLabel != goalLabel ||
-      old.ghost != ghost ||
-      old.neutral != neutral;
+      old.goalLabelStyle != goalLabelStyle ||
+      old.ghost != ghost;
 
   static bool listEquals<T>(List<T> a, List<T> b) {
     if (a.length != b.length) return false;
@@ -316,14 +354,16 @@ class BarChartPainter extends CustomPainter {
   }
 }
 
-/// Calendar heatmap (columns = weeks, rows = weekdays): a sequential
-/// single-hue ramp — accent alpha steps by fraction of the daily goal.
+/// Calendar of dots (columns = weeks, rows = weekdays): every day a dot,
+/// its ink deepening with the time read; a day that met the goal is the
+/// accent dot; a day with nothing read is a fine ring.
 class HeatmapPainter extends CustomPainter {
   HeatmapPainter({
     required this.weeks,
     required this.goalSeconds,
     required this.accent,
     required this.empty,
+    required this.ink,
   });
 
   /// weeks[w][d] = seconds read; d runs Monday(0)..Sunday(6). A negative
@@ -332,17 +372,19 @@ class HeatmapPainter extends CustomPainter {
   final int goalSeconds;
   final Color accent;
   final Color empty;
+  final Color ink;
 
   static const _gap = 3.0;
 
-  Color _cellColor(int seconds) {
-    if (seconds <= 0) return empty;
+  /// The dot's colour and how much of its cell it fills, for [seconds].
+  static (double, double) level(int seconds, int goalSeconds) {
+    if (seconds <= 0) return (0, 0);
     final goal = math.max(goalSeconds, 60);
     final f = seconds / goal;
-    if (f < 0.34) return accent.withValues(alpha: 0.25);
-    if (f < 0.67) return accent.withValues(alpha: 0.48);
-    if (f < 1.0) return accent.withValues(alpha: 0.72);
-    return accent;
+    if (f < 0.34) return (0.35, 0.5);
+    if (f < 0.67) return (0.6, 0.62);
+    if (f < 1.0) return (0.85, 0.74);
+    return (1, 0.86);
   }
 
   @override
@@ -355,20 +397,28 @@ class HeatmapPainter extends CustomPainter {
     );
     // Right-align so the newest week hugs the trailing edge.
     final left = size.width - (cols * cell + (cols - 1) * _gap);
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = empty;
 
     for (var w = 0; w < cols; w++) {
       for (var d = 0; d < 7; d++) {
         final seconds = weeks[w][d];
         if (seconds < 0) continue;
-        final rect = Rect.fromLTWH(
-          left + w * (cell + _gap),
-          d * (cell + _gap),
-          cell,
-          cell,
+        final c = Offset(
+          left + w * (cell + _gap) + cell / 2,
+          d * (cell + _gap) + cell / 2,
         );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(rect, Radius.circular(cell * 0.28)),
-          Paint()..color = _cellColor(seconds),
+        final (alpha, fill) = level(seconds, goalSeconds);
+        if (fill == 0) {
+          canvas.drawCircle(c, cell * 0.18, ring);
+          continue;
+        }
+        canvas.drawCircle(
+          c,
+          cell / 2 * fill,
+          Paint()..color = alpha >= 1 ? accent : ink.withValues(alpha: alpha),
         );
       }
     }
@@ -379,7 +429,8 @@ class HeatmapPainter extends CustomPainter {
       old.weeks != weeks ||
       old.goalSeconds != goalSeconds ||
       old.accent != accent ||
-      old.empty != empty;
+      old.empty != empty ||
+      old.ink != ink;
 }
 
 /// A small flame glyph, drawn (not an icon font) so it can be tinted and

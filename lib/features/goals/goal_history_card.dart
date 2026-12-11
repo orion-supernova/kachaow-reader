@@ -41,53 +41,24 @@ class _GoalHistoryCardState extends ConsumerState<GoalHistoryCard> {
     final shown = _expanded
         ? newest.take(30).toList()
         : newest.take(GoalHistoryCard.collapsedRows).toList();
-    final dark = ka.brightness == Brightness.dark;
     final date = DateFormat.MMMd(locale);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-      decoration: BoxDecoration(
-        color: ka.surface,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: dark
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 1.5),
-                ),
-              ],
-      ),
+    // A ruled section of the stats page, like the others: the small-caps
+    // title, the goal-day count as a margin note, the milestones as an
+    // index with their dates as folios.
+    return KaRuledPanel(
+      eyebrow: l10n.gl4HistoryTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.gl4HistoryTitle,
-                  style: ka.ui(size: 15.5, weight: FontWeight.w700),
-                ),
-              ),
-              if (goalDays > 0)
-                Text(
-                  l10n.gl4GoalDays(goalDays),
-                  style: ka
-                      .ui(size: 13, weight: FontWeight.w600, color: ka.accent)
-                      .copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
+          if (goalDays > 0)
+            Text(
+              l10n.gl4GoalDays(goalDays),
+              style: ka.tabular(ka.marginNote.copyWith(color: ka.accent)),
+            ),
           if (newest.isEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(0, 6, 0, 12),
+              padding: const EdgeInsets.symmetric(vertical: KaSpace.s),
               child: Row(
                 children: [
                   SizedBox.square(
@@ -102,14 +73,9 @@ class _GoalHistoryCardState extends ConsumerState<GoalHistoryCard> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: KaSpace.m),
                   Expanded(
-                    child: Text(
-                      l10n.gl4HistoryEmpty,
-                      style: ka
-                          .ui(size: 13, color: ka.inkMuted)
-                          .copyWith(height: 1.35),
-                    ),
+                    child: Text(l10n.gl4HistoryEmpty, style: ka.marginNote),
                   ),
                 ],
               ),
@@ -139,20 +105,14 @@ class _GoalHistoryCardState extends ConsumerState<GoalHistoryCard> {
                     child: Align(
                       widthFactor: 1,
                       heightFactor: 1,
-                      child: Text(
+                      child: KaSmallCaps(
                         _expanded ? l10n.gl4ShowLess : l10n.gl4ShowAll,
-                        style: ka.ui(
-                          size: 14,
-                          weight: FontWeight.w600,
-                          color: ka.accent,
-                        ),
+                        dot: true,
                       ),
                     ),
                   ),
                 ),
-              )
-            else
-              const SizedBox(height: 6),
+              ),
           ],
         ],
       ),
@@ -176,13 +136,7 @@ class _HistoryRow extends StatelessWidget {
     final ka = KaTheme.of(context);
     final c = celebration;
     final Widget badge = c.kind == CelebrationKind.bookFinished
-        ? Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: ka.accent.withValues(alpha: 0.12),
-            ),
-            child: Icon(context.icons.book, size: 16, color: ka.accent),
-          )
+        ? KaIconBadge(icon: context.icons.book, color: ka.accent, size: 28)
         : CustomPaint(
             painter: CelebrationEmblemPainter(
               t: 1,
@@ -201,33 +155,12 @@ class _HistoryRow extends StatelessWidget {
       pressedScale: 1,
       pressedOpacity: 0.55,
       semanticLabel: '$title, $date',
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            SizedBox.square(dimension: 32, child: badge),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(size: 14.5, weight: FontWeight.w500),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              date,
-              style: ka.ui(size: 13, color: ka.inkMuted),
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              context.icons.chevronRight,
-              size: 14,
-              color: ka.inkFaint.withValues(alpha: 0.7),
-            ),
-          ],
-        ),
+      child: KaIndexRow(
+        leading: SizedBox.square(dimension: 28, child: badge),
+        title: title,
+        titleMaxLines: 1,
+        folio: date,
+        dense: true,
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/ka_theme.dart';
 import 'celebration.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// The celebration's timeline, as fractions of [kCelebrationDuration]:
 /// the ring sweeps closed, the disc swells inside it, the mark draws, and
@@ -278,9 +279,9 @@ class ConfettiPainter extends CustomPainter {
 /// festive, but of the house palette.
 List<Color> confettiColors(KaTheme ka) => [
   ka.accent,
-  const Color(0xFFE2A93B),
-  const Color(0xFF7FA98F),
-  const Color(0xFFE88A7D),
+  KaPigments.confettiGold,
+  KaPigments.confettiSage,
+  KaPigments.confettiRose,
 ];
 
 /// Seven days, Monday first: goal met (filled with a tick), read but short

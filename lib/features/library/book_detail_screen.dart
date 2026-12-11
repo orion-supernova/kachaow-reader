@@ -309,43 +309,28 @@ class _BookStatsStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final totals = ref.watch(bookStatsProvider(bookId)).value;
     if (totals == null || totals.sessions == 0) return const SizedBox.shrink();
-
-    Widget cell(String value, String label) => Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: KaSpace.l),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: ka.displayNumeral(30)),
-            const SizedBox(height: KaSpace.s),
-            // Long (Turkish) labels wrap to two lines.
-            Text(context.upper(label), style: ka.smallCaps(size: 11.5)),
-          ],
-        ),
-      ),
-    );
-    Widget divider() => Container(
-      width: KaRules.hairline,
-      height: 56,
-      margin: const EdgeInsets.symmetric(horizontal: KaSpace.m),
-      color: ka.hairline,
-    );
 
     return KaGroup(
       header: l10n.lib2YourReading,
       margin: const EdgeInsets.only(top: KaGrid.section),
       children: [
-        Row(
-          children: [
-            cell(formatMinutes(context, totals.seconds ~/ 60), l10n.timeInBook),
-            divider(),
-            cell(formatCount(context, totals.words), l10n.statsWordsRead),
-            divider(),
-            cell(formatCount(context, totals.sessions), l10n.sessionsLabel),
+        KaFigureRow(
+          figures: [
+            KaFigure(
+              value: formatMinutes(context, totals.seconds ~/ 60),
+              label: l10n.timeInBook,
+            ),
+            KaFigure(
+              value: formatCount(context, totals.words),
+              label: l10n.statsWordsRead,
+            ),
+            KaFigure(
+              value: formatCount(context, totals.sessions),
+              label: l10n.sessionsLabel,
+            ),
           ],
         ),
       ],

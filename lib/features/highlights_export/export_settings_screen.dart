@@ -15,6 +15,7 @@ import '../settings/settings_widgets.dart';
 import 'export_actions.dart';
 import 'export_folder.dart';
 import 'readwise.dart';
+import '../../core/theme/ka_tokens.dart';
 
 /// Where Readwise hands out personal access tokens.
 final Uri kReadwiseTokenPage = Uri.parse('https://readwise.io/access_token');
@@ -74,7 +75,7 @@ class _ExportSettingsScreenState extends ConsumerState<ExportSettingsScreen> {
         context,
         ref.read(readwiseClientProvider).verify(clean),
         label: l10n.hxReadwiseVerifying,
-        grace: const Duration(milliseconds: 250),
+        grace: KaMotion.progressGrace,
       );
     } on ReadwiseException catch (e) {
       if (mounted) _toast(readwiseFailureText(l10n, e.failure), ok: false);

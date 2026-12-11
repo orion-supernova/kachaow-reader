@@ -176,7 +176,7 @@ class _PickerRow extends StatelessWidget {
                 ),
               ),
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: KaMotion.brisk,
                 transitionBuilder: (child, a) =>
                     ScaleTransition(scale: a, child: child),
                 child: member

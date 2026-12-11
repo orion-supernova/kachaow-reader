@@ -199,7 +199,7 @@ class _GoalCelebrationLayerState extends ConsumerState<GoalCelebrationLayer>
     setState(() => _showing = null);
     // Let the exit animation play before the next one drops in.
     if (_queue.isNotEmpty) {
-      _hideTimer = Timer(const Duration(milliseconds: 420), _next);
+      _hideTimer = Timer(KaMotion.page, _next);
     }
   }
 
@@ -220,10 +220,8 @@ class _GoalCelebrationLayerState extends ConsumerState<GoalCelebrationLayer>
       child: Align(
         alignment: Alignment.topCenter,
         child: AnimatedSwitcher(
-          duration: still ? Duration.zero : const Duration(milliseconds: 380),
-          reverseDuration: still
-              ? Duration.zero
-              : const Duration(milliseconds: 240),
+          duration: still ? Duration.zero : KaMotion.toastIn,
+          reverseDuration: still ? Duration.zero : KaMotion.base,
           switchInCurve: Curves.easeOutBack,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, anim) => FadeTransition(
@@ -272,7 +270,7 @@ class _GoalToastState extends State<GoalToast>
     with SingleTickerProviderStateMixin {
   late final AnimationController _emblem = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: KaMotion.flourish,
   );
 
   @override

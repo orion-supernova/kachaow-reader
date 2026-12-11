@@ -106,7 +106,7 @@ Future<String?> importPickedFile(
       context,
       service.hashed(picked),
       label: l10n.dupChecking,
-      grace: const Duration(milliseconds: 250),
+      grace: KaMotion.progressGrace,
     );
     match = await service.findExactDuplicate(picked);
   } catch (_) {
@@ -181,7 +181,7 @@ Future<String?> importPickedBatch(
       context,
       sort(),
       label: l10n.dupBatchChecking(files.length),
-      grace: const Duration(milliseconds: 250),
+      grace: KaMotion.progressGrace,
     );
   } catch (e) {
     if (context.mounted) _toastError(context, e);
@@ -495,7 +495,7 @@ Future<T?> showImportDialog<T>(
     barrierColor: Colors.black.withValues(
       alpha: ka.brightness == Brightness.dark ? 0.5 : 0.22,
     ),
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: KaMotion.settle,
     pageBuilder: (context, _, _) => builder(context),
     transitionBuilder: (context, animation, _, child) {
       final t = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
@@ -713,7 +713,7 @@ class ImportProgressCard extends StatelessWidget {
     final f = fraction;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(KaSpace.xxl + KaSpace.xs),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 340),
           child: Material(
@@ -803,7 +803,7 @@ class ImportProgressBar extends StatelessWidget {
       value: '${(value.clamp(0.0, 1.0) * 100).round()}%',
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: value.clamp(0.0, 1.0)),
-        duration: const Duration(milliseconds: 240),
+        duration: KaMotion.base,
         curve: Curves.easeOutCubic,
         builder: (context, v, _) => LibraryProgressBar(value: v, height: 5),
       ),

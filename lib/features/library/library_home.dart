@@ -195,7 +195,7 @@ class _ShelfCaption extends StatelessWidget {
                 const SizedBox(width: KaSpace.s),
                 Text(
                   l10n.lib2Percent(percent),
-                  style: ka.tabular(ka.marginNote.copyWith(fontSize: 13)),
+                  style: ka.tabular(ka.marginNoteSmall),
                 ),
               ],
             )
@@ -204,7 +204,7 @@ class _ShelfCaption extends StatelessWidget {
               book.author.isNotEmpty ? book.author : ' ',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: ka.marginNote.copyWith(fontSize: 13),
+              style: ka.marginNoteSmall,
             ),
         ],
       ),

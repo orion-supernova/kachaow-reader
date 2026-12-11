@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import 'book_card.dart' show LibraryProgressBar;
 import 'cover_art.dart';
 import 'import_service.dart';
+import '../../core/theme/ka_pigments.dart';
 
 /// What the reader chose on the duplicate sheet.
 enum DuplicateAction { openExisting, replace, keepBoth, cancel }
@@ -98,7 +99,7 @@ class DuplicateSheet extends StatelessWidget {
                         key: const ValueKey('dup-replace'),
                         leading: KaIconBadge(
                           icon: context.icons.retry,
-                          color: const Color(0xFF4A79CF),
+                          color: KaPigments.dotRenew,
                         ),
                         title: l10n.dupReplace,
                         subtitle: exact
@@ -110,7 +111,7 @@ class DuplicateSheet extends StatelessWidget {
                         key: const ValueKey('dup-keep-both'),
                         leading: KaIconBadge(
                           icon: context.icons.copy,
-                          color: const Color(0xFF3B9878),
+                          color: KaPigments.dotCopy,
                         ),
                         title: l10n.dupKeepBoth,
                         subtitle: l10n.dupKeepBothSub,

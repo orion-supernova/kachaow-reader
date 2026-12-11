@@ -31,8 +31,8 @@ Future<void> showCelebration(BuildContext context, Celebration c) {
 
 Route<void> celebrationRoute(Celebration c) => PageRouteBuilder<void>(
   fullscreenDialog: true,
-  transitionDuration: const Duration(milliseconds: 320),
-  reverseTransitionDuration: const Duration(milliseconds: 220),
+  transitionDuration: KaMotion.arrive,
+  reverseTransitionDuration: KaMotion.settle,
   pageBuilder: (_, _, _) => CelebrationScreen(celebration: c),
   transitionsBuilder: (context, anim, _, child) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
@@ -219,13 +219,13 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
 
   /// Scrolls the inline wheel into view once it has opened.
   void _revealEditor(bool still) {
-    Timer(Duration(milliseconds: still ? 0 : 300), () {
+    Timer(still ? Duration.zero : KaMotion.beat, () {
       final ctx = _editorKey.currentContext;
       if (!mounted || ctx == null) return;
       Scrollable.ensureVisible(
         ctx,
         alignment: 1,
-        duration: still ? Duration.zero : const Duration(milliseconds: 320),
+        duration: still ? Duration.zero : KaMotion.arrive,
         curve: Curves.easeOutCubic,
       );
     });
@@ -435,7 +435,7 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
           },
         ),
         AnimatedSize(
-          duration: still ? Duration.zero : const Duration(milliseconds: 280),
+          duration: still ? Duration.zero : KaMotion.chromeIn,
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: _adjusting
@@ -494,11 +494,7 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                child: Row(
-                  children: [
-                    KaCloseButton(tooltip: l10n.gl4Close),
-                  ],
-                ),
+                child: Row(children: [KaCloseButton(tooltip: l10n.gl4Close)]),
               ),
               Expanded(
                 child: Center(

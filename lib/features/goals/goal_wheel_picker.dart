@@ -96,7 +96,7 @@ class _KaWheelPickerState extends State<KaWheelPicker> {
     } else {
       _scroll.animateToItem(
         _indexOf(target),
-        duration: const Duration(milliseconds: 220),
+        duration: KaMotion.settle,
         curve: Curves.easeOutCubic,
       );
     }
@@ -128,7 +128,11 @@ class _KaWheelPickerState extends State<KaWheelPicker> {
     final height = ext * widget.visibleItems;
     final count = widget.max - widget.min + 1;
     final half = (widget.visibleItems - 1) / 2;
-    final unitStyle = ka.ui(size: 15, weight: FontWeight.w600, color: ka.inkMuted);
+    final unitStyle = ka.ui(
+      size: 15,
+      weight: FontWeight.w600,
+      color: ka.inkMuted,
+    );
 
     return Semantics(
       label: widget.semanticLabel,
@@ -178,10 +182,10 @@ class _KaWheelPickerState extends State<KaWheelPicker> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Color(0x00000000),
-                        Color(0xFF000000),
-                        Color(0xFF000000),
-                        Color(0x00000000),
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
                       ],
                       stops: [0, 0.3, 0.7, 1],
                     ).createShader(r),
@@ -205,7 +209,7 @@ class _KaWheelPickerState extends State<KaWheelPicker> {
                           label: '${widget.min + i}',
                           onTap: () => _scroll.animateToItem(
                             i,
-                            duration: const Duration(milliseconds: 240),
+                            duration: KaMotion.base,
                             curve: Curves.easeOutCubic,
                           ),
                         ),
