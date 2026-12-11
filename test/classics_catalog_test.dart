@@ -49,6 +49,17 @@ void main() {
       expect(books.every((b) => !b.isCollection), isTrue);
     });
 
+    test('the curated authors are all public domain in Turkey', () {
+      final authors = kWikisourceCollections.map((c) => c.author).toList();
+      expect(authors, containsAll(['Mehmet Âkif Ersoy', 'Orhan Veli Kanık']));
+      expect(authors.join(' '), isNot(contains('Nazım')));
+      final categories = kWikisourceCollections.map((c) => c.category);
+      expect(categories, contains('Mehmet Âkif Ersoy şiirleri'));
+      expect(categories, contains('Orhan Veli şiirleri'));
+      expect(categories.toSet().length, kWikisourceCollections.length);
+      expect(Wikisource.shortTitle('Bülbül (Mehmet Âkif Ersoy)'), 'Bülbül');
+    });
+
     test('category members and short titles', () {
       final titles = Wikisource.parseCategoryMembers(
         _fixture('wikisource_category.json'),

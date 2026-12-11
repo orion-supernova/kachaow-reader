@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'catalog_models.dart';
 
 /// A Vikikaynak (Turkish Wikisource) category we offer as a whole book.
-/// Only authors who died more than 70 years ago and whose works were
-/// published before 1930 are listed, so the texts are public domain in
-/// Turkey, the EU and the USA alike (Vikikaynak itself also hosts newer
-/// works, which is why search is limited to these categories too).
+/// Only anonymous folk literature and authors who died at least 70 years
+/// before the current year are listed, so the texts are public domain in
+/// Turkey (life + 70, Law No. 5846 art. 27). Vikikaynak also hosts newer
+/// works, which is why search is limited to these categories too. Do not
+/// add an author until the 70 years have passed: Nazım Hikmet (died 1963)
+/// is out of copyright only from 2034.
 @immutable
 class WikisourceCollection {
   const WikisourceCollection({
@@ -57,6 +59,18 @@ const List<WikisourceCollection> kWikisourceCollections = [
     category: 'Ahmet Haşim şiirleri',
     title: 'Ahmet Haşim Şiirleri',
     author: 'Ahmet Haşim',
+  ),
+  // Died 1936.
+  WikisourceCollection(
+    category: 'Mehmet Âkif Ersoy şiirleri',
+    title: 'Mehmet Âkif Ersoy Şiirleri',
+    author: 'Mehmet Âkif Ersoy',
+  ),
+  // Died 1950.
+  WikisourceCollection(
+    category: 'Orhan Veli şiirleri',
+    title: 'Orhan Veli Şiirleri',
+    author: 'Orhan Veli Kanık',
   ),
 ];
 
