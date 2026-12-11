@@ -1,7 +1,10 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -14,6 +17,8 @@ import '../../models/reading_stats.dart';
 import '../../providers.dart';
 import '../goals/goal_history_card.dart';
 import '../goals/goal_wheel_picker.dart';
+import '../pro/pro_badge.dart';
+import '../pro/pro_glyphs.dart';
 import 'stats_painters.dart';
 
 /// The reading dashboard: today's goal ring, streaks, a 14-day chart,
@@ -34,6 +39,13 @@ class StatsScreen extends ConsumerWidget {
     final goalMinutes = ref.watch(
       settingsProvider.select((s) => s.dailyGoalMinutes),
     );
+    // Free: today, the last 7 days, the streak, the goal and milestones.
+    // Pro (advancedStats): 14 days, all-time figures, the 17-week heatmap
+    // and time per book; free users get a locked teaser in their place.
+    final full =
+        !isProFeatureGated(ProFeature.advancedStats) ||
+        ref.watch(proStatusProvider);
+    final chartDays = full ? 14 : 7;
 
     final List<Widget> children = stats.when(
       error: (e, _) => [
@@ -66,19 +78,35 @@ class StatsScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               const GoalHistoryCard(),
               const SizedBox(height: 12),
-              _ChartCard(stats: s, goalMinutes: goalMinutes),
+              _ChartCard(stats: s, goalMinutes: goalMinutes, days: chartDays),
               _SectionLabel(l10n.sh2StatsAllTime),
-              _StatTiles(stats: s),
-              const SizedBox(height: 12),
-              const _HeatmapCard(),
-              const _PerBookCard(),
+              if (full) ...[
+                _StatTiles(stats: s),
+                const SizedBox(height: 12),
+                const _HeatmapCard(),
+                const _PerBookCard(),
+              ] else
+                _ProStatsTeaser(
+                  preview: Column(
+                    children: [
+                      _StatTiles(stats: s),
+                      const SizedBox(height: 12),
+                      const _HeatmapCard(),
+                    ],
+                  ),
+                ),
             ]
           : [
               const SizedBox(height: 16),
               _WelcomeCard(goalMinutes: goalMinutes),
               const SizedBox(height: 12),
-              _ChartCard(stats: s, goalMinutes: goalMinutes, ghost: true),
-              const _PreviewGroup(),
+              _ChartCard(
+                stats: s,
+                goalMinutes: goalMinutes,
+                days: chartDays,
+                ghost: true,
+              ),
+              _PreviewGroup(pro: !full),
             ],
     );
 
@@ -381,7 +409,10 @@ class _WelcomeCard extends ConsumerWidget {
 
 /// What the dashboard will show, as a quiet preview list.
 class _PreviewGroup extends StatelessWidget {
-  const _PreviewGroup();
+  const _PreviewGroup({required this.pro});
+
+  /// These all-time figures are Pro for this user: mark each.
+  final bool pro;
 
   @override
   Widget build(BuildContext context) {
@@ -406,6 +437,9 @@ class _PreviewGroup extends StatelessWidget {
             leading: KaIconBadge(icon: icon, color: hue),
             title: title,
             subtitle: sub,
+            trailing: pro
+                ? const ProBadge(feature: ProFeature.advancedStats)
+                : null,
           ),
       ],
     );
@@ -538,11 +572,15 @@ class _ChartCard extends StatelessWidget {
   const _ChartCard({
     required this.stats,
     required this.goalMinutes,
+    this.days = 14,
     this.ghost = false,
   });
 
   final ReadingStats stats;
   final int goalMinutes;
+
+  /// How many of the last 14 days to chart (7 on the free app).
+  final int days;
   final bool ghost;
 
   static int _weekdayOf(int dayKey) =>
@@ -553,7 +591,10 @@ class _ChartCard extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final weekdayLetters = l10n.statsWeekdayLetters.split(',');
-    final days = stats.last14Days;
+    final all = stats.last14Days;
+    final days = all.length > this.days
+        ? all.sublist(all.length - this.days)
+        : all;
     final labels = days
         .map((d) => weekdayLetters[_weekdayOf(d.dayKey) - 1])
         .toList();
@@ -601,7 +642,11 @@ class _ChartCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Expanded(child: _CardTitle(l10n.sh2StatsLast14)),
+              Expanded(
+                child: _CardTitle(
+                  this.days >= 14 ? l10n.sh2StatsLast14 : l10n.sh2StatsLast7,
+                ),
+              ),
               if (!ghost)
                 Text(
                   formatMinutes(context, totalSeconds ~/ 60),
@@ -1020,6 +1065,81 @@ class _BookTimeRow extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---- Pro teaser --------------------------------------------------------------
+
+/// What a free user sees in place of the Pro figures: their own all-time
+/// tiles and heatmap, softly blurred, under a card with the Pro badge, a
+/// line on what Pro shows and "See with Pro" (the paywall for
+/// [ProFeature.advancedStats]).
+class _ProStatsTeaser extends ConsumerWidget {
+  const _ProStatsTeaser({required this.preview});
+
+  final Widget preview;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    return Stack(
+      key: const ValueKey('stats-pro-teaser'),
+      alignment: Alignment.center,
+      children: [
+        ExcludeSemantics(
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: 0.6,
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                child: preview,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: _Card(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ProBadge(),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.ob4HeadlineStats,
+                    textAlign: TextAlign.center,
+                    style: ka.ui(size: 17, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.stProTeaserBody,
+                    textAlign: TextAlign.center,
+                    style: ka
+                        .ui(size: 13.5, color: ka.inkMuted)
+                        .copyWith(height: 1.4),
+                  ),
+                  const SizedBox(height: 14),
+                  KaButton(
+                    key: const ValueKey('stats-see-with-pro'),
+                    label: l10n.stProTeaserCta,
+                    icon: KaGlyphs.sparkleFill,
+                    onPressed: () => ProPaywall.ensure(
+                      context,
+                      ref,
+                      ProFeature.advancedStats,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

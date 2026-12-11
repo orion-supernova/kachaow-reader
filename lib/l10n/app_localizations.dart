@@ -3245,6 +3245,24 @@ abstract class AppLocalizations {
   /// **'Last 14 days'**
   String get sh2StatsLast14;
 
+  /// No description provided for @sh2StatsLast7.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get sh2StatsLast7;
+
+  /// No description provided for @stProTeaserBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All-time totals and average pace, 17 weeks at a glance and time per book.'**
+  String get stProTeaserBody;
+
+  /// No description provided for @stProTeaserCta.
+  ///
+  /// In en, this message translates to:
+  /// **'See with Pro'**
+  String get stProTeaserCta;
+
   /// No description provided for @sh2StatsGoalLabel.
   ///
   /// In en, this message translates to:
@@ -5606,7 +5624,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4LookFootnote.
   ///
   /// In en, this message translates to:
-  /// **'Fonts, spacing and more live in Settings → Pages.'**
+  /// **'Fonts, spacing and more live in Settings → Pages. Pro adds more pages and all 10 fonts.'**
   String get ob4LookFootnote;
 
   /// No description provided for @ob4SpeedTitle.
@@ -5912,19 +5930,19 @@ abstract class AppLocalizations {
   /// No description provided for @ob4BenefitStatsBody.
   ///
   /// In en, this message translates to:
-  /// **'Full history, per-book charts and speed trends.'**
+  /// **'All-time totals and average pace, 17 weeks at a glance and time per book. Today, the last 7 days and your streak stay free.'**
   String get ob4BenefitStatsBody;
 
   /// No description provided for @ob4BenefitType.
   ///
   /// In en, this message translates to:
-  /// **'The full type library'**
+  /// **'All 10 fonts, every page'**
   String get ob4BenefitType;
 
   /// No description provided for @ob4BenefitTypeBody.
   ///
   /// In en, this message translates to:
-  /// **'Every reading font and page theme, tuned for long reading.'**
+  /// **'4 fonts are free, including OpenDyslexic and Atkinson. Pro adds 6 more, plus the Ivory, Calm and Gray pages.'**
   String get ob4BenefitTypeBody;
 
   /// No description provided for @ob4BenefitCollections.
@@ -5972,7 +5990,7 @@ abstract class AppLocalizations {
   /// No description provided for @ob4HeadlineType.
   ///
   /// In en, this message translates to:
-  /// **'The full type library'**
+  /// **'Every font, every page'**
   String get ob4HeadlineType;
 
   /// No description provided for @ob4HeadlineCollections.

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/pro/pro.dart';
@@ -11,6 +12,26 @@ import '../../l10n/app_localizations.dart';
 import 'pro_config.dart';
 import 'pro_glyphs.dart';
 import 'purchases_gateway.dart';
+
+/// Runs [apply] for a typography choice (a font, page theme or preset).
+/// A free choice, or any choice for a Pro user, applies at once. A Pro
+/// choice for a free user opens the paywall for
+/// [ProFeature.premiumTypography] instead, and applies only if the user
+/// comes back with Pro.
+void applyTypographyChoice(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool proChoice,
+  required VoidCallback apply,
+}) {
+  if (!proChoice || canUseProFeature(ref, ProFeature.premiumTypography)) {
+    apply();
+    return;
+  }
+  ProPaywall.ensure(context, ref, ProFeature.premiumTypography).then((ok) {
+    if (ok && context.mounted) apply();
+  });
+}
 
 /// Opens [url] in the browser / store app. Returns false (after telling
 /// the user) when nothing could open it.

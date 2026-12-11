@@ -1795,6 +1795,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sh2StatsLast14 => 'Son 14 gün';
 
   @override
+  String get sh2StatsLast7 => 'Son 7 gün';
+
+  @override
+  String get stProTeaserBody => 'Tüm zamanların toplamı ve ortalama hızın, son 17 haftaya tek bakış ve her kitaba ayırdığın süre.';
+
+  @override
+  String get stProTeaserCta => 'Pro ile gör';
+
+  @override
   String get sh2StatsGoalLabel => 'hedef';
 
   @override
@@ -3118,7 +3127,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PageLabel => 'Sayfa';
 
   @override
-  String get ob4LookFootnote => 'Yazı tipi, aralıklar ve daha fazlası: Ayarlar → Sayfalar';
+  String get ob4LookFootnote => 'Yazı tipi, aralıklar ve daha fazlası: Ayarlar → Sayfalar. Pro\'yla daha fazla sayfa teması ve 10 yazı tipinin hepsi senin.';
 
   @override
   String get ob4SpeedTitle => 'Ne kadar hızlı okuyorsun?';
@@ -3283,13 +3292,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4BenefitStats => 'Okuma geçmişinin tamamı';
 
   @override
-  String get ob4BenefitStatsBody => 'Tüm geçmişin, kitap başına grafikler ve hızının nasıl değiştiği.';
+  String get ob4BenefitStatsBody => 'Tüm zamanların toplamı ve ortalama hızın, son 17 haftaya tek bakış ve her kitaba ayırdığın süre. Bugün, son 7 gün ve serin hep ücretsiz.';
 
   @override
-  String get ob4BenefitType => 'Tüm yazı tipleri ve temalar';
+  String get ob4BenefitType => '10 yazı tipi, tüm sayfalar';
 
   @override
-  String get ob4BenefitTypeBody => 'Uzun okumalar için seçilmiş tüm yazı tipleri ve sayfa temaları.';
+  String get ob4BenefitTypeBody => 'OpenDyslexic ve Atkinson dahil 4 yazı tipi ücretsiz. Pro\'yla 6 yazı tipi daha, Fildişi, Sakin ve Gri sayfalar da senin.';
 
   @override
   String get ob4BenefitCollections => 'Sınırsız koleksiyon';
@@ -3315,7 +3324,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4HeadlineStats => 'Tüm okuma hikâyeni gör';
 
   @override
-  String get ob4HeadlineType => 'Tüm yazı tipleri ve temalar';
+  String get ob4HeadlineType => 'Her yazı tipi, her sayfa';
 
   @override
   String get ob4HeadlineCollections => 'Raflarına sınır yok';

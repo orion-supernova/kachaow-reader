@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/haptics.dart';
+import '../../core/pro/typography_tiers.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/page_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
+import '../pro/pro_actions.dart';
+import '../pro/pro_badge.dart';
 import '../settings/settings_widgets.dart';
 import 'book_paragraph.dart' show hyphenMarginFor;
 import 'book_typography.dart';
@@ -68,8 +72,10 @@ KaTheme previewKaTheme(AppSettings s) =>
 // ---- Page themes ---------------------------------------------------------
 
 /// Every page theme as a little page in its own paper and ink, four to a
-/// row so all eight are in view at once.
-class PageThemePicker extends StatelessWidget {
+/// row so all eight are in view at once. The Pro themes carry the Pro
+/// badge; for a free user, tapping one opens the paywall instead of
+/// applying it (the swatch itself is the preview).
+class PageThemePicker extends ConsumerWidget {
   const PageThemePicker({
     super.key,
     required this.settings,
@@ -80,7 +86,7 @@ class PageThemePicker extends StatelessWidget {
   final ValueChanged<PageThemeId> onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final identity = KaTheme.forId(settings.themeId);
     const perRow = 4;
@@ -98,11 +104,18 @@ class PageThemePicker extends StatelessWidget {
               Expanded(
                 child: j < row.length
                     ? PageThemeSwatch(
+                        key: ValueKey('page-theme-${row[j].name}'),
                         id: row[j],
                         identity: identity,
                         label: pageThemeLabel(l10n, row[j]),
                         selected: settings.pageTheme == row[j],
-                        onTap: () => onChanged(row[j]),
+                        pro: pageThemeIsPro(row[j]),
+                        onTap: () => applyTypographyChoice(
+                          context,
+                          ref,
+                          proChoice: pageThemeIsPro(row[j]),
+                          apply: () => onChanged(row[j]),
+                        ),
                       )
                     : const SizedBox.shrink(),
               ),
@@ -126,6 +139,7 @@ class PageThemeSwatch extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.pro = false,
   });
 
   final PageThemeId id;
@@ -134,9 +148,13 @@ class PageThemeSwatch extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// A Pro theme: shows the Pro badge.
+  final bool pro;
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final (paper, ink) = pageThemeSwatch(identity, id);
     final pageDark = paper.computeLuminance() < 0.25;
     final reduce = MediaQuery.disableAnimationsOf(context);
@@ -147,82 +165,94 @@ class PageThemeSwatch extends StatelessWidget {
       },
       haptic: false,
       selected: selected,
-      semanticLabel: label,
+      semanticLabel: pro ? '$label, ${l10n.proBadgeLocked}' : label,
       pressedScale: 0.94,
       borderRadius: BorderRadius.circular(14),
       child: Column(
         children: [
-          AnimatedContainer(
-            duration: Duration(milliseconds: reduce ? 0 : 200),
-            curve: Curves.easeOutCubic,
-            padding: const EdgeInsets.all(2.5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: selected ? ka.accent : Colors.transparent,
-                width: 2,
-              ),
-            ),
-            child: AspectRatio(
-              aspectRatio: 1.18,
-              child: Container(
+          Stack(
+            children: [
+              AnimatedContainer(
+                duration: Duration(milliseconds: reduce ? 0 : 200),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.all(2.5),
                 decoration: BoxDecoration(
-                  color: paper,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: pageDark
-                        ? Colors.white.withValues(alpha: 0.12)
-                        : Colors.black.withValues(alpha: 0.1),
-                    width: 0.6,
+                    color: selected ? ka.accent : Colors.transparent,
+                    width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: ka.brightness == Brightness.dark ? 0.32 : 0.08,
-                      ),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
-                padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Aa',
-                          style: TextStyle(
-                            fontFamily: kSerifFamily,
-                            fontSize: 19,
-                            color: ink,
-                            height: 1.15,
+                child: AspectRatio(
+                  aspectRatio: 1.18,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: paper,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: pageDark
+                            ? Colors.white.withValues(alpha: 0.12)
+                            : Colors.black.withValues(alpha: 0.1),
+                        width: 0.6,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: ka.brightness == Brightness.dark
+                                ? 0.32
+                                : 0.08,
                           ),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
                         ),
-                        const Spacer(),
-                        if (id == PageThemeId.auto)
-                          _AutoBadge(ink: ink, paper: paper),
                       ],
                     ),
-                    const Spacer(),
-                    for (final w in const [1.0, 0.82, 0.58]) ...[
-                      FractionallySizedBox(
-                        widthFactor: w,
-                        child: Container(
-                          height: 2.2,
-                          decoration: BoxDecoration(
-                            color: ink.withValues(alpha: 0.26),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                    padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'Aa',
+                              style: TextStyle(
+                                fontFamily: kSerifFamily,
+                                fontSize: 19,
+                                color: ink,
+                                height: 1.15,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (id == PageThemeId.auto)
+                              _AutoBadge(ink: ink, paper: paper),
+                          ],
                         ),
-                      ),
-                      if (w != 0.58) const SizedBox(height: 3.2),
-                    ],
-                  ],
+                        const Spacer(),
+                        for (final w in const [1.0, 0.82, 0.58]) ...[
+                          FractionallySizedBox(
+                            widthFactor: w,
+                            child: Container(
+                              height: 2.2,
+                              decoration: BoxDecoration(
+                                color: ink.withValues(alpha: 0.26),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                          if (w != 0.58) const SizedBox(height: 3.2),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+              if (pro)
+                const Positioned(
+                  top: 6,
+                  right: 6,
+                  child: ProBadge(compact: true),
+                ),
+            ],
           ),
           const SizedBox(height: 5),
           Text(
@@ -273,8 +303,11 @@ class _AutoBadge extends StatelessWidget {
 // ---- Fonts ---------------------------------------------------------------
 
 /// Every reading font as a tile set in itself — "Aa" and its name — in one
-/// horizontally scrolling row that opens on the current choice.
-class ReadingFontPicker extends StatefulWidget {
+/// horizontally scrolling row that opens on the current choice. The Pro
+/// fonts carry the Pro badge; for a free user, tapping one opens the
+/// paywall instead of applying it (the tile, set in the font, is the
+/// preview).
+class ReadingFontPicker extends ConsumerStatefulWidget {
   const ReadingFontPicker({
     super.key,
     required this.value,
@@ -288,10 +321,10 @@ class ReadingFontPicker extends StatefulWidget {
   static const double gap = 8;
 
   @override
-  State<ReadingFontPicker> createState() => _ReadingFontPickerState();
+  ConsumerState<ReadingFontPicker> createState() => _ReadingFontPickerState();
 }
 
-class _ReadingFontPickerState extends State<ReadingFontPicker> {
+class _ReadingFontPickerState extends ConsumerState<ReadingFontPicker> {
   late final ScrollController _scroll;
 
   @override
@@ -329,7 +362,9 @@ class _ReadingFontPickerState extends State<ReadingFontPicker> {
           return SizedBox(
             width: ReadingFontPicker.tileWidth,
             child: ReadingFontTile(
+              key: ValueKey('reading-font-${f.name}'),
               font: f,
+              pro: readingFontIsPro(f),
               caption: f == ReadingFont.openDyslexic
                   ? l10n.ty3FontDyslexia
                   : f == ReadingFont.atkinson
@@ -338,7 +373,12 @@ class _ReadingFontPickerState extends State<ReadingFontPicker> {
                   ? l10n.sans
                   : l10n.serif,
               selected: widget.value == f,
-              onTap: () => widget.onChanged(f),
+              onTap: () => applyTypographyChoice(
+                context,
+                ref,
+                proChoice: readingFontIsPro(f),
+                apply: () => widget.onChanged(f),
+              ),
             ),
           );
         },
@@ -355,6 +395,7 @@ class ReadingFontTile extends StatelessWidget {
     required this.caption,
     required this.selected,
     required this.onTap,
+    this.pro = false,
   });
 
   final ReadingFont font;
@@ -364,14 +405,21 @@ class ReadingFontTile extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// A Pro font: shows the Pro badge.
+  final bool pro;
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final name = readingFontName(font);
     return _ChoiceTile(
       selected: selected,
-      semanticLabel: '$name, $caption',
+      semanticLabel: pro
+          ? '$name, $caption, ${l10n.proBadgeLocked}'
+          : '$name, $caption',
       onTap: onTap,
+      badge: pro ? const ProBadge(compact: true) : null,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -417,6 +465,7 @@ class _ChoiceTile extends StatelessWidget {
     required this.semanticLabel,
     required this.onTap,
     required this.child,
+    this.badge,
   });
 
   final bool selected;
@@ -424,11 +473,24 @@ class _ChoiceTile extends StatelessWidget {
   final VoidCallback onTap;
   final Widget child;
 
+  /// Pinned to the top-right corner (the Pro badge).
+  final Widget? badge;
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final dark = ka.brightness == Brightness.dark;
     final reduce = MediaQuery.disableAnimationsOf(context);
+    final badge = this.badge;
+    final content = badge == null
+        ? child
+        : Stack(
+            fit: StackFit.passthrough,
+            children: [
+              child,
+              Positioned(top: 6, right: 6, child: badge),
+            ],
+          );
     return KaPressable(
       onTap: () {
         Haptics.tick();
@@ -461,7 +523,7 @@ class _ChoiceTile extends StatelessWidget {
                 ]
               : null,
         ),
-        child: ExcludeSemantics(child: child),
+        child: ExcludeSemantics(child: content),
       ),
     );
   }
@@ -471,7 +533,7 @@ class _ChoiceTile extends StatelessWidget {
 
 /// One-tap typography presets, each previewed by its own "Aa" at its own
 /// relative size, and "Default" to go back. The matching one is marked.
-class TypographyPresetRow extends StatelessWidget {
+class TypographyPresetRow extends ConsumerWidget {
   const TypographyPresetRow({
     super.key,
     required this.settings,
@@ -482,17 +544,23 @@ class TypographyPresetRow extends StatelessWidget {
   final ValueChanged<AppSettings Function(AppSettings)> onApply;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final active = activeTypographyPreset(settings);
     final isDefault = TypographyValues.defaults.matches(settings);
+    // A preset set in a Pro font is Pro too.
     final items = <(String, TypographyValues, bool, VoidCallback)>[
       for (final p in TypographyPreset.values)
         (
           typographyPresetLabel(l10n, p),
           presetValues(p),
           active == p,
-          () => onApply((s) => applyTypographyPreset(s, p)),
+          () => applyTypographyChoice(
+            context,
+            ref,
+            proChoice: readingFontIsPro(presetValues(p).font),
+            apply: () => onApply((s) => applyTypographyPreset(s, p)),
+          ),
         ),
       (
         l10n.ty3PresetDefault,
@@ -570,13 +638,22 @@ class _PresetTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: ka.ui(
-                    size: 13.5,
-                    weight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: ka.ink,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: ka.ui(
+                        size: 13.5,
+                        weight: selected ? FontWeight.w700 : FontWeight.w600,
+                        color: ka.ink,
+                      ),
+                    ),
+                    if (readingFontIsPro(values.font)) ...[
+                      const SizedBox(width: 6),
+                      const ProBadge(compact: true),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(

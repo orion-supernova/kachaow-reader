@@ -1808,6 +1808,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sh2StatsLast14 => 'Last 14 days';
 
   @override
+  String get sh2StatsLast7 => 'Last 7 days';
+
+  @override
+  String get stProTeaserBody => 'All-time totals and average pace, 17 weeks at a glance and time per book.';
+
+  @override
+  String get stProTeaserCta => 'See with Pro';
+
+  @override
   String get sh2StatsGoalLabel => 'goal';
 
   @override
@@ -3135,7 +3144,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4PageLabel => 'Page';
 
   @override
-  String get ob4LookFootnote => 'Fonts, spacing and more live in Settings → Pages.';
+  String get ob4LookFootnote => 'Fonts, spacing and more live in Settings → Pages. Pro adds more pages and all 10 fonts.';
 
   @override
   String get ob4SpeedTitle => 'How fast do you read?';
@@ -3300,13 +3309,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BenefitStats => 'Your whole reading story';
 
   @override
-  String get ob4BenefitStatsBody => 'Full history, per-book charts and speed trends.';
+  String get ob4BenefitStatsBody => 'All-time totals and average pace, 17 weeks at a glance and time per book. Today, the last 7 days and your streak stay free.';
 
   @override
-  String get ob4BenefitType => 'The full type library';
+  String get ob4BenefitType => 'All 10 fonts, every page';
 
   @override
-  String get ob4BenefitTypeBody => 'Every reading font and page theme, tuned for long reading.';
+  String get ob4BenefitTypeBody => '4 fonts are free, including OpenDyslexic and Atkinson. Pro adds 6 more, plus the Ivory, Calm and Gray pages.';
 
   @override
   String get ob4BenefitCollections => 'Unlimited collections';
@@ -3332,7 +3341,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4HeadlineStats => 'See your whole reading story';
 
   @override
-  String get ob4HeadlineType => 'The full type library';
+  String get ob4HeadlineType => 'Every font, every page';
 
   @override
   String get ob4HeadlineCollections => 'Shelves without limits';

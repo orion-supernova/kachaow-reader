@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/core/theme/page_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
@@ -410,6 +411,8 @@ Future<(ProviderContainer, List<Token>)> _pumpReader(
     ],
   );
   addTearDown(container.dispose);
+  // A Pro reader, so a Pro font change applies.
+  container.read(proStatusProvider.notifier).set(true);
   container.read(settingsProvider.notifier).update((s) {
     final base = s.copyWith(
       readingMode: ReaderMode.normal,
