@@ -380,34 +380,41 @@ class LibraryAmbience extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    Widget glow(Color light, double intensity) => ListenableBuilder(
-      listenable: scroll,
-      builder: (context, child) {
-        final o = scroll.hasClients
-            ? scroll.offset.clamp(0.0, height).toDouble()
-            : 0.0;
-        if (o >= height) return const SizedBox.shrink();
-        return Transform.translate(
-          offset: Offset(0, -o * 0.35),
-          child: Opacity(opacity: 1 - o / height, child: child),
+    Widget glow(Color light, double intensity, {bool guardFaint = true}) =>
+        ListenableBuilder(
+          listenable: scroll,
+          builder: (context, child) {
+            final o = scroll.hasClients
+                ? scroll.offset.clamp(0.0, height).toDouble()
+                : 0.0;
+            if (o >= height) return const SizedBox.shrink();
+            return Transform.translate(
+              offset: Offset(0, -o * 0.35),
+              child: Opacity(opacity: 1 - o / height, child: child),
+            );
+          },
+          child: SizedBox(
+            height: height,
+            // Behind the hero no faint-tier text lives in the light (title,
+            // search, hero and shelf titles are ink, muted or accent), so it
+            // may glow as far as muted text allows. The empty library's
+            // "Works with" caption is faint: that light stays guarded.
+            child: KaAmbientGlow(
+              color: light,
+              intensity: intensity,
+              focus: const Alignment(-0.7, -0.15),
+              guardFaint: guardFaint,
+            ),
+          ),
         );
-      },
-      child: SizedBox(
-        height: height,
-        child: KaAmbientGlow(
-          color: light,
-          intensity: intensity,
-          focus: const Alignment(-0.7, -0.15),
-        ),
-      ),
-    );
     final b = book;
     if (b == null) {
       return glow(KaAmbientGlow.lightFor(ka.accent, ka), 0.35);
     }
     return CoverToneBuilder(
       book: b,
-      builder: (context, tone) => glow(KaAmbientGlow.lightFor(tone, ka), 1),
+      builder: (context, tone) =>
+          glow(KaAmbientGlow.lightFor(tone, ka), 1, guardFaint: false),
     );
   }
 }

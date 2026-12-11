@@ -67,24 +67,29 @@ void main() {
         Color(0xFF9C27B0),
         Color(0xFF00BCD4),
       ]) {
-        test('${ka.id.name} on $tone', () {
-          final light = KaAmbientGlow.lightFor(tone, ka);
-          final b = KaAmbientGlow.budget(light, ka);
-          final echo = KaAmbientGlow.echoOf(light);
-          // The two pools composited at their painted alphas.
-          final lit = Color.alphaBlend(
-            echo.withValues(alpha: b * 0.4),
-            Color.alphaBlend(light.withValues(alpha: b * 0.62), ka.canvas),
-          );
-          final field = Color.alphaBlend(ka.fill, lit);
-          expect(_contrast(ka.ink, lit), greaterThanOrEqualTo(7));
-          expect(_contrast(ka.inkFaint, lit), greaterThanOrEqualTo(4.5));
-          expect(_contrast(ka.inkMuted, field), greaterThanOrEqualTo(4.5));
-        });
+        for (final faint in [true, false]) {
+          test('${ka.id.name} on $tone (faint guarded: $faint)', () {
+            final light = KaAmbientGlow.lightFor(tone, ka);
+            final b = KaAmbientGlow.budget(light, ka, faint: faint);
+            final echo = KaAmbientGlow.echoOf(light);
+            // The two pools composited at their painted alphas.
+            final lit = Color.alphaBlend(
+              echo.withValues(alpha: b * 0.4),
+              Color.alphaBlend(light.withValues(alpha: b * 0.62), ka.canvas),
+            );
+            final field = Color.alphaBlend(ka.fill, lit);
+            expect(_contrast(ka.ink, lit), greaterThanOrEqualTo(7));
+            expect(_contrast(ka.inkMuted, lit), greaterThanOrEqualTo(4.5));
+            expect(_contrast(ka.inkMuted, field), greaterThanOrEqualTo(4.5));
+            if (faint) {
+              expect(_contrast(ka.inkFaint, lit), greaterThanOrEqualTo(4.5));
+            }
+          });
+        }
       }
       test('${ka.id.name} keeps a visible light for a typical cover', () {
         final light = KaAmbientGlow.lightFor(const Color(0xFF2E5D4B), ka);
-        expect(KaAmbientGlow.budget(light, ka), greaterThan(0.15));
+        expect(KaAmbientGlow.budget(light, ka, faint: false), greaterThan(0.3));
       });
     }
   });

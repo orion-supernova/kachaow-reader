@@ -12,6 +12,7 @@ import '../../providers.dart';
 import '../player/reader_dock.dart';
 import 'book_card.dart' show LibraryProgressBar;
 import 'cover_art.dart';
+import 'cover_tone.dart';
 
 /// The library's "Continue reading" hero: the most recently opened,
 /// unfinished book on its own stage — no card around it. The library's
@@ -67,12 +68,31 @@ class ContinueReadingCard extends ConsumerWidget {
         final coverW = stacked ? 112.0 : (c.maxWidth * 0.33).clamp(92, 136);
 
         final cover = ExcludeSemantics(
-          child: SizedBox(
-            width: coverW.toDouble(),
-            height: coverW * 1.5,
-            // Plain art, not the Hero: the same book's grid tile already
-            // owns the cover's hero tag on this route.
-            child: BookCoverArt(book: book, elevation: 1.6),
+          child: CoverToneBuilder(
+            book: book,
+            // The cover casts its own colour: a soft bloom of its tone
+            // around and below it, so the book seems lit from within the
+            // room's light rather than pasted on it.
+            builder: (context, tone) => DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(KaRadius.cover),
+                boxShadow: [
+                  BoxShadow(
+                    color: _bloom(tone, ka),
+                    blurRadius: 52,
+                    spreadRadius: 6,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
+              ),
+              child: SizedBox(
+                width: coverW.toDouble(),
+                height: coverW * 1.5,
+                // Plain art, not the Hero: the same book's grid tile
+                // already owns the cover's hero tag on this route.
+                child: BookCoverArt(book: book, elevation: 1.6),
+              ),
+            ),
           ),
         );
 
@@ -197,6 +217,24 @@ class ContinueReadingCard extends ConsumerWidget {
       },
     );
   }
+}
+
+/// The colour a cover casts: its tone, deep and saturated on dark
+/// canvases (a glow), mid-dark and softer on paper (a coloured shadow).
+Color _bloom(Color tone, KaTheme ka) {
+  final hsl = HSLColor.fromColor(tone);
+  if (ka.isDark) {
+    return hsl
+        .withSaturation(hsl.saturation.clamp(0.0, 0.7))
+        .withLightness(hsl.lightness.clamp(0.3, 0.4))
+        .toColor()
+        .withValues(alpha: 0.85);
+  }
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.0, 0.5))
+      .withLightness(hsl.lightness.clamp(0.35, 0.5))
+      .toColor()
+      .withValues(alpha: 0.55);
 }
 
 /// How far into the book: a slim bar and the percentage beside it (under

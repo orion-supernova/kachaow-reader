@@ -24,7 +24,14 @@ class KaAmbientGlow extends StatelessWidget {
     required this.color,
     this.intensity = 1,
     this.focus = const Alignment(-0.55, -0.7),
+    this.guardFaint = true,
   });
+
+  /// Keep [KaTheme.inkFaint] at AA over the light too. Turn off only where
+  /// no faint-tier text sits inside the light (the library's hero): the
+  /// faint tier has almost no headroom on paper, and guarding it there
+  /// would leave the light all but invisible.
+  final bool guardFaint;
 
   /// The light's colour, already fit for the canvas (see
   /// [KaAmbientGlow.lightFor]).
@@ -41,11 +48,13 @@ class KaAmbientGlow extends StatelessWidget {
   /// one, so text on top keeps its contrast in both.
   static Color lightFor(Color tone, KaTheme ka) {
     final hsl = HSLColor.fromColor(tone);
-    final sat = hsl.saturation.clamp(0.0, 0.62);
+    // Hue shows through saturation, not brightness: on dark canvases the
+    // light stays deep and rich, so it colours the room without lifting
+    // the background under light text.
     if (ka.isDark) {
       return hsl
-          .withSaturation(sat)
-          .withLightness(hsl.lightness.clamp(0.26, 0.38))
+          .withSaturation(hsl.saturation.clamp(0.0, 0.7))
+          .withLightness(hsl.lightness.clamp(0.18, 0.22))
           .toColor();
     }
     // On paper the light is a pale tint: paper is already the brightest
@@ -53,7 +62,7 @@ class KaAmbientGlow extends StatelessWidget {
     // darken it into grey.
     return hsl
         .withSaturation(hsl.saturation.clamp(0.0, 0.6))
-        .withLightness(hsl.lightness.clamp(0.86, 0.92))
+        .withLightness(hsl.lightness.clamp(0.8, 0.88))
         .toColor();
   }
 
@@ -67,12 +76,17 @@ class KaAmbientGlow extends StatelessWidget {
   /// the largest alpha, up to [max], at which [KaTheme.inkFaint] on the lit
   /// canvas and [KaTheme.inkMuted] on a recessed field ([KaTheme.fill]) over
   /// it both keep WCAG AA (4.5:1), and [KaTheme.ink] keeps 7:1.
-  static double budget(Color light, KaTheme ka, {double max = 0.7}) {
+  static double budget(
+    Color light,
+    KaTheme ka, {
+    double max = 0.7,
+    bool faint = true,
+  }) {
     bool ok(double a) {
       for (final c in [light, echoOf(light)]) {
         final lit = Color.alphaBlend(c.withValues(alpha: a), ka.canvas);
         final field = Color.alphaBlend(ka.fill, lit);
-        if (contrast(ka.inkFaint, lit) < 4.52) return false;
+        if (faint && contrast(ka.inkFaint, lit) < 4.52) return false;
         if (contrast(ka.inkMuted, field) < 4.52) return false;
         if (contrast(ka.ink, lit) < 7) return false;
       }
@@ -114,7 +128,12 @@ class KaAmbientGlow extends StatelessWidget {
               painter: _GlowPainter(
                 color: light,
                 strength:
-                    budget(light, ka, max: ka.isDark ? 0.62 : 0.7) *
+                    budget(
+                      light,
+                      ka,
+                      max: ka.isDark ? 0.62 : 0.7,
+                      faint: guardFaint,
+                    ) *
                     intensity.clamp(0.0, 1.0),
                 focus: focus,
               ),
