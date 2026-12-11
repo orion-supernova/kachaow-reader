@@ -6,3 +6,4 @@ library;
 export 'ka_controls.dart';
 export 'ka_pressable.dart';
 export 'ka_surfaces.dart';
+export 'ka_a11y.dart';

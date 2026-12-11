@@ -75,10 +75,7 @@ class _GoalCelebrationLayerState extends ConsumerState<GoalCelebrationLayer>
     // A book reopened on its last page was celebrated (or not) before.
     _wasAtEnd = isAtBookEnd(widget.position.value, widget.length);
     widget.position.addListener(_onPosition);
-    _totalsSub = ref.listenManual(
-      dayTotalsProvider,
-      (_, next) => _check(),
-    );
+    _totalsSub = ref.listenManual(dayTotalsProvider, (_, next) => _check());
     // What's already in (a goal reached in a session that closed before
     // its flush landed) is checked once the reader is up.
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
@@ -316,6 +313,7 @@ class _GoalToastState extends State<GoalToast>
       button: true,
       label: '$title. $subtitle',
       excludeSemantics: true,
+      onTap: widget.onTap,
       onDismiss: widget.onDismiss,
       child: GestureDetector(
         // A flick up sends it away.

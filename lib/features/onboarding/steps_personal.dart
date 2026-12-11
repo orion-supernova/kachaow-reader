@@ -252,7 +252,8 @@ class LookStep extends ConsumerWidget {
           const SizedBox(height: 14),
           _Label(l10n.ob4PageLabel),
           SizedBox(
-            height: 78,
+            // The swatch plus its label, which grows with the text size.
+            height: 62 + MediaQuery.textScalerOf(context).scale(16),
             child: ListView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
@@ -807,7 +808,8 @@ class _NotificationMock extends StatelessWidget {
       builder: (context, c) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (c.maxHeight > 190) ...[
+          if (c.maxHeight >
+              190 * MediaQuery.textScalerOf(context).scale(1)) ...[
             Text(
               time,
               style: ka.display(size: 44).copyWith(color: ka.inkMuted),

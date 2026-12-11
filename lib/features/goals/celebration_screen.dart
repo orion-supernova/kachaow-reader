@@ -359,10 +359,13 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
               .copyWith(letterSpacing: 1.4),
         ),
         const SizedBox(height: 8),
-        Text(
-          _title(l10n),
-          textAlign: TextAlign.center,
-          style: ka.display(size: 34).copyWith(letterSpacing: -0.4),
+        Semantics(
+          header: true,
+          child: Text(
+            _title(l10n),
+            textAlign: TextAlign.center,
+            style: ka.display(size: 34).copyWith(letterSpacing: -0.4),
+          ),
         ),
         const SizedBox(height: 18),
         Semantics(
@@ -390,9 +393,7 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
           child: Text(
             _body(l10n, book?.title),
             textAlign: TextAlign.center,
-            style: ka
-                .ui(size: 15.5, color: ka.inkMuted)
-                .copyWith(height: 1.45),
+            style: ka.ui(size: 15.5, color: ka.inkMuted).copyWith(height: 1.45),
           ),
         ),
         const SizedBox(height: 22),

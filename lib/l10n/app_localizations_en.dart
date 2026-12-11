@@ -4370,4 +4370,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get widgetBookGone => 'That book is no longer in your library.';
+
+  @override
+  String get a11yOpenBookView => 'Open Book view';
+
+  @override
+  String get a11yStagePlaying => 'Playing';
+
+  @override
+  String get a11yStageHintPaused => 'Plays from this sentence. More actions step by sentence.';
+
+  @override
+  String get a11yStageHintPlaying => 'Pauses';
+
+  @override
+  String get a11yRsvpNoticeTitle => 'Ka-Chaow is a visual mode';
+
+  @override
+  String get a11yRsvpNoticeBody => 'It flashes words faster than a screen reader can speak them. Listen reads the book aloud at your pace.';
+
+  @override
+  String get a11yRsvpNoticeListen => 'Switch to Listen';
+
+  @override
+  String get a11yRsvpNoticeStay => 'Stay here';
+
+  @override
+  String get a11yNextPage => 'Next page';
+
+  @override
+  String get a11yPreviousPage => 'Previous page';
 }

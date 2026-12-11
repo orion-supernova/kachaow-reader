@@ -106,6 +106,7 @@ class ReaderTitleLine extends StatelessWidget {
     );
     final bar = IgnorePointer(
       child: Semantics(
+        container: true,
         header: true,
         label: showCap ? '$title, $cap' : title,
         child: ExcludeSemantics(
@@ -370,12 +371,13 @@ class ReaderActionBar extends StatelessWidget {
                 onPressed: onClose,
               ),
             ),
-            const Spacer(),
-            // Text scaled past what fits shrinks the capsule rather than
-            // clipping a button.
-            Flexible(
-              flex: 0,
-              child: FittedBox(fit: BoxFit.scaleDown, child: capsule),
+            // Text scaled past what fits (or a narrow window) shrinks the
+            // capsule rather than clipping a button.
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FittedBox(fit: BoxFit.scaleDown, child: capsule),
+              ),
             ),
           ],
         );
@@ -436,7 +438,7 @@ class ReaderModeButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(KaTheme.radiusPill),
       hoverColor: Colors.transparent,
       child: SizedBox(
-        height: 44,
+        height: KaA11y.minTarget(context),
         child: Center(
           child: Container(
             height: 34,
@@ -1018,6 +1020,8 @@ class _ReaderScrubberState extends State<ReaderScrubber> {
     final knob = big ? 18.0 : 12.0;
     final track = big ? 4.0 : 3.0;
     final f = widget.value.clamp(0.0, 1.0);
+    // The track is thin; the hit band around it is a full touch target.
+    final band = KaA11y.minTarget(context);
 
     Widget bar = LayoutBuilder(
       builder: (context, c) {
@@ -1053,7 +1057,7 @@ class _ReaderScrubberState extends State<ReaderScrubber> {
                 }
               : null,
           child: SizedBox(
-            height: 32,
+            height: band,
             child: Stack(
               clipBehavior: Clip.none,
               alignment: Alignment.centerLeft,
@@ -1088,7 +1092,7 @@ class _ReaderScrubberState extends State<ReaderScrubber> {
                   left: x - knob / 2,
                   width: knob,
                   height: knob,
-                  top: 16 - knob / 2,
+                  top: band / 2 - knob / 2,
                   child: DecoratedBox(
                     // An accent bead in a white collar: reads on paper and
                     // on night alike.
@@ -1263,7 +1267,10 @@ class _ProgressChipState extends ConsumerState<_ProgressChip> {
       pressedScale: 0.94,
       borderRadius: BorderRadius.circular(10),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 40, minHeight: 32),
+        constraints: BoxConstraints(
+          minWidth: KaA11y.minTarget(context),
+          minHeight: KaA11y.minTarget(context),
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Center(
@@ -1422,9 +1429,14 @@ class _ReaderControlsState extends State<ReaderControls> {
                     controller.setTargetWpm(wpm - controller.settings.wpmStep);
                   },
                 ),
+                // Large text shrinks the figure to the room between the
+                // steppers rather than spilling under them.
                 Expanded(
                   child: Center(
-                    child: WpmGauge(controller: controller, maxWpm: cap),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: WpmGauge(controller: controller, maxWpm: cap),
+                    ),
                   ),
                 ),
                 KaIconButton(
@@ -1466,6 +1478,7 @@ class _ReaderControlsState extends State<ReaderControls> {
                   divisions: math.max(1, ((sliderMax - _minWpm) / 25).round()),
                   semanticLabel: l10n.rc2Speed,
                   semanticValue: '$wpm ${l10n.wpm}',
+                  semanticFormat: (v) => '${v.round()} ${l10n.wpm}',
                   onChanged: (v) {
                     // The knob pinned at the voice's ceiling leaves a
                     // faster target (set in another mode) alone.
@@ -1655,40 +1668,44 @@ class _SleepChip extends StatelessWidget {
             selected: armed,
             pressedScale: 0.94,
             borderRadius: BorderRadius.circular(16),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              height: 32,
-              constraints: const BoxConstraints(minWidth: 32),
-              padding: EdgeInsets.symmetric(horizontal: label == null ? 0 : 10),
-              decoration: BoxDecoration(
-                color: armed
-                    ? ka.accent.withValues(alpha: dark ? 0.22 : 0.12)
-                    : ka.fill,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    context.icons.sleep,
-                    size: 15,
-                    color: armed ? ka.accent : ka.inkMuted,
-                  ),
-                  if (label != null) ...[
-                    const SizedBox(width: 5),
-                    Text(
-                      label,
-                      style: ka
-                          .ui(
-                            size: 12,
-                            weight: FontWeight.w600,
-                            color: ka.accent,
-                          )
-                          .copyWith(fontFeatures: _tabular),
+            child: KaTapTarget(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                height: 32,
+                constraints: const BoxConstraints(minWidth: 32),
+                padding: EdgeInsets.symmetric(
+                  horizontal: label == null ? 0 : 10,
+                ),
+                decoration: BoxDecoration(
+                  color: armed
+                      ? ka.accent.withValues(alpha: dark ? 0.22 : 0.12)
+                      : ka.fill,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      context.icons.sleep,
+                      size: 15,
+                      color: armed ? ka.accent : ka.inkMuted,
                     ),
+                    if (label != null) ...[
+                      const SizedBox(width: 5),
+                      Text(
+                        label,
+                        style: ka
+                            .ui(
+                              size: 12,
+                              weight: FontWeight.w600,
+                              color: ka.accent,
+                            )
+                            .copyWith(fontFeatures: _tabular),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           );

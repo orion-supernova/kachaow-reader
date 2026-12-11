@@ -59,7 +59,12 @@ class BookScrollTile extends StatelessWidget {
               : SizedBox(height: gap),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: margin),
-          child: child,
+          // Chapter titles are headings to screen readers, so the
+          // headings rotor (VoiceOver) / navigation (TalkBack) walks the
+          // book chapter by chapter.
+          child: slice.isHeading
+              ? Semantics(header: true, child: child)
+              : child,
         ),
       ],
     );

@@ -410,6 +410,7 @@ class _FilterDot extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: KaPressable(
         onTap: () {
@@ -521,19 +522,20 @@ class _NoteEntry extends StatelessWidget {
                         quote,
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: readingTextStyle(
-                          ReadingFont.serif,
-                          size: 15,
-                          color: ka.ink,
-                          style: FontStyle.italic,
-                          height: 1.42,
-                        ).copyWith(
-                          decoration: h.underline
-                              ? TextDecoration.underline
-                              : null,
-                          decorationColor: stroke,
-                          decorationThickness: 1.6,
-                        ),
+                        style:
+                            readingTextStyle(
+                              ReadingFont.serif,
+                              size: 15,
+                              color: ka.ink,
+                              style: FontStyle.italic,
+                              height: 1.42,
+                            ).copyWith(
+                              decoration: h.underline
+                                  ? TextDecoration.underline
+                                  : null,
+                              decorationColor: stroke,
+                              decorationThickness: 1.6,
+                            ),
                       ),
                     ),
                     if (note != null && note.isNotEmpty) ...[

@@ -722,9 +722,8 @@ class _CloseButton extends StatelessWidget {
       pressedScale: 0.9,
       tooltip: text ?? l10n.ob4Close,
       semanticLabel: text ?? l10n.ob4Close,
-      child: SizedBox(
-        height: 44,
-        child: Center(
+      child: KaTapTarget(
+        child: ExcludeSemantics(
           child: Container(
             height: 34,
             padding: EdgeInsets.symmetric(horizontal: text == null ? 0 : 14),
@@ -1407,31 +1406,29 @@ class _PurchaseBar extends StatelessWidget {
               SizedBox(height: compact ? 0 : 4),
               // One line on every phone: the row scales down rather
               // than wrapping "Privacy Policy" onto a lonely second line.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _LinkButton(
-                      key: const ValueKey('paywall-restore'),
-                      label: restoring ? l10n.ob4Restoring : l10n.ob4Restore,
-                      onTap: restoring ? null : onRestore,
-                      compact: compact,
-                    ),
-                    _Dot(color: ka.inkFaint),
-                    _LinkButton(
-                      label: l10n.ob4Terms,
-                      onTap: () => openProLink(context, ProLinks.terms),
-                      compact: compact,
-                    ),
-                    _Dot(color: ka.inkFaint),
-                    _LinkButton(
-                      label: l10n.ob4Privacy,
-                      onTap: () => openProLink(context, ProLinks.privacy),
-                      compact: compact,
-                    ),
-                  ],
-                ),
+              // With larger text the links wrap instead, so the text size
+              // the reader chose is kept.
+              _LinkRow(
+                children: [
+                  _LinkButton(
+                    key: const ValueKey('paywall-restore'),
+                    label: restoring ? l10n.ob4Restoring : l10n.ob4Restore,
+                    onTap: restoring ? null : onRestore,
+                    compact: compact,
+                  ),
+                  _Dot(color: ka.inkFaint),
+                  _LinkButton(
+                    label: l10n.ob4Terms,
+                    onTap: () => openProLink(context, ProLinks.terms),
+                    compact: compact,
+                  ),
+                  _Dot(color: ka.inkFaint),
+                  _LinkButton(
+                    label: l10n.ob4Privacy,
+                    onTap: () => openProLink(context, ProLinks.privacy),
+                    compact: compact,
+                  ),
+                ],
               ),
             ],
           ),
@@ -1549,6 +1546,29 @@ class _DotsState extends State<_Dots> with SingleTickerProviderStateMixin {
   }
 }
 
+/// Restore · Terms · Privacy: one line scaled to fit at the default text
+/// size, wrapping (centred) once the reader has asked for larger text.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 10.5) {
+      return Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: children,
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
 class _LinkButton extends StatelessWidget {
   const _LinkButton({
     super.key,
@@ -1568,19 +1588,21 @@ class _LinkButton extends StatelessWidget {
       onTap: onTap,
       pressedScale: 0.96,
       semanticLabel: label,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 36),
+      child: KaTapTarget(
+        width: false,
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 6 : 8,
             vertical: 8,
           ),
-          child: Text(
-            label,
-            style: ka.ui(
-              size: compact ? 11.5 : 12.5,
-              weight: FontWeight.w600,
-              color: ka.inkMuted,
+          child: ExcludeSemantics(
+            child: Text(
+              label,
+              style: ka.ui(
+                size: compact ? 11.5 : 12.5,
+                weight: FontWeight.w600,
+                color: ka.inkMuted,
+              ),
             ),
           ),
         ),

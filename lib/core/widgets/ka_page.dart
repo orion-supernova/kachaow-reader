@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../constants.dart';
 import '../theme/ka_theme.dart';
+import '../ui/ka_a11y.dart';
 import 'ka_back_button.dart';
 
 /// The page frame for the shell's screens (Settings and its sub-pages,
@@ -172,7 +173,8 @@ class _KaPageState extends State<KaPage> {
                 ),
                 ...widget.actions,
                 // Keep the compact title centred against a lone back button.
-                if (canPop && widget.actions.isEmpty) const SizedBox(width: 44),
+                if (canPop && widget.actions.isEmpty)
+                  SizedBox(width: KaA11y.minTarget(context)),
               ],
             ),
           ),

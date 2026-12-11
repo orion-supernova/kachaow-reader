@@ -104,19 +104,23 @@ class ContinueReadingCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Text(
-                          l10n.uiPercentRead(percent),
-                          style: ka
-                              .ui(
-                                size: 12.5,
-                                weight: FontWeight.w500,
-                                color: ka.inkMuted,
-                              )
-                              .copyWith(
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
+                        Flexible(
+                          child: Text(
+                            l10n.uiPercentRead(percent),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ka
+                                .ui(
+                                  size: 12.5,
+                                  weight: FontWeight.w500,
+                                  color: ka.inkMuted,
+                                )
+                                .copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                          ),
                         ),
                       ],
                     ),
@@ -138,6 +142,7 @@ class ContinueReadingCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: l10n.uiContinueReadingSemantics(book.title, percent),
+      onTap: () => _open(context),
       excludeSemantics: true,
       child: KaPressable(
         onTap: () => _open(context),

@@ -99,7 +99,8 @@ class SettingsSearchField extends StatelessWidget {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      height: 44,
+      // A floor, not a fixed height: large text grows the field.
+      constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),
       decoration: BoxDecoration(
         color: ka.fill,
         borderRadius: BorderRadius.circular(13),
@@ -119,7 +120,9 @@ class SettingsSearchField extends StatelessWidget {
               style: ka.ui(size: 16),
               decoration: InputDecoration(
                 hintText: l10n.pv3SearchHint,
-                hintStyle: ka.ui(size: 16, color: ka.inkFaint),
+                // inkMuted: the faint tier dips under AA on the field's
+                // tinted fill.
+                hintStyle: ka.ui(size: 16, color: ka.inkMuted),
                 filled: false,
                 isCollapsed: true,
                 border: InputBorder.none,
@@ -140,8 +143,8 @@ class SettingsSearchField extends StatelessWidget {
               pressedScale: 0.85,
               hoverColor: Colors.transparent,
               child: SizedBox(
-                width: 40,
-                height: 44,
+                width: KaA11y.minTarget(context),
+                height: KaA11y.minTarget(context),
                 child: Center(
                   child: Container(
                     width: 18,

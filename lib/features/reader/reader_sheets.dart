@@ -1879,6 +1879,7 @@ class ReaderLightControls extends StatelessWidget {
             divisions: (kMaxReaderDim * 20).round(),
             semanticLabel: l10n.rdBrightness,
             semanticValue: pct,
+            semanticFormat: (v) => '${(v * 100).round()}%',
             leading: Icon(
               context.icons.brightnessLow,
               size: 16,
@@ -1901,6 +1902,7 @@ class ReaderLightControls extends StatelessWidget {
             divisions: 20,
             semanticLabel: l10n.rdWarmLight,
             semanticValue: '${(s.warmLight * 100).round()}%',
+            semanticFormat: (v) => '${(v * 100).round()}%',
             leading: Icon(
               context.icons.brightnessHigh,
               size: 16,

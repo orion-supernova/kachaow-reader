@@ -41,13 +41,14 @@ class LineGuideStatusLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
-      label: '${l10n.lgmStatusLabel} ${l10n.lgmStatusOn}',
-      hint: l10n.lgmStatusHint,
-      excludeSemantics: true,
-      child: Builder(
-        builder: (inner) => KaPressable(
+    return Builder(
+      builder: (inner) => Semantics(
+        button: true,
+        label: '${l10n.lgmStatusLabel} ${l10n.lgmStatusOn}',
+        hint: l10n.lgmStatusHint,
+        onTap: () => onTap(globalRectOf(inner)),
+        excludeSemantics: true,
+        child: KaPressable(
           onTap: () => onTap(globalRectOf(inner)),
           pressedScale: 0.96,
           pressedOpacity: 0.6,

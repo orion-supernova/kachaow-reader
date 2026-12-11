@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
 import '../../engine/rsvp_controller.dart';
+import 'a11y/reader_a11y.dart';
 
 /// The route's swipe-back gesture owns the left screen edge: drags starting
 /// there are never claimed by the scrubber, so going back stays possible from
@@ -45,6 +46,7 @@ class ReaderGestureLayer extends StatefulWidget {
     this.positionGesturesEnabled = true,
     this.positionLocked = false,
     this.onPositionJump,
+    this.describeSentence = true,
   });
 
   final RsvpController controller;
@@ -64,6 +66,10 @@ class ReaderGestureLayer extends StatefulWidget {
   /// Called after a gesture moved the cursor, with the index it was at before
   /// the gesture, so the caller can present an "undo" affordance.
   final void Function(int previousIndex)? onPositionJump;
+
+  /// Screen readers hear the sentence at the cursor (the flash stages);
+  /// false where the stage's own text is readable (Guided's book).
+  final bool describeSentence;
 
   @override
   State<ReaderGestureLayer> createState() => _ReaderGestureLayerState();
@@ -122,35 +128,45 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer>
     // The horizontal scrubber uses a raw, edge-aware recognizer so left-edge
     // drags fall through to the route's swipe-back gesture instead of being
     // claimed in the arena and silently eaten.
-    return RawGestureDetector(
-      gestures: {
-        if (positionOn)
-          _EdgeAwareHorizontalDragGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<
-                _EdgeAwareHorizontalDragGestureRecognizer
-              >(
-                _EdgeAwareHorizontalDragGestureRecognizer.new,
-                (recognizer) => recognizer
-                  ..onStart = _onHDragStart
-                  ..onUpdate = _onHDragUpdate
-                  ..onEnd = _onHDragEnd,
-              ),
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          // Locked: a tap may only pause. Starting playback is reserved for
-          // the explicit play button.
-          if (widget.positionLocked && !widget.controller.isPlaying) return;
-          Haptics.press();
-          widget.controller.toggle();
+    // Screen readers get the stage's actions by name from [StageSemantics];
+    // the raw drags would only surface as unlabelled scroll actions.
+    return StageSemantics(
+      controller: widget.controller,
+      onOpenBook: widget.onOpenBook,
+      describeSentence: widget.describeSentence,
+      positionLocked: widget.positionLocked,
+      child: RawGestureDetector(
+        excludeFromSemantics: true,
+        gestures: {
+          if (positionOn)
+            _EdgeAwareHorizontalDragGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  _EdgeAwareHorizontalDragGestureRecognizer
+                >(
+                  _EdgeAwareHorizontalDragGestureRecognizer.new,
+                  (recognizer) => recognizer
+                    ..onStart = _onHDragStart
+                    ..onUpdate = _onHDragUpdate
+                    ..onEnd = _onHDragEnd,
+                ),
         },
-        onVerticalDragStart: _onVDragStart,
-        onVerticalDragUpdate: _onVDragUpdate,
-        onVerticalDragEnd: _onVDragEnd,
-        child: Transform.translate(
-          offset: Offset(0, drop),
-          child: Opacity(opacity: fade, child: widget.child),
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            // Locked: a tap may only pause. Starting playback is reserved for
+            // the explicit play button.
+            if (widget.positionLocked && !widget.controller.isPlaying) return;
+            Haptics.press();
+            widget.controller.toggle();
+          },
+          onVerticalDragStart: _onVDragStart,
+          onVerticalDragUpdate: _onVDragUpdate,
+          onVerticalDragEnd: _onVDragEnd,
+          child: Transform.translate(
+            offset: Offset(0, drop),
+            child: Opacity(opacity: fade, child: widget.child),
+          ),
         ),
       ),
     );
@@ -229,8 +245,10 @@ class _ReaderGestureLayerState extends State<ReaderGestureLayer>
   void _springBack() {
     if (_pull == 0) return;
     _armed = false;
-    _settleTween = Tween(begin: _pull, end: 0.0)
-        .chain(CurveTween(curve: Curves.easeOutCubic));
+    _settleTween = Tween(
+      begin: _pull,
+      end: 0.0,
+    ).chain(CurveTween(curve: Curves.easeOutCubic));
     _settle.forward(from: 0);
   }
 }

@@ -1775,5 +1775,15 @@
   "widgetMinuteUnit": "dk",
   "widgetGoalMet": "Hedefe ulaştın",
   "widgetNoStreak": "Seriye başlamak için bugün oku",
-  "widgetBookGone": "Bu kitap artık kitaplığında değil."
+  "widgetBookGone": "Bu kitap artık kitaplığında değil.",
+  "a11yOpenBookView": "Kitap görünümünü aç",
+  "a11yStagePlaying": "Oynatılıyor",
+  "a11yStageHintPaused": "Bu cümleden oynatır. Diğer eylemlerle cümle cümle ilerleyebilirsin.",
+  "a11yStageHintPlaying": "Duraklatır",
+  "a11yRsvpNoticeTitle": "Ka-Chaow görsel bir mod",
+  "a11yRsvpNoticeBody": "Kelimeleri ekran okuyucunun söyleyebileceğinden hızlı gösterir. Dinle modu kitabı senin hızında sesli okur.",
+  "a11yRsvpNoticeListen": "Dinle'ye geç",
+  "a11yRsvpNoticeStay": "Burada kal",
+  "a11yNextPage": "Sonraki sayfa",
+  "a11yPreviousPage": "Önceki sayfa"
 }

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants.dart';
@@ -2171,43 +2172,59 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
             : null;
         final l10n = AppLocalizations.of(context)!;
         final selecting = _selection.isActive;
-        final page = RawGestureDetector(
-          behavior: HitTestBehavior.opaque,
-          gestures: {
-            TapGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                  TapGestureRecognizer.new,
-                  (t) => t.onTapUp = _onTapUp,
-                ),
-            // No page turns while something is selected: a drag then
-            // belongs to the handles (and a stray swipe can't lose it).
-            if (!selecting)
-              PageTurnDragRecognizer:
-                  GestureRecognizerFactoryWithHandlers<PageTurnDragRecognizer>(
-                    () => PageTurnDragRecognizer(debugOwner: this),
-                    (d) => _dragRecognizer = d
-                      ..onStart = _onDragStart
-                      ..onUpdate = _onDragUpdate
-                      ..onEnd = _onDragEnd
-                      ..onCancel = _onDragCancel,
-                  ),
-            LongPressGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<
-                  LongPressGestureRecognizer
-                >(
-                  () => LongPressGestureRecognizer(duration: kQuickLongPress),
-                  (l) => l
-                    ..onLongPressStart = _onLongPressStart
-                    ..onLongPressMoveUpdate = _onLongPressMove
-                    ..onLongPressEnd = _onLongPressEnd,
-                ),
+        // One element for screen readers: the page's words, with the page
+        // turns as named actions (Switch Control, Voice Control and the
+        // VoiceOver rotor list them) besides the three-finger scroll, and
+        // activation showing the controls. The touch recognizers are kept
+        // out of semantics: a synthesized tap lands at the page's corner
+        // and would turn it back.
+        final page = Semantics(
+          container: true,
+          label: _pageSemantics(),
+          hint: l10n.readerPageTurnHint,
+          onTap: widget.onSurfaceTap,
+          onScrollLeft: () => _turnByTap(forward: true),
+          onScrollRight: () => _turnByTap(forward: false),
+          customSemanticsActions: {
+            CustomSemanticsAction(label: l10n.a11yNextPage): () =>
+                _turnByTap(forward: true),
+            CustomSemanticsAction(label: l10n.a11yPreviousPage): () =>
+                _turnByTap(forward: false),
           },
-          child: Semantics(
-            container: true,
-            label: _pageSemantics(),
-            hint: l10n.readerPageTurnHint,
-            onScrollLeft: () => _turnByTap(forward: true),
-            onScrollRight: () => _turnByTap(forward: false),
+          child: RawGestureDetector(
+            excludeFromSemantics: true,
+            behavior: HitTestBehavior.opaque,
+            gestures: {
+              TapGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                    TapGestureRecognizer.new,
+                    (t) => t.onTapUp = _onTapUp,
+                  ),
+              // No page turns while something is selected: a drag then
+              // belongs to the handles (and a stray swipe can't lose it).
+              if (!selecting)
+                PageTurnDragRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      PageTurnDragRecognizer
+                    >(
+                      () => PageTurnDragRecognizer(debugOwner: this),
+                      (d) => _dragRecognizer = d
+                        ..onStart = _onDragStart
+                        ..onUpdate = _onDragUpdate
+                        ..onEnd = _onDragEnd
+                        ..onCancel = _onDragCancel,
+                    ),
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    LongPressGestureRecognizer
+                  >(
+                    () => LongPressGestureRecognizer(duration: kQuickLongPress),
+                    (l) => l
+                      ..onLongPressStart = _onLongPressStart
+                      ..onLongPressMoveUpdate = _onLongPressMove
+                      ..onLongPressEnd = _onLongPressEnd,
+                  ),
+            },
             child: Stack(
               children: [
                 Positioned.fill(

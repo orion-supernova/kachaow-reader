@@ -274,6 +274,7 @@ class _EditGoalButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      onTap: onPressed,
       excludeSemantics: true,
       child: KaPressable(
         onTap: onPressed,
@@ -281,7 +282,7 @@ class _EditGoalButton extends StatelessWidget {
         pressedScale: 0.94,
         borderRadius: BorderRadius.circular(KaTheme.radiusPill),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             widthFactor: 1,

@@ -52,6 +52,7 @@ import 'paged/paged_book_view.dart';
 import 'orp_word_painter.dart';
 import 'page_numbers.dart';
 import 'page_readout.dart';
+import 'a11y/reader_a11y.dart';
 import 'reader_chrome.dart';
 import 'reader_context.dart';
 import 'reader_floating_actions.dart';
@@ -183,6 +184,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
   /// Manual scrub lock (position gestures also lock automatically while
   /// playing). When on, a stray swipe can't move the reading cursor.
   bool _positionLocked = false;
+
+  /// The screen-reader note on the flash stage, once set aside, stays away
+  /// for this book session.
+  bool _rsvpNoticeDismissed = false;
 
   /// Normal mode's distraction-free state: a tap on the page hides the
   /// chrome, another brings it back.
@@ -765,18 +770,23 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
         ? SafeArea(
             left: false,
             right: false,
-            child: GuidedBookView(
+            child: StageSemantics(
               controller: _controller,
-              bookController: _bookController,
-              playing: playing,
+              describeSentence: false,
               positionLocked: _positionLocked,
-              paragraphs: _paragraphs,
-              initialOffset: _seedOffset(settings),
-              onScrollState: _saveBookScroll,
-              onSurfaceTap: _surfaceToggle,
-              onJump: _showUndo,
-              headerVisible: !chromeVisible,
-              figures: _figures,
+              child: GuidedBookView(
+                controller: _controller,
+                bookController: _bookController,
+                playing: playing,
+                positionLocked: _positionLocked,
+                paragraphs: _paragraphs,
+                initialOffset: _seedOffset(settings),
+                onScrollState: _saveBookScroll,
+                onSurfaceTap: _surfaceToggle,
+                onJump: _showUndo,
+                headerVisible: !chromeVisible,
+                figures: _figures,
+              ),
             ),
           )
         : isAudio
@@ -804,6 +814,10 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       settings.kaChaowStyle,
     );
     final l10n = AppLocalizations.of(context)!;
+    final showRsvpNotice =
+        surface == ReaderSurface.kaChaow &&
+        !_rsvpNoticeDismissed &&
+        KaA11y.assistive(context);
 
     final Widget reader = CallbackShortcuts(
       bindings: {
@@ -881,6 +895,9 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
       },
       child: Focus(
         autofocus: true,
+        // Keyboard focus only: as a semantics node it would swallow the
+        // title line and the stage into one element.
+        includeSemantics: false,
         child: Stack(
           // Expand to fill the body so the full-screen gesture surface below
           // gets real size even though the only non-positioned child
@@ -1046,7 +1063,16 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                         children: [
                           // The swipe-down-to-Book hint belongs to the flash
                           // stage only.
-                          if (!isNormal &&
+                          // With a screen reader on, the flash stage first
+                          // says what it is and offers Listen.
+                          if (showRsvpNotice)
+                            RsvpScreenReaderNotice(
+                              onListen: () =>
+                                  _pickSurface(ReaderSurface.listen.index),
+                              onDismiss: () =>
+                                  setState(() => _rsvpNoticeDismissed = true),
+                            )
+                          else if (!isNormal &&
                               !isBook &&
                               !isAudio &&
                               MediaQuery.sizeOf(context).height >= 700)
@@ -1774,18 +1800,26 @@ class _BookHint extends StatelessWidget {
       onTap: onTap,
       pressedScale: 0.96,
       borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(context.icons.chevronDown, size: 14, color: ka.inkFaint),
-            const SizedBox(width: 6),
-            Text(
-              AppLocalizations.of(context)!.swipeDownBook,
-              style: ka.ui(size: 11.5, color: ka.inkFaint),
+      // Read as what it does: the visible "Swipe down" describes a gesture
+      // a screen reader user doesn't make.
+      semanticLabel: AppLocalizations.of(context)!.a11yOpenBookView,
+      child: ExcludeSemantics(
+        child: KaTapTarget(
+          width: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(context.icons.chevronDown, size: 14, color: ka.inkFaint),
+                const SizedBox(width: 6),
+                Text(
+                  AppLocalizations.of(context)!.swipeDownBook,
+                  style: ka.ui(size: 11.5, color: ka.inkFaint),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

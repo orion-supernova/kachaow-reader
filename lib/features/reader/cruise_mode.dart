@@ -613,7 +613,10 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
             // chrome. Opacity (not Visibility): the reveal loop needs the
             // list laid out while it converges; it just must not be seen
             // jumping.
+            // Screen readers reach play / pause through the host's
+            // stage semantics (StageSemantics), not this unlabelled layer.
             return GestureDetector(
+              excludeFromSemantics: true,
               behavior: HitTestBehavior.translucent,
               onTap: widget.onSurfaceTap,
               child: Stack(

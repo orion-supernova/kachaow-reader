@@ -94,7 +94,12 @@ class BookDetailScreen extends ConsumerWidget {
             ),
           ),
           ListView(
-            padding: EdgeInsets.fromLTRB(20, top + 60, 20, 40 + media.padding.bottom),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              top + 60,
+              20,
+              40 + media.padding.bottom,
+            ),
             children: [
               Center(
                 child: ConstrainedBox(
@@ -524,9 +529,18 @@ class _DetailRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: ka.ui(size: 15, weight: FontWeight.w500)),
+            // Both sides give way under large text (the label wraps
+            // rather than pushing the row off screen).
+            Flexible(
+              flex: 2,
+              child: Text(
+                label,
+                style: ka.ui(size: 15, weight: FontWeight.w500),
+              ),
+            ),
             const SizedBox(width: 16),
             Expanded(
+              flex: 3,
               child: Text(
                 value,
                 maxLines: 2,
@@ -534,7 +548,9 @@ class _DetailRow extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: ka
                     .ui(size: 15, color: ka.inkMuted)
-                    .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                    .copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
               ),
             ),
           ],
