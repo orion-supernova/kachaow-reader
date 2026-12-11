@@ -6,7 +6,9 @@ import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
+import 'package:kachaow_reader/features/library/book_card.dart';
 import 'package:kachaow_reader/features/library/continue_reading_card.dart';
+import 'package:kachaow_reader/features/library/library_home.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
 import 'package:kachaow_reader/models/app_settings.dart';
 import 'package:kachaow_reader/providers.dart';
@@ -90,6 +92,19 @@ void main() {
       test('${ka.id.name} keeps a visible light for a typical cover', () {
         final light = KaAmbientGlow.lightFor(const Color(0xFF2E5D4B), ka);
         expect(KaAmbientGlow.budget(light, ka, faint: false), greaterThan(0.3));
+      });
+      test('${ka.id.name} keeps a visible light with faint text guarded', () {
+        // The faint tier needs headroom over AA, or guarding it leaves the
+        // cover light all but invisible on paper.
+        for (final tone in const [
+          Color(0xFF2E5D4B),
+          Color(0xFFC4673F),
+          Color(0xFF4A79CF),
+          Color(0xFF6E1F25),
+        ]) {
+          final light = KaAmbientGlow.lightFor(tone, ka);
+          expect(KaAmbientGlow.budget(light, ka), greaterThan(0.2));
+        }
       });
     }
   });
@@ -232,6 +247,77 @@ void main() {
       tester.widget<Text>(find.text('The Left Hand of Darkness')).textAlign,
       TextAlign.center,
     );
+  });
+
+  test('a light can keep extra text colours legible (accent eyebrows)', () {
+    for (final ka in [KaTheme.atelier, KaTheme.obsidian, KaTheme.velocity]) {
+      for (final tone in const [Color(0xFF8C60C8), Color(0xFFC49230)]) {
+        final light = KaAmbientGlow.lightFor(tone, ka);
+        final b = KaAmbientGlow.budget(light, ka, keep: [ka.accent]);
+        for (final c in [light, KaAmbientGlow.echoOf(light)]) {
+          final lit = Color.alphaBlend(c.withValues(alpha: b), ka.canvas);
+          expect(_contrast(ka.accent, lit), greaterThanOrEqualTo(4.5));
+        }
+      }
+    }
+  });
+
+  testWidgets('at 200% text a shelf is one column and titles wrap in full', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const longTitle = 'The Strange Case of Doctor Jekyll and Mister Hyde';
+    Book book(String id, String title) => Book(
+      id: id,
+      title: title,
+      author: 'Robert Louis Stevenson',
+      format: 'epub',
+      coverSeed: 3,
+      tokenCount: 1000,
+      sentenceCount: 50,
+      paragraphCount: 10,
+      currentToken: 300,
+      importedAt: DateTime(2026),
+      qualityJson: '{}',
+    );
+    Future<void> pump(double scale) => tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: const Size(390, 2400),
+          textScaler: TextScaler.linear(scale),
+        ),
+        child: _app(
+          SingleChildScrollView(
+            child: BookShelf(
+              title: 'Jump back in',
+              books: [book('a', longTitle), book('b', 'Treasure Island')],
+              onOpen: (_) {},
+              gutter: 20,
+              showProgress: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await pump(2);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ListView), findsNothing);
+    final text = tester.widget<Text>(find.text(longTitle));
+    expect(text.maxLines, isNull);
+    expect(text.overflow, isNot(TextOverflow.ellipsis));
+    // One column: the second book sits below the first.
+    expect(
+      tester.getRect(find.text('Treasure Island')).top,
+      greaterThan(tester.getRect(find.text(longTitle)).bottom),
+    );
+    expect(librarySingleColumn(tester.element(find.text(longTitle))), isTrue);
+
+    await pump(1);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ListView), findsOneWidget);
   });
 
   test('haptics expose a boundary intent', () {

@@ -17,6 +17,15 @@ import 'cover_art.dart';
 import 'format_label.dart';
 import 'library_menu.dart';
 
+/// Text at or above this scale (iOS/Android "larger text", 150% and up)
+/// switches the library's grid and shelves to one column of rows, so
+/// titles wrap in full instead of being cut to "Darkn…".
+const double kLibrarySingleColumnTextScale = 1.5;
+
+/// Whether the library should lay books out as a single column of rows.
+bool librarySingleColumn(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) >= kLibrarySingleColumnTextScale;
+
 /// Rough page estimate for a book — a standard printed page is ~275 words.
 int estimatePages(int words) => words < 1 ? 0 : (words / 275).ceil();
 
@@ -32,12 +41,21 @@ class BookCard extends StatefulWidget {
     required this.onOpen,
     required this.onDelete,
     required this.onRename,
+    this.row = false,
   });
 
   final Book book;
   final VoidCallback onOpen;
   final VoidCallback onDelete;
   final ValueChanged<String> onRename;
+
+  /// Lay out as a row (a small cover beside a caption that wraps in full)
+  /// for the single-column library at large text sizes
+  /// ([librarySingleColumn]).
+  final bool row;
+
+  /// Cover width in [row] layout.
+  static const double rowCoverWidth = 72;
 
   /// Gap between the cover and the caption.
   static const double coverGap = 12;
@@ -123,37 +141,41 @@ class _BookCardState extends State<BookCard> {
               },
             ),
       },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: AnimatedScale(
-              scale: _pressed ? 0.96 : (_hovered && !reduce ? 1.025 : 1.0),
-              duration: Duration(milliseconds: _pressed ? 110 : 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.bottomCenter,
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: AspectRatio(
-                  aspectRatio: 2 / 3,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      BookCoverHero(book: book),
-                      _CoverState(progress: _progress),
-                    ],
+      child: widget.row
+          ? _rowLayout(context, ka, l10n, reduce)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AnimatedScale(
+                    scale: _pressed
+                        ? 0.96
+                        : (_hovered && !reduce ? 1.025 : 1.0),
+                    duration: Duration(milliseconds: _pressed ? 110 : 220),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.bottomCenter,
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: AspectRatio(
+                        aspectRatio: 2 / 3,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            BookCoverHero(book: book),
+                            _CoverState(progress: _progress),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: BookCard.coverGap),
+                SizedBox(
+                  height: BookCard.captionHeight(context),
+                  child: _caption(context, ka),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: BookCard.coverGap),
-          SizedBox(
-            height: BookCard.captionHeight(context),
-            child: _caption(context, ka),
-          ),
-        ],
-      ),
     );
     return Semantics(
       button: true,
@@ -184,6 +206,65 @@ class _BookCardState extends State<BookCard> {
         },
         child: ExcludeSemantics(child: gestures),
       ),
+    );
+  }
+
+  /// Cover beside a caption: title and author wrap in full, and the
+  /// state is spelled out in words (a tag would crowd the small cover).
+  Widget _rowLayout(
+    BuildContext context,
+    KaTheme ka,
+    AppLocalizations l10n,
+    bool reduce,
+  ) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AnimatedScale(
+          scale: _pressed ? 0.96 : (_hovered && !reduce ? 1.025 : 1.0),
+          duration: Duration(milliseconds: _pressed ? 110 : 220),
+          curve: Curves.easeOutCubic,
+          child: SizedBox(
+            width: BookCard.rowCoverWidth,
+            height: BookCard.rowCoverWidth * 1.5,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                BookCoverHero(book: book),
+                _CoverState(progress: _progress, tags: false),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                book.title,
+                style: ka
+                    .ui(size: BookCard._titleSize, weight: FontWeight.w600)
+                    .copyWith(height: BookCard._titleHeight),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                book.author.isNotEmpty ? book.author : formatLabel(book.format),
+                style: ka
+                    .ui(size: BookCard._authorSize, color: ka.inkMuted)
+                    .copyWith(height: 1.3),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                _status(l10n),
+                style: ka.tabular(
+                  ka.ui(size: BookCard._authorSize, color: ka.inkMuted),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -286,9 +367,12 @@ class _BookCardState extends State<BookCard> {
 /// "Finished" tag in the top corner. Shelf tiles show progress the same
 /// way, so one glance reads the same everywhere.
 class _CoverState extends StatelessWidget {
-  const _CoverState({required this.progress});
+  const _CoverState({required this.progress, this.tags = true});
 
   final double progress;
+
+  /// Show the "New" / "Finished" tags (off where the caption says it).
+  final bool tags;
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +390,9 @@ class _CoverState extends StatelessWidget {
         child: child,
       ),
     );
+    if (!tags && (progress >= 0.999 || progress <= 0.001)) {
+      return const SizedBox.shrink();
+    }
     if (progress >= 0.999) {
       return Stack(
         children: [

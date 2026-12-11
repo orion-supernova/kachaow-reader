@@ -9,7 +9,7 @@ import '../../core/ui/ka_ui.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../player/reader_dock.dart';
-import 'book_card.dart' show LibraryProgressBar;
+import 'book_card.dart' show BookCard, LibraryProgressBar, librarySingleColumn;
 import 'cover_art.dart';
 import 'cover_tone.dart';
 
@@ -191,6 +191,29 @@ class BookShelf extends StatelessWidget {
         (scaler.scale(13.5) * 1.3).ceilToDouble() +
         (scaler.scale(12) * 1.3).ceilToDouble() +
         10;
+    // Large text: the shelf becomes a column of rows, so every title can
+    // wrap in full instead of being cut to one line under a cover.
+    if (librarySingleColumn(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
+            child: KaSectionHeader(title: title),
+          ),
+          for (final (i, book) in books.indexed)
+            Padding(
+              padding: EdgeInsets.fromLTRB(gutter, i == 0 ? 0 : 14, gutter, 0),
+              child: _ShelfTile(
+                book: book,
+                showProgress: showProgress,
+                onTap: () => onOpen(book),
+                row: true,
+              ),
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -222,11 +245,15 @@ class _ShelfTile extends StatelessWidget {
     required this.book,
     required this.showProgress,
     required this.onTap,
+    this.row = false,
   });
 
   final Book book;
   final bool showProgress;
   final VoidCallback onTap;
+
+  /// A small cover beside a wrapping caption (large text).
+  final bool row;
 
   @override
   Widget build(BuildContext context) {
@@ -247,53 +274,99 @@ class _ShelfTile extends StatelessWidget {
           : (book.author.isEmpty
                 ? book.title
                 : '${book.title}, ${book.author}'),
-      child: SizedBox(
-        width: BookShelf.coverWidth,
-        child: ExcludeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: BookShelf.coverWidth,
-                height: BookShelf.coverWidth * 1.5,
-                child: Stack(
+      child: row
+          ? ExcludeSemantics(child: _row(ka, sub))
+          : SizedBox(
+              width: BookShelf.coverWidth,
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Positioned.fill(
-                      child: BookCoverArt(book: book, radius: KaRadius.cover),
-                    ),
-                    if (showProgress)
-                      Positioned(
-                        left: 8,
-                        right: 8,
-                        bottom: 8,
-                        child: LibraryProgressBar(
-                          value: _progressOf(book),
-                          height: 3,
-                          track: Colors.black.withValues(alpha: 0.35),
-                        ),
+                    SizedBox(
+                      width: BookShelf.coverWidth,
+                      height: BookShelf.coverWidth * 1.5,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: BookCoverArt(
+                              book: book,
+                              radius: KaRadius.cover,
+                            ),
+                          ),
+                          if (showProgress)
+                            Positioned(
+                              left: 8,
+                              right: 8,
+                              bottom: 8,
+                              child: LibraryProgressBar(
+                                value: _progressOf(book),
+                                height: 3,
+                                track: Colors.black.withValues(alpha: 0.35),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      book.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ka.ui(size: 13.5, weight: FontWeight.w600),
+                    ),
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ka.tabular(ka.ui(size: 12, color: ka.inkMuted)),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                book.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(size: 13.5, weight: FontWeight.w600),
-              ),
-              Text(
-                sub,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ka.tabular(ka.ui(size: 12, color: ka.inkMuted)),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
+}
+
+extension on _ShelfTile {
+  Widget _row(KaTheme ka, String sub) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        width: BookCard.rowCoverWidth,
+        height: BookCard.rowCoverWidth * 1.5,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: BookCoverArt(book: book, radius: KaRadius.cover),
+            ),
+            if (showProgress)
+              Positioned(
+                left: 6,
+                right: 6,
+                bottom: 6,
+                child: LibraryProgressBar(
+                  value: _progressOf(book),
+                  height: 3,
+                  track: Colors.black.withValues(alpha: 0.35),
+                ),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(width: 16),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(book.title, style: ka.ui(size: 13.5, weight: FontWeight.w600)),
+            if (sub.trim().isNotEmpty)
+              Text(sub, style: ka.tabular(ka.ui(size: 12, color: ka.inkMuted))),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 /// No book matches the search.

@@ -62,11 +62,16 @@ class ObStepFrame extends StatelessWidget {
       builder: (context, c) {
         final size = Size(c.maxWidth, c.maxHeight);
         final compact = size.height < 600;
-        final words = _Words(
-          eyebrow: eyebrow,
-          title: title,
-          body: body,
-          compact: compact,
+        // The words rise in once the step has slid in (at once under
+        // reduce motion).
+        final words = KaEntrance(
+          index: 1,
+          child: _Words(
+            eyebrow: eyebrow,
+            title: title,
+            body: body,
+            compact: compact,
+          ),
         );
         final actions = Column(
           mainAxisSize: MainAxisSize.min,
@@ -211,9 +216,10 @@ class _Words extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: ka
-                .display(size: compact ? 26 : 31)
-                .copyWith(letterSpacing: -0.5, height: 1.1),
+            // The hero type, as for a book on its own stage.
+            style: compact
+                ? ka.displayHero.copyWith(fontSize: 26)
+                : ka.displayHero,
           ),
         ),
         if (body != null) ...[
