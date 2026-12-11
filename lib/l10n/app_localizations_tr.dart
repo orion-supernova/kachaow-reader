@@ -3127,7 +3127,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PageLabel => 'Sayfa';
 
   @override
-  String get ob4LookFootnote => 'Yazı tipini, aralıkları ve daha fazlasını Ayarlar → Sayfalar\'dan değiştirebilirsin. Pro\'yla tüm sayfa renkleri ve 10 yazı tipinin hepsi açılır.';
+  String get ob4LookFootnote => 'Yazı tipini, aralıkları ve daha fazlasını Ayarlar → Sayfalar\'dan değiştirebilirsin. Pro\'yla tüm sayfa renklerini ve 10 yazı tipinin hepsini kullanabilirsin.';
 
   @override
   String get ob4SpeedTitle => 'Ne kadar hızlı okuyorsun?';
@@ -3268,7 +3268,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4PaywallHeadline => 'Daha çok oku, daha keyifli dinle.';
 
   @override
-  String get ob4PaywallSub => 'Pro\'yla Stüdyo Sesler, bütün yazı tipleri, okuma geçmişinin tamamı ve dışa aktarma senin olur. Okumak ve indirilebilir sesler hep ücretsiz kalır.';
+  String get ob4PaywallSub => 'Pro\'yla Stüdyo Sesler\'i, bütün yazı tiplerini, okuma geçmişinin tamamını ve dışa aktarmayı kullanabilirsin. Okumak ve indirilebilir sesler hep ücretsiz.';
 
   @override
   String get ob4WhatYouGet => 'Pro\'da neler var';
@@ -3298,7 +3298,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4BenefitType => 'Tüm yazı tipleri ve sayfa renkleri';
 
   @override
-  String get ob4BenefitTypeBody => 'OpenDyslexic ve Atkinson dahil 4 yazı tipi zaten ücretsiz. Pro\'yla 6 yazı tipi daha, Fildişi, Sakin ve Gri sayfa renkleri de açılır.';
+  String get ob4BenefitTypeBody => 'OpenDyslexic ve Atkinson dahil 4 yazı tipi zaten ücretsiz. Pro\'yla 6 yazı tipini daha, Fildişi, Sakin ve Gri sayfa renklerini de kullanabilirsin.';
 
   @override
   String get ob4BenefitCollections => 'Sınırsız koleksiyon';
@@ -3472,7 +3472,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4StoreEmptyBody => 'Şu an gösterilecek plan yok. Biraz sonra tekrar dene.';
 
   @override
-  String get ob4PurchasePending => 'Satın alımın onay bekliyor. Onaylanır onaylanmaz Pro açılır.';
+  String get ob4PurchasePending => 'Satın alımın onay bekliyor. Onaylanır onaylanmaz Pro\'yu kullanmaya başlayabilirsin.';
 
   @override
   String get ob4PurchaseOwned => 'Pro zaten senin. Geri yükleniyor…';
