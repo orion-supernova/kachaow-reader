@@ -21,6 +21,9 @@ class KaChowApp extends ConsumerWidget {
     final irlenTint = ref.watch(settingsProvider.select((s) => s.irlenTint));
     final iconStyle = ref.watch(settingsProvider.select((s) => s.iconStyle));
     final localeCode = ref.watch(settingsProvider.select((s) => s.localeCode));
+    final followSystem = ref.watch(
+      settingsProvider.select((s) => s.followSystemLanguage),
+    );
     final ka = KaTheme.forId(themeId);
     final tint = irlenOverlayColor(irlenTint);
 
@@ -30,7 +33,11 @@ class KaChowApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildThemeData(ka),
       scrollBehavior: const KaScrollBehavior(),
-      locale: Locale(localeCode),
+      // null = follow the device; the resolution below keeps the stored
+      // language (voices, sample book, reminders) in step with it.
+      locale: appLocaleOf(followSystem: followSystem, localeCode: localeCode),
+      localeListResolutionCallback: (locales, _) =>
+          resolveAppLocale(ref, locales),
       // First launch shows onboarding before the library.
       home: const AppStartGate(home: HomeShell()),
       localizationsDelegates: const [
@@ -39,10 +46,7 @@ class KaChowApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('en'),
-        Locale('tr'),
-      ],
+      supportedLocales: const [Locale('en'), Locale('tr')],
       builder: (context, child) {
         return AppIconScope(
           icons: AppIconSet(iconStyle),
@@ -66,8 +70,7 @@ class KaChowApp extends ConsumerWidget {
                     child: child,
                   ),
                 GrainOverlay(opacity: ka.grainOpacity),
-                if (tint != null)
-                  IgnorePointer(child: ColoredBox(color: tint)),
+                if (tint != null) IgnorePointer(child: ColoredBox(color: tint)),
               ],
             ),
           ),

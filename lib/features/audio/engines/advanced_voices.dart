@@ -10,7 +10,7 @@ import '../../reader/neural_voices.dart' show extractVoiceArchive;
 import 'resumable_download.dart';
 import 'sherpa_tts_isolate.dart';
 
-/// A large on-device model ("Advanced", Pro). One download serves several
+/// A large on-device model ("Advanced", free). One download serves several
 /// voices (speakers inside the model).
 @immutable
 class AdvancedModel {

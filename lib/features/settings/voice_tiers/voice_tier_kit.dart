@@ -10,6 +10,8 @@ import '../../../core/ui/ka_ui.dart';
 import '../../../core/widgets/ka_loader.dart';
 import '../../../core/widgets/ka_shell_glyphs.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/pro/pro.dart';
+import '../../pro/pro_badge.dart';
 import '../../stats/stats_painters.dart';
 
 /// Plays one voice sample at a time: a bundled clip, downloaded bytes (an
@@ -172,7 +174,8 @@ class VoicePill extends StatelessWidget {
   }
 }
 
-/// A tier's heading above its card(s): name, FREE/PRO badge and a one-line
+/// A tier's heading above its card(s): name, a FREE pill or the shared
+/// [ProBadge] (locked for free users, unlocked for Pro), and a one-line
 /// description of what the tier is.
 class TierHeader extends StatelessWidget {
   const TierHeader({
@@ -180,12 +183,16 @@ class TierHeader extends StatelessWidget {
     required this.title,
     required this.description,
     required this.pro,
+    this.feature,
     this.top = 30,
   });
 
   final String title;
   final String description;
   final bool pro;
+
+  /// The Pro feature behind the tier: a locked badge opens its paywall.
+  final ProFeature? feature;
   final double top;
 
   @override
@@ -206,10 +213,10 @@ class TierHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              VoicePill(
-                label: pro ? l10n.vo4BadgePro : l10n.vo4BadgeFree,
-                emphasis: pro,
-              ),
+              if (pro)
+                ProBadge(feature: feature)
+              else
+                VoicePill(label: l10n.vo4BadgeFree),
             ],
           ),
           const SizedBox(height: 3),

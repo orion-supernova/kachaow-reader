@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/app_settings.dart';
 import '../../providers.dart';
 import '../pro/paywall_screen.dart' show FlashWord, NightPanel;
+import '../pro/pro_badge.dart';
 import '../pro/pro_glyphs.dart';
 import '../reader/paged/page_turn.dart';
 import '../reader/tts_service.dart';
@@ -942,7 +943,7 @@ class _VoiceTiers extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            pro ? KaGlyphs.crownFill : KaGlyphs.waveformFill,
+            pro ? KaGlyphs.headphonesFill : KaGlyphs.waveformFill,
             size: 13,
             color: pro ? ka.accent : ka.inkMuted,
           ),
@@ -953,6 +954,7 @@ class _VoiceTiers extends StatelessWidget {
               style: ka.ui(size: 12.5, weight: FontWeight.w600),
             ),
           ),
+          if (pro) ...[const SizedBox(width: 6), const ProBadge()],
         ],
       ),
     );

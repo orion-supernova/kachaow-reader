@@ -107,22 +107,29 @@ void main() {
     return c;
   }
 
-  testWidgets('choosing an Advanced voice without Pro shows the paywall', (
+  testWidgets('Advanced voices are free: chosen without Pro, no paywall', (
     tester,
   ) async {
     final c = await pump(tester);
     await tester.tap(find.text('Heart'));
     await tester.pump();
-    expect(paywalls, [ProFeature.advancedVoices]);
-    expect(c.read(settingsProvider).narrationVoice, 'auto');
+    expect(paywalls, isEmpty);
+    expect(c.read(settingsProvider).narrationVoice, 'advanced:kokoro-3');
   });
 
-  testWidgets('the paywall granting access selects the voice', (tester) async {
-    grant = true;
-    final c = await pump(tester);
-    await tester.tap(find.text('Heart'));
-    await tester.pump();
-    expect(c.read(settingsProvider).narrationVoice, 'advanced:kokoro-3');
+  testWidgets('the Advanced tier says FREE; the cloud tier wears the badge', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('FREE'), findsWidgets);
+    expect(find.byKey(const ValueKey('pro-badge-locked')), findsWidgets);
+    expect(find.byKey(const ValueKey('pro-badge-unlocked')), findsNothing);
+  });
+
+  testWidgets('for Pro users the same badge shows, unlocked', (tester) async {
+    await pump(tester, pro: true);
+    expect(find.byKey(const ValueKey('pro-badge-unlocked')), findsWidgets);
+    expect(find.byKey(const ValueKey('pro-badge-locked')), findsNothing);
   });
 
   testWidgets('with Pro, no paywall; free tiers never ask', (tester) async {

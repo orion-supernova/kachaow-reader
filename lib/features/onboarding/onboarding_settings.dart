@@ -16,21 +16,26 @@ import 'onboarding_state.dart';
 import 'steps_personal.dart' show kReminderTimes;
 
 /// Settings rows owned by onboarding: replay the tour, redo the
-/// personalisation, and the daily reminder.
+/// personalisation, and (unless [includeReminder] is off, when the reminder
+/// lives in its own section as [GoalReminderRow]) the daily reminder.
 class TourSettingsGroup extends ConsumerWidget {
-  const TourSettingsGroup({super.key});
+  const TourSettingsGroup({
+    super.key,
+    this.header,
+    this.includeReminder = true,
+  });
+
+  final String? header;
+  final bool includeReminder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final reminder = ref.watch(reminderProvider);
-    final supported = ref.watch(goalReminderSchedulerProvider).isSupported;
-    final ml = MaterialLocalizations.of(context);
-    final time = ml.formatTimeOfDay(
-      TimeOfDay(hour: reminder.hour, minute: reminder.minute),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final reminderShown =
+        includeReminder &&
+        ref.watch(goalReminderSchedulerProvider).isSupported;
     return KaGroup(
+      header: header,
       dividerIndent: 60,
       children: [
         KaListRow(
@@ -54,21 +59,38 @@ class TourSettingsGroup extends ConsumerWidget {
           onTap: () =>
               openOnboardingReplay(context, OnboardingMode.personalise),
         ),
-        if (supported)
-          KaListRow(
-            key: const ValueKey('settings-reminder'),
-            leading: KaIconBadge(
-              icon: KaGlyphs.bellFill,
-              color: const Color(0xFFD2577E),
-            ),
-            title: l10n.ob4ReminderRow,
-            value: reminder.enabled ? time : l10n.ob4Off,
-            onTap: () => showKaSheet<void>(
-              context,
-              builder: (_) => const _ReminderSheet(),
-            ),
-          ),
+        if (reminderShown) const GoalReminderRow(),
       ],
+    );
+  }
+}
+
+/// The daily reminder row: its time (or Off); a tap opens the reminder
+/// sheet. Only add it where `goalReminderSchedulerProvider` is supported.
+class GoalReminderRow extends ConsumerWidget {
+  const GoalReminderRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final reminder = ref.watch(reminderProvider);
+    final ml = MaterialLocalizations.of(context);
+    final time = ml.formatTimeOfDay(
+      TimeOfDay(hour: reminder.hour, minute: reminder.minute),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return KaListRow(
+      key: const ValueKey('settings-reminder'),
+      leading: KaIconBadge(
+        icon: KaGlyphs.bellFill,
+        color: const Color(0xFFD2577E),
+      ),
+      title: l10n.ob4ReminderRow,
+      value: reminder.enabled ? time : l10n.ob4Off,
+      onTap: () => showKaSheet<void>(
+        context,
+        builder: (_) => const _ReminderSheet(),
+      ),
     );
   }
 }

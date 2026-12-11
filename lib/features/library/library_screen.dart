@@ -17,6 +17,7 @@ import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
+import '../pro/pro_badge.dart';
 import '../settings/settings_screen.dart';
 import '../stats/streak_badge.dart';
 import 'book_card.dart';
@@ -678,6 +679,9 @@ class _SidebarCollections extends ConsumerWidget {
           leadingIcon: context.icons.add,
           muted: true,
           selected: false,
+          trailing: collectionNeedsPro(collections.length)
+              ? const ProBadge()
+              : null,
           onTap: () => createCollectionFlow(context, ref),
         ),
       ],
@@ -698,11 +702,15 @@ class _SidebarRow extends StatefulWidget {
     this.dot,
     this.leadingIcon,
     this.muted = false,
+    this.trailing,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// After the label (the Pro badge on "New collection").
+  final Widget? trailing;
 
   /// Opens the rename/delete menu, anchored at the given context.
   final void Function(BuildContext anchor)? onManage;
@@ -793,6 +801,10 @@ class _SidebarRowState extends State<_SidebarRow> {
                     ),
                   ),
                 ),
+                if (widget.trailing != null) ...[
+                  const SizedBox(width: 6),
+                  widget.trailing!,
+                ],
                 if (onManage != null)
                   // Kept in the layout (just invisible) so rows don't shift
                   // as the pointer moves down the list.

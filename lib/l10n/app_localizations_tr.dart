@@ -1036,7 +1036,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get uiAbout => 'Hakkında';
 
   @override
-  String get uiAboutBlurb => 'Sürüm ve lisanslar';
+  String get uiAboutBlurb => 'Sürüm, lisanslar ve iletişim';
 
   @override
   String get uiVersion => 'Sürüm';
@@ -1046,6 +1046,53 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get uiLicensesDesc => 'OpenDyslexic (OFL) dahil açık kaynak yazılımlar ve yazı tipleri.';
+
+  @override
+  String get contactUs => 'Bize yaz';
+
+  @override
+  String get contactUsDesc => 'Aklına takılan bir şey, bir fikir ya da bir hata mı var? Her mesajı okuyoruz.';
+
+  @override
+  String get contactUsKeywords => 'iletişim destek yardım geri bildirim e-posta posta hata';
+
+  @override
+  String contactUsCopied(String email) {
+    return 'Mail uygulaması bulamadık, $email adresini senin için kopyaladık.';
+  }
+
+  @override
+  String get proBadgeLocked => 'Pro özelliği';
+
+  @override
+  String get proBadgeUnlocked => 'Pro özelliği, senin için açık';
+
+  @override
+  String get appLanguage => 'Uygulama dili';
+
+  @override
+  String get appLanguageSystem => 'Cihaz dili';
+
+  @override
+  String get setSecReading => 'Okuma';
+
+  @override
+  String get setSecListening => 'Dinleme';
+
+  @override
+  String get setSecGoals => 'Hedefler ve hatırlatıcılar';
+
+  @override
+  String get setSecApp => 'Uygulama';
+
+  @override
+  String get setSecGettingStarted => 'Başlarken';
+
+  @override
+  String get setSecSupport => 'Destek';
+
+  @override
+  String get setSecAbout => 'Hakkında';
 
   @override
   String get uiAboutTagline => 'Kelimeleri gözünün hızına göre akıtan çevrimdışı bir okuyucu.';
@@ -3005,10 +3052,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4VoicesSystem => 'Sistem sesleri · ücretsiz';
 
   @override
-  String get ob4VoicesNeural => 'Nöral sesler · ücretsiz';
+  String get ob4VoicesNeural => 'İndirilebilir sesler · ücretsiz';
 
   @override
-  String get ob4VoicesPro => 'Gelişmiş ve ElevenLabs · Pro';
+  String get ob4VoicesPro => 'Stüdyo Sesler';
 
   @override
   String get ob4GuidedTitle => 'Rehberli: vurgu sana tempo tutar';
@@ -3209,53 +3256,47 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4RedoPersonalLine => 'Hedef, favori mod, görünüm, hız';
 
   @override
-  String get ob4PaywallHeadline => 'Daha ileri oku. Daha iyi dinle.';
+  String get ob4PaywallHeadline => 'Daha çok oku, daha keyifli dinle.';
 
   @override
-  String get ob4PaywallSub => 'Ka-Chaow Pro gerçekçi sesler, dışa aktarma ve tüm görünüm kütüphanesini ekler. Bugün okumak için kullandığın her şey ücretsiz kalır.';
+  String get ob4PaywallSub => 'Pro ile Stüdyo Sesler, dışa aktarma, okuma geçmişinin tamamı ve bütün yazı tipleri senin. Okumak da indirilebilir sesler de hep ücretsiz.';
 
   @override
-  String get ob4WhatYouGet => 'Neler var';
+  String get ob4WhatYouGet => 'Pro\'da neler var';
 
   @override
-  String get ob4FreeStaysFree => 'Dört okuma modu, içe aktarma ve vurgular ücretsiz kalır.';
+  String get ob4FreeStaysFree => 'Dört okuma modu, içe aktarma, vurgular ve indirilebilir sesler ücretsiz kalır.';
 
   @override
-  String get ob4BenefitAdvancedVoices => 'Gelişmiş sesler';
+  String get ob4BenefitElevenLabs => 'Stüdyo Sesler';
 
   @override
-  String get ob4BenefitAdvancedVoicesBody => 'Daha zengin ve insansı okuyan büyük cihaz içi nöral sesler. Çevrimdışı ve gizli.';
+  String get ob4BenefitElevenLabsBody => 'Her kitap için stüdyo kalitesinde, gerçeğe yakın sesler; kurulum derdi yok. Çok yakında geliyor. O zamana kadar Ayarlar\'dan kendi anahtarını ekleyebilirsin.';
 
   @override
-  String get ob4BenefitElevenLabs => 'Stüdyo kalitesinde sesler';
+  String get ob4BenefitExport => 'Vurgularını dışa aktar';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Şimdilik kendi ElevenLabs anahtarını bağlayabilirsin. Anahtar gerektirmeyen Ka-Chaow Stüdyo Sesler de yakında geliyor.';
+  String get ob4BenefitExportBody => 'Vurgularını ve notlarını Markdown olarak ya da not uygulamalarına aktar.';
 
   @override
-  String get ob4BenefitExport => 'Vurguları dışa aktar';
+  String get ob4BenefitStats => 'Okuma geçmişinin tamamı';
 
   @override
-  String get ob4BenefitExportBody => 'Vurguları ve defterleri Markdown\'a, not uygulamalarına ve fazlasına gönder.';
+  String get ob4BenefitStatsBody => 'Tüm geçmişin, kitap başına grafikler ve hızının nasıl değiştiği.';
 
   @override
-  String get ob4BenefitStats => 'Tüm okuma hikâyen';
+  String get ob4BenefitType => 'Tüm yazı tipleri ve temalar';
 
   @override
-  String get ob4BenefitStatsBody => 'Tam geçmiş, kitap başına grafikler ve hız eğilimleri.';
-
-  @override
-  String get ob4BenefitType => 'Tüm yazı tipi kütüphanesi';
-
-  @override
-  String get ob4BenefitTypeBody => 'Uzun okumalar için ayarlanmış tüm yazı tipleri ve sayfa temaları.';
+  String get ob4BenefitTypeBody => 'Uzun okumalar için seçilmiş tüm yazı tipleri ve sayfa temaları.';
 
   @override
   String get ob4BenefitCollections => 'Sınırsız koleksiyon';
 
   @override
   String ob4BenefitCollectionsBody(int count) {
-    return 'Kütüphaneni $count rafın ötesinde düzenle.';
+    return '$count koleksiyon sınırı olmadan kitaplığını düzenle.';
   }
 
   @override
@@ -3263,9 +3304,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ob4BenefitLiveBody => 'Kitabın ve uyku zamanlayıcın Kilit Ekranı\'nda ve Dynamic Island\'da.';
-
-  @override
-  String get ob4HeadlineAdvancedVoices => 'Gelişmiş seslerin kilidini aç';
 
   @override
   String get ob4HeadlineElevenLabs => 'Her kitaba stüdyo kalitesinde ses';
@@ -3277,10 +3315,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4HeadlineStats => 'Tüm okuma hikâyeni gör';
 
   @override
-  String get ob4HeadlineType => 'Tüm yazı tipi kütüphanesi';
+  String get ob4HeadlineType => 'Tüm yazı tipleri ve temalar';
 
   @override
-  String get ob4HeadlineCollections => 'Sınırsız raflar';
+  String get ob4HeadlineCollections => 'Raflarına sınır yok';
 
   @override
   String get ob4HeadlineLive => 'Kitabın Kilit Ekranı\'nda';
@@ -3305,7 +3343,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String ob4PerMonthEquivalent(String price) {
-    return 'Aylık $price, yıllık faturalanır';
+    return 'Ayda $price, yıllık ödenir';
   }
 
   @override
@@ -3325,7 +3363,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get ob4IntroBadge => 'Tanışma teklifi';
+  String get ob4IntroBadge => 'Tanışma fırsatı';
 
   @override
   String ob4CtaTrial(int days) {
@@ -3336,10 +3374,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4CtaSubscribe => 'Abone ol';
 
   @override
-  String get ob4CtaLifetime => 'Pro\'yu kalıcı aç';
+  String get ob4CtaLifetime => 'Pro\'yu ömür boyu aç';
 
   @override
-  String get ob4ContinueFree => 'Ücretsiz uygulamayla devam et';
+  String get ob4ContinueFree => 'Ücretsiz sürümle devam et';
 
   @override
   String ob4TermsTrial(int days, String price, String period, String store) {
@@ -3386,7 +3424,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4RestoreNothing => 'Bu hesap için önceki bir Pro satın alımı bulunamadı.';
 
   @override
-  String get ob4RestoreFailed => 'Geri yükleme olmadı. Lütfen tekrar dene.';
+  String get ob4RestoreFailed => 'Geri yüklenemedi. Lütfen tekrar dene.';
 
   @override
   String get ob4Terms => 'Kullanım Koşulları';
@@ -3443,7 +3481,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4WelcomePro => 'Pro\'ya hoş geldin';
 
   @override
-  String get ob4AlreadyPro => 'Pro\'sun';
+  String get ob4AlreadyPro => 'Pro kullanıcısısın';
 
   @override
   String get ob4WelcomeProBody => 'Bu hesapta her şey açık. Ka-Chaow\'u desteklediğin için teşekkürler.';
@@ -3452,7 +3490,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get ob4ProCardTitle => 'Ka-Chaow Pro';
 
   @override
-  String get ob4ProCardBody => 'Gelişmiş sesler, dışa aktarma, tam istatistikler ve fazlası.';
+  String get ob4ProCardBody => 'Stüdyo Sesler, dışa aktarma, ayrıntılı istatistikler ve fazlası.';
 
   @override
   String get ob4ProCardCta => 'Pro\'yu dene';

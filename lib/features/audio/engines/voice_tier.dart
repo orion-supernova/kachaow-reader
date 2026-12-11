@@ -8,10 +8,11 @@ enum VoiceTier {
   /// Small downloadable on-device Piper voices.
   neural,
 
-  /// Large downloadable on-device models (Kokoro) — Pro.
+  /// Large downloadable on-device models (Kokoro, Supertonic) — free.
   advanced,
 
-  /// Cloud voices through the user's ElevenLabs key — Pro.
+  /// Cloud voices (Studio Voices; the user's own ElevenLabs key for now)
+  /// — Pro.
   elevenLabs,
 }
 
@@ -67,8 +68,7 @@ class VoiceSelection {
 
 /// The Pro feature a tier needs, or null when it's free.
 ProFeature? proFeatureForTier(VoiceTier tier) => switch (tier) {
-  VoiceTier.system || VoiceTier.neural => null,
-  VoiceTier.advanced => ProFeature.advancedVoices,
+  VoiceTier.system || VoiceTier.neural || VoiceTier.advanced => null,
   VoiceTier.elevenLabs => ProFeature.elevenLabsVoices,
 };
 

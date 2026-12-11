@@ -301,6 +301,22 @@ abstract final class KaGlyphs {
     fontPackage: _pkg,
     matchTextDirection: true,
   );
+  static const envelopeSimple = IconData(
+    0xe218,
+    fontFamily: _r,
+    fontPackage: _pkg,
+  );
+  static const envelopeSimpleFill = IconData(
+    0xe218,
+    fontFamily: _f,
+    fontPackage: _pkg,
+  );
+  static const fileText = IconData(0xe23a, fontFamily: _r, fontPackage: _pkg);
+  static const fileTextFill = IconData(
+    0xe23a,
+    fontFamily: _f,
+    fontPackage: _pkg,
+  );
   static const wrench = IconData(0xe5d4, fontFamily: _r, fontPackage: _pkg);
   static const wrenchFill = IconData(0xe5d4, fontFamily: _f, fontPackage: _pkg);
 }

@@ -1,9 +1,22 @@
 import 'dart:convert';
-import 'dart:ui' show Size;
+import 'dart:ui' show Locale, PlatformDispatcher, Size;
 
 import 'line_guide_prefs.dart';
 
 export 'line_guide_prefs.dart';
+
+/// The languages the app is translated into.
+const kAppLanguageCodes = ['en', 'tr'];
+
+/// The device's preferred app language: the first of [locales] (default:
+/// the platform's list) that the app speaks, else English.
+String systemLanguageCode([List<Locale>? locales]) {
+  for (final l in locales ?? PlatformDispatcher.instance.locales) {
+    final code = l.languageCode.toLowerCase();
+    if (kAppLanguageCodes.contains(code)) return code;
+  }
+  return 'en';
+}
 
 /// Theme identities. Each is a complete visual language; the reader
 /// surface stays calm in all of them.
@@ -237,6 +250,7 @@ class AppSettings {
     this.pomodoroBreakMinutes = 5,
     this.dailyGoalMinutes = 15,
     this.localeCode = 'en',
+    this.followSystemLanguage = true,
     this.narrationVoice = 'auto',
   });
 
@@ -404,7 +418,15 @@ class AppSettings {
   /// Reading-minutes goal per day, shown as the stats progress ring.
   final int dailyGoalMinutes;
 
+  /// The app and content language: 'en' or 'tr'. While
+  /// [followSystemLanguage] is on it mirrors the device language
+  /// ([systemLanguageCode]); readers of it never see 'system'.
   final String localeCode;
+
+  /// "App language: System default": the UI follows the device language
+  /// and [localeCode] is kept in step with it. Turned off by picking a
+  /// language explicitly (Settings or onboarding).
+  final bool followSystemLanguage;
 
   /// The audio-mode narration voice: 'auto' (best installed system voice),
   /// 'system:voiceId' (explicit system voice), or 'neural:voiceId'
@@ -481,6 +503,7 @@ class AppSettings {
     int? pomodoroBreakMinutes,
     int? dailyGoalMinutes,
     String? localeCode,
+    bool? followSystemLanguage,
     String? narrationVoice,
   }) {
     return AppSettings(
@@ -551,6 +574,7 @@ class AppSettings {
       pomodoroBreakMinutes: pomodoroBreakMinutes ?? this.pomodoroBreakMinutes,
       dailyGoalMinutes: dailyGoalMinutes ?? this.dailyGoalMinutes,
       localeCode: localeCode ?? this.localeCode,
+      followSystemLanguage: followSystemLanguage ?? this.followSystemLanguage,
       narrationVoice: narrationVoice ?? this.narrationVoice,
     );
   }
@@ -624,6 +648,7 @@ class AppSettings {
     'pomodoroBreakMinutes': pomodoroBreakMinutes,
     'dailyGoalMinutes': dailyGoalMinutes,
     'localeCode': localeCode,
+    'followSystemLanguage': followSystemLanguage,
     'narrationVoice': narrationVoice,
   };
 
@@ -901,6 +926,12 @@ class AppSettings {
       ),
       dailyGoalMinutes: i(json['dailyGoalMinutes'], defaults.dailyGoalMinutes),
       localeCode: json['localeCode'] as String? ?? defaults.localeCode,
+      // Saved before this setting existed: the stored language was the
+      // reader's choice, so keep it rather than switching to the device.
+      followSystemLanguage: b(
+        json['followSystemLanguage'],
+        !json.containsKey('localeCode'),
+      ),
       narrationVoice:
           json['narrationVoice'] as String? ?? defaults.narrationVoice,
     );

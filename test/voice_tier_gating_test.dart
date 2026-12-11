@@ -44,10 +44,11 @@ void main() {
   });
 
   group('tier gating', () {
-    test('device and neural voices are free; advanced and cloud are Pro', () {
+    test('device, neural and advanced voices are free; cloud is Pro', () {
       expect(proFeatureForTier(VoiceTier.system), isNull);
       expect(proFeatureForTier(VoiceTier.neural), isNull);
-      expect(proFeatureForTier(VoiceTier.advanced), ProFeature.advancedVoices);
+      expect(proFeatureForTier(VoiceTier.advanced), isNull);
+      expect(tierRequiresPro(VoiceTier.advanced), isFalse);
       expect(
         proFeatureForTier(VoiceTier.elevenLabs),
         ProFeature.elevenLabsVoices,
@@ -57,7 +58,7 @@ void main() {
       }
       expect(tierAllowed(VoiceTier.system, isPro: false), isTrue);
       expect(tierAllowed(VoiceTier.neural, isPro: false), isTrue);
-      expect(tierAllowed(VoiceTier.advanced, isPro: false), isFalse);
+      expect(tierAllowed(VoiceTier.advanced, isPro: false), isTrue);
       expect(tierAllowed(VoiceTier.elevenLabs, isPro: false), isFalse);
     });
   });
@@ -91,12 +92,19 @@ void main() {
       return router.activeEngine();
     }
 
-    test('without Pro, gated voices quietly use the system voice', () async {
+    test('without Pro, cloud voices quietly use the system voice', () async {
       await boot(pro: false);
       final system = c.read(systemSpeechEngineProvider);
-      expect(route('advanced:kokoro-3'), same(system));
       expect(route('eleven:abc'), same(system));
       expect(route('auto'), same(system));
+    });
+
+    test('without Pro, downloaded Advanced voices still narrate', () async {
+      await boot(pro: false);
+      expect(
+        route('advanced:kokoro-3'),
+        same(c.read(neuralSpeechEngineProvider)),
+      );
     });
 
     test('with Pro, gated voices reach their engines', () async {

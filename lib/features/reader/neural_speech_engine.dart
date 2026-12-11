@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/pro/pro.dart';
 import '../../providers.dart';
 import '../audio/engines/advanced_voices.dart';
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart'
@@ -17,7 +16,7 @@ import 'tts_service.dart';
 
 /// On-device neural speech backend: synthesizes utterances with a
 /// downloaded model via sherpa-onnx and plays them through SoLoud. Serves
-/// both the free Piper voices ('neural:') and the Pro "Advanced" models
+/// both the free Piper voices ('neural:') and the free "Advanced" models
 /// ('advanced:', Kokoro / Supertonic) — one engine, one isolate, so only one
 /// model is ever resident.
 ///
@@ -295,13 +294,8 @@ final neuralSpeechEngineProvider = Provider<NeuralSpeechEngine>((ref) {
       final sel = VoiceSelection.parse(
         ref.read(settingsProvider).narrationVoice,
       );
+      // Advanced voices are free: no entitlement check.
       if (sel.tier != VoiceTier.advanced || sel.id == null) return null;
-      if (!tierAllowed(
-        VoiceTier.advanced,
-        isPro: ref.read(proStatusProvider),
-      )) {
-        return null;
-      }
       return advanced.specFor(sel.id!);
     },
   );
