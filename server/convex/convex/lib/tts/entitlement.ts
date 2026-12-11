@@ -53,6 +53,25 @@ export function entitlementFromSubscriber(
   return { active: false, expiresAt: null };
 }
 
+/**
+ * Reads REST v2 `GET /v2/projects/{p}/customers/{c}/active_entitlements`.
+ * v2 lists only entitlements active right now (grace periods included) and
+ * names them by RevenueCat's internal id (`entl…`), not the lookup key.
+ */
+export function entitlementFromActiveList(
+  json: unknown,
+  entitlementInternalId: string,
+): EntitlementResult {
+  const items = (json as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) return { active: false, expiresAt: null };
+  const hit = items.find(
+    (i) => (i as { entitlement_id?: unknown })?.entitlement_id === entitlementInternalId,
+  ) as { expires_at?: number | null } | undefined;
+  if (!hit) return { active: false, expiresAt: null };
+  const exp = typeof hit.expires_at === 'number' ? new Date(hit.expires_at).toISOString() : null;
+  return { active: true, expiresAt: exp };
+}
+
 /** RevenueCat app user ids we accept (anonymous `$RCAnonymousID:…` too). */
 export function isPlausibleAppUserId(id: string | undefined): id is string {
   if (!id) return false;
@@ -83,6 +102,11 @@ export interface EntitlementCheckerOptions {
   cache?: EntitlementCache;
   now?: Clock;
   baseUrl?: string;
+  /**
+   * REST v2 settings. When all three are set the checker uses v2, which
+   * only reads (v1's GET creates a customer for any id it is asked about).
+   */
+  v2?: () => { apiKey: string; projectId: string; entitlementInternalId: string } | null;
 }
 
 /** One remembered RevenueCat answer. */
@@ -139,6 +163,7 @@ export class EntitlementChecker {
   private readonly staleIfErrorMs: number;
   private readonly now: Clock;
   private readonly baseUrl: string;
+  private readonly v2: EntitlementCheckerOptions['v2'];
 
   constructor(options: EntitlementCheckerOptions) {
     this.fetch = options.fetch;
@@ -150,6 +175,7 @@ export class EntitlementChecker {
     this.cache = options.cache ?? new MemoryEntitlementCache();
     this.now = options.now ?? Date.now;
     this.baseUrl = options.baseUrl ?? 'https://api.revenuecat.com';
+    this.v2 = options.v2;
   }
 
   async check(appUserId: string): Promise<EntitlementResult> {
@@ -219,41 +245,50 @@ export class EntitlementChecker {
   }
 
   private async lookup(appUserId: string): Promise<EntitlementResult> {
+    const v2 = this.v2?.() ?? null;
+    if (v2 && v2.apiKey && v2.projectId && v2.entitlementInternalId) {
+      const json = await this.getJson(
+        `${this.baseUrl}/v2/projects/${encodeURIComponent(v2.projectId)}/customers/${encodeURIComponent(appUserId)}/active_entitlements`,
+        v2.apiKey,
+      );
+      return json === null
+        ? { active: false, expiresAt: null }
+        : entitlementFromActiveList(json, v2.entitlementInternalId);
+    }
     const key = this.apiKey();
     if (!key) {
       throw new EntitlementUnavailableError('REVENUECAT_SECRET_KEY not set');
     }
+    const json = await this.getJson(
+      `${this.baseUrl}/v1/subscribers/${encodeURIComponent(appUserId)}`,
+      key,
+    );
+    if (json === null) return { active: false, expiresAt: null };
+    return entitlementFromSubscriber(json, this.entitlementId, this.now());
+  }
+
+  /** GET a RevenueCat JSON body; null for 404 (unknown customer). */
+  private async getJson(url: string, key: string): Promise<unknown | null> {
     let res: Response;
     try {
-      res = await this.fetch(
-        `${this.baseUrl}/v1/subscribers/${encodeURIComponent(appUserId)}`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${key}`,
-            Accept: 'application/json',
-          },
-          signal: timeoutSignal(8000),
-        },
-      );
+      res = await this.fetch(url, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+        signal: timeoutSignal(8000),
+      });
     } catch (e) {
       throw new EntitlementUnavailableError(
         `RevenueCat unreachable: ${(e as Error).name}`,
       );
     }
-    if (res.status === 404) return { active: false, expiresAt: null };
+    if (res.status === 404) return null;
     if (!res.ok) {
-      throw new EntitlementUnavailableError(
-        `RevenueCat answered ${res.status}`,
-        res.status,
-      );
+      throw new EntitlementUnavailableError(`RevenueCat answered ${res.status}`, res.status);
     }
-    let json: unknown;
     try {
-      json = await res.json();
+      return await res.json();
     } catch {
       throw new EntitlementUnavailableError('RevenueCat sent invalid JSON');
     }
-    return entitlementFromSubscriber(json, this.entitlementId, this.now());
   }
 }
