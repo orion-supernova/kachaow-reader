@@ -619,9 +619,16 @@ class KaDropCap extends StatelessWidget {
     final first = String.fromCharCode(trimmed.runes.first);
     final rest = trimmed.substring(first.length);
     final scaler = MediaQuery.textScalerOf(context);
-    final lineH = scaler.scale(body.fontSize ?? 16) * (body.height ?? 1.4);
+    final bodySize = scaler.scale(body.fontSize ?? 16);
+    final lineH = bodySize * (body.height ?? 1.4);
+    // A real drop cap: its capital runs from the cap height of the first
+    // line down to the baseline of the last line it spans (capitals are
+    // about 0.7 em tall in the display face).
     final capStyle = ka
-        .display(size: lineH * lines * 0.9, weight: FontWeight.w500)
+        .display(
+          size: ((lines - 1) * lineH) / 0.7 + bodySize,
+          weight: FontWeight.w500,
+        )
         .copyWith(height: 1, color: capColor ?? ka.accent);
     final dir = Directionality.of(context);
     return Semantics(
@@ -634,7 +641,9 @@ class KaDropCap extends StatelessWidget {
             textDirection: dir,
             textScaler: TextScaler.noScaling,
           )..layout();
-          final besideW = math.max(40.0, c.maxWidth - cap.width - 8);
+          // Tight to the letter, as in print: a hair of space, not a gap.
+          final gap = (capStyle.fontSize ?? 40) * 0.06;
+          final besideW = math.max(40.0, c.maxWidth - cap.width - gap);
           // Where the lines beside the cap end: the rest flows full width.
           final beside = TextPainter(
             text: TextSpan(text: rest, style: body),
@@ -653,6 +662,15 @@ class KaDropCap extends StatelessWidget {
             if (space > 0) split = space;
           }
           final head = rest.substring(0, split);
+          // Sit the capital on the baseline of the last line it spans.
+          final metrics = beside.computeLineMetrics();
+          final lastBaseline = metrics.isEmpty
+              ? lineH
+              : metrics[math.min(lines, metrics.length) - 1].baseline;
+          final capBaseline = cap.computeDistanceToActualBaseline(
+            TextBaseline.alphabetic,
+          );
+          final capTop = lastBaseline - capBaseline;
           final tail = rest.substring(split).trimLeft();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,12 +679,15 @@ class KaDropCap extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    first,
-                    textScaler: TextScaler.noScaling,
-                    style: capStyle,
+                  Transform.translate(
+                    offset: Offset(0, capTop),
+                    child: Text(
+                      first,
+                      textScaler: TextScaler.noScaling,
+                      style: capStyle,
+                    ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: gap),
                   Expanded(child: Text(head, style: body)),
                 ],
               ),
