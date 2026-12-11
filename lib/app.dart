@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants.dart';
 import 'core/theme/app_icons.dart';
-import 'core/theme/grain_overlay.dart';
 import 'core/theme/ka_theme.dart';
 import 'features/goals/goal_notifications.dart';
 import 'features/onboarding/startup_gate.dart';
@@ -74,7 +73,6 @@ class KaChowApp extends ConsumerWidget {
                     // the mini-player and keep playing.
                     child: ReaderDockHost(child: child),
                   ),
-                GrainOverlay(opacity: ka.grainOpacity),
                 if (tint != null) IgnorePointer(child: ColoredBox(color: tint)),
               ],
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../format/letter_case.dart';
 import '../haptics.dart';
 import '../theme/ka_theme.dart';
 import '../ui/ka_ui.dart';
@@ -12,21 +13,24 @@ class KaNavItem {
     required this.label,
   });
 
-  /// Outline glyph at rest; [activeIcon] (filled) when selected.
+  /// Glyphs for places that show them (the desktop sidebar); the phone
+  /// tab bar is set in words alone.
   final IconData icon;
   final IconData activeIcon;
   final String label;
 }
 
-/// The phone tab bar: a frosted-glass capsule floating above the home
-/// indicator, centred, with content scrolling underneath. The selected tab
-/// sits on a soft accent pill that glides between destinations; the others
-/// rest in muted ink.
+/// The phone tab bar, set as type: the destinations as words in small
+/// capitals along the foot of the page, under a rule, like the running
+/// foot of a book. The current one is in ink with the red pivot dot above
+/// it; when you change tabs the dot glides to the new word. The others
+/// rest in muted ink. No icons, no pill, no glass.
 ///
-/// Each item is a ≥ 44pt hit target and announces itself as a selected /
-/// unselected tab to screen readers. The bar takes its own bottom inset into
-/// account, so place it flush with the bottom of the screen; [clearance]
-/// says how much of the bottom edge it covers.
+/// Each word is a ≥ 44pt hit target spanning its share of the bar and
+/// announces itself as a selected / unselected tab. Words grow with the
+/// text size (up to 160%) and then shrink to fit rather than truncate, and
+/// the bar grows taller with them. Place it flush with the bottom of the
+/// screen; [clearance] says how much of the bottom edge it covers.
 class KaNavBar extends StatelessWidget {
   const KaNavBar({
     super.key,
@@ -39,67 +43,62 @@ class KaNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  /// Height of the capsule itself.
-  static const double height = 62;
+  /// Height of the bar above the system inset at standard text size.
+  static const double height = 58;
 
-  /// Widest the capsule grows (tablets, landscape).
-  static const double maxWidth = 360;
+  /// Widest the row of words grows (tablets, landscape).
+  static const double maxWidth = 520;
 
-  static const double _pad = 5;
+  static double _textScale(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6).scale(1);
 
-  /// Gap between the capsule and the bottom inset (or the screen edge).
-  static double _gap(BuildContext context) =>
-      MediaQuery.paddingOf(context).bottom > 0 ? 4 : 14;
+  static double _barHeight(BuildContext context) =>
+      height + (_textScale(context) - 1) * 18;
 
   /// Height of the screen's bottom edge the bar covers, including the
   /// system inset: what scrolling content should pad by to clear it.
   static double clearance(BuildContext context) =>
-      MediaQuery.paddingOf(context).bottom + _gap(context) + height + 12;
+      MediaQuery.paddingOf(context).bottom + _barHeight(context);
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom + _gap(context);
-    final width = MediaQuery.sizeOf(context).width;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, bottom),
-      child: Center(
-        heightFactor: 1,
-        child: SizedBox(
-          width: (width - 40).clamp(0.0, maxWidth),
-          height: height,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(height / 2),
-              boxShadow: KaShadows.of(ka, KaElevation.floating),
-            ),
-            child: KaGlass.recipe(
-              KaGlassRecipe.panel,
-              ka: ka,
-              borderRadius: BorderRadius.circular(height / 2),
-              child: Padding(
-                padding: const EdgeInsets.all(_pad),
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final barH = _barHeight(context);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: ka.ink.withValues(alpha: ka.isDark ? 0.4 : 0.6),
+            width: KaRules.rule,
+          ),
+        ),
+      ),
+      child: KaPaper(
+        vignette: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottom),
+          child: SizedBox(
+            height: barH,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: maxWidth),
                 child: LayoutBuilder(
                   builder: (context, c) {
                     final slot = c.maxWidth / items.length;
                     return Stack(
                       children: [
-                        // The selection pill, gliding between slots.
+                        // The pivot dot, gliding between words.
                         AnimatedPositioned(
                           duration: KaMotion.duration(context, KaMotion.slow),
                           curve: KaMotion.glide,
-                          left: slot * selectedIndex,
-                          top: 0,
-                          bottom: 0,
-                          width: slot,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: ka.accentSoft,
-                              borderRadius: BorderRadius.circular(
-                                (height - _pad * 2) / 2,
-                              ),
-                            ),
-                          ),
+                          left:
+                              slot * selectedIndex + slot / 2 - KaRules.dot / 2,
+                          top: KaSpace.s + 2,
+                          width: KaRules.dot,
+                          height: KaRules.dot,
+                          child: const KaPivotDot(),
                         ),
                         Row(
                           children: [
@@ -144,7 +143,6 @@ class _KaNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final color = selected ? ka.accent : ka.inkMuted;
     return Semantics(
       button: true,
       selected: selected,
@@ -157,49 +155,37 @@ class _KaNavButton extends StatelessWidget {
       child: KaPressable(
         onTap: onTap,
         haptic: false,
-        pressedScale: 0.92,
-        pressedOpacity: 0.8,
+        pressedScale: 0.94,
+        pressedOpacity: 0.7,
         hoverColor: Colors.transparent,
         child: SizedBox.expand(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedSwitcher(
-                duration: KaMotion.duration(context, KaMotion.quick),
-                switchInCurve: KaMotion.pop,
-                transitionBuilder: (child, a) =>
-                    ScaleTransition(scale: a, child: child),
-                child: Icon(
-                  selected ? item.activeIcon : item.icon,
-                  key: ValueKey(selected),
-                  size: 22,
-                  color: color,
+          child: Padding(
+            padding: const EdgeInsets.only(
+              top: KaSpace.l + 2,
+              left: KaSpace.xs,
+              right: KaSpace.xs,
+            ),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AnimatedDefaultTextStyle(
+                  duration: KaMotion.duration(context, KaMotion.quick),
+                  style: ka.smallCaps(
+                    size: 15,
+                    weight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? ka.ink : ka.inkMuted,
+                  ),
+                  child: Text(
+                    context.upper(item.label),
+                    maxLines: 1,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.6),
+                  ),
                 ),
               ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: KaMotion.duration(context, KaMotion.quick),
-                // The small label sits on the accent pill, where accent
-                // text falls under AA: the filled accent glyph marks the
-                // selection, the label stays in ink.
-                style: ka.ui(
-                  size: 11,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? ka.ink : ka.inkMuted,
-                ),
-                // Like the system tab bars, the label grows only a little
-                // with large text (the capsule has a fixed height); the
-                // tab's name is still announced in full.
-                child: Text(
-                  item.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.3),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

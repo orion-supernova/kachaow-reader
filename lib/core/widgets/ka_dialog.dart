@@ -7,9 +7,9 @@ import '../theme/app_icons.dart';
 import '../theme/ka_theme.dart';
 import '../ui/ka_ui.dart';
 
-/// A confirm dialog in the app's own alert-card language: a raised card
-/// with a centred Fraunces title and message, two kit buttons, a soft
-/// scale-in and a blurred dim behind. Returns true when the user confirms.
+/// A confirm dialog: a leaf of the sheet material with a centred display
+/// title over a hairline, the message, two kit buttons, a soft scale-in
+/// and a blurred dim behind. Returns true when the user confirms.
 ///
 /// [destructive] marks a confirm that throws something away: a warning
 /// medallion sits above the title, the confirm button turns accent red, and
@@ -35,7 +35,7 @@ Future<bool> showKaDialog(
         body: Text(
           message,
           textAlign: TextAlign.center,
-          style: ka.ui(size: 14.5, color: ka.inkMuted).copyWith(height: 1.45),
+          style: ka.serif(size: 16, color: ka.inkMuted).copyWith(height: 1.45),
         ),
         actions: [
           KaButton(
@@ -142,80 +142,74 @@ class KaDialogCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final dark = ka.brightness == Brightness.dark;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 340),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Material(
           type: MaterialType.transparency,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+          // A leaf of the sheet material ([KaSheet]): raised paper or ink
+          // with grain, square shoulders, lifted off the page.
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              color: ka.surfaceRaised,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(
-                color: dark
-                    ? Colors.white.withValues(alpha: 0.07)
-                    : Colors.black.withValues(alpha: 0.04),
-                width: 0.6,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
-                  blurRadius: 36,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(KaRadius.xs),
+              boxShadow: KaShadows.float(ka),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: ka.accent.withValues(alpha: dark ? 0.18 : 0.1),
-                      shape: BoxShape.circle,
+            child: KaSheet(
+              deckle: false,
+              grabber: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  KaSpace.xxl,
+                  KaSpace.l,
+                  KaSpace.xxl,
+                  KaSpace.xl,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: 26, color: ka.accent),
+                      const SizedBox(height: KaSpace.m),
+                    ],
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: ka.display(size: 22).copyWith(height: 1.2),
                     ),
-                    child: Icon(icon, size: 22, color: ka.accent),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: ka.display(size: 21).copyWith(height: 1.2),
-                ),
-                const SizedBox(height: 8),
-                body,
-                const SizedBox(height: 22),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final stacked = _needsStack(ka, c.maxWidth);
-                    if (stacked) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (i, a) in actions.reversed.indexed) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            a,
+                    const SizedBox(height: KaSpace.m),
+                    const KaRule.hairline(),
+                    const SizedBox(height: KaSpace.m),
+                    body,
+                    const SizedBox(height: 22),
+                    LayoutBuilder(
+                      builder: (context, c) {
+                        final stacked = _needsStack(ka, c.maxWidth);
+                        if (stacked) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, a)
+                                  in actions.reversed.indexed) ...[
+                                if (i > 0) const SizedBox(height: 8),
+                                a,
+                              ],
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            for (final (i, a) in actions.indexed) ...[
+                              if (i > 0) const SizedBox(width: 10),
+                              Expanded(child: a),
+                            ],
                           ],
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        for (final (i, a) in actions.indexed) ...[
-                          if (i > 0) const SizedBox(width: 10),
-                          Expanded(child: a),
-                        ],
-                      ],
-                    );
-                  },
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

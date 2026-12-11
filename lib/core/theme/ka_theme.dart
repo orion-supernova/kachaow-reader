@@ -67,7 +67,9 @@ class KaTheme extends ThemeExtension<KaTheme> {
   /// Dimmed context text on the reading surface.
   final Color ghostInk;
 
-  /// Film-grain overlay strength on non-reading surfaces (0 = off).
+  /// Strength of the paper / ink grain ([KaPaper]) on non-reading
+  /// surfaces, 0 – 1 (0 = off). The texture itself is tuned per brightness
+  /// in `ka_paper.dart`; this only scales it.
   final double grainOpacity;
 
   /// Atelier: hairline letterpress-style rules on cards.
@@ -76,40 +78,43 @@ class KaTheme extends ThemeExtension<KaTheme> {
   /// Velocity: speedometer-styled WPM chrome, tabular numerals.
   final bool velocityChrome;
 
+  /// Ink: deep, warm blacks (never blue), cream type, the ORP red. The
+  /// grain token puts a faint pigment texture on every non-reading page.
   static const obsidian = KaTheme(
     id: KaThemeId.obsidian,
     brightness: Brightness.dark,
-    canvas: Color(0xFF101014),
-    surface: Color(0xFF17171D),
-    surfaceRaised: Color(0xFF1E1E26),
-    ink: Color(0xFFF2EEE6),
-    inkMuted: Color(0xFFA8A399),
-    inkFaint: Color(0xFF8B877E),
+    canvas: Color(0xFF13110E),
+    surface: Color(0xFF1B1814),
+    surfaceRaised: Color(0xFF231F1A),
+    ink: Color(0xFFF3ECDF),
+    inkMuted: Color(0xFFB3AA9A),
+    inkFaint: Color(0xFF989080),
     accent: kOrpRed,
-    hairline: Color(0xFF2A2A33),
+    hairline: Color(0xFF3A332B),
     readerCanvas: Color(0xFF0D0D11),
     readerInk: Color(0xFFF2EEE6),
     ghostInk: Color(0xFF4A4842),
-    grainOpacity: 0.05,
+    grainOpacity: 0.55,
     letterpressRules: false,
     velocityChrome: false,
   );
 
+  /// Paper: warm book stock with fibre, near-black ink, a deeper red.
   static const atelier = KaTheme(
     id: KaThemeId.atelier,
     brightness: Brightness.light,
-    canvas: Color(0xFFF7F2E9),
-    surface: Color(0xFFFDFAF3),
-    surfaceRaised: Color(0xFFFFFDF8),
-    ink: Color(0xFF1F1B16),
-    inkMuted: Color(0xFF5F584E),
-    inkFaint: Color(0xFF6C6457),
-    accent: Color(0xFFC93030),
-    hairline: Color(0xFFDDD4C3),
+    canvas: Color(0xFFF3EDE1),
+    surface: Color(0xFFF9F5EC),
+    surfaceRaised: Color(0xFFFDFAF3),
+    ink: Color(0xFF1B1712),
+    inkMuted: Color(0xFF574F44),
+    inkFaint: Color(0xFF665D51),
+    accent: Color(0xFFBE312C),
+    hairline: Color(0xFFD3C7B2),
     readerCanvas: Color(0xFFF9F5EC),
     readerInk: Color(0xFF211D17),
     ghostInk: Color(0xFFC4BBA9),
-    grainOpacity: 0.0,
+    grainOpacity: 0.6,
     letterpressRules: true,
     velocityChrome: false,
   );
@@ -128,7 +133,7 @@ class KaTheme extends ThemeExtension<KaTheme> {
     readerCanvas: Color(0xFF0A0C0F),
     readerInk: Color(0xFFE8ECF1),
     ghostInk: Color(0xFF3B424D),
-    grainOpacity: 0.0,
+    grainOpacity: 0.4,
     letterpressRules: false,
     velocityChrome: true,
   );
@@ -173,11 +178,20 @@ class KaTheme extends ThemeExtension<KaTheme> {
 
   /// Display (titles) and UI text styles. Fraunces + Hanken Grotesk are
   /// the app-wide pairing; reading fonts are a separate user setting.
+  ///
+  /// Fraunces is a variable face with an optical-size axis: display type
+  /// is cut at a larger optical size than it is set ([size] × 1.5, up to
+  /// the face's 144), so titles get the fine hairlines and tight
+  /// apertures of a printed headline instead of text-size sturdiness.
   TextStyle display({double size = 28, FontWeight weight = FontWeight.w600}) =>
       TextStyle(
         fontFamily: kDisplayFamily,
         fontSize: size,
         fontWeight: weight,
+        fontVariations: [
+          FontVariation('opsz', (size * 1.5).clamp(9.0, 144.0)),
+          FontVariation('wght', weight.value.toDouble()),
+        ],
         color: ink,
         height: 1.15,
       );
