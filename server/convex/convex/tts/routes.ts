@@ -10,7 +10,7 @@
  */
 import { internal } from '../_generated/api';
 import { httpAction, type ActionCtx } from '../_generated/server';
-import { parseVoiceIds, VoiceCatalog } from '../lib/tts/elevenlabs';
+import { resolveCuratedVoiceIds, VoiceCatalog } from '../lib/tts/elevenlabs';
 import { EntitlementChecker, type EntitlementCache } from '../lib/tts/entitlement';
 import {
   handleQuota,
@@ -48,7 +48,8 @@ const logger: Logger = {
 const voices = new VoiceCatalog({
   fetch: fetchFn,
   apiKey: () => env('ELEVENLABS_API_KEY'),
-  allowIds: () => parseVoiceIds(env('CURATED_VOICE_IDS')),
+  allowIds: () => resolveCuratedVoiceIds(env('CURATED_VOICE_IDS')),
+  log: logger,
 });
 
 function quotaStore(ctx: ActionCtx): QuotaStore {

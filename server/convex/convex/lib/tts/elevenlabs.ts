@@ -1,4 +1,4 @@
-import { Clock, FetchLike, timeoutSignal } from './types';
+import { Clock, FetchLike, Logger, silentLogger, timeoutSignal } from './types';
 
 export const ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io';
 
@@ -103,6 +103,45 @@ export function toCuratedVoice(raw: unknown): CuratedVoice | null {
 }
 
 /**
+ * The Studio Voices offered, in display order, when `CURATED_VOICE_IDS` is
+ * unset. All are ElevenLabs *premade* voices (every account has them, no
+ * library slots used), 6 female and 6 male, and all read Turkish through
+ * the multilingual models the proxy allows. Checked against the account's
+ * `/v2/voices` on 2026-12-11.
+ */
+export const DEFAULT_CURATED_VOICE_IDS: readonly string[] = [
+  'JBFqnCBsd6RMkjVDRZzb', // George: warm British storyteller (m)
+  'Xb7hH8MSUJpSbSDYk0k2', // Alice: clear British educator (f)
+  'nPczCjzI2devNBz1zQrb', // Brian: deep, comforting (m)
+  'EXAVITQu4vr4xnSDxMaL', // Sarah: calm, reassuring (f)
+  'onwK4e9ZLuTAKqWW03F9', // Daniel: steady British broadcaster (m)
+  'pFZP5JQG7iQjIQuC4Bku', // Lily: velvety British actress (f)
+  'hpp4J3VqNfWAUOO0d1Us', // Bella: warm, bright narrator (f)
+  'XrExE9yKIg1WjnnlVkGX', // Matilda: knowledgeable, professional (f)
+  'pqHfZKP75CvOlQylNhV4', // Bill: wise, mature (m)
+  'cjVigY5qzO86Huf0OWal', // Eric: smooth, trustworthy (m)
+  'cgSgspJ2msm6clMCkdW9', // Jessica: playful, warm (f)
+  'TX3LPaxmHKxFdv7VOQHJ', // Liam: energetic (m)
+];
+
+/**
+ * The allowlist in force: `CURATED_VOICE_IDS` when set, else
+ * [DEFAULT_CURATED_VOICE_IDS].
+ */
+export function resolveCuratedVoiceIds(envValue: string): string[] {
+  const fromEnv = parseVoiceIds(envValue);
+  return fromEnv.length > 0 ? fromEnv : [...DEFAULT_CURATED_VOICE_IDS];
+}
+
+/** Allowlisted ids the account's library doesn't have (they'd be skipped). */
+export function missingVoiceIds(raw: unknown[], allowIds: string[]): string[] {
+  const have = new Set(
+    raw.map(toCuratedVoice).filter((v): v is CuratedVoice => v !== null).map((v) => v.voice_id),
+  );
+  return allowIds.filter((id) => !have.has(id));
+}
+
+/**
  * Picks the offered voices from the account's library: the [allowIds] in
  * that order (ids the account lacks are skipped), or, with an empty
  * allowlist, every premade voice.
@@ -146,6 +185,8 @@ export interface VoiceCatalogOptions {
   ttlMs?: number;
   now?: Clock;
   baseUrl?: string;
+  /** Warns when allowlisted voices are missing from the account. */
+  log?: Logger;
 }
 
 /** The curated voice list, fetched from ElevenLabs and cached. */
@@ -214,6 +255,15 @@ export class VoiceCatalog {
       token = json.next_page_token ?? undefined;
       if (!json.has_more || !token) break;
     }
-    return curateVoices(raw, this.options.allowIds());
+    const allow = this.options.allowIds();
+    const missing = missingVoiceIds(raw, allow);
+    if (missing.length > 0) {
+      // Silently skipped otherwise: a curated voice that vanished from the
+      // account (or a typo) just disappears from the app's menu.
+      (this.options.log ?? silentLogger).warn('curated voices missing from the account', {
+        missing,
+      });
+    }
+    return curateVoices(raw, allow);
   }
 }
