@@ -5273,4 +5273,160 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get askCheckAgain => 'Check again';
+
+  @override
+  String uxNowPlaying(String title) {
+    return 'Now playing: $title';
+  }
+
+  @override
+  String get uxOpenPlayer => 'Open the player';
+
+  @override
+  String get uxStopListening => 'Stop listening';
+
+  @override
+  String get uxMinimizePlayer => 'Keep listening and browse';
+
+  @override
+  String get uxBackToBook => 'Back to the book';
+
+  @override
+  String get uxPaused => 'Paused';
+
+  @override
+  String uxPercentListened(int percent) {
+    return '$percent% listened';
+  }
+
+  @override
+  String get uxTierPro => 'Pro';
+
+  @override
+  String get uxTierUltra => 'Ultra';
+
+  @override
+  String get uxTierPicker => 'Choose a plan';
+
+  @override
+  String get uxTierProTagline => 'Everything runs on your device';
+
+  @override
+  String get uxTierUltraTagline => 'Everything in Pro, plus the cloud';
+
+  @override
+  String get uxPaywallSubTiers => 'Pro keeps everything on your device. Ultra adds hours of Studio Voices and deeper answers from the cloud.';
+
+  @override
+  String get uxFeatAdvancedVoices => 'Advanced voices';
+
+  @override
+  String get uxFeatSpeedReading => 'Speed reading';
+
+  @override
+  String get uxFeatRecaps => 'Recaps';
+
+  @override
+  String get uxFeatAskDevice => 'Ask about your book, on device';
+
+  @override
+  String get uxFeatSync => 'Sync across your devices';
+
+  @override
+  String get uxFeatUnlimitedListening => 'Unlimited listening';
+
+  @override
+  String get uxFeatStudioPreview => '30 minutes of Studio Voices a month to try';
+
+  @override
+  String get uxFeatEverythingInPro => 'Everything in Pro';
+
+  @override
+  String get uxFeatStudioHours => '5 hours of Studio Voices a month';
+
+  @override
+  String get uxFeatPremiumVoices => 'Premium voices';
+
+  @override
+  String get uxFeatAskCloud => 'Ask in the cloud, for deeper answers';
+
+  @override
+  String get uxCompareTitle => 'Compare plans';
+
+  @override
+  String get uxCmpStudio => 'Studio Voices';
+
+  @override
+  String get uxCmpStudioPro => '30 min a month';
+
+  @override
+  String get uxCmpStudioUltra => '5 h a month';
+
+  @override
+  String get uxCmpAsk => 'Ask';
+
+  @override
+  String get uxCmpOnDevice => 'On device';
+
+  @override
+  String get uxCmpCloud => 'Cloud';
+
+  @override
+  String get uxCmpListening => 'Listening';
+
+  @override
+  String get uxCmpUnlimited => 'Unlimited';
+
+  @override
+  String get uxCmpIncluded => 'Included';
+
+  @override
+  String get uxCmpNotIncluded => 'Not included';
+
+  @override
+  String get uxUltraBadge => 'Most powerful';
+
+  @override
+  String uxPlanFor(String tier, String plan) {
+    return '$tier $plan';
+  }
+
+  @override
+  String get uxSearchLibrary => 'Search your library';
+
+  @override
+  String get uxSearchClear => 'Clear search';
+
+  @override
+  String uxNoSearchResults(String query) {
+    return 'Nothing matches “$query”';
+  }
+
+  @override
+  String get uxNoSearchResultsHint => 'Try a shorter word, or search by author.';
+
+  @override
+  String get uxShelfInProgress => 'Jump back in';
+
+  @override
+  String get uxShelfRecentlyAdded => 'Recently added';
+
+  @override
+  String get uxListen => 'Listen';
+
+  @override
+  String uxListenToBook(String title) {
+    return 'Listen to $title';
+  }
+
+  @override
+  String uxPercentShort(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get uxNewBadge => 'New';
+
+  @override
+  String get uxSearchResults => 'Results';
 }

@@ -15,7 +15,6 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/window/live_resize.dart';
 import '../../core/widgets/ka_dialog.dart';
-import '../../core/widgets/ka_loader.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
@@ -31,6 +30,7 @@ import 'cover_art.dart';
 import 'cover_generator.dart';
 import 'import_flow.dart';
 import 'library_menu.dart';
+import 'library_home.dart';
 
 /// Ways to order the library grid.
 enum LibrarySort { lastAdded, lastRead, titleAZ, byType, byProgress }
@@ -163,6 +163,8 @@ class LibraryScreen extends ConsumerStatefulWidget {
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _scroll = ScrollController();
+  final _search = TextEditingController();
+  String _query = '';
 
   /// 0 → 1 as the large title scrolls under the compact bar.
   final _compact = ValueNotifier<double>(0);
@@ -179,6 +181,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _search.dispose();
     _compact.dispose();
     super.dispose();
   }
@@ -224,17 +227,33 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           final ids = collectionIds ?? const <String>{};
           visible = list.where((b) => ids.contains(b.id)).toList();
         }
-        // The hero belongs to the whole library, not a filtered shelf.
-        final resume = selectedCollection == null
-            ? continueReadingBook(list)
-            : null;
-        final shelfName = selectedCollection == null
+        final searching = _query.trim().isNotEmpty;
+        if (searching) {
+          visible = visible.where((b) => bookMatches(b, _query)).toList();
+        }
+        // The hero and the shelves belong to the whole library, not a
+        // filtered shelf or a search.
+        final home = selectedCollection == null && !searching;
+        final resume = home ? continueReadingBook(list) : null;
+        final inProgress = home && list.length >= 4
+            ? inProgressShelf(list, except: resume)
+            : const <Book>[];
+        final recent = home && list.length >= 6
+            ? recentlyAddedShelf(list)
+            : const <Book>[];
+        final shelfName = searching
+            ? l10n.uxSearchResults
+            : selectedCollection == null
             ? l10n.allBooks
             : collections
                       ?.where((c) => c.id == selectedCollection)
                       .firstOrNull
                       ?.name ??
                   l10n.allBooks;
+        void openDetail(Book book) => Navigator.of(
+          context,
+          rootNavigator: true,
+        ).push(KaPageRoute(builder: (_) => BookDetailScreen(bookId: book.id)));
         return [
           if (resume != null)
             SliverPadding(
@@ -249,13 +268,45 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
               ),
             ),
+          if (inProgress.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.only(top: KaSpace.section),
+              sliver: SliverToBoxAdapter(
+                child: BookShelf(
+                  title: l10n.uxShelfInProgress,
+                  books: inProgress,
+                  gutter: gutter,
+                  showProgress: true,
+                  onOpen: (b) => openShelfBook(context, b),
+                ),
+              ),
+            ),
+          if (recent.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.only(top: KaSpace.section),
+              sliver: SliverToBoxAdapter(
+                child: BookShelf(
+                  title: l10n.uxShelfRecentlyAdded,
+                  books: recent,
+                  gutter: gutter,
+                  onOpen: openDetail,
+                ),
+              ),
+            ),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(gutter, 22, gutter, 14),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              searching ? 8 : (resume != null || recent.isNotEmpty ? 34 : 22),
+              gutter,
+              14,
+            ),
             sliver: SliverToBoxAdapter(
               child: _ShelfHeader(name: shelfName, count: visible.length),
             ),
           ),
-          if (visible.isEmpty)
+          if (visible.isEmpty && searching)
+            SliverToBoxAdapter(child: LibraryNoResults(query: _query))
+          else if (visible.isEmpty)
             const SliverFillRemaining(
               hasScrollBody: false,
               child: _EmptyCollection(),
@@ -276,10 +327,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           child: Center(child: Text(l10n.libraryFailedToLoad('$e'))),
         ),
       ],
-      loading: () => const [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: KaLoader()),
+      // A quiet sketch of the page while the shelf is read: the hero and
+      // a row of covers, shimmering (still under reduce motion).
+      loading: () => [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(gutter, 6, gutter, 0),
+          sliver: const SliverToBoxAdapter(child: LibrarySkeleton()),
         ),
       ],
     );
@@ -295,6 +348,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             showSettings: !inShell,
           ),
         ),
+        if (books.value?.isNotEmpty ?? false)
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 12),
+            sliver: SliverToBoxAdapter(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: LibrarySearchField(
+                    controller: _search,
+                    onChanged: (q) => setState(() => _query = q),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (!isDesktop)
           const SliverToBoxAdapter(
             child: Padding(
@@ -573,9 +642,7 @@ class LibrarySidebar extends ConsumerWidget {
         border: false,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(color: ka.hairline, width: 0.6),
-            ),
+            border: Border(right: BorderSide(color: ka.hairline, width: 0.6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1009,18 +1076,12 @@ class _CoverFan extends StatelessWidget {
           Positioned(
             left: 0,
             bottom: 6,
-            child: Transform.rotate(
-              angle: -0.16,
-              child: jacket(titles[0], 96),
-            ),
+            child: Transform.rotate(angle: -0.16, child: jacket(titles[0], 96)),
           ),
           Positioned(
             right: 0,
             bottom: 6,
-            child: Transform.rotate(
-              angle: 0.16,
-              child: jacket(titles[2], 96),
-            ),
+            child: Transform.rotate(angle: 0.16, child: jacket(titles[2], 96)),
           ),
           Positioned(bottom: 0, child: jacket(titles[1], 116)),
         ],
@@ -1149,9 +1210,13 @@ class _BookGridState extends ConsumerState<_BookGrid>
   @override
   Widget build(BuildContext context) {
     final desktop = widget.isDesktop;
-    final gap = desktop ? 30.0 : 20.0;
-    final minCover = desktop ? 148.0 : 138.0;
-    final maxCover = desktop ? 184.0 : 210.0;
+    // Phones show three columns (two on the narrowest): more of the shelf
+    // at a glance, the shelves above carry the big artwork.
+    final gap = desktop ? 30.0 : 16.0;
+    // Larger text needs wider captions: fewer, wider columns.
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    final minCover = desktop ? 148.0 : 96.0 * textScale;
+    final maxCover = desktop ? 184.0 : 150.0;
     final caption = BookCard.coverGap + BookCard.captionHeight(context);
     return SliverLayoutBuilder(
       builder: (context, constraints) {

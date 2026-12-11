@@ -124,10 +124,22 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       onNext: _next,
       tour: widget.mode == OnboardingMode.tour,
     ),
-    OnboardingStep.kaChaow => KaChaowStep(onNext: _next),
-    OnboardingStep.read => ReadStep(onNext: _next),
-    OnboardingStep.listen => ListenStep(onNext: _next),
-    OnboardingStep.guided => GuidedStep(onNext: _next),
+    OnboardingStep.kaChaow => KaChaowStep(
+      onNext: _next,
+      way: modeOrdinal(_steps, OnboardingStep.kaChaow),
+    ),
+    OnboardingStep.read => ReadStep(
+      onNext: _next,
+      way: modeOrdinal(_steps, OnboardingStep.read),
+    ),
+    OnboardingStep.listen => ListenStep(
+      onNext: _next,
+      way: modeOrdinal(_steps, OnboardingStep.listen),
+    ),
+    OnboardingStep.guided => GuidedStep(
+      onNext: _next,
+      way: modeOrdinal(_steps, OnboardingStep.guided),
+    ),
     OnboardingStep.rhythm => RhythmStep(onNext: _next),
     OnboardingStep.look => LookStep(onNext: _next),
     OnboardingStep.speed => SpeedStep(onNext: _next),

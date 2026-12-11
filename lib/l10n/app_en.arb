@@ -3432,5 +3432,98 @@
   "askUltraBody": "This device can’t write answers on its own. With Ultra, answers come from our servers instead.",
   "askUnsupportedTitle": "Not on this device yet",
   "askUnsupportedBody": "Ask needs a phone that can write answers on its own, and this one can’t yet.",
-  "askCheckAgain": "Check again"
+  "askCheckAgain": "Check again",
+  "uxNowPlaying": "Now playing: {title}",
+  "@uxNowPlaying": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "uxOpenPlayer": "Open the player",
+  "uxStopListening": "Stop listening",
+  "uxMinimizePlayer": "Keep listening and browse",
+  "uxBackToBook": "Back to the book",
+  "uxPaused": "Paused",
+  "uxPercentListened": "{percent}% listened",
+  "@uxPercentListened": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "uxTierPro": "Pro",
+  "uxTierUltra": "Ultra",
+  "uxTierPicker": "Choose a plan",
+  "uxTierProTagline": "Everything runs on your device",
+  "uxTierUltraTagline": "Everything in Pro, plus the cloud",
+  "uxPaywallSubTiers": "Pro keeps everything on your device. Ultra adds hours of Studio Voices and deeper answers from the cloud.",
+  "uxFeatAdvancedVoices": "Advanced voices",
+  "uxFeatSpeedReading": "Speed reading",
+  "uxFeatRecaps": "Recaps",
+  "uxFeatAskDevice": "Ask about your book, on device",
+  "uxFeatSync": "Sync across your devices",
+  "uxFeatUnlimitedListening": "Unlimited listening",
+  "uxFeatStudioPreview": "30 minutes of Studio Voices a month to try",
+  "uxFeatEverythingInPro": "Everything in Pro",
+  "uxFeatStudioHours": "5 hours of Studio Voices a month",
+  "uxFeatPremiumVoices": "Premium voices",
+  "uxFeatAskCloud": "Ask in the cloud, for deeper answers",
+  "uxCompareTitle": "Compare plans",
+  "uxCmpStudio": "Studio Voices",
+  "uxCmpStudioPro": "30 min a month",
+  "uxCmpStudioUltra": "5 h a month",
+  "uxCmpAsk": "Ask",
+  "uxCmpOnDevice": "On device",
+  "uxCmpCloud": "Cloud",
+  "uxCmpListening": "Listening",
+  "uxCmpUnlimited": "Unlimited",
+  "uxCmpIncluded": "Included",
+  "uxCmpNotIncluded": "Not included",
+  "uxUltraBadge": "Most powerful",
+  "uxPlanFor": "{tier} {plan}",
+  "@uxPlanFor": {
+    "placeholders": {
+      "tier": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "uxSearchLibrary": "Search your library",
+  "uxSearchClear": "Clear search",
+  "uxNoSearchResults": "Nothing matches “{query}”",
+  "@uxNoSearchResults": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "uxNoSearchResultsHint": "Try a shorter word, or search by author.",
+  "uxShelfInProgress": "Jump back in",
+  "uxShelfRecentlyAdded": "Recently added",
+  "uxListen": "Listen",
+  "uxListenToBook": "Listen to {title}",
+  "@uxListenToBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "uxPercentShort": "{percent}%",
+  "@uxPercentShort": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "uxNewBadge": "New",
+  "uxSearchResults": "Results"
 }

@@ -9,6 +9,8 @@ import 'core/window/live_resize.dart';
 import 'features/home_widget/home_widget_sync.dart';
 import 'features/library/incoming_files.dart';
 import 'features/library/library_screen.dart';
+import 'features/player/mini_player.dart';
+import 'features/player/reader_dock.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/social/friends_screen.dart';
 import 'features/social/invite_links.dart';
@@ -92,42 +94,81 @@ class HomeShell extends ConsumerWidget {
     // On phones the tab bar floats over the tabs: they run to the bottom
     // edge (content scrolls under the glass) and see the bar's clearance as
     // bottom media padding, so SafeAreas and padded scroll views end above
-    // it without knowing it exists.
-    final clearance = isDesktop ? 0.0 : KaNavBar.clearance(context);
-    final Widget shell = isDesktop
-        ? Scaffold(
-            body: Row(
-              children: [
-                const LibrarySidebar(),
-                Expanded(child: pages),
-              ],
+    // it without knowing it exists. While a book plays minimized, the
+    // mini-player floats just above the bar and adds its own clearance.
+    final dock = ReaderDock.instance;
+    return ListenableBuilder(
+      listenable: dock,
+      builder: (context, _) {
+        final mini = dock.showsMiniPlayer;
+        final navClearance = isDesktop ? 0.0 : KaNavBar.clearance(context);
+        final clearance = isDesktop
+            ? 0.0
+            : navClearance + (mini ? MiniPlayer.clearance : 0.0);
+        final miniPlayer = Positioned(
+          left: 12 + MediaQuery.paddingOf(context).left,
+          right: 12 + MediaQuery.paddingOf(context).right,
+          bottom: isDesktop ? 16 : navClearance - 6,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: const DockedMiniPlayer(),
             ),
-          )
-        : Scaffold(
-            resizeToAvoidBottomInset: false,
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  child: Builder(
-                    builder: (context) {
-                      final mq = MediaQuery.of(context);
-                      return MediaQuery(
-                        data: mq.copyWith(
-                          padding: mq.padding.copyWith(bottom: clearance),
-                          viewPadding: mq.viewPadding.copyWith(
-                            bottom: clearance,
-                          ),
-                        ),
-                        child: pages,
-                      );
-                    },
-                  ),
+          ),
+        );
+        final Widget shell = isDesktop
+            ? Scaffold(
+                body: Row(
+                  children: [
+                    const LibrarySidebar(),
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          Positioned.fill(child: pages),
+                          miniPlayer,
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                Positioned(left: 0, right: 0, bottom: 0, child: navBar),
-              ],
-            ),
-          );
+              )
+            : Scaffold(
+                resizeToAvoidBottomInset: false,
+                body: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Builder(
+                        builder: (context) {
+                          final mq = MediaQuery.of(context);
+                          return MediaQuery(
+                            data: mq.copyWith(
+                              padding: mq.padding.copyWith(bottom: clearance),
+                              viewPadding: mq.viewPadding.copyWith(
+                                bottom: clearance,
+                              ),
+                            ),
+                            child: pages,
+                          );
+                        },
+                      ),
+                    ),
+                    miniPlayer,
+                    Positioned(left: 0, right: 0, bottom: 0, child: navBar),
+                  ],
+                ),
+              );
+        return _wrap(context, ref, tab, clearance, shell);
+      },
+    );
+  }
 
+  Widget _wrap(
+    BuildContext context,
+    WidgetRef ref,
+    HomeTab tab,
+    double clearance,
+    Widget shell,
+  ) {
     // System back on Stats/Settings returns to the library before it ever
     // leaves the app.
     return ValueListenableBuilder<bool>(

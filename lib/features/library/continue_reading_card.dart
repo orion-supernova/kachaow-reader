@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
-import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
-import '../reader/reader_screen.dart';
+import '../../models/app_settings.dart';
+import '../../providers.dart';
+import '../player/reader_dock.dart';
 import 'book_card.dart' show LibraryProgressBar;
 import 'cover_art.dart';
+import 'cover_tone.dart';
 
 /// The library's "Continue reading" hero: the most recently opened,
-/// unfinished book — a large cover over a soft wash of its own colours,
-/// title, author, progress and a Continue button.
+/// unfinished book — a large cover on a gradient drawn from the cover's
+/// own colour, the title, author and progress, and two ways back in:
+/// Continue (where you left off, in the mode you left it) and Listen.
 ///
-/// It goes straight to [ReaderScreen] (the same push the detail screen's
+/// It goes straight to the reader (the same open the detail screen's
 /// Continue button makes), skipping the detail page: resuming is the single
-/// most common thing a returning reader does. Pushed on the root navigator
-/// so the reader covers the tab bar.
-class ContinueReadingCard extends StatelessWidget {
+/// most common thing a returning reader does.
+class ContinueReadingCard extends ConsumerWidget {
   const ContinueReadingCard({super.key, required this.book});
 
   final Book book;
@@ -29,168 +32,189 @@ class ContinueReadingCard extends StatelessWidget {
 
   void _open(BuildContext context) {
     Haptics.press();
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(KaPageRoute(builder: (_) => ReaderScreen(book: book)));
+    openReader(context, book);
+  }
+
+  void _listen(BuildContext context, WidgetRef ref) {
+    Haptics.press();
+    ref
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(readingMode: ReaderMode.audio));
+    openReader(context, book);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final dark = ka.brightness == Brightness.dark;
     final percent = (_progress * 100).floor().clamp(0, 99);
-    final radius = BorderRadius.circular(22);
+    final radius = BorderRadius.circular(KaRadius.xl);
+    final listening = ref.watch(
+      settingsProvider.select((s) => s.readingMode == ReaderMode.audio),
+    );
 
-    final content = Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
+    final details = ExcludeSemantics(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Plain art, not the Hero: the same book's grid tile already
-          // owns the cover's hero tag on this route.
-          SizedBox(
-            width: 96,
-            height: 144,
-            child: BookCoverArt(book: book, elevation: 0.8),
+          Text(
+            l10n.uiContinueReadingEyebrow,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: ka.eyebrow(ka.inkMuted),
           ),
-          const SizedBox(width: 18),
-          Expanded(
-            // At least the cover's height, taller when a two-line title
-            // (narrow phones, large text) needs the room.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 144),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.uiContinueReadingEyebrow,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ka
-                          .ui(
-                            size: 11,
-                            weight: FontWeight.w700,
-                            color: ka.accent,
-                          )
-                          .copyWith(letterSpacing: 1.2),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      book.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: ka.display(size: 20).copyWith(height: 1.15),
-                    ),
-                    if (book.author.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        book.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ka.ui(size: 13.5, color: ka.inkMuted),
-                      ),
-                    ],
-                    const Spacer(),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: LibraryProgressBar(
-                            value: _progress,
-                            height: 4,
-                            track: ka.ink.withValues(alpha: dark ? 0.14 : 0.10),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            l10n.uiPercentRead(percent),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: ka
-                                .ui(
-                                  size: 12.5,
-                                  weight: FontWeight.w500,
-                                  color: ka.inkMuted,
-                                )
-                                .copyWith(
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    KaButton(
-                      label: l10n.lib2Continue,
-                      icon: context.icons.play,
-                      onPressed: () => _open(context),
-                    ),
-                  ],
+          const SizedBox(height: 6),
+          Text(
+            book.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: ka.title1.copyWith(fontSize: 22),
+          ),
+          if (book.author.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              book.author,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: ka.ui(size: 14, color: ka.inkMuted),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: LibraryProgressBar(
+                  value: _progress,
+                  height: 4,
+                  track: ka.ink.withValues(alpha: ka.isDark ? 0.16 : 0.12),
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  l10n.uiPercentRead(percent),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ka.tabular(
+                    ka.ui(
+                      size: 12.5,
+                      weight: FontWeight.w600,
+                      color: ka.inkMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final content = Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Plain art, not the Hero: the same book's grid tile already
+              // owns the cover's hero tag on this route.
+              SizedBox(
+                width: 100,
+                height: 150,
+                child: BookCoverArt(book: book, elevation: 1.2),
+              ),
+              const SizedBox(width: 18),
+              Expanded(child: details),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Builder(
+            builder: (context) {
+              final continueButton = KaButton(
+                label: l10n.lib2Continue,
+                icon: context.icons.play,
+                expand: true,
+                onPressed: () => _open(context),
+              );
+              // Already in Listen: Continue *is* listening.
+              if (listening) return continueButton;
+              final listenButton = Semantics(
+                label: l10n.uxListenToBook(book.title),
+                excludeSemantics: true,
+                button: true,
+                onTap: () => _listen(context, ref),
+                child: KaButton(
+                  label: l10n.uxListen,
+                  icon: context.icons.catSound,
+                  style: KaButtonStyle.tonal,
+                  expand: true,
+                  onPressed: () => _listen(context, ref),
+                ),
+              );
+              // Large text: the two actions stack instead of squeezing.
+              if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    continueButton,
+                    const SizedBox(height: 10),
+                    listenButton,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(flex: 3, child: continueButton),
+                  const SizedBox(width: 10),
+                  Expanded(flex: 2, child: listenButton),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
 
     return Semantics(
-      button: true,
+      container: true,
       label: l10n.uiContinueReadingSemantics(book.title, percent),
-      onTap: () => _open(context),
-      excludeSemantics: true,
       child: KaPressable(
         onTap: () => _open(context),
         pressedScale: 0.985,
-        pressedOpacity: 0.9,
+        pressedOpacity: 0.92,
         borderRadius: radius,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? 0.35 : 0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
+        child: CoverToneBuilder(
+          book: book,
+          builder: (context, tone) {
+            final stage = CoverTone.stage(tone, ka);
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: KaShadows.card(ka),
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Stack(
-              children: [
-                Positioned.fill(child: ColoredBox(color: ka.surface)),
-                // The cover's own colours, blurred into a soft wash and
-                // veiled toward the surface so text stays readable.
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: dark ? 0.55 : 0.38,
-                    child: BookCoverWash(book: book),
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          ka.surface.withValues(alpha: dark ? 0.25 : 0.30),
-                          ka.surface.withValues(alpha: dark ? 0.62 : 0.72),
-                        ],
-                      ),
+              child: ClipRRect(
+                borderRadius: radius,
+                child: AnimatedContainer(
+                  duration: KaMotion.duration(context, KaMotion.slow),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        stage,
+                        Color.lerp(stage, ka.surface, 0.55)!,
+                        ka.surface,
+                      ],
+                      stops: const [0, 0.55, 1],
                     ),
                   ),
+                  child: content,
                 ),
-                content,
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );

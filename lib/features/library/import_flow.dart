@@ -9,7 +9,6 @@ import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
 import '../../core/ui/ka_ui.dart';
-import '../../core/nav/ka_route.dart';
 import '../../core/widgets/ka_input_dialog.dart';
 import '../../core/widgets/ka_loader.dart';
 import '../../ingestion/extractors/extractor.dart';
@@ -18,11 +17,11 @@ import '../../ingestion/extractors/pdf/pdf_import.dart'
 import '../../models/import_quality.dart';
 import '../../models/token.dart';
 import '../../providers.dart';
-import '../reader/reader_screen.dart';
 import 'book_card.dart';
 import 'duplicate_sheet.dart';
 import 'import_issue_text.dart';
 import 'import_service.dart';
+import '../player/reader_dock.dart';
 
 /// Full import interaction: pick file(s) → duplicate check → progress →
 /// quality report → commit or discard. Returns the new (or, after "Open
@@ -310,11 +309,7 @@ Future<(String?, DuplicateAction)> resolveDuplicate(
             await ref.read(libraryRepositoryProvider).getBook(match.book.id) ??
             match.book;
         if (context.mounted) {
-          unawaited(
-            Navigator.of(
-              context,
-            ).push(KaPageRoute<void>(builder: (_) => ReaderScreen(book: book))),
-          );
+          unawaited(openReader(context, book));
         }
       }
       return (match.book.id, action);

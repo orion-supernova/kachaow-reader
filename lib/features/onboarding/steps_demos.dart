@@ -151,9 +151,12 @@ class _WelcomeVisual extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class KaChaowStep extends ConsumerStatefulWidget {
-  const KaChaowStep({super.key, required this.onNext});
+  const KaChaowStep({super.key, required this.onNext, this.way = (1, 4)});
 
   final VoidCallback onNext;
+
+  /// Its place among the ways of reading the flow shows.
+  final (int, int) way;
 
   @override
   ConsumerState<KaChaowStep> createState() => _KaChaowStepState();
@@ -170,7 +173,7 @@ class _KaChaowStepState extends ConsumerState<KaChaowStep> {
     final settings = ref.watch(settingsProvider);
     final look = PreviewLook(settings);
     return ObStepFrame(
-      eyebrow: l10n.ob4ModeEyebrow(1, 4),
+      eyebrow: l10n.ob4ModeEyebrow(widget.way.$1, widget.way.$2),
       title: l10n.ob4KaChaowTitle,
       body: l10n.ob4KaChaowBody,
       visual: Semantics(
@@ -272,9 +275,12 @@ class _PlayPill extends StatelessWidget {
 enum PracticeTask { swipe, tapRight, tapLeft, longPress, tapMiddle }
 
 class ReadStep extends ConsumerStatefulWidget {
-  const ReadStep({super.key, required this.onNext});
+  const ReadStep({super.key, required this.onNext, this.way = (2, 4)});
 
   final VoidCallback onNext;
+
+  /// Its place among the ways of reading the flow shows.
+  final (int, int) way;
 
   @override
   ConsumerState<ReadStep> createState() => _ReadStepState();
@@ -489,7 +495,7 @@ class _ReadStepState extends ConsumerState<ReadStep>
     final look = PreviewLook(settings);
     final allDone = _done.length == PracticeTask.values.length;
     return ObStepFrame(
-      eyebrow: l10n.ob4ModeEyebrow(2, 4),
+      eyebrow: l10n.ob4ModeEyebrow(widget.way.$1, widget.way.$2),
       title: l10n.ob4ReadTitle,
       body: _taskText(l10n, _task),
       visual: ObStage(
@@ -828,9 +834,12 @@ class _TaskChecklist extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class ListenStep extends ConsumerStatefulWidget {
-  const ListenStep({super.key, required this.onNext});
+  const ListenStep({super.key, required this.onNext, this.way = (3, 4)});
 
   final VoidCallback onNext;
+
+  /// Its place among the ways of reading the flow shows.
+  final (int, int) way;
 
   @override
   ConsumerState<ListenStep> createState() => _ListenStepState();
@@ -877,7 +886,7 @@ class _ListenStepState extends ConsumerState<ListenStep> {
     final settings = ref.watch(settingsProvider);
     final look = PreviewLook(settings);
     return ObStepFrame(
-      eyebrow: l10n.ob4ModeEyebrow(3, 4),
+      eyebrow: l10n.ob4ModeEyebrow(widget.way.$1, widget.way.$2),
       title: l10n.ob4ListenTitle,
       body: l10n.ob4ListenBody,
       visual: ObStage(
@@ -975,9 +984,12 @@ class _VoiceTiers extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class GuidedStep extends ConsumerStatefulWidget {
-  const GuidedStep({super.key, required this.onNext});
+  const GuidedStep({super.key, required this.onNext, this.way = (4, 4)});
 
   final VoidCallback onNext;
+
+  /// Its place among the ways of reading the flow shows.
+  final (int, int) way;
 
   @override
   ConsumerState<GuidedStep> createState() => _GuidedStepState();
@@ -994,7 +1006,7 @@ class _GuidedStepState extends ConsumerState<GuidedStep> {
     final s = settings.copyWith(bookGranularity: g);
     final look = PreviewLook(s);
     return ObStepFrame(
-      eyebrow: l10n.ob4ModeEyebrow(4, 4),
+      eyebrow: l10n.ob4ModeEyebrow(widget.way.$1, widget.way.$2),
       title: l10n.ob4GuidedTitle,
       body: l10n.ob4GuidedBody,
       visual: ObStage(

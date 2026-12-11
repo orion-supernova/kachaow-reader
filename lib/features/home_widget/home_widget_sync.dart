@@ -17,6 +17,7 @@ import '../reader/reader_screen.dart';
 import 'home_widget_channel.dart';
 import 'home_widget_link.dart';
 import 'home_widget_snapshot.dart';
+import '../player/reader_dock.dart';
 
 /// Only phones have home-screen widgets.
 bool get homeWidgetsSupported =>
@@ -159,9 +160,11 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync>
     nav.popUntil((r) => r.isFirst);
     ref.read(homeTabProvider.notifier).select(HomeTab.library);
     if (book != null) {
-      unawaited(
-        nav.push(KaPageRoute(builder: (_) => ReaderScreen(book: book))),
-      );
+      if (!ReaderDock.instance.open(book)) {
+        unawaited(
+          nav.push(KaPageRoute(builder: (_) => ReaderScreen(book: book))),
+        );
+      }
     } else if (id != null) {
       KaToast.show(
         context,
