@@ -5,8 +5,8 @@ import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 
 /// The Speed stage's light: a soft pool of brightness centred on the
-/// reticle, a faint warmth of the accent at its core, and the corners
-/// settling into shadow — a spotlight that draws the eye to the one place
+/// reticle, a faint warmth of the accent at its core, and (on dark
+/// canvases) the corners settling into shadow — a spotlight that draws the eye to the one place
 /// words appear, so the rest of the screen falls away.
 ///
 /// It is static (painted once, behind the word, in its own layer), never
@@ -64,24 +64,27 @@ class _StageLightPainter extends CustomPainter {
       safe.center.dy,
     );
 
-    // Corners into shadow.
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = RadialGradient(
-          center: Alignment(
-            center.dx / size.width * 2 - 1,
-            center.dy / size.height * 2 - 1,
-          ),
-          radius: 1.05,
-          colors: [
-            Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: 0),
-            Colors.black.withValues(alpha: dark ? 0.32 : 0.05),
-          ],
-          stops: const [0, 0.45, 1],
-        ).createShader(rect),
-    );
+    // Corners into shadow (dark canvases only: on paper a darkened edge
+    // reads as grime, and the title line's paper scrim would band
+    // against it).
+    if (dark)
+      canvas.drawRect(
+        rect,
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment(
+              center.dx / size.width * 2 - 1,
+              center.dy / size.height * 2 - 1,
+            ),
+            radius: 1.05,
+            colors: [
+              Colors.black.withValues(alpha: 0),
+              Colors.black.withValues(alpha: 0),
+              Colors.black.withValues(alpha: 0.22),
+            ],
+            stops: const [0, 0.45, 1],
+          ).createShader(rect),
+      );
 
     // The pool of light around the reticle: a wide ellipse, the shape of
     // a line of text.
