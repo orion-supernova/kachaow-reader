@@ -80,32 +80,8 @@ class _KaInputDialogState extends State<_KaInputDialog> {
           keyboardType: TextInputType.text,
           textInputAction: TextInputAction.done,
           inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\n'))],
-          style: ka.ui(size: 16),
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: ka.ui(size: 16, color: ka.inkFaint),
-            filled: true,
-            fillColor: ka.fill,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: ka.accent.withValues(alpha: 0.7),
-                width: 1.4,
-              ),
-            ),
-          ),
+          style: kaFieldText(ka),
+          decoration: kaFieldDecoration(ka, hint: widget.hint),
           onSubmitted: (_) => _submit(),
         ),
       ),

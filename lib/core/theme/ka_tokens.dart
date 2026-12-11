@@ -274,6 +274,79 @@ abstract final class KaMotion {
   /// Ambient colour drifting (a cover's glow changing with the book).
   static const Duration ambient = Duration(milliseconds: 900);
 
+  // The fine steps between the main ones, for small things that must not
+  // all move at the same speed. Pick by role, not by number.
+
+  /// A press landing under the finger (a book sinking into its shelf).
+  static const Duration press = Duration(milliseconds: 110);
+
+  /// The smallest settling: a list fading up once laid out, a nudge of
+  /// the page to keep the read line in view.
+  static const Duration nudge = Duration(milliseconds: 140);
+
+  /// A brief fade in place: a menu over a selection, a sentence's lines.
+  static const Duration fade = Duration(milliseconds: 150);
+
+  /// A quick swap or follow: a glyph trading places, the Line Guide's band
+  /// following its lines, a picture closing.
+  static const Duration brisk = Duration(milliseconds: 180);
+
+  /// A page region swapping (a spread's caption, a scroll's position).
+  static const Duration swift = Duration(milliseconds: 200);
+
+  /// A value settling: the lamp dimming, a wheel snapping to a number, a
+  /// dialog or picture arriving, a press releasing.
+  static const Duration settle = Duration(milliseconds: 220);
+
+  /// A level easing in (the Line Guide's dimming, the page scrolling to a
+  /// new place).
+  static const Duration ease = Duration(milliseconds: 260);
+
+  /// A beat before something follows (a panel opening, then scrolling to
+  /// it).
+  static const Duration beat = Duration(milliseconds: 300);
+
+  /// A larger arrival: a celebration's page, a pulled page springing back.
+  static const Duration arrive = Duration(milliseconds: 320);
+
+  /// A toast dropping in.
+  static const Duration toastIn = Duration(milliseconds: 380);
+
+  /// A one-off flourish (a goal's emblem drawing itself).
+  static const Duration flourish = Duration(milliseconds: 1100);
+
+  /// How long a quick task may take before its progress card shows.
+  static const Duration progressGrace = Duration(milliseconds: 250);
+
+  /// One word's turn in a flashed sequence (the paywall hero, onboarding's
+  /// Speed demo): long enough to read it whole.
+  static const Duration flashWord = Duration(milliseconds: 1100);
+
+  /// The library grid's one-time staggered entrance, end to end.
+  static const Duration gridEntrance = Duration(milliseconds: 640);
+
+  /// How long a demo holds a state before it moves on.
+  static const Duration dwell = Duration(milliseconds: 500);
+
+  /// A line or a bar drawing itself (a demo's progress, a goal ring).
+  static const Duration draw = Duration(milliseconds: 650);
+
+  /// One step of an onboarding demo (a word flashing, a page turning).
+  static const Duration demo = Duration(milliseconds: 700);
+
+  /// A pause long enough to notice: a cursor's blink, the wait before a
+  /// slow start shows a note.
+  static const Duration linger = Duration(milliseconds: 900);
+
+  /// A slow loop: one breath of a demo that repeats.
+  static const Duration breath = Duration(milliseconds: 1800);
+
+  /// How long a brief notice stays (a toast naming a new reading layout).
+  static const Duration noticeBrief = Duration(milliseconds: 2200);
+
+  /// How long a one-time hint stays before it leaves on its own.
+  static const Duration hintHold = Duration(milliseconds: 4200);
+
   /// The delay between neighbours in a staggered entrance.
   static const Duration staggerStep = Duration(milliseconds: 45);
 
@@ -398,6 +471,13 @@ extension KaTypeScale on KaTheme {
     height: 1.4,
     color: inkMuted,
   );
+
+  /// A smaller margin note (footers, captions under figures).
+  TextStyle get marginNoteSmall => marginNote.copyWith(fontSize: 13);
+
+  /// The fine print: terms under a price, legal lines.
+  TextStyle get finePrint =>
+      marginNote.copyWith(fontSize: 12, height: 1.3, fontStyle: FontStyle.normal);
 
   /// Serif text in the interface: hints, short literary lines, quotes.
   TextStyle serif({

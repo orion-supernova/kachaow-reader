@@ -128,10 +128,14 @@ class KaMenuRow extends StatelessWidget {
                     label,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: ka.serif(size: 16, color: color).copyWith(
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      height: 1.25,
-                    ),
+                    style: ka
+                        .serif(size: 16, color: color)
+                        .copyWith(
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          height: 1.25,
+                        ),
                   ),
                 ),
                 if (trailing != null) ...[
@@ -139,7 +143,11 @@ class KaMenuRow extends StatelessWidget {
                   trailing!,
                 ] else if (icon != null) ...[
                   const SizedBox(width: KaSpace.m),
-                  Icon(icon, size: 18, color: destructive ? color : ka.inkMuted),
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: destructive ? color : ka.inkMuted,
+                  ),
                 ],
               ],
             ),
@@ -179,7 +187,9 @@ class KaMenu<T> extends StatelessWidget {
             ),
           );
         } else {
-          rows.add(const KaRule.hairline(indent: KaSpace.l, endIndent: KaSpace.l));
+          rows.add(
+            const KaRule.hairline(indent: KaSpace.l, endIndent: KaSpace.l),
+          );
         }
       }
       rows.add(

@@ -28,7 +28,6 @@ class KaBand extends StatelessWidget {
     this.color,
     this.ruleColor,
     this.padding = EdgeInsets.zero,
-    this.inset = 0,
   });
 
   final Widget child;
@@ -41,28 +40,28 @@ class KaBand extends StatelessWidget {
   final Color? ruleColor;
   final EdgeInsetsGeometry padding;
 
-  /// How far the rule stays in from the band's sides.
-  final double inset;
+  /// The band's rule colour in [ka]: ink at a whisper, finer than a
+  /// section rule.
+  static Color rule(KaTheme ka) =>
+      ka.ink.withValues(alpha: ka.isDark ? 0.28 : 0.32);
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final rule = KaRule.hairline(
-      color: ruleColor ?? ka.ink.withValues(alpha: ka.isDark ? 0.28 : 0.32),
-      indent: inset,
-      endIndent: inset,
+    final side = BorderSide(
+      color: ruleColor ?? rule(ka),
+      width: KaRules.hairline,
     );
-    return ColoredBox(
-      color: color ?? ka.canvas,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (edge == KaBandEdge.top) rule,
-          Padding(padding: padding, child: child),
-          if (edge == KaBandEdge.bottom) rule,
-        ],
+    // Sized by its child (or by its parent's tight constraints, as a
+    // backdrop behind controls laid out on top of it).
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color ?? ka.canvas,
+        border: edge == KaBandEdge.top
+            ? Border(top: side)
+            : Border(bottom: side),
       ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }
@@ -265,6 +264,140 @@ class KaFigureRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: children,
+        ),
+      ),
+    );
+  }
+}
+
+/// A slip of paper laid over the page: the notices that float above
+/// content (an undo after a jump, a one-time hint, the search term lit on
+/// the page, a quiet nudge). Raised paper with square shoulders, a
+/// hairline edge and a soft shadow; never a frosted pill. With
+/// [liveRegion] it is announced when it appears.
+class KaSlip extends StatelessWidget {
+  const KaSlip({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: KaSpace.l,
+      vertical: KaSpace.s,
+    ),
+    this.liveRegion = false,
+    this.color,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final bool liveRegion;
+
+  /// The paper; the raised surface by default.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final slip = DecoratedBox(
+      decoration: BoxDecoration(
+        color: color ?? ka.surfaceRaised,
+        borderRadius: BorderRadius.circular(KaRadius.button),
+        border: Border.all(color: ka.hairline, width: KaRules.hairline),
+        boxShadow: KaShadows.float(ka),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+    if (!liveRegion) return slip;
+    return Semantics(container: true, liveRegion: true, child: slip);
+  }
+}
+
+/// A choice shown as a picture of itself (a page theme, a reading font, a
+/// way of turning pages): the picture in a fine frame with square
+/// shoulders, an optional [label] under it. The chosen one is framed in
+/// ink, its label in ink with the pivot dot beneath; the others keep a
+/// hairline and muted type. No tinted fill, no accent ring.
+class KaChoiceFrame extends StatelessWidget {
+  const KaChoiceFrame({
+    super.key,
+    required this.child,
+    required this.selected,
+    required this.onTap,
+    required this.semanticLabel,
+    this.label,
+    this.badge,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final bool selected;
+
+  final VoidCallback? onTap;
+  final String semanticLabel;
+  final String? label;
+
+  /// Pinned to the frame's top-right corner (the Pro seal).
+  final Widget? badge;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final frame = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(KaRadius.button),
+        border: Border.all(
+          color: selected ? ka.ink : ka.hairline,
+          width: selected ? KaRules.rule + 0.4 : KaRules.hairline,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(KaRadius.button),
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+    final framed = badge == null
+        ? frame
+        : Stack(
+            fit: StackFit.passthrough,
+            children: [
+              frame,
+              Positioned(top: KaSpace.xs, right: KaSpace.xs, child: badge!),
+            ],
+          );
+    return KaPressable(
+      onTap: onTap,
+      selected: selected,
+      semanticLabel: semanticLabel,
+      pressedScale: 0.96,
+      child: ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            framed,
+            if (label != null) ...[
+              const SizedBox(height: KaSpace.xs + 1),
+              Text(
+                label!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: ka.ui(
+                  size: 12,
+                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? ka.ink : ka.inkMuted,
+                ),
+              ),
+            ],
+            const SizedBox(height: KaSpace.xxs + 1),
+            Center(
+              child: KaPivotDot(
+                size: 5,
+                color: selected ? null : Colors.transparent,
+              ),
+            ),
+          ],
         ),
       ),
     );

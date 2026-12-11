@@ -71,7 +71,7 @@ Future<T?> showKaCardDialog<T>(
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 280),
+    transitionDuration: KaMotion.duration(context, KaMotion.ease),
     pageBuilder: (dialogContext, _, _) => SafeArea(
       child: Center(
         child: Padding(

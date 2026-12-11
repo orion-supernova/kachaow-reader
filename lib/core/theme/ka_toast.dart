@@ -8,9 +8,10 @@ import 'ka_theme.dart';
 /// Where a [KaToast] appears.
 enum KaToastPosition { top, bottom }
 
-/// A transient frosted-glass capsule that springs in from the bottom (or
-/// the top) of the screen — the app's single replacement for the Material
-/// SnackBar. Optional leading icon, and an optional accent action (Undo).
+/// A transient slip of paper (the popover material) that rises in from the
+/// bottom (or the top) of the screen: the app's single replacement for the
+/// Material SnackBar. Optional leading glyph, and an optional action (Undo)
+/// set as a small-caps word led by the pivot dot.
 class KaToast {
   static OverlayEntry? _active;
 
@@ -145,8 +146,8 @@ class _KaToastState extends State<_KaToast>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
-    reverseDuration: const Duration(milliseconds: 200),
+    duration: KaMotion.page,
+    reverseDuration: KaMotion.swift,
   );
   Timer? _timer;
   bool _leaving = false;
@@ -193,76 +194,59 @@ class _KaToastState extends State<_KaToast>
     );
     final hasAction = widget.actionLabel != null;
     final fromTop = widget.position == KaToastPosition.top;
-    final dark = ka.brightness == Brightness.dark;
-
-    Widget capsule = KaGlass(
-      borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-      tint: ka.surfaceRaised,
-      opacity: dark ? 0.8 : 0.86,
-      child: Padding(
-        // With an action, its 44pt hit area sets the capsule height.
-        padding: EdgeInsets.fromLTRB(
-          widget.icon != null ? 8 : 18,
-          hasAction ? 3 : 12,
-          hasAction ? 6 : 20,
-          hasAction ? 3 : 12,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.icon != null) ...[
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: ka.fill,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(widget.icon, size: 16, color: ka.ink),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Flexible(
-              child: Text(
-                widget.message,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: ka.ui(size: 14, weight: FontWeight.w500),
-              ),
+    // A slip of paper laid over the page (the popover's material): the
+    // note in serif, its glyph in ink, the action a word in small capitals
+    // led by the pivot dot.
+    Widget capsule = KaPopover(
+      // With an action, its 44pt hit area sets the slip's height.
+      padding: EdgeInsets.fromLTRB(
+        KaSpace.l,
+        hasAction ? KaSpace.xxs : KaSpace.m,
+        hasAction ? KaSpace.xs : KaSpace.xl,
+        hasAction ? KaSpace.xxs : KaSpace.m,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.icon != null) ...[
+            Icon(widget.icon, size: 18, color: ka.ink),
+            const SizedBox(width: KaSpace.m),
+          ],
+          Flexible(
+            child: Text(
+              widget.message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ka.serif(size: 15),
             ),
-            if (hasAction) ...[
-              const SizedBox(width: 6),
-              KaPressable(
-                onTap: _onAction,
-                pressedScale: 0.92,
-                semanticLabel: widget.actionLabel,
-                borderRadius: BorderRadius.circular(22),
-                child: KaTapTarget(
-                  child: ExcludeSemantics(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ka.accent.withValues(alpha: dark ? 0.2 : 0.1),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Text(
-                        widget.actionLabel!,
-                        style: ka.ui(
-                          size: 13.5,
-                          weight: FontWeight.w700,
-                          color: ka.accent,
+          ),
+          if (hasAction) ...[
+            const SizedBox(width: KaSpace.s),
+            KaPressable(
+              onTap: _onAction,
+              pressedScale: 0.94,
+              semanticLabel: widget.actionLabel,
+              child: KaTapTarget(
+                child: ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: KaSpace.m),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const KaPivotDot(size: KaRules.dot - 1),
+                        const SizedBox(width: KaSpace.xs + 2),
+                        Text(
+                          widget.actionLabel!,
+                          style: ka.smallCaps(size: 13, color: ka.ink),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
 

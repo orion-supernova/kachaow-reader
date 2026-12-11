@@ -132,6 +132,51 @@ class AppIconSet {
       _pick(PhosphorRegular.slidersHorizontal, Icons.tune_outlined);
   IconData get navSettingsActive =>
       _pick(PhosphorFill.slidersHorizontal, Icons.tune_rounded);
+
+  // ---- Friends and accounts ------------------------------------------------
+
+  static const _phR = 'PhosphorRegular';
+  static const _phF = 'PhosphorFill';
+  static const _phPkg = 'phosphor_flutter';
+  static const _users = IconData(0xe4d6, fontFamily: _phR, fontPackage: _phPkg);
+  static const _usersFill = IconData(
+    0xe4d6,
+    fontFamily: _phF,
+    fontPackage: _phPkg,
+  );
+  static const _userPlus = IconData(
+    0xe4d0,
+    fontFamily: _phR,
+    fontPackage: _phPkg,
+  );
+  static const _qr = IconData(0xe3e6, fontFamily: _phR, fontPackage: _phPkg);
+  static const _link = IconData(0xe2e2, fontFamily: _phR, fontPackage: _phPkg);
+  static const _prohibit = IconData(
+    0xe3de,
+    fontFamily: _phR,
+    fontPackage: _phPkg,
+  );
+  static const _flag = IconData(0xe244, fontFamily: _phR, fontPackage: _phPkg);
+  static const _bellSlash = IconData(
+    0xe0d4,
+    fontFamily: _phR,
+    fontPackage: _phPkg,
+  );
+  static const _signOut = IconData(
+    0xe42a,
+    fontFamily: _phR,
+    fontPackage: _phPkg,
+  );
+
+  IconData get friends => _pick(_users, Icons.people_outline_rounded);
+  IconData get friendsFilled => _pick(_usersFill, Icons.people_rounded);
+  IconData get addFriend => _pick(_userPlus, Icons.person_add_alt_rounded);
+  IconData get qrCode => _pick(_qr, Icons.qr_code_rounded);
+  IconData get link => _pick(_link, Icons.link_rounded);
+  IconData get block => _pick(_prohibit, Icons.block);
+  IconData get report => _pick(_flag, Icons.outlined_flag_rounded);
+  IconData get mute => _pick(_bellSlash, Icons.notifications_off_outlined);
+  IconData get signOut => _pick(_signOut, Icons.logout_rounded);
 }
 
 /// Publishes the active [AppIconSet] to the tree; rebuilds icons when the

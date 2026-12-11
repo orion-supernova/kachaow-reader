@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../theme/app_icons.dart';
 import '../theme/ka_theme.dart';
@@ -334,6 +335,13 @@ class KaListRow extends StatelessWidget {
 /// dotted leader running to the [folio] (a page, a percentage, a count)
 /// at the trailing edge, and an optional italic [subtitle] under it. For
 /// search results, contents and anything a reader scans down a column.
+///
+/// In a list with a position (a book's contents), give every row
+/// [current]: the rows keep a narrow margin, and the current one hangs the
+/// pivot dot there with [currentLabel] ("You're here") in small capitals
+/// under its title. No tint, no rounded card. [depth] indents a nested
+/// entry and sets it smaller and quieter; [trailing] sits after the folio
+/// (a small action such as delete or a recap).
 class KaIndexRow extends StatelessWidget {
   const KaIndexRow({
     super.key,
@@ -343,6 +351,13 @@ class KaIndexRow extends StatelessWidget {
     this.leading,
     this.onTap,
     this.semanticLabel,
+    this.current,
+    this.currentLabel,
+    this.depth = 0,
+    this.trailing,
+    this.dense = false,
+    this.titleMaxLines,
+    this.titleStyle,
   });
 
   final String title;
@@ -352,50 +367,112 @@ class KaIndexRow extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticLabel;
 
+  /// Null: no position in this list. True: the entry being read.
+  final bool? current;
+
+  /// Shown under the current entry's title, in small capitals.
+  final String? currentLabel;
+
+  /// Nesting level (0 = a chapter, 1+ = headings inside it).
+  final int depth;
+  final Widget? trailing;
+
+  /// Tighter vertical spacing, for long lists with fixed row heights.
+  final bool dense;
+  final int? titleMaxLines;
+
+  /// In place of the serif (a passage quoted in the book's own face).
+  final TextStyle? titleStyle;
+
+  /// The margin a positioned list keeps for the dot.
+  static const double margin = KaSpace.l + 2;
+
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final here = current ?? false;
+    final nested = depth > 0;
+    final base =
+        titleStyle ??
+        ka.serif(size: nested ? 15 : 17, color: nested ? ka.inkMuted : ka.ink);
+    final style = base.copyWith(
+      height: 1.3,
+      color: here ? ka.ink : base.color,
+      fontWeight: here ? FontWeight.w600 : base.fontWeight,
+    );
     final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: KaSpace.m),
+      padding: EdgeInsets.symmetric(vertical: dense ? KaSpace.s : KaSpace.m),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (current != null)
+            SizedBox(
+              width: margin,
+              child: here
+                  ? const Padding(
+                      padding: EdgeInsets.only(top: KaSpace.s),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: KaPivotDot(size: KaRules.dot),
+                      ),
+                    )
+                  : null,
+            ),
+          if (nested) SizedBox(width: KaSpace.l * depth),
           if (leading != null) ...[leading!, const SizedBox(width: KaSpace.l)],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: ka.serif(size: 17).copyWith(height: 1.3),
-                      ),
-                    ),
-                    if (folio != null) ...[
-                      const Expanded(child: _Leader()),
-                      Text(
-                        folio!,
-                        style: ka.tabular(
-                          ka.serif(size: 15, color: ka.inkMuted),
+                _IndexLine(
+                  title: Text(
+                    title,
+                    maxLines: titleMaxLines,
+                    overflow: titleMaxLines == null
+                        ? null
+                        : TextOverflow.ellipsis,
+                    style: style,
+                  ),
+                  leader: folio == null ? null : const _Leader(),
+                  folio: folio == null
+                      ? null
+                      : Text(
+                          folio!,
+                          style: ka.tabular(
+                            ka.serif(
+                              size: nested ? 13.5 : 15,
+                              color: here ? ka.ink : ka.inkMuted,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
                 ),
-                if (subtitle != null && subtitle!.trim().isNotEmpty)
+                if (here && currentLabel != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: KaSpace.xxs),
+                    child: KaSmallCaps(
+                      currentLabel!,
+                      size: 11.5,
+                      color: ka.accent,
+                      maxLines: 1,
+                    ),
+                  )
+                else if (subtitle != null && subtitle!.trim().isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: KaSpace.xxs),
                     child: Text(
                       subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: ka.marginNote.copyWith(fontSize: 13.5),
                     ),
                   ),
               ],
             ),
           ),
+          if (trailing != null) ...[
+            const SizedBox(width: KaSpace.s),
+            trailing!,
+          ],
         ],
       ),
     );
@@ -403,8 +480,9 @@ class KaIndexRow extends StatelessWidget {
         ? row
         : Semantics(
             label: semanticLabel,
-            excludeSemantics: true,
+            excludeSemantics: trailing == null,
             button: onTap != null,
+            selected: here ? true : null,
             child: row,
           );
     if (onTap == null) return labelled;
@@ -415,6 +493,136 @@ class KaIndexRow extends StatelessWidget {
       child: labelled,
     );
   }
+}
+
+/// An index line: the title takes the room it needs (up to all but the
+/// folio and a short leader), the folio sits at the far edge and the
+/// dotted leader fills what is left between them, all on the title's last
+/// line.
+class _IndexLine extends MultiChildRenderObjectWidget {
+  _IndexLine({required Widget title, Widget? leader, Widget? folio})
+    : super(children: [title, ?leader, ?folio]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderIndexLine(Directionality.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderIndexLine r) =>
+      r.textDirection = Directionality.of(context);
+}
+
+class _IndexLineData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderIndexLine extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _IndexLineData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _IndexLineData> {
+  _RenderIndexLine(this._textDirection);
+
+  /// The shortest leader worth drawing.
+  static const double _minLeader = KaSpace.xxl;
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection v) {
+    if (v == _textDirection) return;
+    _textDirection = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _IndexLineData) {
+      child.parentData = _IndexLineData();
+    }
+  }
+
+  List<RenderBox> get _kids => getChildrenAsList();
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _kids.first.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final k = _kids;
+    var w = k.first.getMaxIntrinsicWidth(height);
+    if (k.length == 3) w += _minLeader + k[2].getMaxIntrinsicWidth(height);
+    return w;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _kids.fold(0, (h, c) => math.max(h, c.getMinIntrinsicHeight(width)));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _kids.fold(0, (h, c) => math.max(h, c.getMaxIntrinsicHeight(width)));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _layout(constraints, dry: true);
+
+  @override
+  void performLayout() => size = _layout(constraints, dry: false);
+
+  Size _layout(BoxConstraints constraints, {required bool dry}) {
+    final k = _kids;
+    final maxW = constraints.maxWidth;
+    final title = k.first;
+    final folio = k.length == 3 ? k[2] : null;
+    final leader = k.length == 3 ? k[1] : null;
+    Size measure(RenderBox c, BoxConstraints bc) {
+      if (dry) return c.getDryLayout(bc);
+      c.layout(bc, parentUsesSize: true);
+      return c.size;
+    }
+
+    final folioSize = folio == null
+        ? Size.zero
+        : measure(folio, BoxConstraints(maxWidth: maxW));
+    final reserve = folio == null ? 0.0 : folioSize.width + _minLeader;
+    final titleSize = measure(
+      title,
+      BoxConstraints(maxWidth: math.max(0, maxW - reserve)),
+    );
+    final h = math.max(titleSize.height, folioSize.height);
+    final w = maxW.isFinite ? maxW : titleSize.width + reserve;
+    if (leader != null) {
+      final lw = math.max(0.0, w - titleSize.width - folioSize.width);
+      final leaderSize = measure(leader, BoxConstraints.tightFor(width: lw));
+      if (!dry) {
+        final rtl = _textDirection == TextDirection.rtl;
+        double x(double left, double width) => rtl ? w - left - width : left;
+        (title.parentData! as _IndexLineData).offset = Offset(
+          x(0, titleSize.width),
+          h - titleSize.height,
+        );
+        (leader.parentData! as _IndexLineData).offset = Offset(
+          x(titleSize.width, lw),
+          h - leaderSize.height,
+        );
+        (folio!.parentData! as _IndexLineData).offset = Offset(
+          x(w - folioSize.width, folioSize.width),
+          h - folioSize.height,
+        );
+      }
+    } else if (!dry) {
+      (title.parentData! as _IndexLineData).offset = Offset(
+        _textDirection == TextDirection.rtl ? w - titleSize.width : 0,
+        0,
+      );
+    }
+    return constraints.constrain(Size(w, h));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
 
 /// The dotted leader between an index entry and its folio.
