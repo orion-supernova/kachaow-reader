@@ -31,6 +31,7 @@ final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleD
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "takePending":
+      pending.append(contentsOf: Self.sweepSharedLinks())
       result(pending)
       pending.removeAll()
     default:
@@ -52,6 +53,15 @@ final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleD
     receive(URLContexts.map { $0.url })
   }
 
+  /// Links shared through the share extension while iOS didn't let it
+  /// open the app wait in the App Group; take them whenever we're back.
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    let links = Self.sweepSharedLinks()
+    if links.isEmpty { return }
+    pending.append(contentsOf: links)
+    channel?.invokeMethod("filesAvailable", arguments: nil)
+  }
+
   // MARK: - Application delegate fallback
 
   func application(
@@ -65,6 +75,15 @@ final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleD
 
   /// Takes the file URLs among [urls] (others belong to other plugins).
   private func receive(_ urls: [URL]) -> Bool {
+    // kachaow://import — the share extension saved a link for us.
+    if urls.contains(where: { $0.scheme?.lowercased() == Self.scheme }) {
+      let links = Self.sweepSharedLinks()
+      if !links.isEmpty {
+        pending.append(contentsOf: links)
+        channel?.invokeMethod("filesAvailable", arguments: nil)
+      }
+      if !urls.contains(where: { $0.isFileURL }) { return true }
+    }
     let files = urls.filter { $0.isFileURL }
     if files.isEmpty { return false }
     copyQueue.async { [weak self] in
@@ -76,6 +95,46 @@ final class IncomingFilesPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleD
       }
     }
     return true
+  }
+
+  // MARK: - Shared links (ios/ShareExtension)
+
+  static let scheme = "kachaow"
+  static let appGroup = "group.com.walhallaa.kachaowReader.v02"
+
+  /// Moves every link the share extension left in the App Group into its
+  /// own temp folder, like a received file (`shared.weblink`, which Dart
+  /// imports as a web article), and returns the queue entries.
+  static func sweepSharedLinks() -> [[String: Any]] {
+    let fm = FileManager.default
+    guard
+      let root = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+    else { return [] }
+    let dir = root.appendingPathComponent("SharedLinks", isDirectory: true)
+    guard
+      let files = try? fm.contentsOfDirectory(
+        at: dir, includingPropertiesForKeys: [.creationDateKey])
+    else { return [] }
+    let links = files.filter { $0.pathExtension == "weblink" }.sorted {
+      let a = (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+      let b = (try? $1.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+      return a < b
+    }
+    var entries: [[String: Any]] = []
+    for link in links {
+      let folder = fm.temporaryDirectory
+        .appendingPathComponent("Incoming", isDirectory: true)
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+      let dest = folder.appendingPathComponent("shared.weblink")
+      do {
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fm.moveItem(at: link, to: dest)
+        entries.append(["name": "shared.weblink", "path": dest.path])
+      } catch {
+        try? fm.removeItem(at: link)
+      }
+    }
+    return entries
   }
 
   /// Copies [url] into a fresh temp folder. Returns `{name, path}`, with

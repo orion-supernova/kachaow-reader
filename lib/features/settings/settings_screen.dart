@@ -23,6 +23,7 @@ import '../../providers.dart';
 import '../goals/goal_wheel_picker.dart';
 import '../onboarding/goal_reminders.dart';
 import '../onboarding/onboarding_settings.dart';
+import '../highlights_export/export_settings_screen.dart';
 import '../pro/pro_actions.dart';
 import '../pro/pro_badge.dart';
 import '../pro/pro_config.dart';
@@ -1591,6 +1592,14 @@ class _SettingsCategoryScreenState
   List<Widget> _aboutRows(AppLocalizations l10n) {
     return [
       SettingValueRow(label: l10n.uiVersion, value: kAppVersion),
+      SettingNavRow(
+        key: const ValueKey('settings-highlights-export'),
+        label: l10n.hxSettingsRow,
+        description: l10n.hxSettingsRowDesc,
+        onTap: () => Navigator.of(context).push(
+          KaPageRoute<void>(builder: (_) => const ExportSettingsScreen()),
+        ),
+      ),
       SettingNavRow(
         key: const ValueKey('settings-contact-us'),
         label: l10n.contactUs,

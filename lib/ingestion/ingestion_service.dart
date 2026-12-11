@@ -22,6 +22,8 @@ import 'extractors/pdf/pdf_import.dart';
 import 'extractors/pdf_extractor.dart';
 import 'extractors/rtf_extractor.dart';
 import 'extractors/txt_extractor.dart';
+import 'extractors/web/web_bundle.dart' show kWebArticleFormat;
+import 'extractors/web/web_extractor.dart';
 import 'tokenizer/tokenizer.dart';
 
 /// Everything the import flow needs to preview and commit a book.
@@ -37,6 +39,7 @@ class IngestionResult {
     this.language,
     this.publisher,
     this.description,
+    this.sourceUrl,
     this.figures = const [],
   });
 
@@ -60,6 +63,9 @@ class IngestionResult {
   final String? language;
   final String? publisher;
   final String? description;
+
+  /// The web page a saved article came from; null for files.
+  final String? sourceUrl;
 
   TokenizedBook get book => TokenizedBook(tokens: tokens);
 }
@@ -97,6 +103,8 @@ class IngestionService {
     'azw3': () => const MobiExtractor(),
     'prc': () => const MobiExtractor(),
     'pdb': () => const MobiExtractor(),
+    // A fetched web article (see WebBundle); never offered in the picker.
+    kWebArticleFormat: () => const WebArticleExtractor(),
   };
 
   static void registerExtractor(
@@ -235,6 +243,7 @@ IngestionResult processExtraction({
     language: extraction.language,
     publisher: extraction.publisher,
     description: extraction.description,
+    sourceUrl: extraction.sourceUrl,
     figures: figures,
   );
 }

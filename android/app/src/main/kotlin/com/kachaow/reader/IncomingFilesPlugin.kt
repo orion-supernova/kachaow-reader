@@ -136,6 +136,38 @@ object IncomingFiles {
     }
 
     /**
+     * Shared text ([Intent.EXTRA_TEXT], e.g. a page's link from a browser's
+     * share sheet), or null. Capped: a link never needs more.
+     */
+    fun sharedTextOf(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_SEND) return null
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+        val combined = listOfNotNull(subject, text).joinToString("\n").trim()
+        return combined.take(8192).ifBlank { null }
+    }
+
+    /**
+     * Queues shared [text] as a `.weblink` file (see
+     * `kSharedLinkExtension` in incoming_files.dart), which Dart imports
+     * as a web article. Blocking; call it off the main thread.
+     */
+    fun stageText(context: Context, text: String) {
+        val root = root(context)
+        val batch = "${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
+        val staging = File(root, "$STAGING$batch")
+        val entry = File(staging, "0").apply { mkdirs() }
+        try {
+            File(entry, "shared.weblink").writeText(text)
+        } catch (_: Exception) {
+            staging.deleteRecursively()
+            return
+        }
+        if (!staging.renameTo(File(root, batch))) staging.deleteRecursively()
+    }
+
+    /**
      * Copies [uris] into a new batch of the queue. Blocking: call it off the
      * main thread, while the caller still holds the read grant.
      */

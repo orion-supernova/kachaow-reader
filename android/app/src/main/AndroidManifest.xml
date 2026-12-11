@@ -169,9 +169,8 @@
                 <data android:pathPattern=".*\\..*\\..*\\.rtf"/>
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.rtf"/>
             </intent-filter>
-            <!-- Share sheet. text/plain and text/html are left out: those
-                 also carry plain shared text (links, quotes), and Ka-Chaow
-                 shouldn't show up for every one. A .txt still opens via
+            <!-- Share sheet for files. text/plain has its own filter below
+                 (shared links); text/html is left out. A .txt still opens via
                  "Open with" above. octet-stream catches e-books that file
                  managers can't type; anything unreadable gets a friendly
                  "can't open this" in the app. -->
@@ -201,6 +200,14 @@
                 <data android:mimeType="application/x-mobi8-ebook"/>
                 <data android:mimeType="application/vnd.palm"/>
                 <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <!-- Web pages from a browser's share sheet ("Share → Ka-Chaow"):
+                 the link arrives as text and is imported as an article.
+                 Text without a link gets a friendly note in the app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
         <!-- flutter_local_notifications: deliver the scheduled reminder and

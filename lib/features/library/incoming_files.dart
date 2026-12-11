@@ -14,6 +14,8 @@ import '../../core/theme/ka_toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../reader/reader_screen.dart';
+import '../web_import/web_import_flow.dart';
+import '../web_import/web_link.dart';
 import 'import_flow.dart';
 import 'import_service.dart';
 
@@ -37,7 +39,15 @@ class IncomingFile {
   }
 
   bool get isSupported => kSupportedExtensions.contains(extension);
+
+  /// Text shared from another app (a browser's "Share" on a page): the
+  /// native side saves it as a small `.weblink` file holding the text.
+  bool get isSharedLink => extension == kSharedLinkExtension;
 }
+
+/// Extension of the text files the native side writes for shared links
+/// (ios/ShareExtension, android/…/IncomingFilesPlugin.kt).
+const String kSharedLinkExtension = 'weblink';
 
 /// The native side of incoming files: a queue the app drains once it is
 /// ready, plus a nudge whenever new files arrive.
@@ -181,8 +191,17 @@ class _IncomingFilesListenerState extends ConsumerState<IncomingFilesListener> {
     }
   }
 
-  Future<void> _importCopies(List<IncomingFile> files) async {
+  Future<void> _importCopies(List<IncomingFile> allFiles) async {
     final l10n = AppLocalizations.of(context)!;
+    // Shared links (a page from the browser's share sheet) arrive as small
+    // text files; they go through the web article import instead.
+    final links = allFiles.where((f) => f.isSharedLink).toList();
+    final files = allFiles.where((f) => !f.isSharedLink).toList();
+    if (links.isNotEmpty) {
+      await _importLinks(links);
+      if (files.isEmpty || !mounted) return;
+    }
+
     final unreadable = files.where((f) => f.path == null).toList();
     final unsupported = files
         .where((f) => f.path != null && !f.isSupported)
@@ -227,6 +246,34 @@ class _IncomingFilesListenerState extends ConsumerState<IncomingFilesListener> {
     } else {
       await importPickedBatch(context, ref, picked);
       if (problem != null && mounted) _toast(problem);
+    }
+  }
+
+  Future<void> _importLinks(List<IncomingFile> links) async {
+    final l10n = AppLocalizations.of(context)!;
+    final urls = <Uri>[];
+    for (final f in links) {
+      if (f.path == null) continue;
+      try {
+        final url = findWebLink(await File(f.path!).readAsString());
+        if (url != null && !urls.contains(url)) urls.add(url);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (urls.isEmpty) {
+      _toast(l10n.webSharedNoLink);
+      return;
+    }
+    ref.read(homeTabProvider.notifier).select(HomeTab.library);
+    for (final url in urls) {
+      if (!mounted) return;
+      final id = await importWebLink(
+        context,
+        ref,
+        url,
+        openExistingInReader: false,
+      );
+      if (id != null && mounted && urls.length == 1) await _openInReader(id);
     }
   }
 

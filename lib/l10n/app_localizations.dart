@@ -7336,6 +7336,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kokoro is demanding and runs slowly on many phones. We’ll check yours as soon as it downloads.'**
   String get vinfraKokoroHeadsUpBody;
+
+  /// Notebook export menu: share highlights as plain text (for Notes and similar apps).
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get hxShareText;
+
+  /// Notebook export menu: export highlights as a CSV spreadsheet file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as CSV'**
+  String get hxCsv;
+
+  /// Notebook export menu: write a Markdown note into the user's Obsidian folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Obsidian'**
+  String get hxObsidian;
+
+  /// Notebook export menu: send highlights to the user's Readwise account.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to Readwise'**
+  String get hxReadwise;
+
+  /// Label before a highlight's note in the plain-text export ("Note: …").
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get hxNotePrefix;
+
+  /// Author line in the plain-text export.
+  ///
+  /// In en, this message translates to:
+  /// **'by {author}'**
+  String hxByAuthor(String author);
+
+  /// Toast after the Obsidian note was written; folder is the chosen folder's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {folder}'**
+  String hxObsidianSaved(String folder);
+
+  /// Toast when the remembered Obsidian folder was moved, deleted or its permission revoked.
+  ///
+  /// In en, this message translates to:
+  /// **'That folder can\'t be reached anymore. Choose it again.'**
+  String get hxObsidianLost;
+
+  /// Toast when writing the Obsidian note failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The note couldn\'t be saved. Try again.'**
+  String get hxObsidianFailed;
+
+  /// Progress card while highlights upload to Readwise.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to Readwise…'**
+  String get hxSending;
+
+  /// Toast after highlights were sent to Readwise.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 highlight sent to Readwise} other{{count} highlights sent to Readwise}}'**
+  String hxReadwiseSent(int count);
+
+  /// Toast when every highlight was already sent and nothing changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise already has all of these'**
+  String get hxReadwiseUpToDate;
+
+  /// Toast when no Readwise token is saved; has a Connect action.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Readwise first to send highlights'**
+  String get hxReadwiseNotConnected;
+
+  /// Toast when the saved Readwise token was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise didn\'t accept your token. Check it in Settings.'**
+  String get hxReadwiseBadToken;
+
+  /// Toast when Readwise rate-limits the upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise is busy right now. Try again in a minute.'**
+  String get hxReadwiseRateLimited;
+
+  /// Toast when an export needs the internet and there is none.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Try again when you\'re online.'**
+  String get hxOffline;
+
+  /// Toast for an unexpected Readwise error.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise couldn\'t take the highlights just now. Try again later.'**
+  String get hxReadwiseServer;
+
+  /// Button / toast action to connect Readwise.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get hxConnect;
+
+  /// Settings row that opens the highlights export settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights export'**
+  String get hxSettingsRow;
+
+  /// Description under the highlights export settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise and Obsidian'**
+  String get hxSettingsRowDesc;
+
+  /// Title of the highlights export settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights export'**
+  String get hxSettingsTitle;
+
+  /// Intro line of the highlights export settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your highlights and notes to the apps you keep them in.'**
+  String get hxSettingsIntro;
+
+  /// Readwise section: label of the connection status row.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get hxReadwiseStatus;
+
+  /// Readwise status: a token is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get hxReadwiseConnected;
+
+  /// Readwise status: no token saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get hxReadwiseNotConnectedShort;
+
+  /// Row / dialog title to paste a Readwise access token.
+  ///
+  /// In en, this message translates to:
+  /// **'Add access token'**
+  String get hxReadwiseAddToken;
+
+  /// Hint in the Readwise token field.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste your token'**
+  String get hxReadwiseTokenHint;
+
+  /// Row that opens the Readwise access token page.
+  ///
+  /// In en, this message translates to:
+  /// **'Get your token'**
+  String get hxReadwiseGetToken;
+
+  /// Footer of the Readwise section.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token is on readwise.io/access_token. It\'s kept in this device\'s keychain, and each highlight is sent only once unless you change it.'**
+  String get hxReadwiseHelp;
+
+  /// Progress card while the Readwise token is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your token…'**
+  String get hxReadwiseVerifying;
+
+  /// Toast after a valid Readwise token was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise connected'**
+  String get hxReadwiseTokenSaved;
+
+  /// Toast when the pasted Readwise token was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'That token didn\'t work. Copy it again from Readwise.'**
+  String get hxReadwiseTokenInvalid;
+
+  /// Toast when the keychain refused to store the token.
+  ///
+  /// In en, this message translates to:
+  /// **'The token couldn\'t be saved on this device.'**
+  String get hxReadwiseSaveFailed;
+
+  /// Row that removes the saved Readwise token.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get hxReadwiseDisconnect;
+
+  /// Toast after the Readwise token was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Readwise disconnected'**
+  String get hxReadwiseDisconnected;
+
+  /// Obsidian section: the export folder row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get hxObsidianFolder;
+
+  /// Obsidian folder value when none is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen'**
+  String get hxObsidianNoFolderSet;
+
+  /// Row that opens the folder picker for Obsidian exports.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get hxObsidianChoose;
+
+  /// Row showing the chosen Obsidian folder; tapping changes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get hxObsidianChange;
+
+  /// Row that forgets the Obsidian export folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget folder'**
+  String get hxObsidianForget;
+
+  /// Footer of the Obsidian section.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your vault or a folder inside it. Each book becomes one note, updated every time you export it.'**
+  String get hxObsidianHelp;
+
+  /// Footer of the Obsidian section where folders can't be remembered.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device the note is shared as a Markdown file. Save it into your vault from the share sheet.'**
+  String get hxObsidianUnsupported;
+
+  /// Obsidian folder value where the note is shared as a file instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Share sheet'**
+  String get hxObsidianShareFallback;
+
+  /// Import menu: pick a book file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get webImportChooseFile;
+
+  /// Import menu: add an article from a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a web article'**
+  String get webImportAddLink;
+
+  /// Title of the paste-a-link dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a web article'**
+  String get webLinkDialogTitle;
+
+  /// Hint in the link field.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link'**
+  String get webLinkDialogHint;
+
+  /// Confirm button of the link dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get webLinkDialogAction;
+
+  /// Toast when the pasted text has no link.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn’t look like a web link.'**
+  String get webLinkInvalid;
+
+  /// Toast when shared text has no link.
+  ///
+  /// In en, this message translates to:
+  /// **'There was no web link in what you shared.'**
+  String get webSharedNoLink;
+
+  /// Progress while downloading a web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching the article…'**
+  String get webFetching;
+
+  /// Progress while downloading pictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving pictures ({done} of {total})…'**
+  String webSavingPictures(int done, int total);
+
+  /// Network failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t reach the page. Check your connection and try again.'**
+  String get webErrOffline;
+
+  /// HTTP 404.
+  ///
+  /// In en, this message translates to:
+  /// **'That page doesn’t exist anymore.'**
+  String get webErrNotFound;
+
+  /// HTTP 401/403/429.
+  ///
+  /// In en, this message translates to:
+  /// **'This site doesn’t let apps read its pages.'**
+  String get webErrBlocked;
+
+  /// HTTP 5xx.
+  ///
+  /// In en, this message translates to:
+  /// **'The site is having trouble right now. Try again in a little while.'**
+  String get webErrServer;
+
+  /// Page over the size cap.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is too large to add.'**
+  String get webErrTooLarge;
+
+  /// Link to an unsupported file type.
+  ///
+  /// In en, this message translates to:
+  /// **'This link isn’t an article or a book Ka-Chaow can open.'**
+  String get webErrUnsupported;
+
+  /// No article text found.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t find an article on this page.'**
+  String get webErrNotArticle;
+
+  /// Paywalled page.
+  ///
+  /// In en, this message translates to:
+  /// **'This article looks like it’s for subscribers only, so there wasn’t enough text to add.'**
+  String get webErrPaywall;
+
+  /// Script-built page.
+  ///
+  /// In en, this message translates to:
+  /// **'This page builds its text inside the browser, so Ka-Chaow can’t read it. Saving it as a PDF and adding that works instead.'**
+  String get webErrJavascript;
+
+  /// Book details: where a web article came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get webSourceLabel;
+
+  /// Book details: open the article in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open original'**
+  String get webOpenOriginal;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

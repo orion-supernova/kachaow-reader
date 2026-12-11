@@ -1,0 +1,3 @@
+// Version numbers must match the app's: take them from Flutter's generated
+// config (FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER), like Runner does.
+#include? "../Flutter/Generated.xcconfig"
