@@ -43,6 +43,7 @@ String describe(RawBlock b) {
     BlockKind.heading => 'H${b.level ?? 1}',
     BlockKind.paragraph => 'P',
     BlockKind.line => 'L',
+    BlockKind.figure => 'F',
   };
   return '$kind${flags.isEmpty ? '' : '[$flags]'} ${b.text}';
 }

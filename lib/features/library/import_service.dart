@@ -11,6 +11,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/constants.dart';
 import '../../data/db/app_database.dart';
+import '../../data/repositories/token_cache_store.dart';
 import '../../ingestion/extractors/extractor.dart';
 import '../../ingestion/extractors/pdf/pdf_import.dart' show PdfImportProgress;
 import '../../ingestion/ingestion_service.dart';
@@ -275,6 +276,7 @@ class ImportService {
     File? newCover;
     try {
       await cache.write(stagingId, result.tokens);
+      await _writeFigures(cache, stagingId, result);
 
       var coverBytes = result.coverBytes;
       if (coverBytes == null && format == 'pdf' && !kIsWeb) {
@@ -380,6 +382,7 @@ class ImportService {
     File? coverFile;
     try {
       await cache.write(id, result.tokens);
+      await _writeFigures(cache, id, result);
 
       // Cover: embedded (EPUB) if present, else a rendered PDF page-1
       // thumbnail. Both run on the main isolate; failures fall back to a
@@ -434,6 +437,26 @@ class ImportService {
         if (await coverFile?.exists() ?? false) await coverFile!.delete();
       } catch (_) {}
       rethrow;
+    }
+  }
+
+  /// Stores the book's illustrations beside its tokens. Pictures are an
+  /// extra: if they can't be written the book still imports, text intact,
+  /// and simply reads without them.
+  Future<void> _writeFigures(
+    TokenCacheStore cache,
+    String id,
+    IngestionResult result,
+  ) async {
+    // No pictures, nothing to write (a replace's promote drops the old
+    // book's pack by itself).
+    if (kIsWeb || result.figures.isEmpty) return;
+    try {
+      await cache.writeFigures(id, result.figures);
+    } catch (_) {
+      try {
+        await (await cache.figuresFileFor(id)).delete();
+      } catch (_) {}
     }
   }
 

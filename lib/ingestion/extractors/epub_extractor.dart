@@ -12,6 +12,7 @@ import 'extractor.dart';
 import 'html/css.dart';
 import 'html/text_hygiene.dart';
 import 'html_blocks.dart';
+import 'image_info.dart';
 import 'raw_block.dart';
 import 'txt_extractor.dart' show titleFromFileName;
 
@@ -53,13 +54,21 @@ class EpubExtractor implements Extractor {
     }
 
     final toc = pkg.readToc(archive);
-    var book = _readSpine(archive, pkg, toc, strict: true);
-    if (book.blocks.isEmpty) {
+    final coverPath = _coverPath(archive, pkg);
+    final pictures = _FigureResolver(archive, coverPath: coverPath);
+    var book = _readSpine(archive, pkg, toc, pictures, strict: true);
+    if (!book.blocks.any((b) => !b.isFigure)) {
       // Nothing but front matter / non-linear items: keep what there is
       // (a title page may be the only text in a picture book).
-      book = _readSpine(archive, pkg, toc, strict: false);
+      book = _readSpine(
+        archive,
+        pkg,
+        toc,
+        _FigureResolver(archive, coverPath: coverPath),
+        strict: false,
+      );
     }
-    if (book.blocks.isEmpty) {
+    if (!book.blocks.any((b) => !b.isFigure)) {
       throw const ExtractionException(ImportIssueCode.epubNoText);
     }
 
@@ -68,7 +77,7 @@ class EpubExtractor implements Extractor {
       blocks: book.blocks,
       title: meta.title ?? book.fallbackTitle ?? titleFromFileName(fileName),
       author: meta.author ?? '',
-      coverBytes: _coverBytes(archive, pkg),
+      coverBytes: _coverBytes(archive, coverPath),
       language: meta.language,
       publisher: meta.publisher,
       description: meta.description,
@@ -82,7 +91,8 @@ class EpubExtractor implements Extractor {
   _SpineRead _readSpine(
     EpubArchive archive,
     OpfPackage pkg,
-    List<TocEntry> toc, {
+    List<TocEntry> toc,
+    _FigureResolver pictures, {
     required bool strict,
   }) {
     final frontMatter = strict
@@ -115,6 +125,7 @@ class EpubExtractor implements Extractor {
         loadStylesheet: (href) => loadSheet(dir, href),
         fixedLayout: fixedLayout,
         skipFrontMatter: strict,
+        collectFigures: true,
       );
       fallbackTitle ??= conversion.firstHeading;
       if (conversion.blocks.isEmpty) return;
@@ -125,6 +136,15 @@ class EpubExtractor implements Extractor {
         if (_isContentsPage(conversion)) return;
       }
       if (conversion.fragmentary) fragmentary = true;
+      // Pictures resolve against their own document's folder. Replaced in
+      // place: block indices (the TOC's anchors) must not move.
+      final blocks = conversion.blocks;
+      for (var i = 0; i < blocks.length; i++) {
+        final f = blocks[i].figure;
+        if (f != null) {
+          blocks[i] = RawBlock.figureBlock(pictures.resolve(dir, f));
+        }
+      }
       docs.add(SpineDocument(item.path, conversion));
     }
 
@@ -158,7 +178,9 @@ class EpubExtractor implements Extractor {
       }
     }
 
-    final blocks = normalizeHeadingLevels(applyTocHeadings(docs, toc));
+    final blocks = normalizeHeadingLevels(applyTocHeadings(docs, toc))
+      // Pictures that could not be found or read, decorations, the cover.
+      ..removeWhere((b) => b.isFigure && b.figure?.bytes == null);
     return _SpineRead(blocks, fragmentary, fallbackTitle);
   }
 
@@ -184,7 +206,9 @@ class EpubExtractor implements Extractor {
   // -------------------------------------------------------------------------
   // Cover
 
-  Uint8List? _coverBytes(EpubArchive archive, OpfPackage pkg) {
+  /// The archive path of the cover image, if the book declares or
+  /// plainly names one.
+  String? _coverPath(EpubArchive archive, OpfPackage pkg) {
     String? path = pkg.coverId == null ? null : pkg.manifest[pkg.coverId]?.path;
     if (path != null && !(pkg.manifest[pkg.coverId]?.isImage ?? false)) {
       path = null;
@@ -206,16 +230,17 @@ class EpubExtractor implements Extractor {
         if (source == null) continue;
         final doc = html_parser.parse(prepareMarkup(source));
         for (final el in doc.querySelectorAll('img, image')) {
-          final src =
-              el.attributes['src'] ??
-              el.attributes['xlink:href'] ??
-              el.attributes['href'];
+          final src = imageSource(el);
           if (src == null) continue;
           path = archive.resolve(EpubArchive.dirOf(page), src);
           if (path != null) break;
         }
       }
     }
+    return path == null ? null : archive.find(path);
+  }
+
+  Uint8List? _coverBytes(EpubArchive archive, String? path) {
     if (path == null) return null;
     final bytes = archive.bytes(path);
     if (bytes == null) return null;
@@ -296,6 +321,67 @@ class EpubExtractor implements Extractor {
   @visibleForTesting
   static String resolveEpubHref(String baseDir, String href) =>
       EpubArchive.resolveHref(baseDir, href);
+}
+
+/// Turns the pictures the HTML walker found into stored-ready images:
+/// resolves each source against its document, reads and sizes it, and
+/// leaves out what isn't an illustration — decorations under
+/// [kMinFigurePixels], unreadable or vector images, and the cover (it is
+/// already the book's cover). Each file is read once however often the
+/// book shows it, and the whole book stays within a storage budget.
+class _FigureResolver {
+  _FigureResolver(this.archive, {this.coverPath});
+
+  final EpubArchive archive;
+  final String? coverPath;
+  final Map<String, SizedImage?> _cache = {};
+  int _bytes = 0;
+  int _count = 0;
+
+  /// Room for illustrated books (art books run to a few hundred MB) while
+  /// a pathological file can't fill the device.
+  static const int maxTotalBytes = 300 << 20;
+  static const int maxFigures = 4000;
+  static const int maxImageBytes = 40 << 20;
+
+  /// [figure] with bytes and size, or unchanged (no bytes) when it is to
+  /// be left out.
+  RawFigure resolve(String docDir, RawFigure figure) {
+    final path = archive.resolve(docDir, figure.src);
+    if (path == null) return figure;
+    if (coverPath != null && path.toLowerCase() == coverPath!.toLowerCase()) {
+      return figure;
+    }
+    final known = _cache.containsKey(path);
+    final image = known ? _cache[path] : _cache[path] = _load(path);
+    if (image == null) return figure;
+    if (!known) {
+      if (_count >= maxFigures || _bytes + image.bytes.length > maxTotalBytes) {
+        _cache[path] = null;
+        return figure;
+      }
+      _count++;
+      _bytes += image.bytes.length;
+    }
+    return figure.copyWith(
+      bytes: image.bytes,
+      width: image.width,
+      height: image.height,
+    );
+  }
+
+  SizedImage? _load(String path) {
+    final bytes = archive.bytes(path);
+    if (bytes == null || bytes.length < 64 || bytes.length > maxImageBytes) {
+      return null;
+    }
+    final image = normalizeImage(bytes);
+    if (image == null) return null;
+    if (image.width < kMinFigurePixels || image.height < kMinFigurePixels) {
+      return null;
+    }
+    return image;
+  }
 }
 
 class _SpineRead {

@@ -15,6 +15,7 @@ import 'annotations/annotation_painting.dart';
 import 'book_paragraph.dart';
 import 'book_scroll_kit.dart';
 import 'book_typography.dart';
+import 'figures/book_figures.dart';
 import 'paged/book_layout.dart';
 import 'reader_context.dart';
 
@@ -65,9 +66,14 @@ class GuidedBookView extends ConsumerStatefulWidget {
     this.initialOffset,
     this.onScrollState,
     this.headerVisible = true,
+    this.figures,
   });
 
   final RsvpController controller;
+
+  /// The book's illustrations, set between paragraphs as Read · Scroll
+  /// sets them (the guided cursor only ever walks the words).
+  final BookFigures? figures;
 
   /// Optional bridge exposing scroll-to-reading + on-screen state to the host.
   final BookViewController? bookController;
@@ -571,7 +577,7 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
               itemBuilder: (context, i) {
                 final para = _paragraphs[i];
                 final isActive = i == activePara;
-                return _ParagraphTile(
+                final tile = _ParagraphTile(
                   slice: para,
                   previous: i > 0 ? _paragraphs[i - 1] : null,
                   typography: typography,
@@ -591,6 +597,13 @@ class _GuidedBookViewState extends ConsumerState<GuidedBookView> {
                   onTap: isActive || widget.playing || widget.positionLocked
                       ? null
                       : () => _seekTo(para.startToken),
+                );
+                return bookScrollItem(
+                  tile: tile,
+                  paragraph: i,
+                  figures: widget.figures,
+                  typography: typography,
+                  margin: margin,
                 );
               },
             );

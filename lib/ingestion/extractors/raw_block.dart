@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Inline style run over a [RawBlock]'s text, in code-unit offsets.
 class StyleSpan {
   const StyleSpan(
@@ -27,6 +29,46 @@ enum BlockKind {
   /// TXT). Lines are candidates for merge/strip passes before they become
   /// paragraphs.
   line,
+
+  /// An illustration ([RawBlock.figure]) between paragraphs. Never text:
+  /// the tokenizer records it beside the token stream, not in it.
+  figure,
+}
+
+/// A picture found in the source, travelling through extraction as a
+/// [BlockKind.figure] block. The HTML walker fills in [src] (as written in
+/// the markup); the format's extractor then resolves it and supplies
+/// [bytes] and the pixel size. A figure that never gets bytes is dropped.
+class RawFigure {
+  const RawFigure({
+    required this.src,
+    this.alt,
+    this.caption,
+    this.bytes,
+    this.width = 0,
+    this.height = 0,
+  });
+
+  final String src;
+  final String? alt;
+  final String? caption;
+  final Uint8List? bytes;
+  final int width;
+  final int height;
+
+  RawFigure copyWith({
+    String? caption,
+    Uint8List? bytes,
+    int? width,
+    int? height,
+  }) => RawFigure(
+    src: src,
+    alt: alt,
+    caption: caption ?? this.caption,
+    bytes: bytes ?? this.bytes,
+    width: width ?? this.width,
+    height: height ?? this.height,
+  );
 }
 
 /// Layout facts about a line whose first word is a lone capital letter
@@ -65,7 +107,31 @@ class RawBlock {
     this.quote = false,
     this.centered = false,
     this.breakBefore = false,
+    this.figure,
   });
+
+  /// A [BlockKind.figure] block for [figure].
+  RawBlock.figureBlock(RawFigure this.figure)
+    : text = '',
+      kind = BlockKind.figure,
+      spans = const [],
+      pageIndex = null,
+      y = null,
+      x = null,
+      width = null,
+      pageHeight = null,
+      pageWidth = null,
+      fontSize = null,
+      leadInitial = null,
+      level = null,
+      quote = false,
+      centered = false,
+      breakBefore = false;
+
+  /// The picture of a [BlockKind.figure] block; null for text blocks.
+  final RawFigure? figure;
+
+  bool get isFigure => kind == BlockKind.figure;
 
   /// The text. A `\n` inside a paragraph is a line break the source meant
   /// (verse, an address) and is kept as one; everything else is spaces.
@@ -115,6 +181,7 @@ class RawBlock {
     quote: quote,
     centered: centered,
     breakBefore: breakBefore,
+    figure: figure,
   );
 
   /// A copy with structural attributes changed.
@@ -140,6 +207,7 @@ class RawBlock {
     quote: quote ?? this.quote,
     centered: centered ?? this.centered,
     breakBefore: breakBefore ?? this.breakBefore,
+    figure: figure,
   );
 
   RawBlock withKind(BlockKind newKind) => RawBlock(
@@ -158,6 +226,7 @@ class RawBlock {
     quote: quote,
     centered: centered,
     breakBefore: breakBefore,
+    figure: figure,
   );
 
   /// Applies [transform] to each styled segment of the text independently

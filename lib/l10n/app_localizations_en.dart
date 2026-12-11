@@ -4063,4 +4063,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lgmMoreSettings => 'More settings';
+
+  @override
+  String get figureLabel => 'Illustration';
+
+  @override
+  String get figureOpenHint => 'Opens the picture full screen';
+
+  @override
+  String get figureClose => 'Close';
 }

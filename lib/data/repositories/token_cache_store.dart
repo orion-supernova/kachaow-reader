@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../models/book_figure.dart';
 import '../../models/token.dart';
 import '../../models/token_codec.dart';
 
@@ -50,15 +51,91 @@ class TokenCacheStore {
   /// Moves the cache written under [fromId] into [toId]'s place in one
   /// atomic rename, replacing whatever was there. "Replace" stages the new
   /// tokens under a scratch id first, so the book's current cache stays
-  /// intact until the library row has been updated to match.
+  /// intact until the library row has been updated to match. The book's
+  /// figure pack moves with it (and a new text without pictures drops the
+  /// old one's).
   Future<void> promote(String fromId, String toId) async {
     final from = await fileFor(fromId);
     await from.rename((await fileFor(toId)).path);
+    try {
+      final figures = await figuresFileFor(fromId);
+      final target = await figuresFileFor(toId);
+      if (await figures.exists()) {
+        await figures.rename(target.path);
+      } else if (await target.exists()) {
+        await target.delete();
+      }
+    } catch (_) {
+      // Pictures are an extra: the text has already moved into place.
+    }
   }
 
   Future<void> delete(String bookId) async {
     final file = await fileFor(bookId);
     if (await file.exists()) await file.delete();
+    try {
+      final figures = await figuresFileFor(bookId);
+      if (await figures.exists()) await figures.delete();
+    } catch (_) {}
+  }
+
+  // ---- Figures ------------------------------------------------------------
+
+  /// `<support>/books/<bookId>.figs` — the book's illustrations (see
+  /// [FigureCodec]). Books imported before pictures were kept, and books
+  /// without any, have none.
+  Future<File> figuresFileFor(String bookId) async {
+    final dir = await _dir();
+    return File('${dir.path}${Platform.pathSeparator}$bookId.figs');
+  }
+
+  /// Stores [figures] for [bookId] (atomically, like the tokens). An empty
+  /// list removes any pack the book had.
+  Future<void> writeFigures(String bookId, List<IngestedFigure> figures) async {
+    final path = (await figuresFileFor(bookId)).path;
+    if (figures.isEmpty) {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+      return;
+    }
+    await Isolate.run(() {
+      final tmp = File('$path.tmp');
+      tmp.writeAsBytesSync(FigureCodec.encode(figures), flush: true);
+      tmp.renameSync(path);
+    });
+  }
+
+  /// The figures stored for [bookId]: only their index is read — each
+  /// picture's bytes are read when it is first shown. Never throws: a
+  /// missing, foreign or damaged pack reads as a book without pictures.
+  Future<StoredFigures> readFigures(String bookId) async {
+    try {
+      final file = await figuresFileFor(bookId);
+      if (!await file.exists()) return StoredFigures.none;
+      final raf = await file.open();
+      try {
+        final length = await raf.length();
+        final header = await raf.read(FigureCodec.headerBytes);
+        final (count, indexLength) = FigureCodec.decodeHeader(header);
+        if (FigureCodec.headerBytes + indexLength > length) {
+          return StoredFigures.none;
+        }
+        final index = await raf.read(indexLength);
+        if (index.length < indexLength) return StoredFigures.none;
+        final figures = FigureCodec.decodeIndex(
+          index,
+          count,
+          fileLength: length,
+        );
+        return figures.isEmpty
+            ? StoredFigures.none
+            : StoredFigures(file.path, figures);
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return StoredFigures.none;
+    }
   }
 
   /// Directory for cover images, side by side with token caches.
@@ -68,4 +145,16 @@ class TokenCacheStore {
     await dir.create(recursive: true);
     return dir;
   }
+}
+
+/// A book's figure index and the pack file holding their images.
+class StoredFigures {
+  const StoredFigures(this.path, this.figures);
+
+  static const none = StoredFigures(null, []);
+
+  final String? path;
+  final List<BookFigure> figures;
+
+  bool get isEmpty => path == null || figures.isEmpty;
 }

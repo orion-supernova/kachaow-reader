@@ -7228,6 +7228,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More settings'**
   String get lgmMoreSettings;
+
+  /// Accessibility label for a picture in a book that has no description of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Illustration'**
+  String get figureLabel;
+
+  /// Accessibility hint on a book picture: tapping shows it full screen to zoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the picture full screen'**
+  String get figureOpenHint;
+
+  /// Tooltip of the button that closes the full-screen picture viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get figureClose;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

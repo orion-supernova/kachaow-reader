@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../models/book_figure.dart';
 import '../models/import_quality.dart';
 import '../models/token.dart';
 import 'cancellable_isolate.dart';
@@ -36,9 +37,13 @@ class IngestionResult {
     this.language,
     this.publisher,
     this.description,
+    this.figures = const [],
   });
 
   final List<Token> tokens;
+
+  /// The book's illustrations, anchored between tokens (see [BookFigure]).
+  final List<IngestedFigure> figures;
   final ImportQuality quality;
   final String title;
   final String author;
@@ -201,7 +206,7 @@ IngestionResult processExtraction({
   stats.warnings.addAll(extraction.warnings);
   final pipeline = CleanupPipeline.forFormat(format, frequencySet);
   final blocks = pipeline.run(extraction.blocks, stats);
-  final tokens = Tokenizer(frequencySet).tokenize(blocks);
+  final (tokens, figures) = Tokenizer(frequencySet).tokenizeBook(blocks);
 
   if (tokens.isEmpty) {
     throw const ExtractionException(ImportIssueCode.noReadableText);
@@ -230,5 +235,6 @@ IngestionResult processExtraction({
     language: extraction.language,
     publisher: extraction.publisher,
     description: extraction.description,
+    figures: figures,
   );
 }

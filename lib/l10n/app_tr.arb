@@ -1665,5 +1665,8 @@
   "lgmDimLow": "Düşük",
   "lgmDimNone": "Yok",
   "lgmTurnOff": "Satır kılavuzunu kapat",
-  "lgmMoreSettings": "Diğer ayarlar"
+  "lgmMoreSettings": "Diğer ayarlar",
+  "figureLabel": "Resim",
+  "figureOpenHint": "Resmi tam ekranda açar",
+  "figureClose": "Kapat"
 }

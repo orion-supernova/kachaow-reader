@@ -4041,4 +4041,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lgmMoreSettings => 'Diğer ayarlar';
+
+  @override
+  String get figureLabel => 'Resim';
+
+  @override
+  String get figureOpenHint => 'Resmi tam ekranda açar';
+
+  @override
+  String get figureClose => 'Kapat';
 }
