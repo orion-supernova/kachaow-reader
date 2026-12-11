@@ -15,8 +15,12 @@ enum AskQuickPrompt {
   /// A note for the model on what the (localized) question refers to.
   String get hint => switch (this) {
     summarizeSoFar =>
-      'Summarize the whole book so far, from the earlier chapters to where '
-          'the reader is now, in a short paragraph or a few bullet-like lines.',
+      'Summarize the story so far as one connected paragraph of 4 to 6 '
+          'sentences, in the order things happen: who the main characters '
+          'are, what they want and what has happened to them up to where the '
+          'reader is now. Use only facts stated in the given text, keep names '
+          'and what each character is exactly as the text says, and skip '
+          'anything that is not part of the story (thanks, notes, copyright).',
     chapterPoints =>
       'List the main points of the current chapter so far, as 3 to 5 short '
           'lines starting with "• ".',

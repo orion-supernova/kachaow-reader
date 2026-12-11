@@ -170,6 +170,30 @@ List<AskSummary> askSummariesFrom(
   return out;
 }
 
+final _matterTitle = RegExp(
+  r'^\s*(?:\d+[.)]?\s*)?(?:acknowledg(?:e)?ments?|thanks|copyright|dedication|'
+  r'contents|table of contents|about the authors?|also by|praise for|'
+  r'epigraph|title page|colophon|credits|'
+  r'teşekkür(?:ler)?|tesekkur(?:ler)?|içindekiler|icindekiler|ithaf|künye|'
+  r'yazar hakkinda|yazarin diğer kitaplari|telif hakki)(?![\p{L}\p{N}])',
+  unicode: true,
+);
+
+/// Whether a chapter titled [title] is front or back matter (thanks,
+/// copyright, contents…): not part of the story, so Ask leaves it out.
+bool isBookMatterTitle(String? title) {
+  if (title == null) return false;
+  // Turkish dotted/dotless i folded to a plain i before lower-casing.
+  final t = title
+      .replaceAll('İ', 'i')
+      .replaceAll('I', 'i')
+      .replaceAll('ı', 'i')
+      .toLowerCase()
+      .replaceAll('i̇', 'i')
+      .trim();
+  return _matterTitle.hasMatch(t);
+}
+
 /// Builds the context for a reader at [position] (exclusive), within
 /// [budgetChars].
 AskContext buildAskContext({
@@ -212,8 +236,16 @@ AskContext buildAskContext({
   final curSpan = TokenSpan(math.min(chapter.startToken, pos), pos);
   final hasEarlier = ci > 0;
 
-  final curBudget = hasEarlier ? (budgetChars * 0.62).floor() : budgetChars;
-  final tail = _tailText(tokens, paragraphs, curSpan, curBudget);
+  // In the acknowledgements or the like, the story so far is all earlier.
+  final curIsMatter = isBookMatterTitle(chapter.title) && hasEarlier;
+  final curBudget = curIsMatter
+      ? 0
+      : hasEarlier
+      ? (budgetChars * 0.62).floor()
+      : budgetChars;
+  final tail = curIsMatter
+      ? (text: '', span: TokenSpan(pos, pos), clipped: false)
+      : _tailText(tokens, paragraphs, curSpan, curBudget);
   var remaining = budgetChars - tail.text.length;
   var ideal = _approxChars(tokens, curSpan);
 
@@ -240,7 +272,7 @@ AskContext buildAskContext({
   for (var i = ci - 1; i >= 0; i--) {
     final ch = all[i];
     final span = TokenSpan(ch.startToken, math.min(ch.endToken, pos));
-    if (span.isEmpty) continue;
+    if (span.isEmpty || isBookMatterTitle(ch.title)) continue;
     final summary = _summaryWithin(usable, span, whole: true);
     final chars = _approxChars(tokens, span);
     ideal += summary?.length ?? math.min(chars, 6000);
