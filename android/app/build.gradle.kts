@@ -74,4 +74,9 @@ dependencies {
     // On-device OCR for scanned PDFs (OcrPlugin.kt). The bundled Latin
     // model works offline from first launch — no Play Services download.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Ask about the book on Gemini Nano (AskPlugin.kt), where the device's
+    // AICore offers it; feature-detected at runtime. Needs API 26: the
+    // manifest overrides its minSdk and the plugin checks the version.
+    implementation("com.google.mlkit:genai-prompt:1.0.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

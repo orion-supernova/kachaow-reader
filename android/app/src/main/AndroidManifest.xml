@@ -12,6 +12,9 @@
          foreground service (Android 14+ needs the typed permission). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Ask's Gemini Nano libraries need API 26; AskPlugin only touches
+         them there, so the app keeps its lower minSdk. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.common,com.google.mlkit.genai.schema" />
     <application
         android:label="Ka-Chaow"
         android:name="${applicationName}"

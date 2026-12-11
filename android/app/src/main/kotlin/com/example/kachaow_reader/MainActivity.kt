@@ -1,5 +1,6 @@
 package com.example.kachaow_reader
 
+import com.kachaow.reader.AskPlugin
 import com.kachaow.reader.ExportFolderPlugin
 import com.kachaow.reader.HomeWidgetPlugin
 import com.kachaow.reader.IncomingFilesPlugin
@@ -26,5 +27,7 @@ class MainActivity : FlutterActivity() {
         flutterEngine.plugins.add(ExportFolderPlugin())
         // Home-screen reading widget: snapshot in, taps out.
         flutterEngine.plugins.add(HomeWidgetPlugin())
+        // Ask about the book: Gemini Nano on device, where available.
+        flutterEngine.plugins.add(AskPlugin())
     }
 }
