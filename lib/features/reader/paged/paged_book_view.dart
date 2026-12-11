@@ -26,6 +26,7 @@ import '../reader_context.dart';
 import 'book_layout.dart';
 import 'page_painter.dart';
 import 'page_turn.dart';
+import 'page_turn_gesture.dart';
 import 'resize_letterbox.dart';
 
 /// Read mode, paged: the book set as real pages, turned with a curl, a
@@ -155,6 +156,10 @@ class _GuideStop {
 }
 
 /// An in-flight page turn.
+///
+/// The finger (and, for a curl, the fold) live in notifiers: a drag or a
+/// settle moves them every frame and only the painter (or the slide / fade
+/// transform) listens, so the pages themselves are never rebuilt mid-turn.
 class _Turn {
   _Turn({
     required this.forward,
@@ -162,7 +167,8 @@ class _Turn {
     required this.grab,
     required this.turned,
     required this.style,
-  }) : finger = forward ? grab : turned;
+    required this.size,
+  }) : _finger = ValueNotifier(forward ? grab : turned);
 
   /// Forward = the current page (spread) leaves; backward = the previous
   /// returns.
@@ -177,7 +183,33 @@ class _Turn {
   final Offset turned;
   final PageTurnStyle style;
 
-  Offset finger;
+  /// The surface the turn runs on.
+  final Size size;
+
+  final ValueNotifier<Offset> _finger;
+  final ValueNotifier<CurlGeometry?> geometry = ValueNotifier(null);
+
+  /// The fold for a finger position (curl style only).
+  CurlGeometry? Function(Offset finger)? curlOf;
+
+  ValueNotifier<Offset> get fingerListenable => _finger;
+  Offset get finger => _finger.value;
+
+  /// Moves the held edge, clamped to where a real page could follow.
+  set finger(Offset f) {
+    final clamped = clampTurnFinger(
+      finger: f,
+      grab: grab,
+      turned: turned,
+      size: size,
+    );
+    _finger.value = clamped;
+    final curl = curlOf;
+    if (curl != null) geometry.value = curl(clamped);
+  }
+
+  /// The furthest the drag got (progress), to tell a change of mind.
+  double peak = 0;
 
   /// Curl textures and shader (curl style only). [backImage] is the page
   /// on the leaf's reverse (spreads only).
@@ -191,6 +223,7 @@ class _Turn {
   Offset animTo = Offset.zero;
   bool arch = false;
   bool commit = false;
+  Curve curve = Curves.easeInOutCubic;
 
   /// 0 = nothing turned, 1 = fully turned.
   double get progress {
@@ -207,18 +240,6 @@ class _Turn {
     underImage?.dispose();
     backImage?.dispose();
     shader?.dispose();
-  }
-}
-
-/// Horizontal drags that start on the left screen edge belong to the
-/// route's swipe-back gesture, never to a page turn.
-class _EdgeAwareDrag extends HorizontalDragGestureRecognizer {
-  static const double _edge = 22;
-
-  @override
-  bool isPointerAllowed(PointerEvent event) {
-    if (event.position.dx <= _edge) return false;
-    return super.isPointerAllowed(event);
   }
 }
 
@@ -270,7 +291,24 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     ..addListener(_onSettleTick)
     ..addStatusListener(_onSettleStatus);
   _Turn? _turn;
-  Offset? _dragStart;
+
+  /// Where the finger went down, while a drag owns the turn (or the pull
+  /// at the end of the book). Null once the drag is over or was taken
+  /// away (a second finger, a resize, a jump): the rest of it is ignored.
+  Offset? _dragDown;
+
+  /// The page-turn drag recognizer, for its multi-touch verdict.
+  PageTurnDragRecognizer? _dragRecognizer;
+
+  /// A drag past the first or last page: how far the page gives (px,
+  /// negative = pulled left), and the spring that lets it go.
+  final ValueNotifier<double> _pull = ValueNotifier(0);
+  bool _pulling = false;
+  double _pullFrom = 0;
+  late final AnimationController _pullBack = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  )..addListener(_onPullBackTick);
 
   /// The Line Guide band's first line, as an index into [_guideStops].
   int _guideLine = 0;
@@ -391,6 +429,8 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _edgeTurn?.cancel();
     _selection.dispose();
     _settle.dispose();
+    _pullBack.dispose();
+    _pull.dispose();
     _ghostFade.dispose();
     _ghost?.layout.dispose();
     _turn?.dispose();
@@ -885,14 +925,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     }
     final s = ref.read(settingsProvider);
     final style = _effectiveStyle(s);
+    final surface = _surfaceSize;
+    final spine = frame.size.width;
     final turn = _Turn(
       forward: forward,
       target: target,
       grab: grab,
       turned: _spread
-          ? spreadTurnedFinger(grab, frame.size.width)
+          ? spreadTurnedFinger(grab, spine)
           : fullyTurnedFinger(grab, frame.size),
       style: style,
+      size: surface,
     );
     if (style == PageTurnStyle.curl) {
       final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -924,7 +967,17 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
           ..frontImage = render(_placed(from))
           ..underImage = render(_placed(to));
       }
-      turn.shader = PageCurlShader.programOrNull!.fragmentShader();
+      turn
+        ..shader = PageCurlShader.programOrNull!.fragmentShader()
+        ..curlOf = _spread
+            ? (f) => curlForSpread(
+                grab: grab,
+                finger: f,
+                size: surface,
+                spineX: spine,
+              )
+            : (f) => curlFor(grab: grab, finger: f, size: surface);
+      turn.finger = turn.finger; // the opening fold
     }
     _guideTimer?.cancel();
     return turn;
@@ -932,6 +985,10 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _turnByTap({required bool forward, bool guide = false}) {
     if (_turn != null) _finishTurnNow();
+    if (_pulling) {
+      _dragDown = null;
+      _releasePull(animate: false);
+    }
     if (_frame == null) return;
     _guideTurn = guide;
     final size = _surfaceSize;
@@ -950,13 +1007,21 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     _animateTurn(commit: true, arch: true);
   }
 
-  void _animateTurn({required bool commit, bool arch = false}) {
+  /// Settles the turn: on to fully turned ([commit]) or back. A canned
+  /// turn ([arch]) eases in and out along an arc; a released drag eases
+  /// out from about the finger's own [speed] (px/s toward the target).
+  void _animateTurn({
+    required bool commit,
+    bool arch = false,
+    double speed = 0,
+  }) {
     final turn = _turn;
     if (turn == null) return;
     turn
       ..animFrom = turn.finger
       ..commit = commit
       ..arch = arch
+      ..curve = arch ? Curves.easeInOutCubic : Curves.easeOutCubic
       ..animTo = commit
           ? (turn.forward ? turn.turned : turn.grab)
           : (turn.forward ? turn.grab : turn.turned);
@@ -966,39 +1031,44 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       _ => 240,
     };
     final span = (turn.grab.dx - turn.turned.dx).abs();
-    final remaining = span == 0
-        ? 1.0
-        : ((turn.animTo.dx - turn.finger.dx).abs() / span).clamp(0.0, 1.0);
-    _settle.duration = Duration(
-      milliseconds: math.max(110, (full * (arch ? 1.0 : remaining)).round()),
-    );
+    _settle.duration = arch
+        ? Duration(milliseconds: full)
+        : turnSettleDuration(
+            remaining: (turn.animTo - turn.finger).distance,
+            span: span,
+            speed: speed,
+            full: full,
+          );
     _settle.forward(from: 0);
   }
 
   void _onSettleTick() {
     final turn = _turn;
     if (turn == null) return;
-    final t = Curves.easeInOutCubic.transform(_settle.value);
+    final t = turn.curve.transform(_settle.value);
     var f = Offset.lerp(turn.animFrom, turn.animTo, t)!;
     if (turn.arch) {
       final lift = math.sin(math.pi * _settle.value) * _surfaceSize.height;
       f = f.translate(0, -lift * 0.06);
     }
-    setState(() => turn.finger = f);
+    turn.finger = f; // repaints the turn only
   }
 
   void _onSettleStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) _endTurn();
   }
 
+  /// Lands the turn in flight at once: a settling one where it was going,
+  /// one still in hand on whichever side it is nearer. The drag holding it
+  /// (if any) is let go.
   void _finishTurnNow() {
     final turn = _turn;
     if (turn == null) return;
+    final settling = _settle.isAnimating;
     _settle.stop();
-    if (!turn.commit) {
-      // A drag still in hand or settling back — land it where it's going.
-      turn.commit = turn.progress > 0.5;
-    }
+    // Settling back means the reader let go of it: never commit that.
+    if (!settling) turn.commit = turn.progress > 0.5;
+    _dragDown = null;
     _endTurn();
   }
 
@@ -1046,15 +1116,19 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _cancelTurn() {
     _guideTurn = false;
+    _dragDown = null;
     _settle.stop();
     _turn?.dispose();
     _turn = null;
+    _releasePull(animate: false);
   }
 
   // ---- Gestures ----------------------------------------------------------
 
   void _onTapUp(TapUpDetails d) {
-    if (_frame == null || _handleTouched) return;
+    if (_frame == null || _handleTouched || _multiTouch) return;
+    // Another finger's drag still owns the page: leave it be.
+    if (_dragDown != null) return;
     // While something is selected a tap only puts it down again.
     if (_selection.isActive) {
       _selection.clear();
@@ -1103,57 +1177,119 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     }
   }
 
-  void _onDragStart(DragStartDetails d) {
+  /// A second finger is (or was) part of this touch: taps and long-presses
+  /// then never act, so a pinch or a two-finger tap can't turn a page or
+  /// open a menu.
+  bool get _multiTouch => _dragRecognizer?.multiTouch ?? false;
+
+  /// A one-finger horizontal drag passed its slop. Its direction decides
+  /// the turn; the sheet is always held at its outer edge, level with
+  /// where the finger went down (or by the corner, near the top or the
+  /// bottom), wherever on the page the drag began.
+  void _onDragStart(Offset down, Offset at) {
+    if (_frame == null || _resizing || _selection.isActive) return;
+    // A turn still settling lands first; this drag takes over from there.
     if (_turn != null) _finishTurnNow();
-    _dragStart = d.localPosition;
+    _releasePull(animate: false);
+    final turn = _beginTurn(
+      forward: at.dx < down.dx,
+      grab: grabPointFor(down, _surfaceSize),
+    );
+    _dragDown = down;
+    if (turn == null) {
+      // The first or last page: it gives a little and springs back.
+      _pulling = true;
+      _onDragUpdate(at);
+      return;
+    }
+    setState(() => _turn = turn);
+    _onDragUpdate(at);
   }
 
-  void _onDragUpdate(DragUpdateDetails d) {
-    final start = _dragStart;
-    if (start == null || _frame == null) return;
-    final delta = d.localPosition - start;
-    var turn = _turn;
-    if (turn == null) {
-      if (delta.dx.abs() < 2) return;
-      turn = _beginTurn(
-        forward: delta.dx < 0,
-        grab: grabPointFor(start, _surfaceSize),
-      );
-      if (turn == null) {
-        _dragStart = null; // edge of the book — ignore the rest of it
-        return;
-      }
-      _turn = turn;
+  void _onDragUpdate(Offset at) {
+    final down = _dragDown;
+    if (down == null) return;
+    final delta = at - down;
+    if (_pulling) {
+      _pull.value = rubberBand(delta.dx, _surfaceSize.width);
+      return;
     }
-    final w = _surfaceSize.width;
+    final turn = _turn;
+    if (turn == null || _settle.isAnimating) return;
     // Forward: the held edge follows the finger 1:1. Backward: the fold
     // follows the finger, which means the sheet's edge moves twice as far.
-    final f = turn.forward
+    turn.finger = turn.forward
         ? turn.grab + delta
         : turn.turned + Offset(delta.dx * 2, delta.dy);
-    setState(() => turn!.finger = Offset(math.min(f.dx, w), f.dy));
+    turn.peak = math.max(turn.peak, turn.progress);
   }
 
-  void _onDragEnd(DragEndDetails d) {
+  void _onDragEnd(Velocity v) {
+    if (_dragDown == null) return;
+    _dragDown = null;
+    if (_pulling) {
+      _releasePull();
+      return;
+    }
     final turn = _turn;
-    _dragStart = null;
-    if (turn == null) return;
-    final vx = d.velocity.pixelsPerSecond.dx;
-    final p = turn.progress;
-    final commit = turn.forward
-        ? vx < -320 || (vx < 320 && p > 0.33)
-        : vx > 320 || (vx > -320 && p > 0.33);
+    if (turn == null || _settle.isAnimating) return;
+    final vx = v.pixelsPerSecond.dx;
+    final commit = shouldCommitTurn(
+      forward: turn.forward,
+      progress: turn.progress,
+      peak: turn.peak,
+      velocityX: vx,
+    );
     if (commit) Haptics.tick();
-    _animateTurn(commit: commit);
+    // Forward commits and backward cancels settle leftward.
+    final leftward = turn.forward == commit;
+    final speed = math.max(0.0, leftward ? -vx : vx);
+    // A backward turn's edge runs twice as fast as the finger.
+    _animateTurn(commit: commit, speed: turn.forward ? speed : speed * 2);
   }
 
+  /// The drag was taken away (a second finger, a cancelled pointer): the
+  /// page settles back where it was.
   void _onDragCancel() {
-    _dragStart = null;
+    if (_dragDown == null) return;
+    _dragDown = null;
+    if (_pulling) {
+      _releasePull();
+      return;
+    }
     if (_turn != null && !_settle.isAnimating) _animateTurn(commit: false);
   }
 
+  /// Lets go of a pull at the end of the book: springs back, or (not
+  /// [animate]) snaps back at once.
+  void _releasePull({bool animate = true}) {
+    _pulling = false;
+    _pullBack.stop();
+    if (_pull.value == 0) return;
+    if (!animate) {
+      _pullFrom = 0;
+      // Never notify mid-build (a re-layout cancels from the build).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_pulling && !_pullBack.isAnimating) _pull.value = 0;
+      });
+      return;
+    }
+    _pullFrom = _pull.value;
+    _pullBack.forward(from: 0);
+  }
+
+  void _onPullBackTick() {
+    _pull.value =
+        _pullFrom * (1 - Curves.easeOutCubic.transform(_pullBack.value));
+  }
+
   void _onLongPressStart(LongPressStartDetails d) {
-    if (_frame == null || _shown.isEmpty || _turn != null || _handleTouched) {
+    if (_frame == null ||
+        _shown.isEmpty ||
+        _turn != null ||
+        _dragDown != null ||
+        _handleTouched ||
+        _multiTouch) {
       return;
     }
     final s = ref.read(settingsProvider);
@@ -1221,6 +1357,9 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
 
   void _onSelectionChanged() {
     if (!mounted) return;
+    // Page turns stop while something is selected (the drag recognizer
+    // goes away with no word of it): settle a turn still in hand.
+    if (_selection.isActive && _dragDown != null) _onDragCancel();
     final show = _selection.menuVisible;
     if (show && !_menuPortal.isShowing) {
       _menuPortal.show();
@@ -1447,6 +1586,31 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
   /// Whether the surface shows two-page spreads, for tests.
   @visibleForTesting
   bool get debugSpread => _spread;
+
+  /// The turn in flight, for tests: whether it goes forward, how far it
+  /// has got (0 to 1), and whether it is settling (the finger let go).
+  @visibleForTesting
+  ({bool forward, double progress, bool settling})? get debugTurn {
+    final t = _turn;
+    if (t == null) return null;
+    return (
+      forward: t.forward,
+      progress: t.progress,
+      settling: _settle.isAnimating,
+    );
+  }
+
+  /// The held edge of the turn in flight (after clamping), for tests.
+  @visibleForTesting
+  Offset? get debugTurnFinger => _turn?.finger;
+
+  /// The fold of a curl in flight, for tests.
+  @visibleForTesting
+  CurlGeometry? get debugCurlGeometry => _turn?.geometry.value;
+
+  /// How far the page is pulled past the first or last page, for tests.
+  @visibleForTesting
+  double get debugEdgePull => _pull.value;
 
   /// The Line Guide band (surface coordinates), for tests.
   @visibleForTesting
@@ -1732,21 +1896,27 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
     final turn = _turn;
     if (turn == null) {
       // A new footer readout crossfades in: the text above is the same
-      // pixels in both, so only the footer visibly changes.
-      return AnimatedSwitcher(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 200),
-        layoutBuilder: (current, previous) =>
-            Stack(fit: StackFit.expand, children: [...previous, ?current]),
-        child: KeyedSubtree(
-          key: ValueKey(ref.read(settingsProvider).pageReadout),
-          child: _unitView(_ref, ka),
+      // pixels in both, so only the footer visibly changes. At rest the
+      // page may also be pulled a little past the book's ends.
+      return ValueListenableBuilder<double>(
+        valueListenable: _pull,
+        builder: (context, dx, child) => dx == 0
+            ? child!
+            : Transform.translate(offset: Offset(dx, 0), child: child),
+        child: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
+          layoutBuilder: (current, previous) =>
+              Stack(fit: StackFit.expand, children: [...previous, ?current]),
+          child: KeyedSubtree(
+            key: ValueKey(ref.read(settingsProvider).pageReadout),
+            child: _unitView(_ref, ka),
+          ),
         ),
       );
     }
     final w = _surfaceSize.width;
-    final p = turn.progress;
     switch (turn.style) {
       case PageTurnStyle.curl:
         final pageW = _frame!.size.width;
@@ -1760,18 +1930,7 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
             sheet: _spread
                 ? Rect.fromLTWH(pageW, 0, pageW, _surfaceSize.height)
                 : null,
-            geometry: _spread
-                ? curlForSpread(
-                    grab: turn.grab,
-                    finger: turn.finger,
-                    size: _surfaceSize,
-                    spineX: pageW,
-                  )
-                : curlFor(
-                    grab: turn.grab,
-                    finger: turn.finger,
-                    size: _surfaceSize,
-                  ),
+            liveGeometry: turn.geometry,
             paper: ka.readerCanvas,
             dark: ka.brightness == Brightness.dark,
           ),
@@ -1779,48 +1938,65 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
       case PageTurnStyle.slide:
         final leaving = turn.forward ? _ref : turn.target;
         final arriving = turn.forward ? turn.target : _ref;
-        // Forward: the current page (spread) slides off left as the next
-        // follows; backward: the previous slides back in from the left.
-        final shift = turn.forward ? -p * w : -(1 - p) * w;
-        return ClipRect(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Transform.translate(
-                  offset: Offset(shift + w, 0),
-                  child: _unitView(arriving, ka),
-                ),
-              ),
-              Positioned.fill(
-                child: Transform.translate(
-                  offset: Offset(shift, 0),
-                  child: DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: BoxDecoration(
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          blurRadius: 18,
-                        ),
-                      ],
-                    ),
-                    child: _unitView(leaving, ka),
-                  ),
-                ),
+        // Built once per turn; only the offsets move with the finger.
+        final arrivingView = _unitView(arriving, ka);
+        final leavingView = DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.18),
+                blurRadius: 18,
               ),
             ],
+          ),
+          child: _unitView(leaving, ka),
+        );
+        return ClipRect(
+          child: ValueListenableBuilder<Offset>(
+            valueListenable: turn.fingerListenable,
+            builder: (context, _, _) {
+              final p = turn.progress;
+              // Forward: the current page (spread) slides off left as the
+              // next follows; backward: the previous slides back in from
+              // the left.
+              final shift = turn.forward ? -p * w : -(1 - p) * w;
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: Transform.translate(
+                      offset: Offset(shift + w, 0),
+                      child: arrivingView,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: Transform.translate(
+                      offset: Offset(shift, 0),
+                      child: leavingView,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         );
       case PageTurnStyle.fade:
       case PageTurnStyle.scroll:
         final from = turn.forward ? _ref : turn.target;
         final to = turn.forward ? turn.target : _ref;
-        final t = turn.forward ? p : 1 - p;
         return Stack(
           children: [
             Positioned.fill(child: _unitView(to, ka)),
             Positioned.fill(
-              child: Opacity(opacity: 1 - t, child: _unitView(from, ka)),
+              child: ValueListenableBuilder<Offset>(
+                valueListenable: turn.fingerListenable,
+                builder: (context, _, child) {
+                  final p = turn.progress;
+                  final t = turn.forward ? p : 1 - p;
+                  return Opacity(opacity: 1 - t, child: child);
+                },
+                child: _unitView(from, ka),
+              ),
             ),
           ],
         );
@@ -1890,10 +2066,10 @@ class _PagedBookViewState extends ConsumerState<PagedBookView>
             // No page turns while something is selected: a drag then
             // belongs to the handles (and a stray swipe can't lose it).
             if (!selecting)
-              _EdgeAwareDrag:
-                  GestureRecognizerFactoryWithHandlers<_EdgeAwareDrag>(
-                    _EdgeAwareDrag.new,
-                    (d) => d
+              PageTurnDragRecognizer:
+                  GestureRecognizerFactoryWithHandlers<PageTurnDragRecognizer>(
+                    () => PageTurnDragRecognizer(debugOwner: this),
+                    (d) => _dragRecognizer = d
                       ..onStart = _onDragStart
                       ..onUpdate = _onDragUpdate
                       ..onEnd = _onDragEnd
