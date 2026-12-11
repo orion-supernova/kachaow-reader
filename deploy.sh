@@ -22,6 +22,10 @@ cd "$SCRIPT_DIR"
 
 # ----- flags -----
 SKIP_VERSION_BUMP=false
+# Build-time config (public OAuth client ids etc.). Generated.xcconfig keeps
+# these for the Xcode archive step too.
+DART_DEFINES=""
+[ -f config/social.json ] && DART_DEFINES="--dart-define-from-file=config/social.json"
 RUN_IOS=false
 RUN_MACOS=false
 RUN_ANDROID=false
@@ -384,7 +388,7 @@ if [ "$RUN_IOS" = true ]; then
     # Refreshes Generated.xcconfig with the current pubspec version — this is what
     # fixes "Xcode archived the old version after I bumped pubspec".
     run_with_spinner "Building Flutter for iOS (release)" \
-        flutter build ios --release --no-codesign
+        flutter build ios --release --no-codesign $DART_DEFINES
 
     # Pass the App Store Connect API key to xcodebuild so automatic signing
     # can create/download the Apple Distribution cert + provisioning profiles
@@ -479,7 +483,7 @@ if [ "$RUN_ANDROID" = true ]; then
     ANDROID_START_TIME=$(date +%s)
     echo "🤖 Starting Android build..."
 
-    run_with_spinner "Building Android APK (release)" flutter build apk --release
+    run_with_spinner "Building Android APK (release)" flutter build apk --release $DART_DEFINES
 
     APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
     if [ ! -f "$APK_PATH" ]; then

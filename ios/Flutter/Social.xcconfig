@@ -4,4 +4,4 @@
 // (OAuth client "iOS": com.googleusercontent.apps.<numbers>-<id>) and pass
 // the client id itself with --dart-define=GOOGLE_IOS_CLIENT_ID=… .
 // Until then the Google button is not shown on iOS.
-GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.165383507266-vt7o49i95tais5u0kccondv9i8g0jn4v
