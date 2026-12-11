@@ -97,6 +97,20 @@ class RevenueCatGateway implements PurchasesGateway {
       return null;
     }
 
+    // Ultra: custom packages, found by identifier (or product id).
+    Package? findUltra(String packageId, String productId) {
+      for (final p in offering.availablePackages) {
+        if (p.identifier == packageId) return p;
+      }
+      for (final p in offering.availablePackages) {
+        if (p.storeProduct.identifier == productId ||
+            p.storeProduct.identifier.startsWith('$productId:')) {
+          return p;
+        }
+      }
+      return null;
+    }
+
     final found = <(ProPlanKind, Package)>[
       if (find(PackageType.monthly, ProProductIds.monthly) case final p?)
         (ProPlanKind.monthly, p),
@@ -104,6 +118,12 @@ class RevenueCatGateway implements PurchasesGateway {
         (ProPlanKind.yearly, p),
       if (find(PackageType.lifetime, ProProductIds.lifetime) case final p?)
         (ProPlanKind.lifetime, p),
+      if (findUltra(UltraPackageIds.monthly, ProProductIds.ultraMonthly)
+          case final p?)
+        (ProPlanKind.ultraMonthly, p),
+      if (findUltra(UltraPackageIds.yearly, ProProductIds.ultraYearly)
+          case final p?)
+        (ProPlanKind.ultraYearly, p),
     ];
 
     // Trial eligibility: StoreKit knows it per product. On Google Play the

@@ -109,7 +109,7 @@ abstract final class CoverTone {
     if (ka.brightness == Brightness.dark) {
       return hsl
           .withSaturation(sat)
-          .withLightness(hsl.lightness.clamp(0.16, 0.3))
+          .withLightness(hsl.lightness.clamp(0.14, 0.24))
           .toColor();
     }
     return Color.lerp(

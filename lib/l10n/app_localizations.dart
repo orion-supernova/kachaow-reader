@@ -9040,6 +9040,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}% listened'**
   String uxPercentListened(int percent);
+
+  /// No description provided for @uxTierPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro'**
+  String get uxTierPro;
+
+  /// No description provided for @uxTierUltra.
+  ///
+  /// In en, this message translates to:
+  /// **'Ultra'**
+  String get uxTierUltra;
+
+  /// No description provided for @uxTierPicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan'**
+  String get uxTierPicker;
+
+  /// No description provided for @uxTierProTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything runs on your device'**
+  String get uxTierProTagline;
+
+  /// No description provided for @uxTierUltraTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in Pro, plus the cloud'**
+  String get uxTierUltraTagline;
+
+  /// No description provided for @uxPaywallSubTiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro keeps everything on your device. Ultra adds hours of Studio Voices and deeper answers from the cloud.'**
+  String get uxPaywallSubTiers;
+
+  /// No description provided for @uxFeatAdvancedVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced voices'**
+  String get uxFeatAdvancedVoices;
+
+  /// No description provided for @uxFeatSpeedReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed reading'**
+  String get uxFeatSpeedReading;
+
+  /// No description provided for @uxFeatRecaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Recaps'**
+  String get uxFeatRecaps;
+
+  /// No description provided for @uxFeatAskDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about your book, on device'**
+  String get uxFeatAskDevice;
+
+  /// No description provided for @uxFeatSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync across your devices'**
+  String get uxFeatSync;
+
+  /// No description provided for @uxFeatUnlimitedListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited listening'**
+  String get uxFeatUnlimitedListening;
+
+  /// No description provided for @uxFeatStudioPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'30 minutes of Studio Voices a month to try'**
+  String get uxFeatStudioPreview;
+
+  /// No description provided for @uxFeatEverythingInPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in Pro'**
+  String get uxFeatEverythingInPro;
+
+  /// No description provided for @uxFeatStudioHours.
+  ///
+  /// In en, this message translates to:
+  /// **'5 hours of Studio Voices a month'**
+  String get uxFeatStudioHours;
+
+  /// No description provided for @uxFeatPremiumVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium voices'**
+  String get uxFeatPremiumVoices;
+
+  /// No description provided for @uxFeatAskCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask in the cloud, for deeper answers'**
+  String get uxFeatAskCloud;
+
+  /// No description provided for @uxCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare plans'**
+  String get uxCompareTitle;
+
+  /// No description provided for @uxCmpStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio Voices'**
+  String get uxCmpStudio;
+
+  /// No description provided for @uxCmpStudioPro.
+  ///
+  /// In en, this message translates to:
+  /// **'30 min a month'**
+  String get uxCmpStudioPro;
+
+  /// No description provided for @uxCmpStudioUltra.
+  ///
+  /// In en, this message translates to:
+  /// **'5 h a month'**
+  String get uxCmpStudioUltra;
+
+  /// No description provided for @uxCmpAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get uxCmpAsk;
+
+  /// No description provided for @uxCmpOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'On device'**
+  String get uxCmpOnDevice;
+
+  /// No description provided for @uxCmpCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud'**
+  String get uxCmpCloud;
+
+  /// No description provided for @uxCmpListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get uxCmpListening;
+
+  /// No description provided for @uxCmpUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get uxCmpUnlimited;
+
+  /// No description provided for @uxCmpIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get uxCmpIncluded;
+
+  /// No description provided for @uxCmpNotIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included'**
+  String get uxCmpNotIncluded;
+
+  /// No description provided for @uxUltraBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Most powerful'**
+  String get uxUltraBadge;
+
+  /// No description provided for @uxPlanFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{tier} {plan}'**
+  String uxPlanFor(String tier, String plan);
+
+  /// No description provided for @uxSearchLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your library'**
+  String get uxSearchLibrary;
+
+  /// No description provided for @uxSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get uxSearchClear;
+
+  /// No description provided for @uxNoSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{query}”'**
+  String uxNoSearchResults(String query);
+
+  /// No description provided for @uxNoSearchResultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a shorter word, or search by author.'**
+  String get uxNoSearchResultsHint;
+
+  /// No description provided for @uxShelfInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump back in'**
+  String get uxShelfInProgress;
+
+  /// No description provided for @uxShelfRecentlyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently added'**
+  String get uxShelfRecentlyAdded;
+
+  /// No description provided for @uxListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get uxListen;
+
+  /// No description provided for @uxListenToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to {title}'**
+  String uxListenToBook(String title);
+
+  /// No description provided for @uxPercentShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String uxPercentShort(int percent);
+
+  /// No description provided for @uxNewBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get uxNewBadge;
+
+  /// No description provided for @uxSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get uxSearchResults;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

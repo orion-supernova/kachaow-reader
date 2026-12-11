@@ -28,6 +28,9 @@ class FakePurchasesGateway implements PurchasesGateway {
   final updates = StreamController<ProEntitlement>.broadcast();
   int purchases = 0;
   int restores = 0;
+
+  /// Called with every plan bought.
+  void Function(ProPlan plan)? onPurchase;
   int configures = 0;
 
   static const activeYearly = ProEntitlement(
@@ -63,6 +66,26 @@ class FakePurchasesGateway implements PurchasesGateway {
     ),
   ];
 
+  /// [samplePlans] plus the two Ultra plans.
+  static List<ProPlan> samplePlansWithUltra() => [
+    ...samplePlans(),
+    const ProPlan(
+      kind: ProPlanKind.ultraMonthly,
+      productId: ProProductIds.ultraMonthly,
+      priceString: r'$14.99',
+      price: 14.99,
+      currencyCode: 'USD',
+    ),
+    const ProPlan(
+      kind: ProPlanKind.ultraYearly,
+      productId: ProProductIds.ultraYearly,
+      priceString: r'$99.99',
+      price: 99.99,
+      currencyCode: 'USD',
+      trial: ProTrial(days: 7),
+    ),
+  ];
+
   @override
   bool get isConfigured => configured;
 
@@ -86,6 +109,7 @@ class FakePurchasesGateway implements PurchasesGateway {
   @override
   Future<PurchaseOutcome> purchase(ProPlan plan) async {
     purchases++;
+    onPurchase?.call(plan);
     if (purchaseResult == PurchaseResultKind.success) {
       return const PurchaseOutcome(
         PurchaseResultKind.success,

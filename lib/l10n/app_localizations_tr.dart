@@ -5033,4 +5033,135 @@ class AppLocalizationsTr extends AppLocalizations {
   String uxPercentListened(int percent) {
     return '%$percent dinlendi';
   }
+
+  @override
+  String get uxTierPro => 'Pro';
+
+  @override
+  String get uxTierUltra => 'Ultra';
+
+  @override
+  String get uxTierPicker => 'Plan seç';
+
+  @override
+  String get uxTierProTagline => 'Her şey cihazında çalışır';
+
+  @override
+  String get uxTierUltraTagline => 'Pro\'daki her şey ve bulutun gücü';
+
+  @override
+  String get uxPaywallSubTiers => 'Pro\'da her şey cihazında çalışır. Ultra buna saatlerce Stüdyo Sesler ve buluttan daha derin yanıtlar ekler.';
+
+  @override
+  String get uxFeatAdvancedVoices => 'Gelişmiş sesler';
+
+  @override
+  String get uxFeatSpeedReading => 'Hızlı okuma';
+
+  @override
+  String get uxFeatRecaps => 'Özetler';
+
+  @override
+  String get uxFeatAskDevice => 'Kitabın hakkında cihazında soru sor';
+
+  @override
+  String get uxFeatSync => 'Cihazların arasında eşitleme';
+
+  @override
+  String get uxFeatUnlimitedListening => 'Sınırsız dinleme';
+
+  @override
+  String get uxFeatStudioPreview => 'Denemen için ayda 30 dakika Stüdyo Sesler';
+
+  @override
+  String get uxFeatEverythingInPro => 'Pro\'daki her şey';
+
+  @override
+  String get uxFeatStudioHours => 'Ayda 5 saat Stüdyo Sesler';
+
+  @override
+  String get uxFeatPremiumVoices => 'Premium sesler';
+
+  @override
+  String get uxFeatAskCloud => 'Daha derin yanıtlar için bulutta sor';
+
+  @override
+  String get uxCompareTitle => 'Planları karşılaştır';
+
+  @override
+  String get uxCmpStudio => 'Stüdyo Sesler';
+
+  @override
+  String get uxCmpStudioPro => 'Ayda 30 dk';
+
+  @override
+  String get uxCmpStudioUltra => 'Ayda 5 saat';
+
+  @override
+  String get uxCmpAsk => 'Sor';
+
+  @override
+  String get uxCmpOnDevice => 'Cihazda';
+
+  @override
+  String get uxCmpCloud => 'Bulutta';
+
+  @override
+  String get uxCmpListening => 'Dinleme';
+
+  @override
+  String get uxCmpUnlimited => 'Sınırsız';
+
+  @override
+  String get uxCmpIncluded => 'Dahil';
+
+  @override
+  String get uxCmpNotIncluded => 'Dahil değil';
+
+  @override
+  String get uxUltraBadge => 'En güçlü';
+
+  @override
+  String uxPlanFor(String tier, String plan) {
+    return '$tier $plan';
+  }
+
+  @override
+  String get uxSearchLibrary => 'Kitaplığında ara';
+
+  @override
+  String get uxSearchClear => 'Aramayı temizle';
+
+  @override
+  String uxNoSearchResults(String query) {
+    return '“$query” ile eşleşen bir şey yok';
+  }
+
+  @override
+  String get uxNoSearchResultsHint => 'Daha kısa bir kelime dene ya da yazar adıyla ara.';
+
+  @override
+  String get uxShelfInProgress => 'Kaldığın yerden';
+
+  @override
+  String get uxShelfRecentlyAdded => 'Yeni eklenenler';
+
+  @override
+  String get uxListen => 'Dinle';
+
+  @override
+  String uxListenToBook(String title) {
+    return '$title kitabını dinle';
+  }
+
+  @override
+  String uxPercentShort(int percent) {
+    return '%$percent';
+  }
+
+  @override
+  String get uxNewBadge => 'Yeni';
+
+  @override
+  String get uxSearchResults => 'Sonuçlar';
 }

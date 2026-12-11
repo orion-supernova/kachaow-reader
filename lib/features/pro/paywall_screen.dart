@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import 'pro_actions.dart';
 import 'pro_config.dart';
 import 'pro_glyphs.dart';
+import 'paywall_tiers.dart';
 import 'pro_store.dart';
 import 'purchases_gateway.dart';
 
@@ -94,6 +95,7 @@ class PaywallView extends ConsumerStatefulWidget {
 
 class _PaywallViewState extends ConsumerState<PaywallView> {
   ProPlanKind? _selected;
+  PaywallTier _tier = PaywallTier.pro;
   bool _celebrate = false;
   bool _restoring = false;
 
@@ -112,10 +114,27 @@ class _PaywallViewState extends ConsumerState<PaywallView> {
     });
   }
 
+  /// The tier on show: Pro unless Ultra is offered and chosen (or the
+  /// user already has Pro, when only the upgrade is left to sell).
+  PaywallTier _tierFor(ProStoreState s) {
+    if (!ultraOffered(s)) return PaywallTier.pro;
+    if (_upgradeOnly(s)) return PaywallTier.ultra;
+    return _tier;
+  }
+
+  /// A Pro subscriber looking at the paywall: only Ultra is left to buy.
+  bool _upgradeOnly(ProStoreState s) =>
+      s.isPro && ultraOffered(s) && !ref.read(ultraEntitlementProvider);
+
   ProPlan? _plan(ProStoreState s) {
+    final tier = _tierFor(s);
     final want = _selected;
-    if (want != null) {
+    if (want != null && tierOf(want) == tier) {
       final p = s.plan(want);
+      if (p != null) return p;
+    }
+    for (final k in planKindsOf(tier)) {
+      final p = s.plan(k);
       if (p != null) return p;
     }
     return s.plan(ProPlanKind.yearly) ??
@@ -186,7 +205,12 @@ class _PaywallViewState extends ConsumerState<PaywallView> {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final store = ref.watch(proStoreProvider);
-    final isPro = store.isPro;
+    final ultraHeld = ref.watch(ultraEntitlementProvider);
+    final tiers = ultraOffered(store);
+    final upgrade = _upgradeOnly(store);
+    // The welcome replaces the plans once there's nothing left to buy.
+    final isPro = store.isPro && (!tiers || ultraHeld || !upgrade);
+    final tier = _tierFor(store);
     final mq = MediaQuery.of(context);
     final size = mq.size;
     final wide = size.width >= 760 && size.width > size.height * 0.95;
@@ -195,22 +219,45 @@ class _PaywallViewState extends ConsumerState<PaywallView> {
       feature: widget.feature,
       compact: size.height < 700 && !wide,
       wide: wide,
+      tiers: tiers,
     );
-    final benefits = _Benefits(feature: widget.feature);
+    // With Ultra on offer, the two tiers are compared row by row; Pro
+    // alone keeps its benefits list (led by the feature that opened it).
+    final Widget benefits = tiers && !isPro && !_celebrate
+        ? PaywallCompareTable(highlight: tier)
+        : _Benefits(feature: widget.feature);
     final plans = isPro || _celebrate
         ? _ProWelcome(
             celebrate: _celebrate,
             entitlement: store.entitlement,
             onDone: _close,
           )
-        : _PlansSection(
-            store: store,
-            selected: _plan(store)?.kind,
-            onSelect: (k) {
-              Haptics.tick();
-              setState(() => _selected = k);
-            },
-            onRetry: () => ref.read(proStoreProvider.notifier).loadPlans(),
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (tiers && store.status == ProStoreStatus.ready) ...[
+                if (!upgrade) ...[
+                  PaywallTierSwitch(
+                    value: tier,
+                    onChanged: (t) => setState(() => _tier = t),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                PaywallTierSummary(tier: tier),
+                const SizedBox(height: 16),
+              ],
+              _PlansSection(
+                store: store,
+                tier: tier,
+                selected: _plan(store)?.kind,
+                onSelect: (k) {
+                  Haptics.tick();
+                  setState(() => _selected = k);
+                },
+                onRetry: () =>
+                    ref.read(proStoreProvider.notifier).loadPlans(),
+              ),
+            ],
           );
     final bar = isPro || _celebrate
         ? null
@@ -445,11 +492,15 @@ class _PaywallHero extends StatelessWidget {
     required this.feature,
     required this.compact,
     required this.wide,
+    this.tiers = false,
   });
 
   final ProFeature? feature;
   final bool compact;
   final bool wide;
+
+  /// Pro and Ultra are both on offer.
+  final bool tiers;
 
   @override
   Widget build(BuildContext context) {
@@ -484,7 +535,7 @@ class _PaywallHero extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          l10n.ob4PaywallSub,
+          tiers ? l10n.uxPaywallSubTiers : l10n.ob4PaywallSub,
           style: KaTheme.of(context)
               .ui(
                 size: compact ? 14.5 : 15.5,
@@ -889,12 +940,14 @@ class _BenefitRow extends StatelessWidget {
 class _PlansSection extends StatelessWidget {
   const _PlansSection({
     required this.store,
+    required this.tier,
     required this.selected,
     required this.onSelect,
     required this.onRetry,
   });
 
   final ProStoreState store;
+  final PaywallTier tier;
   final ProPlanKind? selected;
   final ValueChanged<ProPlanKind> onSelect;
   final VoidCallback onRetry;
@@ -940,17 +993,15 @@ class _PlansSection extends StatelessWidget {
           );
         }
     }
-    final monthly = store.plan(ProPlanKind.monthly);
-    final yearly = store.plan(ProPlanKind.yearly);
+    final ultra = tier == PaywallTier.ultra;
+    final monthly = store.plan(
+      ultra ? ProPlanKind.ultraMonthly : ProPlanKind.monthly,
+    );
+    final yearly = store.plan(
+      ultra ? ProPlanKind.ultraYearly : ProPlanKind.yearly,
+    );
     final save = yearlySavingsPercent(monthly, yearly);
-    final ordered = [
-      for (final k in [
-        ProPlanKind.yearly,
-        ProPlanKind.monthly,
-        ProPlanKind.lifetime,
-      ])
-        ?store.plan(k),
-    ];
+    final ordered = [for (final k in planKindsOf(tier)) ?store.plan(k)];
     return Column(
       key: const ValueKey('paywall-plans'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -961,7 +1012,7 @@ class _PlansSection extends StatelessWidget {
             child: _PlanCard(
               plan: p,
               selected: p.kind == selected,
-              savePercent: p.kind == ProPlanKind.yearly ? save : 0,
+              savePercent: p.kind.isYearly ? save : 0,
               onTap: () => onSelect(p.kind),
             ),
           ),
@@ -971,21 +1022,21 @@ class _PlansSection extends StatelessWidget {
 }
 
 String planTitle(AppLocalizations l10n, ProPlanKind k) => switch (k) {
-  ProPlanKind.monthly => l10n.ob4PlanMonthly,
-  ProPlanKind.yearly => l10n.ob4PlanYearly,
+  ProPlanKind.monthly || ProPlanKind.ultraMonthly => l10n.ob4PlanMonthly,
+  ProPlanKind.yearly || ProPlanKind.ultraYearly => l10n.ob4PlanYearly,
   ProPlanKind.lifetime => l10n.ob4PlanLifetime,
 };
 
 /// "per month" / "per year" / "once".
 String planPeriod(AppLocalizations l10n, ProPlanKind k) => switch (k) {
-  ProPlanKind.monthly => l10n.ob4PerMonth,
-  ProPlanKind.yearly => l10n.ob4PerYear,
+  ProPlanKind.monthly || ProPlanKind.ultraMonthly => l10n.ob4PerMonth,
+  ProPlanKind.yearly || ProPlanKind.ultraYearly => l10n.ob4PerYear,
   ProPlanKind.lifetime => l10n.ob4Once,
 };
 
 /// The yearly price spread over twelve months, in the store's currency.
 String? monthlyEquivalent(ProPlan p, String locale) {
-  if (p.kind != ProPlanKind.yearly || p.price <= 0) return null;
+  if (!p.kind.isYearly || p.price <= 0) return null;
   try {
     return NumberFormat.simpleCurrency(
       locale: locale,
@@ -1017,11 +1068,13 @@ class _PlanCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final perMonth = monthlyEquivalent(plan, locale);
     final trial = plan.hasTrial ? plan.trial : null;
+    // Ultra's plans wear its gold; Pro's the accent.
+    final mark = plan.kind.isUltra ? kUltraGold : ka.accent;
 
     final details = <String>[
       if (perMonth != null) l10n.ob4PerMonthEquivalent(perMonth),
       if (plan.kind == ProPlanKind.lifetime) l10n.ob4LifetimeLine,
-      if (plan.kind == ProPlanKind.monthly) l10n.ob4MonthlyLine,
+      if (plan.kind.isMonthly) l10n.ob4MonthlyLine,
     ];
 
     final card = AnimatedContainer(
@@ -1031,19 +1084,19 @@ class _PlanCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected
             ? Color.alphaBlend(
-                ka.accent.withValues(alpha: dark ? 0.12 : 0.06),
+                mark.withValues(alpha: dark ? 0.12 : 0.06),
                 ka.surfaceRaised,
               )
             : ka.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: selected ? ka.accent : ka.ink.withValues(alpha: 0.08),
+          color: selected ? mark : ka.ink.withValues(alpha: 0.08),
           width: selected ? 1.8 : 1,
         ),
         boxShadow: selected && !dark
             ? [
                 BoxShadow(
-                  color: ka.accent.withValues(alpha: 0.14),
+                  color: mark.withValues(alpha: 0.14),
                   blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),
@@ -1052,7 +1105,7 @@ class _PlanCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Radio(selected: selected),
+          _Radio(selected: selected, color: mark),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1115,6 +1168,7 @@ class _PlanCard extends StatelessWidget {
       button: true,
       inMutuallyExclusiveGroup: true,
       label:
+          '${plan.kind.isUltra ? '${l10n.uxTierUltra} ' : ''}'
           '${planTitle(l10n, plan.kind)}, ${plan.priceString} '
           '${planPeriod(l10n, plan.kind)}',
       child: KaPressable(
@@ -1147,26 +1201,32 @@ class _PlanCard extends StatelessWidget {
 }
 
 class _Radio extends StatelessWidget {
-  const _Radio({required this.selected});
+  const _Radio({required this.selected, this.color});
   final bool selected;
+
+  /// The fill when selected (the accent by default).
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final fill = color ?? ka.accent;
+    // White on the red, ink on the light gold.
+    final check = fill.computeLuminance() > 0.35 ? ka.ink : Colors.white;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: 22,
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: selected ? ka.accent : Colors.transparent,
+        color: selected ? fill : Colors.transparent,
         border: Border.all(
-          color: selected ? ka.accent : ka.inkFaint.withValues(alpha: 0.6),
+          color: selected ? fill : ka.inkFaint.withValues(alpha: 0.6),
           width: 1.6,
         ),
       ),
       child: selected
-          ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+          ? Icon(Icons.check_rounded, size: 14, color: check)
           : null,
     );
   }

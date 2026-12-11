@@ -19,6 +19,19 @@ abstract final class ProProductIds {
   static const monthly = 'kachaow_pro_monthly';
   static const yearly = 'kachaow_pro_yearly';
   static const lifetime = 'kachaow_pro_lifetime';
+  static const ultraMonthly = 'kachaow_ultra_monthly';
+  static const ultraYearly = 'kachaow_ultra_yearly';
+}
+
+/// The RevenueCat entitlement of the Ultra tier (Ultra buyers hold both
+/// `pro` and `ultra`).
+const String kUltraEntitlement = 'ultra';
+
+/// RevenueCat package identifiers of the Ultra plans in the "default"
+/// offering (custom packages, next to the standard Pro ones).
+abstract final class UltraPackageIds {
+  static const monthly = 'ultra_monthly';
+  static const yearly = 'ultra_annual';
 }
 
 /// Features that can be gated behind Pro. Whether each is actually gated is

@@ -36,9 +36,25 @@ abstract class PurchasesGateway {
   Future<String?> appUserId();
 }
 
-/// The three plans the paywall offers. Store product ids live in
+/// The plans the paywall offers: Pro monthly / yearly / lifetime, and Ultra
+/// monthly / yearly (Ultra has no lifetime). Store product ids live in
 /// `ProProductIds` (lib/core/pro/pro.dart).
-enum ProPlanKind { monthly, yearly, lifetime }
+enum ProPlanKind {
+  monthly,
+  yearly,
+  lifetime,
+  ultraMonthly,
+  ultraYearly;
+
+  /// An Ultra plan (Studio Voices hours, Premium voices, Ask in the cloud).
+  bool get isUltra => this == ultraMonthly || this == ultraYearly;
+
+  /// Billed every month.
+  bool get isMonthly => this == monthly || this == ultraMonthly;
+
+  /// Billed every year.
+  bool get isYearly => this == yearly || this == ultraYearly;
+}
 
 /// A free trial (or other introductory offer) attached to a plan.
 @immutable
