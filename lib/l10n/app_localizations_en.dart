@@ -5639,4 +5639,648 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clsBrowseLine => 'Thousands of public-domain books to download';
+
+  @override
+  String get clubsHeader => 'Book clubs';
+
+  @override
+  String get clubsEmptyTitle => 'Read together';
+
+  @override
+  String get clubsEmptyBody => 'Start a small club, pick a book and invite people with a link or a QR code. Nobody sees a post about a part of the book they haven\'t reached yet.';
+
+  @override
+  String get clubStart => 'Start a club';
+
+  @override
+  String get clubJoinWithCode => 'Join with a code';
+
+  @override
+  String clubLimitBody(int cap) {
+    return 'You can be in up to $cap clubs at once. Leave one to start another.';
+  }
+
+  @override
+  String get clubStartIntro => 'A club is a small private group reading one book together. Once it\'s ready, you can invite people with a link or a QR code.';
+
+  @override
+  String get clubName => 'Name';
+
+  @override
+  String get clubNameHint => 'Sunday Readers';
+
+  @override
+  String get clubBook => 'Book';
+
+  @override
+  String get clubPickBook => 'Pick a book';
+
+  @override
+  String get clubPickBookLater => 'You can also pick one later.';
+
+  @override
+  String get clubChangeAnyTime => 'You can change it any time.';
+
+  @override
+  String clubChosenBook(String title) {
+    return 'Book: $title';
+  }
+
+  @override
+  String get clubBrowseClassics => 'Browse Free classics';
+
+  @override
+  String get clubOwnCopyNote => 'Only the title and author are shared. Every member reads their own copy.';
+
+  @override
+  String get clubCreate => 'Create club';
+
+  @override
+  String get clubTitle => 'Book club';
+
+  @override
+  String get clubGoneTitle => 'This club isn\'t here any more';
+
+  @override
+  String get clubGoneBody => 'It may have been deleted, or you\'re no longer a member.';
+
+  @override
+  String get clubNoBookTitle => 'No book yet';
+
+  @override
+  String get clubNoBookManager => 'Pick the book the club will read first.';
+
+  @override
+  String get clubNoBookMember => 'The club\'s owner will pick a book soon.';
+
+  @override
+  String get clubNoBookYet => 'The club hasn\'t picked a book yet.';
+
+  @override
+  String get clubNoBookShort => 'No book yet';
+
+  @override
+  String get clubWhereEveryoneIs => 'Where everyone is';
+
+  @override
+  String clubMembers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubInvite => 'Invite';
+
+  @override
+  String get clubJustYou => 'It\'s just you for now. Invite people with a link or a QR code.';
+
+  @override
+  String get clubDiscussion => 'Discussion';
+
+  @override
+  String get clubYouFinished => 'You finished';
+
+  @override
+  String clubUpTo(String pct) {
+    return 'Visible up to $pct';
+  }
+
+  @override
+  String clubPct(String value) {
+    return '$value%';
+  }
+
+  @override
+  String get clubSpoilerNote => 'Every post is pinned to the place in the book where it was written. You only see the ones up to your place.';
+
+  @override
+  String get clubWritePost => 'Write a post';
+
+  @override
+  String get clubSettings => 'Club settings';
+
+  @override
+  String get clubReadingNow => 'Reading now';
+
+  @override
+  String clubYourPlace(String pct) {
+    return 'You\'re at $pct';
+  }
+
+  @override
+  String get clubOpenBook => 'Open book';
+
+  @override
+  String get clubChangeMyCopy => 'Use a different copy';
+
+  @override
+  String get clubGetStarterBody => 'This book comes with the app. Add it to your library to read along.';
+
+  @override
+  String get clubAddToLibrary => 'Add to my library';
+
+  @override
+  String get clubGetClassicBody => 'This is a free classic. Download it to your library to read along.';
+
+  @override
+  String get clubDownloadFree => 'Download free';
+
+  @override
+  String get clubGetOwnBody => 'You don\'t have this book yet. Get your own copy and add it to your library, and it shows up here on its own. If it\'s a free classic, we can look for it.';
+
+  @override
+  String get clubLookInClassics => 'Look in Free classics';
+
+  @override
+  String get clubIHaveIt => 'It\'s already in my library';
+
+  @override
+  String get clubNotInClassics => 'This book isn\'t in Free classics. Add your own copy to your library.';
+
+  @override
+  String get clubWhichIsClubBook => 'Which one is the club\'s book?';
+
+  @override
+  String get clubLibraryEmpty => 'Your library is empty';
+
+  @override
+  String get clubLibraryEmptyBody => 'Add a book first, or start the club and pick a book later.';
+
+  @override
+  String clubReadingTitle(String title) {
+    return 'Reading $title';
+  }
+
+  @override
+  String clubReadingTitleBy(String title, String author) {
+    return 'Reading $title by $author';
+  }
+
+  @override
+  String clubStartedBy(String name) {
+    return 'Started by $name';
+  }
+
+  @override
+  String get clubAlreadyMember => 'You\'re already in this club.';
+
+  @override
+  String get clubJoinBody => 'Posts stay hidden until you reach the part of the book they\'re about. Joining doesn\'t make you friends with anyone.';
+
+  @override
+  String get clubRemovedBody => 'You were removed from this club. Ask for a new link if you\'d like to come back.';
+
+  @override
+  String clubFullBody(int cap) {
+    return 'This club is full. A club can have up to $cap members.';
+  }
+
+  @override
+  String get clubOpen => 'Open club';
+
+  @override
+  String get clubJoin => 'Join club';
+
+  @override
+  String get clubJoinedToast => 'You\'re in. Welcome to the club!';
+
+  @override
+  String get clubInviteExpired => 'This invite has expired';
+
+  @override
+  String get clubInviteExpiredBody => 'Ask the club for a new link or code.';
+
+  @override
+  String get clubInviteTitle => 'Invite to the club';
+
+  @override
+  String clubQrLabel(String name) {
+    return 'QR code to join $name';
+  }
+
+  @override
+  String get clubInviteHint => 'Someone next to you can scan this code. You can also share the link or read out the code below.';
+
+  @override
+  String clubCopyCode(String code) {
+    return 'Club code $code. Copy';
+  }
+
+  @override
+  String get clubCodeCopied => 'Code copied';
+
+  @override
+  String get clubShareLink => 'Share invite link';
+
+  @override
+  String clubShareText(String name, String url, String code) {
+    return 'Join $name, my book club on Ka-Chaow: $url\nOr enter the code $code in the app.';
+  }
+
+  @override
+  String get clubCodeHint => 'abcde-fghij';
+
+  @override
+  String get clubContinue => 'Continue';
+
+  @override
+  String get clubCodeInvalid => 'That doesn\'t look like a club code. Check it and try again.';
+
+  @override
+  String clubChapter(int number) {
+    return 'Chapter $number';
+  }
+
+  @override
+  String clubAroundPct(String pct) {
+    return 'Around $pct';
+  }
+
+  @override
+  String clubMemberAt(String name, String pct) {
+    return '$name at $pct';
+  }
+
+  @override
+  String clubMemberFinished(String name) {
+    return '$name finished';
+  }
+
+  @override
+  String clubMemberReading(String name) {
+    return '$name is reading';
+  }
+
+  @override
+  String clubMemberNotStarted(String name) {
+    return '$name hasn\'t started';
+  }
+
+  @override
+  String clubNotStartedLine(String names) {
+    return 'Not started yet: $names';
+  }
+
+  @override
+  String get clubYou => 'You';
+
+  @override
+  String clubYouNamed(String name) {
+    return '$name (you)';
+  }
+
+  @override
+  String get clubFormerMember => 'Former member';
+
+  @override
+  String get clubRemovedByModerator => 'A moderator removed this post.';
+
+  @override
+  String get clubDeletedPost => 'The writer deleted this post.';
+
+  @override
+  String clubPostSemantics(String name, String place, String when) {
+    return '$name, $place, $when';
+  }
+
+  @override
+  String get clubAheadOfYou => 'Ahead of you';
+
+  @override
+  String get clubPostActions => 'Post options';
+
+  @override
+  String get clubReply => 'Reply';
+
+  @override
+  String get clubRevealTitle => 'Show posts further ahead?';
+
+  @override
+  String clubRevealBody(String place) {
+    return 'These posts are about $place, which you haven\'t reached yet. They may give away what happens.';
+  }
+
+  @override
+  String get clubRevealConfirm => 'Show them';
+
+  @override
+  String clubAheadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts further ahead',
+      one: '1 post further ahead',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clubAheadSemantics(int count, String place) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count posts further ahead',
+      one: '1 post further ahead',
+    );
+    return '$_temp0, $place. Hidden until you get there.';
+  }
+
+  @override
+  String get clubShowAnyway => 'Show anyway';
+
+  @override
+  String get clubBlockedHidden => 'Posts from people you blocked are hidden.';
+
+  @override
+  String get clubNoPostsTitle => 'No posts yet';
+
+  @override
+  String get clubNoPostsBody => 'Share a thought about the page you\'re on. People behind you only see it when they get there.';
+
+  @override
+  String get clubNewPost => 'New post';
+
+  @override
+  String clubReplyTo(String name) {
+    return 'Reply to $name';
+  }
+
+  @override
+  String clubPostingAt(String place) {
+    return 'Pinned to $place';
+  }
+
+  @override
+  String get clubPostingHint => 'Readers behind you see this when they reach this place.';
+
+  @override
+  String get clubReplyHint => 'A reply is pinned to your place or the post\'s place, whichever is further on, so it never gives anything away.';
+
+  @override
+  String get clubComposerHint => 'What do you think so far?';
+
+  @override
+  String get clubPost => 'Post';
+
+  @override
+  String get clubDeletePost => 'Delete post';
+
+  @override
+  String get clubRemovePost => 'Remove post';
+
+  @override
+  String get clubDeletePostTitle => 'Delete this post?';
+
+  @override
+  String get clubDeletePostBody => 'It\'s deleted for everyone.';
+
+  @override
+  String get clubRemovePostTitle => 'Remove this post?';
+
+  @override
+  String get clubRemovePostBody => 'Its text is deleted for everyone. The writer sees that a moderator removed it.';
+
+  @override
+  String get clubRemove => 'Remove';
+
+  @override
+  String get clubReportPost => 'Report post';
+
+  @override
+  String get clubReportClub => 'Report club';
+
+  @override
+  String get clubReportSpoiler => 'Gives away the story';
+
+  @override
+  String get clubReportOffTopic => 'Off topic';
+
+  @override
+  String clubAlsoBlock(String name) {
+    return 'Also block $name';
+  }
+
+  @override
+  String clubChangeBookTitle(String title) {
+    return 'Start reading $title?';
+  }
+
+  @override
+  String clubChangeBookBody(String old) {
+    return 'Everyone\'s progress starts over. Posts about $old stay with that book.';
+  }
+
+  @override
+  String get clubChangeBookConfirm => 'Start the new book';
+
+  @override
+  String get clubSectionClub => 'Club';
+
+  @override
+  String get clubBookFooter => 'Changing the book starts everyone\'s progress over.';
+
+  @override
+  String get clubSectionInvite => 'Invite';
+
+  @override
+  String get clubInviteFooter => 'Anyone with the link or the code can join. Joining doesn\'t make people friends.';
+
+  @override
+  String get clubResetLink => 'Make a new link';
+
+  @override
+  String get clubResetLinkTitle => 'Make a new invite link?';
+
+  @override
+  String get clubResetLinkBody => 'The old link, QR code and code stop working. Members stay in the club.';
+
+  @override
+  String get clubResetLinkDone => 'New link ready';
+
+  @override
+  String get clubSectionYou => 'You';
+
+  @override
+  String get clubYourCopy => 'Your copy';
+
+  @override
+  String get clubNotInLibrary => 'Not in your library';
+
+  @override
+  String get clubShowProgress => 'Show my progress';
+
+  @override
+  String get clubShowProgressDesc => 'When it\'s off, others see that you\'re reading but not how far you are.';
+
+  @override
+  String get clubNudges => 'Remind me about new posts';
+
+  @override
+  String get clubNudgesDesc => 'At most once a day, and only about parts you\'ve read.';
+
+  @override
+  String get clubNudgesDenied => 'Notifications are off for Ka-Chaow. You can turn them on in your phone\'s settings.';
+
+  @override
+  String clubMembersHeader(int count, int cap) {
+    return 'Members ($count of $cap)';
+  }
+
+  @override
+  String get clubRolesFooter => 'Moderators can rename the club, change the book, and remove posts and members. Only you can delete the club or make a new link.';
+
+  @override
+  String get clubRoleOwner => 'Owner';
+
+  @override
+  String get clubRoleModerator => 'Moderator';
+
+  @override
+  String get clubFinished => 'Finished';
+
+  @override
+  String get clubReading => 'Reading';
+
+  @override
+  String get clubNotStarted => 'Not started';
+
+  @override
+  String get clubMakeModerator => 'Make moderator';
+
+  @override
+  String get clubMakeModeratorDesc => 'Up to three moderators can help look after the club.';
+
+  @override
+  String clubNowModerator(String name) {
+    return '$name is now a moderator.';
+  }
+
+  @override
+  String get clubRemoveModerator => 'Remove as moderator';
+
+  @override
+  String clubNoLongerModerator(String name) {
+    return '$name is no longer a moderator.';
+  }
+
+  @override
+  String get clubMakeOwner => 'Hand over the club';
+
+  @override
+  String clubMakeOwnerTitle(String name) {
+    return 'Hand the club over to $name?';
+  }
+
+  @override
+  String get clubMakeOwnerBody => 'They become the owner, and you become a moderator.';
+
+  @override
+  String clubNowOwner(String name) {
+    return '$name now looks after the club.';
+  }
+
+  @override
+  String get clubRemoveMember => 'Remove from club';
+
+  @override
+  String get clubRemoveMemberDesc => 'They can\'t rejoin with the current link.';
+
+  @override
+  String clubRemoveMemberTitle(String name) {
+    return 'Remove $name from the club?';
+  }
+
+  @override
+  String clubRemovedToast(String name) {
+    return '$name was removed.';
+  }
+
+  @override
+  String get clubRename => 'Rename club';
+
+  @override
+  String get clubSave => 'Save';
+
+  @override
+  String get clubLeave => 'Leave club';
+
+  @override
+  String clubLeaveTitle(String name) {
+    return 'Leave $name?';
+  }
+
+  @override
+  String get clubLeaveBody => 'Your posts stay. You can come back with the club\'s link.';
+
+  @override
+  String get clubLeaveOwnerBody => 'The club passes to its longest-serving moderator, or else its longest-standing member. Your posts stay.';
+
+  @override
+  String get clubLeaveLastBody => 'You\'re the only member, so the club and its posts are deleted.';
+
+  @override
+  String clubLeftToast(String name) {
+    return 'You left $name.';
+  }
+
+  @override
+  String get clubDelete => 'Delete club';
+
+  @override
+  String clubDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get clubDeleteBody => 'The club, its posts and everyone\'s progress are deleted for all members. This can\'t be undone.';
+
+  @override
+  String clubDeletedToast(String name) {
+    return '$name was deleted.';
+  }
+
+  @override
+  String clubNewPosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new posts',
+      one: '1 new post',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clubErrFull => 'This club is full.';
+
+  @override
+  String get clubErrLimit => 'You\'re in as many clubs as you can be. Leave one to join another.';
+
+  @override
+  String get clubErrModeratorLimit => 'A club can have up to three moderators.';
+
+  @override
+  String get clubErrTextNotAllowed => 'That wording isn\'t allowed. Please change it.';
+
+  @override
+  String get clubErrInvalid => 'Something in there isn\'t quite right. Check it and try again.';
+
+  @override
+  String get clubNudgeTitle => 'Your book club';
+
+  @override
+  String get clubNudgeBody => 'Your club posted about chapters you\'ve read.';
+
+  @override
+  String clubDiscussPage(String name) {
+    return 'Discuss in $name';
+  }
+
+  @override
+  String get clubDiscussPageDesc => 'Write about this page. Only readers who reached it see it.';
 }

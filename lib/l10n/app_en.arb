@@ -3673,5 +3673,508 @@
   "clsSheetTitle": "Start with a free book",
   "clsSheetBody": "These classic stories come with the app. Nothing is added to your library until you pick one.",
   "clsBrowse": "Browse free classics",
-  "clsBrowseLine": "Thousands of public-domain books to download"
+  "clsBrowseLine": "Thousands of public-domain books to download",
+  "clubsHeader": "Book clubs",
+  "clubsEmptyTitle": "Read together",
+  "clubsEmptyBody": "Start a small club, pick a book and invite people with a link or a QR code. Nobody sees a post about a part of the book they haven't reached yet.",
+  "clubStart": "Start a club",
+  "clubJoinWithCode": "Join with a code",
+  "clubLimitBody": "You can be in up to {cap} clubs at once. Leave one to start another.",
+  "@clubLimitBody": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "clubStartIntro": "A club is a small private group reading one book together. Once it's ready, you can invite people with a link or a QR code.",
+  "clubName": "Name",
+  "clubNameHint": "Sunday Readers",
+  "clubBook": "Book",
+  "clubPickBook": "Pick a book",
+  "clubPickBookLater": "You can also pick one later.",
+  "clubChangeAnyTime": "You can change it any time.",
+  "clubChosenBook": "Book: {title}",
+  "@clubChosenBook": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "clubBrowseClassics": "Browse Free classics",
+  "clubOwnCopyNote": "Only the title and author are shared. Every member reads their own copy.",
+  "clubCreate": "Create club",
+  "clubTitle": "Book club",
+  "clubGoneTitle": "This club isn't here any more",
+  "clubGoneBody": "It may have been deleted, or you're no longer a member.",
+  "clubNoBookTitle": "No book yet",
+  "clubNoBookManager": "Pick the book the club will read first.",
+  "clubNoBookMember": "The club's owner will pick a book soon.",
+  "clubNoBookYet": "The club hasn't picked a book yet.",
+  "clubNoBookShort": "No book yet",
+  "clubWhereEveryoneIs": "Where everyone is",
+  "clubMembers": "{count, plural, =1{1 member} other{{count} members}}",
+  "@clubMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clubInvite": "Invite",
+  "clubJustYou": "It's just you for now. Invite people with a link or a QR code.",
+  "clubDiscussion": "Discussion",
+  "clubYouFinished": "You finished",
+  "clubUpTo": "Visible up to {pct}",
+  "@clubUpTo": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "clubPct": "{value}%",
+  "@clubPct": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "clubSpoilerNote": "Every post is pinned to the place in the book where it was written. You only see the ones up to your place.",
+  "clubWritePost": "Write a post",
+  "clubSettings": "Club settings",
+  "clubReadingNow": "Reading now",
+  "clubYourPlace": "You're at {pct}",
+  "@clubYourPlace": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "clubOpenBook": "Open book",
+  "clubChangeMyCopy": "Use a different copy",
+  "clubGetStarterBody": "This book comes with the app. Add it to your library to read along.",
+  "clubAddToLibrary": "Add to my library",
+  "clubGetClassicBody": "This is a free classic. Download it to your library to read along.",
+  "clubDownloadFree": "Download free",
+  "clubGetOwnBody": "You don't have this book yet. Get your own copy and add it to your library, and it shows up here on its own. If it's a free classic, we can look for it.",
+  "clubLookInClassics": "Look in Free classics",
+  "clubIHaveIt": "It's already in my library",
+  "clubNotInClassics": "This book isn't in Free classics. Add your own copy to your library.",
+  "clubWhichIsClubBook": "Which one is the club's book?",
+  "clubLibraryEmpty": "Your library is empty",
+  "clubLibraryEmptyBody": "Add a book first, or start the club and pick a book later.",
+  "clubReadingTitle": "Reading {title}",
+  "@clubReadingTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "clubReadingTitleBy": "Reading {title} by {author}",
+  "@clubReadingTitleBy": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
+    }
+  },
+  "clubStartedBy": "Started by {name}",
+  "@clubStartedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubAlreadyMember": "You're already in this club.",
+  "clubJoinBody": "Posts stay hidden until you reach the part of the book they're about. Joining doesn't make you friends with anyone.",
+  "clubRemovedBody": "You were removed from this club. Ask for a new link if you'd like to come back.",
+  "clubFullBody": "This club is full. A club can have up to {cap} members.",
+  "@clubFullBody": {
+    "placeholders": {
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "clubOpen": "Open club",
+  "clubJoin": "Join club",
+  "clubJoinedToast": "You're in. Welcome to the club!",
+  "clubInviteExpired": "This invite has expired",
+  "clubInviteExpiredBody": "Ask the club for a new link or code.",
+  "clubInviteTitle": "Invite to the club",
+  "clubQrLabel": "QR code to join {name}",
+  "@clubQrLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubInviteHint": "Someone next to you can scan this code. You can also share the link or read out the code below.",
+  "clubCopyCode": "Club code {code}. Copy",
+  "@clubCopyCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "clubCodeCopied": "Code copied",
+  "clubShareLink": "Share invite link",
+  "clubShareText": "Join {name}, my book club on Ka-Chaow: {url}\nOr enter the code {code} in the app.",
+  "@clubShareText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "clubCodeHint": "abcde-fghij",
+  "clubContinue": "Continue",
+  "clubCodeInvalid": "That doesn't look like a club code. Check it and try again.",
+  "clubChapter": "Chapter {number}",
+  "@clubChapter": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "clubAroundPct": "Around {pct}",
+  "@clubAroundPct": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "clubMemberAt": "{name} at {pct}",
+  "@clubMemberAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "clubMemberFinished": "{name} finished",
+  "@clubMemberFinished": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubMemberReading": "{name} is reading",
+  "@clubMemberReading": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubMemberNotStarted": "{name} hasn't started",
+  "@clubMemberNotStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubNotStartedLine": "Not started yet: {names}",
+  "@clubNotStartedLine": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "clubYou": "You",
+  "clubYouNamed": "{name} (you)",
+  "@clubYouNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubFormerMember": "Former member",
+  "clubRemovedByModerator": "A moderator removed this post.",
+  "clubDeletedPost": "The writer deleted this post.",
+  "clubPostSemantics": "{name}, {place}, {when}",
+  "@clubPostSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "clubAheadOfYou": "Ahead of you",
+  "clubPostActions": "Post options",
+  "clubReply": "Reply",
+  "clubRevealTitle": "Show posts further ahead?",
+  "clubRevealBody": "These posts are about {place}, which you haven't reached yet. They may give away what happens.",
+  "@clubRevealBody": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "clubRevealConfirm": "Show them",
+  "clubAheadCount": "{count, plural, =1{1 post further ahead} other{{count} posts further ahead}}",
+  "@clubAheadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clubAheadSemantics": "{count, plural, =1{1 post further ahead} other{{count} posts further ahead}}, {place}. Hidden until you get there.",
+  "@clubAheadSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "clubShowAnyway": "Show anyway",
+  "clubBlockedHidden": "Posts from people you blocked are hidden.",
+  "clubNoPostsTitle": "No posts yet",
+  "clubNoPostsBody": "Share a thought about the page you're on. People behind you only see it when they get there.",
+  "clubNewPost": "New post",
+  "clubReplyTo": "Reply to {name}",
+  "@clubReplyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubPostingAt": "Pinned to {place}",
+  "@clubPostingAt": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "clubPostingHint": "Readers behind you see this when they reach this place.",
+  "clubReplyHint": "A reply is pinned to your place or the post's place, whichever is further on, so it never gives anything away.",
+  "clubComposerHint": "What do you think so far?",
+  "clubPost": "Post",
+  "clubDeletePost": "Delete post",
+  "clubRemovePost": "Remove post",
+  "clubDeletePostTitle": "Delete this post?",
+  "clubDeletePostBody": "It's deleted for everyone.",
+  "clubRemovePostTitle": "Remove this post?",
+  "clubRemovePostBody": "Its text is deleted for everyone. The writer sees that a moderator removed it.",
+  "clubRemove": "Remove",
+  "clubReportPost": "Report post",
+  "clubReportClub": "Report club",
+  "clubReportSpoiler": "Gives away the story",
+  "clubReportOffTopic": "Off topic",
+  "clubAlsoBlock": "Also block {name}",
+  "@clubAlsoBlock": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubChangeBookTitle": "Start reading {title}?",
+  "@clubChangeBookTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "clubChangeBookBody": "Everyone's progress starts over. Posts about {old} stay with that book.",
+  "@clubChangeBookBody": {
+    "placeholders": {
+      "old": {
+        "type": "String"
+      }
+    }
+  },
+  "clubChangeBookConfirm": "Start the new book",
+  "clubSectionClub": "Club",
+  "clubBookFooter": "Changing the book starts everyone's progress over.",
+  "clubSectionInvite": "Invite",
+  "clubInviteFooter": "Anyone with the link or the code can join. Joining doesn't make people friends.",
+  "clubResetLink": "Make a new link",
+  "clubResetLinkTitle": "Make a new invite link?",
+  "clubResetLinkBody": "The old link, QR code and code stop working. Members stay in the club.",
+  "clubResetLinkDone": "New link ready",
+  "clubSectionYou": "You",
+  "clubYourCopy": "Your copy",
+  "clubNotInLibrary": "Not in your library",
+  "clubShowProgress": "Show my progress",
+  "clubShowProgressDesc": "When it's off, others see that you're reading but not how far you are.",
+  "clubNudges": "Remind me about new posts",
+  "clubNudgesDesc": "At most once a day, and only about parts you've read.",
+  "clubNudgesDenied": "Notifications are off for Ka-Chaow. You can turn them on in your phone's settings.",
+  "clubMembersHeader": "Members ({count} of {cap})",
+  "@clubMembersHeader": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "clubRolesFooter": "Moderators can rename the club, change the book, and remove posts and members. Only you can delete the club or make a new link.",
+  "clubRoleOwner": "Owner",
+  "clubRoleModerator": "Moderator",
+  "clubFinished": "Finished",
+  "clubReading": "Reading",
+  "clubNotStarted": "Not started",
+  "clubMakeModerator": "Make moderator",
+  "clubMakeModeratorDesc": "Up to three moderators can help look after the club.",
+  "clubNowModerator": "{name} is now a moderator.",
+  "@clubNowModerator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubRemoveModerator": "Remove as moderator",
+  "clubNoLongerModerator": "{name} is no longer a moderator.",
+  "@clubNoLongerModerator": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubMakeOwner": "Hand over the club",
+  "clubMakeOwnerTitle": "Hand the club over to {name}?",
+  "@clubMakeOwnerTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubMakeOwnerBody": "They become the owner, and you become a moderator.",
+  "clubNowOwner": "{name} now looks after the club.",
+  "@clubNowOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubRemoveMember": "Remove from club",
+  "clubRemoveMemberDesc": "They can't rejoin with the current link.",
+  "clubRemoveMemberTitle": "Remove {name} from the club?",
+  "@clubRemoveMemberTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubRemovedToast": "{name} was removed.",
+  "@clubRemovedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubRename": "Rename club",
+  "clubSave": "Save",
+  "clubLeave": "Leave club",
+  "clubLeaveTitle": "Leave {name}?",
+  "@clubLeaveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubLeaveBody": "Your posts stay. You can come back with the club's link.",
+  "clubLeaveOwnerBody": "The club passes to its longest-serving moderator, or else its longest-standing member. Your posts stay.",
+  "clubLeaveLastBody": "You're the only member, so the club and its posts are deleted.",
+  "clubLeftToast": "You left {name}.",
+  "@clubLeftToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubDelete": "Delete club",
+  "clubDeleteTitle": "Delete {name}?",
+  "@clubDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubDeleteBody": "The club, its posts and everyone's progress are deleted for all members. This can't be undone.",
+  "clubDeletedToast": "{name} was deleted.",
+  "@clubDeletedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubNewPosts": "{count, plural, =1{1 new post} other{{count} new posts}}",
+  "@clubNewPosts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clubErrFull": "This club is full.",
+  "clubErrLimit": "You're in as many clubs as you can be. Leave one to join another.",
+  "clubErrModeratorLimit": "A club can have up to three moderators.",
+  "clubErrTextNotAllowed": "That wording isn't allowed. Please change it.",
+  "clubErrInvalid": "Something in there isn't quite right. Check it and try again.",
+  "clubNudgeTitle": "Your book club",
+  "clubNudgeBody": "Your club posted about chapters you've read.",
+  "clubDiscussPage": "Discuss in {name}",
+  "@clubDiscussPage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clubDiscussPageDesc": "Write about this page. Only readers who reached it see it."
 }

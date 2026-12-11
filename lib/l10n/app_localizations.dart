@@ -9982,6 +9982,1074 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thousands of public-domain books to download'**
   String get clsBrowseLine;
+
+  /// No description provided for @clubsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Book clubs'**
+  String get clubsHeader;
+
+  /// No description provided for @clubsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read together'**
+  String get clubsEmptyTitle;
+
+  /// No description provided for @clubsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a small club, pick a book and invite people with a link or a QR code. Nobody sees a post about a part of the book they haven\'t reached yet.'**
+  String get clubsEmptyBody;
+
+  /// No description provided for @clubStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a club'**
+  String get clubStart;
+
+  /// No description provided for @clubJoinWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with a code'**
+  String get clubJoinWithCode;
+
+  /// No description provided for @clubLimitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can be in up to {cap} clubs at once. Leave one to start another.'**
+  String clubLimitBody(int cap);
+
+  /// No description provided for @clubStartIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A club is a small private group reading one book together. Once it\'s ready, you can invite people with a link or a QR code.'**
+  String get clubStartIntro;
+
+  /// No description provided for @clubName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get clubName;
+
+  /// No description provided for @clubNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday Readers'**
+  String get clubNameHint;
+
+  /// No description provided for @clubBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get clubBook;
+
+  /// No description provided for @clubPickBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a book'**
+  String get clubPickBook;
+
+  /// No description provided for @clubPickBookLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also pick one later.'**
+  String get clubPickBookLater;
+
+  /// No description provided for @clubChangeAnyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it any time.'**
+  String get clubChangeAnyTime;
+
+  /// No description provided for @clubChosenBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book: {title}'**
+  String clubChosenBook(String title);
+
+  /// No description provided for @clubBrowseClassics.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Free classics'**
+  String get clubBrowseClassics;
+
+  /// No description provided for @clubOwnCopyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the title and author are shared. Every member reads their own copy.'**
+  String get clubOwnCopyNote;
+
+  /// No description provided for @clubCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create club'**
+  String get clubCreate;
+
+  /// No description provided for @clubTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book club'**
+  String get clubTitle;
+
+  /// No description provided for @clubGoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This club isn\'t here any more'**
+  String get clubGoneTitle;
+
+  /// No description provided for @clubGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It may have been deleted, or you\'re no longer a member.'**
+  String get clubGoneBody;
+
+  /// No description provided for @clubNoBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No book yet'**
+  String get clubNoBookTitle;
+
+  /// No description provided for @clubNoBookManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the book the club will read first.'**
+  String get clubNoBookManager;
+
+  /// No description provided for @clubNoBookMember.
+  ///
+  /// In en, this message translates to:
+  /// **'The club\'s owner will pick a book soon.'**
+  String get clubNoBookMember;
+
+  /// No description provided for @clubNoBookYet.
+  ///
+  /// In en, this message translates to:
+  /// **'The club hasn\'t picked a book yet.'**
+  String get clubNoBookYet;
+
+  /// No description provided for @clubNoBookShort.
+  ///
+  /// In en, this message translates to:
+  /// **'No book yet'**
+  String get clubNoBookShort;
+
+  /// No description provided for @clubWhereEveryoneIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Where everyone is'**
+  String get clubWhereEveryoneIs;
+
+  /// No description provided for @clubMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  String clubMembers(int count);
+
+  /// No description provided for @clubInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get clubInvite;
+
+  /// No description provided for @clubJustYou.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s just you for now. Invite people with a link or a QR code.'**
+  String get clubJustYou;
+
+  /// No description provided for @clubDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discussion'**
+  String get clubDiscussion;
+
+  /// No description provided for @clubYouFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished'**
+  String get clubYouFinished;
+
+  /// No description provided for @clubUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible up to {pct}'**
+  String clubUpTo(String pct);
+
+  /// No description provided for @clubPct.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String clubPct(String value);
+
+  /// No description provided for @clubSpoilerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Every post is pinned to the place in the book where it was written. You only see the ones up to your place.'**
+  String get clubSpoilerNote;
+
+  /// No description provided for @clubWritePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a post'**
+  String get clubWritePost;
+
+  /// No description provided for @clubSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Club settings'**
+  String get clubSettings;
+
+  /// No description provided for @clubReadingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get clubReadingNow;
+
+  /// No description provided for @clubYourPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re at {pct}'**
+  String clubYourPlace(String pct);
+
+  /// No description provided for @clubOpenBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Open book'**
+  String get clubOpenBook;
+
+  /// No description provided for @clubChangeMyCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different copy'**
+  String get clubChangeMyCopy;
+
+  /// No description provided for @clubGetStarterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This book comes with the app. Add it to your library to read along.'**
+  String get clubGetStarterBody;
+
+  /// No description provided for @clubAddToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my library'**
+  String get clubAddToLibrary;
+
+  /// No description provided for @clubGetClassicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a free classic. Download it to your library to read along.'**
+  String get clubGetClassicBody;
+
+  /// No description provided for @clubDownloadFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Download free'**
+  String get clubDownloadFree;
+
+  /// No description provided for @clubGetOwnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have this book yet. Get your own copy and add it to your library, and it shows up here on its own. If it\'s a free classic, we can look for it.'**
+  String get clubGetOwnBody;
+
+  /// No description provided for @clubLookInClassics.
+  ///
+  /// In en, this message translates to:
+  /// **'Look in Free classics'**
+  String get clubLookInClassics;
+
+  /// No description provided for @clubIHaveIt.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s already in my library'**
+  String get clubIHaveIt;
+
+  /// No description provided for @clubNotInClassics.
+  ///
+  /// In en, this message translates to:
+  /// **'This book isn\'t in Free classics. Add your own copy to your library.'**
+  String get clubNotInClassics;
+
+  /// No description provided for @clubWhichIsClubBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Which one is the club\'s book?'**
+  String get clubWhichIsClubBook;
+
+  /// No description provided for @clubLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library is empty'**
+  String get clubLibraryEmpty;
+
+  /// No description provided for @clubLibraryEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a book first, or start the club and pick a book later.'**
+  String get clubLibraryEmptyBody;
+
+  /// No description provided for @clubReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {title}'**
+  String clubReadingTitle(String title);
+
+  /// No description provided for @clubReadingTitleBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading {title} by {author}'**
+  String clubReadingTitleBy(String title, String author);
+
+  /// No description provided for @clubStartedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by {name}'**
+  String clubStartedBy(String name);
+
+  /// No description provided for @clubAlreadyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already in this club.'**
+  String get clubAlreadyMember;
+
+  /// No description provided for @clubJoinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts stay hidden until you reach the part of the book they\'re about. Joining doesn\'t make you friends with anyone.'**
+  String get clubJoinBody;
+
+  /// No description provided for @clubRemovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You were removed from this club. Ask for a new link if you\'d like to come back.'**
+  String get clubRemovedBody;
+
+  /// No description provided for @clubFullBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This club is full. A club can have up to {cap} members.'**
+  String clubFullBody(int cap);
+
+  /// No description provided for @clubOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open club'**
+  String get clubOpen;
+
+  /// No description provided for @clubJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join club'**
+  String get clubJoin;
+
+  /// No description provided for @clubJoinedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in. Welcome to the club!'**
+  String get clubJoinedToast;
+
+  /// No description provided for @clubInviteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite has expired'**
+  String get clubInviteExpired;
+
+  /// No description provided for @clubInviteExpiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the club for a new link or code.'**
+  String get clubInviteExpiredBody;
+
+  /// No description provided for @clubInviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to the club'**
+  String get clubInviteTitle;
+
+  /// No description provided for @clubQrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code to join {name}'**
+  String clubQrLabel(String name);
+
+  /// No description provided for @clubInviteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone next to you can scan this code. You can also share the link or read out the code below.'**
+  String get clubInviteHint;
+
+  /// No description provided for @clubCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Club code {code}. Copy'**
+  String clubCopyCode(String code);
+
+  /// No description provided for @clubCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get clubCodeCopied;
+
+  /// No description provided for @clubShareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite link'**
+  String get clubShareLink;
+
+  /// No description provided for @clubShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {name}, my book club on Ka-Chaow: {url}\nOr enter the code {code} in the app.'**
+  String clubShareText(String name, String url, String code);
+
+  /// No description provided for @clubCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'abcde-fghij'**
+  String get clubCodeHint;
+
+  /// No description provided for @clubContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get clubContinue;
+
+  /// No description provided for @clubCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look like a club code. Check it and try again.'**
+  String get clubCodeInvalid;
+
+  /// No description provided for @clubChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {number}'**
+  String clubChapter(int number);
+
+  /// No description provided for @clubAroundPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Around {pct}'**
+  String clubAroundPct(String pct);
+
+  /// No description provided for @clubMemberAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} at {pct}'**
+  String clubMemberAt(String name, String pct);
+
+  /// No description provided for @clubMemberFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} finished'**
+  String clubMemberFinished(String name);
+
+  /// No description provided for @clubMemberReading.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is reading'**
+  String clubMemberReading(String name);
+
+  /// No description provided for @clubMemberNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn\'t started'**
+  String clubMemberNotStarted(String name);
+
+  /// No description provided for @clubNotStartedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started yet: {names}'**
+  String clubNotStartedLine(String names);
+
+  /// No description provided for @clubYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get clubYou;
+
+  /// No description provided for @clubYouNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String clubYouNamed(String name);
+
+  /// No description provided for @clubFormerMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Former member'**
+  String get clubFormerMember;
+
+  /// No description provided for @clubRemovedByModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'A moderator removed this post.'**
+  String get clubRemovedByModerator;
+
+  /// No description provided for @clubDeletedPost.
+  ///
+  /// In en, this message translates to:
+  /// **'The writer deleted this post.'**
+  String get clubDeletedPost;
+
+  /// No description provided for @clubPostSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {place}, {when}'**
+  String clubPostSemantics(String name, String place, String when);
+
+  /// No description provided for @clubAheadOfYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Ahead of you'**
+  String get clubAheadOfYou;
+
+  /// No description provided for @clubPostActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Post options'**
+  String get clubPostActions;
+
+  /// No description provided for @clubReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get clubReply;
+
+  /// No description provided for @clubRevealTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show posts further ahead?'**
+  String get clubRevealTitle;
+
+  /// No description provided for @clubRevealBody.
+  ///
+  /// In en, this message translates to:
+  /// **'These posts are about {place}, which you haven\'t reached yet. They may give away what happens.'**
+  String clubRevealBody(String place);
+
+  /// No description provided for @clubRevealConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Show them'**
+  String get clubRevealConfirm;
+
+  /// No description provided for @clubAheadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 post further ahead} other{{count} posts further ahead}}'**
+  String clubAheadCount(int count);
+
+  /// No description provided for @clubAheadSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 post further ahead} other{{count} posts further ahead}}, {place}. Hidden until you get there.'**
+  String clubAheadSemantics(int count, String place);
+
+  /// No description provided for @clubShowAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Show anyway'**
+  String get clubShowAnyway;
+
+  /// No description provided for @clubBlockedHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts from people you blocked are hidden.'**
+  String get clubBlockedHidden;
+
+  /// No description provided for @clubNoPostsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet'**
+  String get clubNoPostsTitle;
+
+  /// No description provided for @clubNoPostsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a thought about the page you\'re on. People behind you only see it when they get there.'**
+  String get clubNoPostsBody;
+
+  /// No description provided for @clubNewPost.
+  ///
+  /// In en, this message translates to:
+  /// **'New post'**
+  String get clubNewPost;
+
+  /// No description provided for @clubReplyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to {name}'**
+  String clubReplyTo(String name);
+
+  /// No description provided for @clubPostingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned to {place}'**
+  String clubPostingAt(String place);
+
+  /// No description provided for @clubPostingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Readers behind you see this when they reach this place.'**
+  String get clubPostingHint;
+
+  /// No description provided for @clubReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A reply is pinned to your place or the post\'s place, whichever is further on, so it never gives anything away.'**
+  String get clubReplyHint;
+
+  /// No description provided for @clubComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you think so far?'**
+  String get clubComposerHint;
+
+  /// No description provided for @clubPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get clubPost;
+
+  /// No description provided for @clubDeletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post'**
+  String get clubDeletePost;
+
+  /// No description provided for @clubRemovePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove post'**
+  String get clubRemovePost;
+
+  /// No description provided for @clubDeletePostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this post?'**
+  String get clubDeletePostTitle;
+
+  /// No description provided for @clubDeletePostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s deleted for everyone.'**
+  String get clubDeletePostBody;
+
+  /// No description provided for @clubRemovePostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this post?'**
+  String get clubRemovePostTitle;
+
+  /// No description provided for @clubRemovePostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its text is deleted for everyone. The writer sees that a moderator removed it.'**
+  String get clubRemovePostBody;
+
+  /// No description provided for @clubRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get clubRemove;
+
+  /// No description provided for @clubReportPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Report post'**
+  String get clubReportPost;
+
+  /// No description provided for @clubReportClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Report club'**
+  String get clubReportClub;
+
+  /// No description provided for @clubReportSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Gives away the story'**
+  String get clubReportSpoiler;
+
+  /// No description provided for @clubReportOffTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Off topic'**
+  String get clubReportOffTopic;
+
+  /// No description provided for @clubAlsoBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Also block {name}'**
+  String clubAlsoBlock(String name);
+
+  /// No description provided for @clubChangeBookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start reading {title}?'**
+  String clubChangeBookTitle(String title);
+
+  /// No description provided for @clubChangeBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone\'s progress starts over. Posts about {old} stay with that book.'**
+  String clubChangeBookBody(String old);
+
+  /// No description provided for @clubChangeBookConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the new book'**
+  String get clubChangeBookConfirm;
+
+  /// No description provided for @clubSectionClub.
+  ///
+  /// In en, this message translates to:
+  /// **'Club'**
+  String get clubSectionClub;
+
+  /// No description provided for @clubBookFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the book starts everyone\'s progress over.'**
+  String get clubBookFooter;
+
+  /// No description provided for @clubSectionInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get clubSectionInvite;
+
+  /// No description provided for @clubInviteFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link or the code can join. Joining doesn\'t make people friends.'**
+  String get clubInviteFooter;
+
+  /// No description provided for @clubResetLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new link'**
+  String get clubResetLink;
+
+  /// No description provided for @clubResetLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new invite link?'**
+  String get clubResetLinkTitle;
+
+  /// No description provided for @clubResetLinkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old link, QR code and code stop working. Members stay in the club.'**
+  String get clubResetLinkBody;
+
+  /// No description provided for @clubResetLinkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'New link ready'**
+  String get clubResetLinkDone;
+
+  /// No description provided for @clubSectionYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get clubSectionYou;
+
+  /// No description provided for @clubYourCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your copy'**
+  String get clubYourCopy;
+
+  /// No description provided for @clubNotInLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your library'**
+  String get clubNotInLibrary;
+
+  /// No description provided for @clubShowProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my progress'**
+  String get clubShowProgress;
+
+  /// No description provided for @clubShowProgressDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When it\'s off, others see that you\'re reading but not how far you are.'**
+  String get clubShowProgressDesc;
+
+  /// No description provided for @clubNudges.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me about new posts'**
+  String get clubNudges;
+
+  /// No description provided for @clubNudgesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'At most once a day, and only about parts you\'ve read.'**
+  String get clubNudgesDesc;
+
+  /// No description provided for @clubNudgesDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for Ka-Chaow. You can turn them on in your phone\'s settings.'**
+  String get clubNudgesDenied;
+
+  /// No description provided for @clubMembersHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Members ({count} of {cap})'**
+  String clubMembersHeader(int count, int cap);
+
+  /// No description provided for @clubRolesFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderators can rename the club, change the book, and remove posts and members. Only you can delete the club or make a new link.'**
+  String get clubRolesFooter;
+
+  /// No description provided for @clubRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get clubRoleOwner;
+
+  /// No description provided for @clubRoleModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderator'**
+  String get clubRoleModerator;
+
+  /// No description provided for @clubFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get clubFinished;
+
+  /// No description provided for @clubReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get clubReading;
+
+  /// No description provided for @clubNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get clubNotStarted;
+
+  /// No description provided for @clubMakeModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Make moderator'**
+  String get clubMakeModerator;
+
+  /// No description provided for @clubMakeModeratorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to three moderators can help look after the club.'**
+  String get clubMakeModeratorDesc;
+
+  /// No description provided for @clubNowModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now a moderator.'**
+  String clubNowModerator(String name);
+
+  /// No description provided for @clubRemoveModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove as moderator'**
+  String get clubRemoveModerator;
+
+  /// No description provided for @clubNoLongerModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is no longer a moderator.'**
+  String clubNoLongerModerator(String name);
+
+  /// No description provided for @clubMakeOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over the club'**
+  String get clubMakeOwner;
+
+  /// No description provided for @clubMakeOwnerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand the club over to {name}?'**
+  String clubMakeOwnerTitle(String name);
+
+  /// No description provided for @clubMakeOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They become the owner, and you become a moderator.'**
+  String get clubMakeOwnerBody;
+
+  /// No description provided for @clubNowOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} now looks after the club.'**
+  String clubNowOwner(String name);
+
+  /// No description provided for @clubRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from club'**
+  String get clubRemoveMember;
+
+  /// No description provided for @clubRemoveMemberDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t rejoin with the current link.'**
+  String get clubRemoveMemberDesc;
+
+  /// No description provided for @clubRemoveMemberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the club?'**
+  String clubRemoveMemberTitle(String name);
+
+  /// No description provided for @clubRemovedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was removed.'**
+  String clubRemovedToast(String name);
+
+  /// No description provided for @clubRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename club'**
+  String get clubRename;
+
+  /// No description provided for @clubSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get clubSave;
+
+  /// No description provided for @clubLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave club'**
+  String get clubLeave;
+
+  /// No description provided for @clubLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {name}?'**
+  String clubLeaveTitle(String name);
+
+  /// No description provided for @clubLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your posts stay. You can come back with the club\'s link.'**
+  String get clubLeaveBody;
+
+  /// No description provided for @clubLeaveOwnerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The club passes to its longest-serving moderator, or else its longest-standing member. Your posts stay.'**
+  String get clubLeaveOwnerBody;
+
+  /// No description provided for @clubLeaveLastBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re the only member, so the club and its posts are deleted.'**
+  String get clubLeaveLastBody;
+
+  /// No description provided for @clubLeftToast.
+  ///
+  /// In en, this message translates to:
+  /// **'You left {name}.'**
+  String clubLeftToast(String name);
+
+  /// No description provided for @clubDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete club'**
+  String get clubDelete;
+
+  /// No description provided for @clubDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String clubDeleteTitle(String name);
+
+  /// No description provided for @clubDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The club, its posts and everyone\'s progress are deleted for all members. This can\'t be undone.'**
+  String get clubDeleteBody;
+
+  /// No description provided for @clubDeletedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was deleted.'**
+  String clubDeletedToast(String name);
+
+  /// No description provided for @clubNewPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new post} other{{count} new posts}}'**
+  String clubNewPosts(int count);
+
+  /// No description provided for @clubErrFull.
+  ///
+  /// In en, this message translates to:
+  /// **'This club is full.'**
+  String get clubErrFull;
+
+  /// No description provided for @clubErrLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re in as many clubs as you can be. Leave one to join another.'**
+  String get clubErrLimit;
+
+  /// No description provided for @clubErrModeratorLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'A club can have up to three moderators.'**
+  String get clubErrModeratorLimit;
+
+  /// No description provided for @clubErrTextNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'That wording isn\'t allowed. Please change it.'**
+  String get clubErrTextNotAllowed;
+
+  /// No description provided for @clubErrInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in there isn\'t quite right. Check it and try again.'**
+  String get clubErrInvalid;
+
+  /// No description provided for @clubNudgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your book club'**
+  String get clubNudgeTitle;
+
+  /// No description provided for @clubNudgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your club posted about chapters you\'ve read.'**
+  String get clubNudgeBody;
+
+  /// No description provided for @clubDiscussPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Discuss in {name}'**
+  String clubDiscussPage(String name);
+
+  /// No description provided for @clubDiscussPageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Write about this page. Only readers who reached it see it.'**
+  String get clubDiscussPageDesc;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
