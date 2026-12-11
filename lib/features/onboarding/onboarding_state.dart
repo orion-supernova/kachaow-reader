@@ -52,16 +52,16 @@ enum OnboardingStep {
   paywall,
 }
 
-/// The first run is short: hello, the three ways to take in a book (Read,
-/// Listen, Speed) shown rather than told, the first book, and Pro. Guided
+/// The first run is short: hello, three ways to take in a book (Speed,
+/// Read, Listen) shown rather than told, the first book, and Pro. Guided
 /// and the personal touches (rhythm, look, speed, reminder) stay one tap
 /// away in Settings (the tour and "Make it yours").
 List<OnboardingStep> stepsFor(OnboardingMode mode) => switch (mode) {
   OnboardingMode.firstRun => const [
     OnboardingStep.welcome,
+    OnboardingStep.kaChaow,
     OnboardingStep.read,
     OnboardingStep.listen,
-    OnboardingStep.kaChaow,
     OnboardingStep.firstBook,
     OnboardingStep.paywall,
   ],
@@ -203,3 +203,22 @@ final startupRouteProvider = FutureProvider<StartupRoute>((ref) async {
     inProgress: prefs.getBool(OnboardingKeys.started) ?? false,
   );
 });
+
+/// The ways of reading each demo step shows, in order.
+const _modeSteps = [
+  OnboardingStep.kaChaow,
+  OnboardingStep.read,
+  OnboardingStep.listen,
+  OnboardingStep.guided,
+];
+
+/// "Way n of total" for [step] within [steps]: counted over the demos the
+/// flow actually shows, so a short first run never says "2 of 4" when it
+/// shows three.
+(int, int) modeOrdinal(List<OnboardingStep> steps, OnboardingStep step) {
+  final shown = [
+    for (final s in _modeSteps)
+      if (steps.contains(s)) s,
+  ];
+  return (shown.indexOf(step) + 1, shown.length);
+}

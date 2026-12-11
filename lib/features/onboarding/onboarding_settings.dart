@@ -32,8 +32,7 @@ class TourSettingsGroup extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final reminderShown =
-        includeReminder &&
-        ref.watch(goalReminderSchedulerProvider).isSupported;
+        includeReminder && ref.watch(goalReminderSchedulerProvider).isSupported;
     return KaGroup(
       header: header,
       dividerIndent: 60,
@@ -87,10 +86,8 @@ class GoalReminderRow extends ConsumerWidget {
       ),
       title: l10n.ob4ReminderRow,
       value: reminder.enabled ? time : l10n.ob4Off,
-      onTap: () => showKaSheet<void>(
-        context,
-        builder: (_) => const _ReminderSheet(),
-      ),
+      onTap: () =>
+          showKaSheet<void>(context, builder: (_) => const _ReminderSheet()),
     );
   }
 }
