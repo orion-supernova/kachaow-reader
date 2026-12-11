@@ -13,65 +13,112 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 
 /**
- * Files other apps hand to Ka-Chaow: "Open with" (ACTION_VIEW) and the
- * share sheet (ACTION_SEND / ACTION_SEND_MULTIPLE), per the intent filters
- * on MainActivity.
+ * Hands Dart the books other apps sent to Ka-Chaow.
  *
- * Each content:// (or file://) URI is copied through the ContentResolver
- * into cache/incoming/<uuid>/ while the grant is still valid, then queued.
- * Dart (`lib/features/library/incoming_files.dart`) drains the queue with
- * `takePending` once the app is ready and is nudged with `filesAvailable`
- * whenever more arrive, so a cold start and a share while running take the
- * same path. The iOS twin is ios/Runner/IncomingFilesPlugin.swift.
+ * [ImportActivity] copies them into the incoming queue on disk
+ * ([IncomingFiles]); this plugin reads that queue. Dart
+ * (`lib/features/library/incoming_files.dart`) drains it with `takePending`
+ * once the app is ready and is nudged with `filesAvailable` whenever more
+ * arrive, so a cold start and a share while running take the same path.
+ *
+ * The queue lives on disk, not in memory, so nothing is lost to an activity
+ * recreation or process death: a new plugin instance offers every entry
+ * still there. Dart deletes an entry's folder once it has imported it;
+ * that is the acknowledgement. Within one instance an entry is offered
+ * only once. The iOS twin is ios/Runner/IncomingFilesPlugin.swift.
  */
 class IncomingFilesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private var channel: MethodChannel? = null
     private var context: Context? = null
-    private val pending = mutableListOf<Map<String, Any?>>()
-    private val main = Handler(Looper.getMainLooper())
-    private val io = Executors.newSingleThreadExecutor()
+    private var io: ExecutorService? = null
+
+    /** Entry folders already handed to this engine's Dart (io thread only). */
+    private val handedOut = mutableSetOf<String>()
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
+        io = Executors.newSingleThreadExecutor()
         channel = MethodChannel(binding.binaryMessenger, CHANNEL).also {
             it.setMethodCallHandler(this)
         }
+        live.add(this)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        live.remove(this)
         channel?.setMethodCallHandler(null)
         channel = null
+        io?.shutdown()
+        io = null
+        context = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "takePending" -> {
-                result.success(ArrayList(pending))
-                pending.clear()
+                val ctx = context
+                val executor = io
+                if (ctx == null || executor == null) {
+                    result.success(ArrayList<Map<String, Any?>>())
+                    return
+                }
+                try {
+                    executor.execute {
+                        val entries = IncomingFiles.takeNew(ctx, handedOut)
+                        main.post { result.success(ArrayList(entries)) }
+                    }
+                } catch (_: RejectedExecutionException) {
+                    result.success(ArrayList<Map<String, Any?>>())
+                }
             }
             else -> result.notImplemented()
         }
     }
 
-    /** Queues the files [intent] carries, if any. Returns whether it had any. */
-    fun handleIntent(context: Context, intent: Intent?): Boolean {
-        val uris = urisOf(intent ?: return false)
-        if (uris.isEmpty()) return false
-        val resolverContext = context.applicationContext
-        io.execute {
-            val entries = uris.map { copyIn(resolverContext, it) }
+    companion object {
+        const val CHANNEL = "kachaow/incoming_files"
+
+        private val main = Handler(Looper.getMainLooper())
+
+        /** Attached instances (main thread only). */
+        private val live = mutableSetOf<IncomingFilesPlugin>()
+
+        /** Tells a running app's Dart that the queue has new files. */
+        fun notifyArrived() {
             main.post {
-                pending.addAll(entries)
-                channel?.invokeMethod("filesAvailable", null)
+                for (plugin in live) plugin.channel?.invokeMethod("filesAvailable", null)
             }
         }
-        return true
     }
+}
 
-    private fun urisOf(intent: Intent): List<Uri> {
+/**
+ * The incoming queue on disk:
+ *
+ *     cache/incoming/<batch>/<n>/<file name>   a copied file
+ *     cache/incoming/<batch>/<n>/.unreadable   couldn't be read; holds the name
+ *
+ * One batch per share, so files sent together reach Dart together. A batch
+ * is copied under `.staging-<batch>` and renamed into place when complete,
+ * so a half-copied file is never offered.
+ */
+object IncomingFiles {
+    private const val DIR = "incoming"
+    private const val STAGING = ".staging-"
+    private const val UNREADABLE = ".unreadable"
+
+    /** A staging folder this old was left by a copy that died. */
+    private const val STALE_STAGING_MS = 60L * 60 * 1000
+
+    private fun root(context: Context) = File(context.cacheDir, DIR)
+
+    /** The content:// or file:// URIs [intent] carries, if any. */
+    fun urisOf(intent: Intent): List<Uri> {
         val out = mutableListOf<Uri>()
         when (intent.action) {
             Intent.ACTION_VIEW -> intent.data?.let { out.add(it) }
@@ -86,6 +133,74 @@ class IncomingFilesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
         }
         return out.filter { it.scheme == "content" || it.scheme == "file" }.distinct()
+    }
+
+    /**
+     * Copies [uris] into a new batch of the queue. Blocking: call it off the
+     * main thread, while the caller still holds the read grant.
+     */
+    fun stage(context: Context, uris: List<Uri>) {
+        val root = root(context)
+        val batch = "${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
+        val staging = File(root, "$STAGING$batch")
+        staging.mkdirs()
+        uris.forEachIndexed { i, uri ->
+            val entry = File(staging, i.toString()).apply { mkdirs() }
+            val name = displayName(context, uri)
+            if (!copyIn(context, uri, File(entry, name))) {
+                entry.listFiles()?.forEach { it.delete() }
+                try {
+                    File(entry, UNREADABLE).writeText(name)
+                } catch (_: Exception) {
+                }
+            }
+        }
+        if (!staging.renameTo(File(root, batch))) staging.deleteRecursively()
+    }
+
+    /**
+     * Every queued entry not in [handedOut], oldest first, as `{name, path}`
+     * (path null when the file couldn't be read). Copied files stay until
+     * Dart deletes their folder; unreadable ones are dropped once reported.
+     * Also clears out empty batches and dead staging folders.
+     */
+    fun takeNew(context: Context, handedOut: MutableSet<String>): List<Map<String, Any?>> {
+        val out = mutableListOf<Map<String, Any?>>()
+        val present = mutableSetOf<String>()
+        val batches = root(context).listFiles()?.filter { it.isDirectory }?.sortedBy { it.name }
+            ?: emptyList()
+        for (batch in batches) {
+            if (batch.name.startsWith(STAGING)) {
+                val age = System.currentTimeMillis() - batch.lastModified()
+                if (age > STALE_STAGING_MS) batch.deleteRecursively()
+                continue
+            }
+            val entries = batch.listFiles()?.filter { it.isDirectory }
+                ?.sortedBy { it.name.toIntOrNull() ?: Int.MAX_VALUE } ?: emptyList()
+            for (entry in entries) {
+                val key = entry.absolutePath
+                val marker = File(entry, UNREADABLE)
+                val file = entry.listFiles()?.firstOrNull { it.isFile && !it.name.startsWith(".") }
+                when {
+                    file != null -> {
+                        present.add(key)
+                        if (handedOut.add(key)) {
+                            out.add(mapOf("name" to file.name, "path" to file.absolutePath))
+                        }
+                    }
+                    marker.exists() -> {
+                        val name = try { marker.readText() } catch (_: Exception) { "" }
+                        out.add(mapOf("name" to name.ifBlank { "book" }, "path" to null))
+                        entry.deleteRecursively()
+                    }
+                    else -> entry.deleteRecursively()
+                }
+            }
+            if (batch.list()?.isEmpty() == true) batch.delete()
+        }
+        // Forget what Dart has finished with.
+        handedOut.retainAll(present)
+        return out
     }
 
     @Suppress("DEPRECATION")
@@ -104,21 +219,15 @@ class IncomingFilesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
         }?.filterNotNull() ?: emptyList()
 
-    /** Copies [uri] into a fresh cache folder: `{name, path}`, path null on failure. */
-    private fun copyIn(context: Context, uri: Uri): Map<String, Any?> {
-        val name = displayName(context, uri)
-        return try {
-            val dir = File(context.cacheDir, "incoming/${UUID.randomUUID()}")
-            dir.mkdirs()
-            val dest = File(dir, name)
+    /** Copies [uri] to [dest]; false if it couldn't be read. */
+    private fun copyIn(context: Context, uri: Uri, dest: File): Boolean =
+        try {
             val input = context.contentResolver.openInputStream(uri)
-                ?: return mapOf("name" to name, "path" to null)
-            input.use { src -> dest.outputStream().use { src.copyTo(it) } }
-            mapOf("name" to name, "path" to dest.absolutePath)
+            input?.use { src -> dest.outputStream().use { src.copyTo(it) } }
+            input != null
         } catch (_: Exception) {
-            mapOf("name" to name, "path" to null)
+            false
         }
-    }
 
     /**
      * The file's name, as the provider reports it. When that has no
@@ -143,6 +252,7 @@ class IncomingFilesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         var base = (name ?: uri.lastPathSegment ?: "book")
             .substringAfterLast('/')
             .replace(Regex("[\\\\:*?\"<>|]"), "_")
+            .trimStart('.')
             .ifBlank { "book" }
         if (!base.contains('.')) {
             val mime = try { context.contentResolver.getType(uri) } catch (_: Exception) { null }
@@ -153,22 +263,18 @@ class IncomingFilesPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         return base
     }
 
-    companion object {
-        const val CHANNEL = "kachaow/incoming_files"
-
-        /** MIME types Android's MimeTypeMap may not know. */
-        private val EXTRA_MIME_EXTENSIONS = mapOf(
-            "application/epub+zip" to "epub",
-            "application/x-mobipocket-ebook" to "mobi",
-            "application/vnd.amazon.ebook" to "azw",
-            "application/vnd.amazon.mobi8-ebook" to "azw3",
-            "application/x-mobi8-ebook" to "azw3",
-            "application/x-fictionbook+xml" to "fb2",
-            "application/x-fictionbook" to "fb2",
-            "text/markdown" to "md",
-            "text/x-markdown" to "md",
-            "application/rtf" to "rtf",
-            "text/rtf" to "rtf",
-        )
-    }
+    /** MIME types Android's MimeTypeMap may not know. */
+    private val EXTRA_MIME_EXTENSIONS = mapOf(
+        "application/epub+zip" to "epub",
+        "application/x-mobipocket-ebook" to "mobi",
+        "application/vnd.amazon.ebook" to "azw",
+        "application/vnd.amazon.mobi8-ebook" to "azw3",
+        "application/x-mobi8-ebook" to "azw3",
+        "application/x-fictionbook+xml" to "fb2",
+        "application/x-fictionbook" to "fb2",
+        "text/markdown" to "md",
+        "text/x-markdown" to "md",
+        "application/rtf" to "rtf",
+        "text/rtf" to "rtf",
+    )
 }

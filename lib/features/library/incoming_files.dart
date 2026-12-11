@@ -55,7 +55,10 @@ class IncomingFilesChannel {
   /// Fires when the native side has queued more files.
   Stream<void> get onAvailable => _available.stream;
 
-  /// Takes (and clears) the native queue. Empty on platforms without it.
+  /// Takes what the native queue hasn't handed out yet. Each file stays in
+  /// its own folder until the app deletes that folder after importing it;
+  /// on Android, whatever is left then is offered again after a restart.
+  /// Empty on platforms without the queue.
   Future<List<IncomingFile>> takePending() async {
     final List<Object?>? raw;
     try {
@@ -164,26 +167,36 @@ class _IncomingFilesListenerState extends ConsumerState<IncomingFilesListener> {
     }
   }
 
+  /// Imports [files], then deletes their copies: that is what takes them
+  /// off the native queue. Done last, so if the app dies mid-import the
+  /// files are offered again on the next launch (the duplicate check
+  /// catches one that did make it in) rather than lost.
   Future<void> _import(List<IncomingFile> files) async {
+    try {
+      await _importCopies(files);
+    } finally {
+      for (final f in files) {
+        if (f.path != null) unawaited(_deleteCopy(File(f.path!)));
+      }
+    }
+  }
+
+  Future<void> _importCopies(List<IncomingFile> files) async {
     final l10n = AppLocalizations.of(context)!;
     final unreadable = files.where((f) => f.path == null).toList();
     final unsupported = files
         .where((f) => f.path != null && !f.isSupported)
         .toList();
 
-    // Read the supported ones; their temp copies aren't needed after.
     final picked = <PickedFile>[];
     for (final f in files) {
-      if (f.path == null) continue;
-      final file = File(f.path!);
+      if (f.path == null || !f.isSupported) continue;
       try {
-        if (f.isSupported) {
-          picked.add(PickedFile(name: f.name, bytes: await file.readAsBytes()));
-        }
+        picked.add(
+          PickedFile(name: f.name, bytes: await File(f.path!).readAsBytes()),
+        );
       } catch (_) {
         unreadable.add(IncomingFile(name: f.name));
-      } finally {
-        unawaited(_deleteCopy(file));
       }
     }
     if (!mounted) return;
@@ -231,7 +244,8 @@ class _IncomingFilesListenerState extends ConsumerState<IncomingFilesListener> {
 
   static Future<void> _deleteCopy(File file) async {
     try {
-      // The native side puts each file in its own folder.
+      // The native side puts each file in its own folder; removing it is
+      // the acknowledgement.
       await file.parent.delete(recursive: true);
     } catch (_) {}
   }

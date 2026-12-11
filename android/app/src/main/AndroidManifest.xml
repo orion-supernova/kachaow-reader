@@ -19,7 +19,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -33,8 +33,26 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Books from other apps arrive here, not on MainActivity: a
+             transparent trampoline (com.kachaow.reader.ImportActivity) copies
+             them into the incoming queue and brings the app up the way the
+             launcher does. MainActivity stays singleTop, so a relaunch never
+             clears the Play purchase sheet or a Custom Tab open above it. -->
+        <activity
+            android:name="com.kachaow.reader.ImportActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode">
             <!-- Books from other apps. "Open with" (VIEW) for every format
-                 the importer reads (kSupportedExtensions); IncomingFilesPlugin
+                 the importer reads (kSupportedExtensions); ImportActivity
                  copies the file in and the import flow takes it from there. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -183,10 +201,6 @@
                 <data android:mimeType="application/x-mobi8-ebook"/>
                 <data android:mimeType="application/vnd.palm"/>
                 <data android:mimeType="application/octet-stream"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
         <!-- flutter_local_notifications: deliver the scheduled reminder and
