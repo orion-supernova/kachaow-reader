@@ -25,7 +25,7 @@ import 'l10n/app_localizations.dart';
 /// The app's top level: Library, Stats, Friends (where accounts are
 /// available) and Settings as sibling tabs.
 ///
-///  * Phones get a floating [KaNavBar] capsule over the bottom of the tabs.
+///  * Phones get the typographic [KaNavBar] along the foot of the page.
 ///  * Desktop (≥ [kDesktopBreakpoint]) keeps the library sidebar, which now
 ///    lists the three destinations alongside the collections.
 ///
@@ -111,7 +111,7 @@ class HomeShell extends ConsumerWidget {
         final miniPlayer = Positioned(
           left: 12 + MediaQuery.paddingOf(context).left,
           right: 12 + MediaQuery.paddingOf(context).right,
-          bottom: isDesktop ? 16 : navClearance - 6,
+          bottom: isDesktop ? KaSpace.l : navClearance + KaSpace.s,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
@@ -161,10 +161,10 @@ class HomeShell extends ConsumerWidget {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      height: navClearance + 28,
+                      height: navClearance + KaSpace.xxl,
                       child: KaEdgeFade(
                         color: KaTheme.of(context).canvas,
-                        solid: 0.3,
+                        solid: 0.5,
                       ),
                     ),
                     miniPlayer,

@@ -4230,5 +4230,9 @@
   "rptSending": "Sending…",
   "rptSent": "Thank you! We received your report.",
   "rptQueued": "You seem to be offline. We'll send your report as soon as you're back online.",
-  "rptRejected": "We couldn't send this report. Please try again with fewer screenshots or a shorter description."
+  "rptRejected": "We couldn't send this report. Please try again with fewer screenshots or a shorter description.",
+  "homeLeftOffEyebrow": "You left off here",
+  "@homeLeftOffEyebrow": {
+    "description": "Small-caps label over the passage where the reader stopped, on the library home."
+  }
 }

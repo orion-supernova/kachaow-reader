@@ -80,24 +80,11 @@ Future<void> openAskSheet(
           SizedBox(height: MediaQuery.sizeOf(c).height * 0.8, child: sheet(c)),
     );
   }
-  final ka = KaTheme.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: false,
-    backgroundColor: ka.surfaceRaised,
-    clipBehavior: Clip.antiAlias,
-    barrierColor: Colors.black.withValues(
-      alpha: ka.brightness == Brightness.dark ? 0.5 : 0.22,
-    ),
-    constraints: const BoxConstraints(maxWidth: 640),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(KaTheme.radiusSheet),
-      ),
-    ),
-    builder: (c) => FractionallySizedBox(heightFactor: 0.96, child: sheet(c)),
+  return showKaSheet<void>(
+    context,
+    maxHeightFraction: 0.96,
+    builder: (c) =>
+        SizedBox(height: MediaQuery.sizeOf(c).height * 0.9, child: sheet(c)),
   );
 }
 
@@ -290,7 +277,6 @@ class _AskSheetState extends ConsumerState<AskSheet> {
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!readerPanelsFloat(context)) const KaGrabber(),
         _Header(
           title: widget.book.title,
           canClear: _c.messages.isNotEmpty && !blocked,
@@ -597,7 +583,7 @@ class _Header extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(KaGlyphs.sparkleFill, size: 13, color: ka.accent),
+                      KaMark.ask(size: 15, color: ka.ink),
                       const SizedBox(width: 6),
                       Text(
                         context.upper(l10n.askButton),
@@ -863,7 +849,7 @@ class _QuickPrompts extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(KaGlyphs.sparkle, size: 14, color: ka.accent),
+                    KaMark.ask(size: 16, color: ka.ink),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
@@ -930,7 +916,7 @@ class _InlineNote extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: KaButton(
               label: action,
-              icon: pro ? KaGlyphs.sparkle : null,
+              glyph: pro ? const KaMark.seal(size: 17) : null,
               style: pro ? KaButtonStyle.primary : KaButtonStyle.plain,
               onPressed: onAction,
             ),
@@ -967,7 +953,7 @@ class _Notice extends StatelessWidget {
             shape: BoxShape.circle,
             color: ka.accent.withValues(alpha: dark ? 0.16 : 0.09),
           ),
-          child: Icon(KaGlyphs.sparkle, size: 26, color: ka.accent),
+          child: Center(child: KaMark.ask(size: 28, color: ka.ink)),
         ),
         const SizedBox(height: 14),
         Text(

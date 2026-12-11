@@ -518,6 +518,7 @@ class _RequestRowState extends ConsumerState<_RequestRow> {
           const SizedBox(width: 8),
           KaIconButton(
             icon: context.icons.close,
+            glyph: const KaMark.close(size: 17),
             tooltip: l10n.socialDecline,
             onPressed: _busy ? null : () => _respond(false),
           ),

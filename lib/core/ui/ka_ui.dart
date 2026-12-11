@@ -1,14 +1,22 @@
-/// The app's design kit: custom controls and surfaces that replace stock
-/// Material widgets, so every screen speaks one quiet, native-feeling
-/// language on iOS, macOS and Android alike.
+/// The app's design kit — the Ink & Light system: tokens, the paper and
+/// ink material, typographic primitives (rules, the pivot dot, small caps,
+/// marginalia), book objects and shelves, the app's own marks, and the
+/// controls and surfaces every screen is built from. Feature code composes
+/// these and never rebuilds them locally; `docs/design-direction.md` says
+/// which to use where.
 library;
 
 export '../theme/ka_tokens.dart';
+export 'ka_a11y.dart';
 export 'ka_ambient.dart';
+export 'ka_book.dart';
 export 'ka_controls.dart';
+export 'ka_fields.dart';
 export 'ka_glass_button.dart';
+export 'ka_ink.dart';
+export 'ka_marks.dart';
 export 'ka_motion.dart';
+export 'ka_paper.dart';
 export 'ka_pressable.dart';
 export 'ka_states.dart';
 export 'ka_surfaces.dart';
-export 'ka_a11y.dart';

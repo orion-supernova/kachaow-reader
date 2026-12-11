@@ -6388,4 +6388,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rptRejected => 'We couldn\'t send this report. Please try again with fewer screenshots or a shorter description.';
+
+  @override
+  String get homeLeftOffEyebrow => 'You left off here';
 }

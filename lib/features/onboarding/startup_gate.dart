@@ -10,7 +10,6 @@ import '../../core/ui/ka_ui.dart';
 import '../../core/window/live_resize.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
-import '../pro/pro_glyphs.dart';
 import '../pro/pro_store.dart';
 import 'onboarding_flow.dart';
 import 'onboarding_state.dart';
@@ -147,7 +146,7 @@ class _TourOfferCardState extends ConsumerState<TourOfferCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 KaIconBadge(
-                  icon: KaGlyphs.sparkleFill,
+                  mark: KaMarkKind.seal,
                   color: ka.accent,
                   size: 34,
                 ),

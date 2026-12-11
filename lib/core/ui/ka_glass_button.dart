@@ -18,7 +18,8 @@ import 'ka_surfaces.dart';
 class KaGlassIconButton extends StatelessWidget {
   const KaGlassIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.glyph,
     required this.tooltip,
     required this.onPressed,
     this.label,
@@ -28,7 +29,11 @@ class KaGlassIconButton extends StatelessWidget {
     this.color,
   });
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// A drawn mark ([KaMark]) in place of [icon]; coloured and sized
+  /// through [IconTheme].
+  final Widget? glyph;
   final String tooltip;
   final VoidCallback? onPressed;
 
@@ -63,7 +68,13 @@ class KaGlassIconButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: iconSize, color: fg),
+              if (glyph case final g?)
+                IconTheme.merge(
+                  data: IconThemeData(color: fg, size: iconSize + 1),
+                  child: g,
+                )
+              else
+                Icon(icon, size: iconSize, color: fg),
               if (text != null) ...[
                 const SizedBox(width: 7),
                 Text(

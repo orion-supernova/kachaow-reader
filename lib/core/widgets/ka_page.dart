@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -7,7 +6,8 @@ import '../constants.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
 import '../ui/ka_a11y.dart';
-import '../ui/ka_ambient.dart';
+import '../ui/ka_ink.dart';
+import '../ui/ka_paper.dart';
 import 'ka_back_button.dart';
 
 /// The page frame for the shell's screens (Settings and its sub-pages,
@@ -53,8 +53,9 @@ class KaPage extends StatefulWidget {
   static const double barHeight = 52;
 
   /// The large title's style, for pages that draw their own header.
-  static TextStyle titleStyle(KaTheme ka) =>
-      ka.display(size: 34).copyWith(letterSpacing: -0.6, height: 1.1);
+  static TextStyle titleStyle(KaTheme ka) => ka
+      .display(size: 38, weight: FontWeight.w500)
+      .copyWith(letterSpacing: -0.9, height: 1.05);
 
   /// Horizontal gutter for a page of [width]: 20 on phones, centring the
   /// capped column on wide windows.
@@ -118,7 +119,11 @@ class _KaPageState extends State<KaPage> {
           SliverPadding(
             padding: EdgeInsets.fromLTRB(gutter + 2, 4, gutter, 0),
             sliver: SliverToBoxAdapter(
-              child: KaLargeTitle(title: widget.title, intro: widget.intro),
+              child: KaLargeTitle(
+                title: widget.title,
+                intro: widget.intro,
+                rule: true,
+              ),
             ),
           ),
           SliverPadding(
@@ -142,26 +147,16 @@ class _KaPageState extends State<KaPage> {
           IgnorePointer(
             child: AnimatedOpacity(
               opacity: _compact ? 1 : 0,
-              duration: animate
-                  ? const Duration(milliseconds: 200)
-                  : Duration.zero,
-              child: ClipRect(
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(
-                    sigmaX: KaGlassRecipe.bar.blur,
-                    sigmaY: KaGlassRecipe.bar.blur,
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: ka.canvas.withValues(
-                        alpha: KaGlassRecipe.bar.opacity(ka),
-                      ),
-                      border: Border(
-                        bottom: BorderSide(color: ka.hairline, width: 0.6),
-                      ),
-                    ),
+              duration: KaMotion.duration(context, KaMotion.quick),
+              // The bar is the page itself, cut off by a rule: paper (or
+              // ink) with its grain, not frosted glass.
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: ka.hairline, width: KaRules.rule),
                   ),
                 ),
+                child: KaPaper(vignette: false, child: const SizedBox.expand()),
               ),
             ),
           ),
@@ -187,7 +182,10 @@ class _KaPageState extends State<KaPage> {
                             textAlign: TextAlign.center,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: ka.ui(size: 16, weight: FontWeight.w700),
+                            style: ka.display(
+                              size: 18,
+                              weight: FontWeight.w500,
+                            ),
                           )
                         : const SizedBox.shrink(),
                   ),
@@ -221,8 +219,8 @@ class _KaPageState extends State<KaPage> {
             ),
           );
         },
-        child: KaAmbientGlow(
-          color: KaAmbientGlow.lightFor(widget.ambient ?? ka.accent, ka),
+        child: KaLamplight(
+          tone: widget.ambient ?? ka.accent,
           intensity: ka.isDark ? 0.42 : 0.3,
           focus: const Alignment(-0.8, -0.6),
         ),
@@ -233,6 +231,7 @@ class _KaPageState extends State<KaPage> {
       backgroundColor: ka.canvas,
       body: Stack(
         children: [
+          const Positioned.fill(child: KaPaper()),
           glow,
           Positioned.fill(child: scroll),
           Positioned(left: 0, right: 0, top: 0, child: bar),
@@ -242,13 +241,23 @@ class _KaPageState extends State<KaPage> {
   }
 }
 
-/// The large page title: Fraunces, signed with a small accent dot (the
-/// reading pivot, the app's one saturated mark), and an optional intro line.
+/// The large page title: Fraunces cut at display size, signed with the
+/// pivot dot (the reading pivot, the app's one saturated mark), an
+/// optional intro line in italic serif, and optionally a double rule under
+/// it all, like a masthead.
 class KaLargeTitle extends StatelessWidget {
-  const KaLargeTitle({super.key, required this.title, this.intro});
+  const KaLargeTitle({
+    super.key,
+    required this.title,
+    this.intro,
+    this.rule = false,
+  });
 
   final String title;
   final String? intro;
+
+  /// Close the masthead with a double rule.
+  final bool rule;
 
   @override
   Widget build(BuildContext context) {
@@ -263,29 +272,29 @@ class KaLargeTitle extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(title, style: style),
-              Padding(
-                padding: const EdgeInsets.only(left: 3, bottom: 9),
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: ka.accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+              const Padding(
+                padding: EdgeInsets.only(left: 3, bottom: 10),
+                child: KaPivotDot(size: 8),
               ),
             ],
           ),
         ),
         if (intro != null && intro!.trim().isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 8, right: 8),
+            padding: const EdgeInsets.only(top: KaSpace.s, right: KaSpace.s),
             child: Text(
               intro!,
-              style: ka
-                  .ui(size: 14.5, color: ka.inkMuted)
-                  .copyWith(height: 1.45),
+              style: ka.serif(
+                size: 15.5,
+                color: ka.inkMuted,
+                style: FontStyle.italic,
+              ),
             ),
+          ),
+        if (rule)
+          const Padding(
+            padding: EdgeInsets.only(top: KaSpace.l, bottom: KaSpace.xs),
+            child: KaRule.double(),
           ),
       ],
     );

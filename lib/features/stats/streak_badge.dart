@@ -42,9 +42,9 @@ class StreakBadge extends ConsumerWidget {
       child: CustomPaint(
         painter: GoalRingPainter(
           progress: progress,
-          track: ka.fill,
+          track: ka.hairline,
           accent: ka.accent,
-          strokeWidth: 2.6,
+          strokeWidth: 1.8,
         ),
         child: Center(
           child: SizedBox(

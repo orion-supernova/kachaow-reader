@@ -272,11 +272,7 @@ class _RecapSheetState extends ConsumerState<RecapSheet> {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              KaGlyphs.sparkleFill,
-                              size: 13,
-                              color: ka.accent,
-                            ),
+                            KaMark.ask(size: 15, color: ka.ink),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -461,7 +457,7 @@ class _RecapSheetState extends ConsumerState<RecapSheet> {
             alignment: Alignment.centerLeft,
             child: KaButton(
               label: l10n.recapWriteAgain,
-              icon: KaGlyphs.sparkle,
+              glyph: const KaMark.ask(size: 17),
               style: KaButtonStyle.tonal,
               onPressed: () => _start(fresh: true),
             ),
@@ -568,7 +564,7 @@ class _Notice extends StatelessWidget {
               shape: BoxShape.circle,
               color: ka.accent.withValues(alpha: dark ? 0.16 : 0.09),
             ),
-            child: Icon(KaGlyphs.sparkle, size: 26, color: ka.accent),
+            child: Center(child: KaMark.ask(size: 28, color: ka.ink)),
           ),
           const SizedBox(height: 14),
           Text(

@@ -6339,4 +6339,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rptRejected => 'Bu bildirimi gönderemedik. Lütfen daha az ekran görüntüsüyle ya da daha kısa bir açıklamayla yeniden dene.';
+
+  @override
+  String get homeLeftOffEyebrow => 'Kaldığın yer';
 }

@@ -1,0 +1,353 @@
+{
+  "lib/features/ask/ask_sheet.dart": {
+    "duration": 2
+  },
+  "lib/features/audio/engines/timed_playback.dart": {
+    "duration": 1
+  },
+  "lib/features/audio/listen_session.dart": {
+    "duration": 1
+  },
+  "lib/features/classics/classics_flow.dart": {
+    "duration": 1
+  },
+  "lib/features/clubs/club_book_access.dart": {
+    "edgeInsetsAll": 1
+  },
+  "lib/features/clubs/club_discussion.dart": {
+    "color": 2
+  },
+  "lib/features/clubs/club_settings_screen.dart": {
+    "color": 6
+  },
+  "lib/features/clubs/club_widgets.dart": {
+    "textStyle": 1,
+    "fontSize": 1,
+    "edgeInsetsAll": 1
+  },
+  "lib/features/clubs/clubs_section.dart": {
+    "edgeInsetsAll": 1
+  },
+  "lib/features/goals/celebration_art.dart": {
+    "color": 3,
+    "textStyle": 1,
+    "fontSize": 1,
+    "duration": 1
+  },
+  "lib/features/goals/celebration_screen.dart": {
+    "duration": 6
+  },
+  "lib/features/goals/goal_notifications.dart": {
+    "duration": 1
+  },
+  "lib/features/goals/goal_toast.dart": {
+    "duration": 4
+  },
+  "lib/features/goals/goal_wheel_picker.dart": {
+    "color": 4,
+    "duration": 2
+  },
+  "lib/features/goals/share_card.dart": {
+    "textStyle": 1
+  },
+  "lib/features/highlights_export/export_actions.dart": {
+    "duration": 1
+  },
+  "lib/features/highlights_export/export_settings_screen.dart": {
+    "duration": 1
+  },
+  "lib/features/home_widget/home_widget_sync.dart": {
+    "duration": 1
+  },
+  "lib/features/library/book_card.dart": {
+    "fontSize": 2,
+    "duration": 2
+  },
+  "lib/features/library/book_detail_screen.dart": {
+    "fontSize": 1
+  },
+  "lib/features/library/collection_picker.dart": {
+    "duration": 1
+  },
+  "lib/features/library/cover_generator.dart": {
+    "color": 56,
+    "textStyle": 2,
+    "fontSize": 2
+  },
+  "lib/features/library/duplicate_sheet.dart": {
+    "color": 2
+  },
+  "lib/features/library/import_flow.dart": {
+    "edgeInsetsAll": 1,
+    "duration": 4
+  },
+  "lib/features/library/library_home.dart": {
+    "fontSize": 2
+  },
+  "lib/features/library/library_menu.dart": {
+    "duration": 2
+  },
+  "lib/features/library/library_screen.dart": {
+    "duration": 2
+  },
+  "lib/features/onboarding/onboarding_flow.dart": {
+    "color": 7,
+    "duration": 4
+  },
+  "lib/features/onboarding/onboarding_kit.dart": {
+    "color": 1,
+    "fontSize": 1,
+    "duration": 5
+  },
+  "lib/features/onboarding/onboarding_settings.dart": {
+    "color": 3
+  },
+  "lib/features/onboarding/startup_gate.dart": {
+    "duration": 3
+  },
+  "lib/features/onboarding/steps_demos.dart": {
+    "color": 4,
+    "fontSize": 2,
+    "edgeInsetsAll": 1,
+    "duration": 7
+  },
+  "lib/features/onboarding/steps_personal.dart": {
+    "color": 4,
+    "textStyle": 2,
+    "fontSize": 2,
+    "edgeInsetsAll": 4,
+    "duration": 3
+  },
+  "lib/features/pro/paywall_screen.dart": {
+    "color": 16,
+    "textStyle": 1,
+    "fontSize": 1,
+    "edgeInsetsAll": 1,
+    "materialIcon": 1,
+    "duration": 8
+  },
+  "lib/features/pro/paywall_tiers.dart": {
+    "color": 2,
+    "fontSize": 1,
+    "edgeInsetsAll": 1
+  },
+  "lib/features/pro/pro_actions.dart": {
+    "color": 6
+  },
+  "lib/features/pro/pro_settings.dart": {
+    "color": 4,
+    "edgeInsetsAll": 1
+  },
+  "lib/features/reader/annotations/annotation_painting.dart": {
+    "color": 1
+  },
+  "lib/features/reader/annotations/notebook.dart": {
+    "color": 1,
+    "edgeInsetsAll": 1,
+    "duration": 2
+  },
+  "lib/features/reader/annotations/selection_menu.dart": {
+    "color": 4,
+    "edgeInsetsAll": 1,
+    "duration": 3
+  },
+  "lib/features/reader/audio_narrator.dart": {
+    "duration": 1
+  },
+  "lib/features/reader/book_scroll_kit.dart": {
+    "duration": 1
+  },
+  "lib/features/reader/cruise_mode.dart": {
+    "duration": 3
+  },
+  "lib/features/reader/figures/book_figures.dart": {
+    "color": 1,
+    "fontSize": 1
+  },
+  "lib/features/reader/figures/figure_view.dart": {
+    "color": 2,
+    "edgeInsetsAll": 1,
+    "duration": 3
+  },
+  "lib/features/reader/line_guide.dart": {
+    "color": 12,
+    "duration": 3
+  },
+  "lib/features/reader/line_guide_controls.dart": {
+    "edgeInsetsAll": 1,
+    "duration": 4
+  },
+  "lib/features/reader/line_guide_menu.dart": {
+    "edgeInsetsAll": 1,
+    "duration": 2
+  },
+  "lib/features/reader/normal_book_view.dart": {
+    "fontSize": 1,
+    "duration": 5
+  },
+  "lib/features/reader/page_readout.dart": {
+    "edgeInsetsAll": 1,
+    "duration": 1
+  },
+  "lib/features/reader/paged/book_layout.dart": {
+    "color": 1,
+    "fontSize": 2
+  },
+  "lib/features/reader/paged/page_painter.dart": {
+    "color": 1
+  },
+  "lib/features/reader/paged/page_turn.dart": {
+    "duration": 1
+  },
+  "lib/features/reader/paged/paged_book_view.dart": {
+    "duration": 8
+  },
+  "lib/features/reader/reader_chrome.dart": {
+    "color": 3,
+    "edgeInsetsAll": 1,
+    "duration": 8
+  },
+  "lib/features/reader/reader_floating_actions.dart": {
+    "duration": 2
+  },
+  "lib/features/reader/reader_gesture_layer.dart": {
+    "duration": 1
+  },
+  "lib/features/reader/reader_icons.dart": {
+    "materialIcon": 10
+  },
+  "lib/features/reader/reader_light.dart": {
+    "color": 3,
+    "duration": 1
+  },
+  "lib/features/reader/reader_screen.dart": {
+    "fontSize": 1,
+    "edgeInsetsAll": 1,
+    "duration": 4
+  },
+  "lib/features/reader/reader_sheet_kit.dart": {
+    "edgeInsetsAll": 2,
+    "duration": 2
+  },
+  "lib/features/reader/reader_sheets.dart": {
+    "color": 1,
+    "textStyle": 1,
+    "fontSize": 1,
+    "edgeInsetsAll": 1,
+    "duration": 5
+  },
+  "lib/features/reader/sentence_window.dart": {
+    "duration": 2
+  },
+  "lib/features/reader/typography_controls.dart": {
+    "textStyle": 2,
+    "fontSize": 2,
+    "edgeInsetsAll": 1,
+    "duration": 2
+  },
+  "lib/features/reader/wpm_gauge.dart": {
+    "duration": 1
+  },
+  "lib/features/recaps/recap_layer.dart": {
+    "duration": 1
+  },
+  "lib/features/recaps/recap_sheet.dart": {
+    "duration": 1
+  },
+  "lib/features/settings/licenses_screen.dart": {
+    "textStyle": 3,
+    "fontSize": 3
+  },
+  "lib/features/settings/previews/mode_previews.dart": {
+    "textStyle": 1,
+    "fontSize": 1
+  },
+  "lib/features/settings/previews/pacing_previews.dart": {
+    "color": 3,
+    "textStyle": 2,
+    "fontSize": 2
+  },
+  "lib/features/settings/previews/preview_clock.dart": {
+    "duration": 1
+  },
+  "lib/features/settings/previews/preview_demos.dart": {
+    "textStyle": 2,
+    "fontSize": 2,
+    "duration": 2
+  },
+  "lib/features/settings/previews/preview_widgets.dart": {
+    "duration": 2
+  },
+  "lib/features/settings/previews/wellbeing_previews.dart": {
+    "color": 2,
+    "duration": 1
+  },
+  "lib/features/settings/settings_screen.dart": {
+    "color": 10,
+    "duration": 3
+  },
+  "lib/features/settings/settings_search.dart": {
+    "duration": 2
+  },
+  "lib/features/settings/settings_widgets.dart": {
+    "duration": 1
+  },
+  "lib/features/settings/theme_picker.dart": {
+    "textStyle": 1,
+    "fontSize": 1,
+    "edgeInsetsAll": 1,
+    "duration": 1
+  },
+  "lib/features/settings/voice_tiers/elevenlabs_section.dart": {
+    "edgeInsetsAll": 1
+  },
+  "lib/features/settings/voice_tiers/studio_devices_screen.dart": {
+    "edgeInsetsAll": 1
+  },
+  "lib/features/settings/voice_tiers/studio_quality.dart": {
+    "duration": 1
+  },
+  "lib/features/settings/voice_tiers/voice_tier_kit.dart": {
+    "duration": 1
+  },
+  "lib/features/social/brand_sign_in_buttons.dart": {
+    "color": 5,
+    "textStyle": 1,
+    "fontSize": 1
+  },
+  "lib/features/social/convex_client.dart": {
+    "duration": 2
+  },
+  "lib/features/social/friends_list_screen.dart": {
+    "color": 4
+  },
+  "lib/features/social/friends_screen.dart": {
+    "color": 1
+  },
+  "lib/features/social/invite_share.dart": {
+    "color": 4,
+    "edgeInsetsAll": 1
+  },
+  "lib/features/social/social_glyphs.dart": {
+    "materialIcon": 9
+  },
+  "lib/features/social/social_settings_group.dart": {
+    "color": 2
+  },
+  "lib/features/social/social_widgets.dart": {
+    "color": 8,
+    "textStyle": 1,
+    "fontSize": 1
+  },
+  "lib/features/social/username_field.dart": {
+    "color": 2,
+    "duration": 1
+  },
+  "lib/features/stats/stats_painters.dart": {
+    "fontSize": 1
+  },
+  "lib/features/stats/stats_screen.dart": {
+    "color": 5,
+    "duration": 1
+  }
+}

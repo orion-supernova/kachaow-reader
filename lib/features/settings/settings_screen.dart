@@ -14,6 +14,7 @@ import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
+import '../../core/ui/ka_gallery.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../core/widgets/ka_app_mark.dart';
 import '../../core/widgets/ka_page.dart';
@@ -1647,6 +1648,17 @@ class _SettingsCategoryScreenState
           context,
         ).push(KaPageRoute<void>(builder: (_) => const LicensesScreen())),
       ),
+      // The component catalogue, for whoever builds the app (never in a
+      // release build).
+      if (kDebugMode)
+        SettingNavRow(
+          key: const ValueKey('settings-component-gallery'),
+          label: 'Component gallery',
+          description: 'Every shared component, in this theme',
+          onTap: () => Navigator.of(
+            context,
+          ).push(KaPageRoute<void>(builder: (_) => const KaGallery())),
+        ),
     ];
   }
 }

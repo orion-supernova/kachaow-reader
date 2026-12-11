@@ -319,13 +319,17 @@ class _TopBarDelegate extends MultiChildLayoutDelegate {
 class ReaderTopButton extends StatelessWidget {
   const ReaderTopButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.glyph,
     required this.tooltip,
     required this.onPressed,
     this.label,
   });
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// A drawn mark in place of [icon] (Ask's margin note).
+  final Widget? glyph;
   final String tooltip;
   final VoidCallback? onPressed;
 
@@ -336,6 +340,7 @@ class ReaderTopButton extends StatelessWidget {
   Widget build(BuildContext context) => ReaderPanelAnchor(
     child: KaGlassIconButton(
       icon: icon,
+      glyph: glyph,
       tooltip: tooltip,
       label: label,
       onPressed: onPressed,
@@ -495,6 +500,7 @@ class ReaderActionBar extends StatelessWidget {
               shadow: true,
               child: KaIconButton(
                 icon: icons.close,
+                glyph: const KaMark.close(),
                 tooltip: l10n.rc2CloseBook,
                 filled: false,
                 size: 38,

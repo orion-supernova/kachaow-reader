@@ -8,6 +8,7 @@ import '../../core/links/open_link.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_toast.dart';
+import '../../core/ui/ka_marks.dart' show KaMarkKind;
 import '../../l10n/app_localizations.dart';
 import 'pro_config.dart';
 import 'pro_glyphs.dart';
@@ -84,6 +85,7 @@ class ProFeatureCopy {
     required this.headline,
     required this.glyph,
     required this.hue,
+    this.mark,
   });
 
   final String title;
@@ -93,6 +95,10 @@ class ProFeatureCopy {
   final String headline;
   final IconData glyph;
   final Color hue;
+
+  /// One of the app's own marks, drawn in place of [glyph] wherever the
+  /// feature shows (the recaps the assistant writes carry Ask's mark).
+  final KaMarkKind? mark;
 }
 
 ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
@@ -136,7 +142,8 @@ ProFeatureCopy proFeatureCopy(AppLocalizations l10n, ProFeature f) =>
         title: l10n.recapBenefit,
         body: l10n.recapBenefitBody,
         headline: l10n.recapBenefitHeadline,
-        glyph: KaGlyphs.sparkleFill,
+        glyph: KaGlyphs.bookOpenTextFill,
+        mark: KaMarkKind.ask,
         hue: const Color(0xFF4F7BC8),
       ),
     };

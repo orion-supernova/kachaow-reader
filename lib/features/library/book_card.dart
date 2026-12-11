@@ -42,6 +42,7 @@ class BookCard extends StatefulWidget {
     required this.onDelete,
     required this.onRename,
     this.row = false,
+    this.shelfOverhang = 0,
   });
 
   final Book book;
@@ -54,14 +55,18 @@ class BookCard extends StatefulWidget {
   /// ([librarySingleColumn]).
   final bool row;
 
+  /// How far this tile's stretch of shelf reaches into the grid's gutter
+  /// on each side (half the gap), so a row's stretches join into one.
+  final double shelfOverhang;
+
   /// Cover width in [row] layout.
   static const double rowCoverWidth = 72;
 
-  /// Gap between the cover and the caption.
-  static const double coverGap = 12;
+  /// From the foot of the book to its caption: the shelf and a gap.
+  static const double coverGap = KaShelfPlank.height + 10;
 
-  static const double _titleSize = 14;
-  static const double _titleHeight = 1.25;
+  static const double _titleSize = 14.5;
+  static const double _titleHeight = 1.28;
   static const double _authorSize = 13;
 
   /// Height of the caption under the cover at the current text scale: room
@@ -70,7 +75,7 @@ class BookCard extends StatefulWidget {
   static double captionHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final title = (scaler.scale(_titleSize) * _titleHeight * 2).ceilToDouble();
-    final author = scaler.scale(_authorSize) * 1.3;
+    final author = scaler.scale(_authorSize) * 1.4;
     return (title + 3 + author).ceilToDouble() + 2;
   }
 
@@ -169,7 +174,8 @@ class _BookCardState extends State<BookCard> {
                     ),
                   ),
                 ),
-                const SizedBox(height: BookCard.coverGap),
+                KaShelfPlank(overhang: widget.shelfOverhang),
+                const SizedBox(height: BookCard.coverGap - KaShelfPlank.height),
                 SizedBox(
                   height: BookCard.captionHeight(context),
                   child: _caption(context, ka),
@@ -244,7 +250,7 @@ class _BookCardState extends State<BookCard> {
               Text(
                 book.title,
                 style: ka
-                    .ui(size: BookCard._titleSize, weight: FontWeight.w600)
+                    .serif(size: BookCard._titleSize + 1.5)
                     .copyWith(height: BookCard._titleHeight),
               ),
               const SizedBox(height: 3),
@@ -283,13 +289,13 @@ class _BookCardState extends State<BookCard> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             strutStyle: const StrutStyle(
-              fontFamily: kUiFamily,
+              fontFamily: kSerifFamily,
               fontSize: BookCard._titleSize,
               height: BookCard._titleHeight,
               forceStrutHeight: true,
             ),
             style: ka
-                .ui(size: BookCard._titleSize, weight: FontWeight.w600)
+                .serif(size: BookCard._titleSize)
                 .copyWith(height: BookCard._titleHeight),
           ),
         ),
@@ -298,9 +304,7 @@ class _BookCardState extends State<BookCard> {
           book.author.isNotEmpty ? book.author : formatLabel(book.format),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: ka
-              .ui(size: BookCard._authorSize, color: ka.inkMuted)
-              .copyWith(height: 1.3),
+          style: ka.marginNote.copyWith(fontSize: BookCard._authorSize),
         ),
       ],
     );
@@ -414,21 +418,18 @@ class _CoverState extends StatelessWidget {
     return Stack(
       children: [
         Positioned(
-          left: 7,
-          right: 7,
-          bottom: 7,
-          child: LibraryProgressBar(
-            value: progress,
-            height: 3,
-            track: Colors.black.withValues(alpha: 0.35),
-          ),
+          left: KaSpace.s,
+          right: KaSpace.s + 2,
+          bottom: KaSpace.s,
+          child: KaDotProgress(value: progress, onArt: true, dot: 5),
         ),
       ],
     );
   }
 }
 
-/// A slim rounded progress line: accent fill over a faint ink track.
+/// How far into a book: the system's progress line ending in the pivot
+/// dot ([KaDotProgress]). Kept as the library's name for it.
 class LibraryProgressBar extends StatelessWidget {
   const LibraryProgressBar({
     super.key,
@@ -439,34 +440,18 @@ class LibraryProgressBar extends StatelessWidget {
   });
 
   final double value;
+
+  /// The line's weight (the dot grows with it).
   final double height;
   final Color? color;
   final Color? track;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: track ?? ka.ink.withValues(alpha: 0.10)),
-            FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: value.clamp(0.0, 1.0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: color ?? ka.accent,
-                  borderRadius: BorderRadius.circular(height),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaDotProgress(
+    value: value,
+    color: color,
+    track: track,
+    thickness: (height * 0.45).clamp(1.0, 2.4),
+    dot: (height + 3).clamp(5.0, 9.0),
+  );
 }

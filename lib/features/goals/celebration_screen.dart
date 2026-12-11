@@ -496,11 +496,7 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
                 child: Row(
                   children: [
-                    KaIconButton(
-                      icon: context.icons.close,
-                      tooltip: l10n.gl4Close,
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+                    KaCloseButton(tooltip: l10n.gl4Close),
                   ],
                 ),
               ),

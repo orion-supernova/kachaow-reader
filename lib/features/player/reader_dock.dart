@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/log/log.dart';
-import '../../core/nav/ka_route.dart';
+import '../../core/nav/ka_book_route.dart';
 import '../../core/theme/ka_tokens.dart';
 import '../../data/db/app_database.dart';
 import '../audio/listen_session.dart';
 import '../goals/goal_notifications.dart' show rootNavigatorKey;
+import '../library/cover_art.dart';
 import '../reader/reader_screen.dart';
 
 /// Where the docked reader is.
@@ -123,10 +124,23 @@ class ReaderDock extends ChangeNotifier {
 /// else pushed on [context]'s navigator as a plain page.
 Future<void> openReader(BuildContext context, Book book) async {
   if (ReaderDock.instance.open(book)) return;
-  await Navigator.of(
-    context,
-    rootNavigator: true,
-  ).push(KaPageRoute<void>(builder: (_) => ReaderScreen(book: book)));
+  await Navigator.of(context, rootNavigator: true).push(
+    bookOpenRoute<void>(book, (_) => ReaderScreen(book: book)),
+  );
+}
+
+/// The route a book opens by: its cover, wherever it sits on screen, lifts
+/// and swings open into [builder]'s page (see [KaBookOpenRoute]).
+KaBookOpenRoute<T> bookOpenRoute<T>(Book book, WidgetBuilder builder) {
+  return KaBookOpenRoute<T>(
+    builder: builder,
+    cover: BookCoverArt(book: book, frame: false),
+    origin: () {
+      final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+      final screen = view == null ? null : view.physicalSize / view.devicePixelRatio;
+      return KaBookOrigin.rectOf(book.id, screen: screen);
+    },
+  );
 }
 
 class _RootObserver extends NavigatorObserver {
@@ -271,7 +285,7 @@ class _ReaderDockHostState extends State<ReaderDockHost>
       final nav = _navKey.currentState;
       if (nav == null) Log.w('dock', 'no docked navigator for the reader');
       final build = widget.readerBuilder ?? (b) => ReaderScreen(book: b);
-      nav?.push(KaPageRoute<void>(builder: (_) => build(book)));
+      nav?.push(bookOpenRoute<void>(book, (_) => build(book)));
     });
   }
 

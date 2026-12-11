@@ -89,8 +89,9 @@ void main() {
 
     // Library is home, and offers the half-read book as a resume hero.
     expect(container.read(homeTabProvider), HomeTab.library);
-    expect(find.text('CONTINUE READING'), findsOneWidget);
-    expect(find.text('42% read'), findsOneWidget);
+    // The "You left off here" spread (its labels set in small capitals).
+    expect(find.text('YOU LEFT OFF HERE'), findsOneWidget);
+    expect(find.text('42% READ'), findsOneWidget);
 
     await tester.tap(
       find.descendant(
@@ -123,7 +124,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('CONTINUE READING'), findsOneWidget);
+    expect(find.text('YOU LEFT OFF HERE'), findsOneWidget);
 
     // The streak badge in the library header jumps to the Stats tab.
     await tester.tap(find.byType(StreakBadge));
@@ -166,7 +167,8 @@ void main() {
 
     // Unselected: no manage button yet. Select it and "⋯" appears.
     expect(find.byTooltip('Manage Poetry'), findsNothing);
-    await tester.tap(find.text('Poetry'));
+    // Collections are set as words in small capitals.
+    await tester.tap(find.text('POETRY'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byTooltip('Manage Poetry'), findsOneWidget);
 

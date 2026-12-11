@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/format/letter_case.dart';
 import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/links/open_link.dart';
@@ -16,7 +17,7 @@ import '../../data/db/app_database.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../stats/stats_screen.dart' show formatMinutes, formatCount;
-import 'book_card.dart' show estimatePages, LibraryProgressBar;
+import 'book_card.dart' show estimatePages;
 import 'collection_chips.dart';
 import 'collection_picker.dart';
 import 'cover_art.dart';
@@ -24,11 +25,14 @@ import 'cover_tone.dart';
 import 'format_label.dart';
 import '../player/reader_dock.dart';
 
-/// A book's page: the cover hero-flies here from the library grid and sits
-/// on its own stage, lit by its own colour ([KaAmbientGlow], the same
-/// light as the library hero); then the title in the hero type, one
-/// primary "Continue / Start reading" action, a tonal "Add to collection",
-/// your reading in this book, and the details in grouped cards.
+/// A book's page, set like the title page of a fine edition: the book
+/// itself stands under its own lamplight (the cover flies here from the
+/// library and turns a little on its spine), its facts noted in the margin
+/// beside it; then the title in the largest display type, the author as a
+/// note, a progress line ending in the pivot dot, one primary
+/// "Continue / Start reading" action and a quiet "Add to collection";
+/// your reading in this book as display numerals; the description opened
+/// with a drop cap; the details as a ruled list.
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.bookId});
 
@@ -51,108 +55,105 @@ class BookDetailScreen extends ConsumerWidget {
       return Scaffold(backgroundColor: ka.canvas, body: const SizedBox());
     }
 
-    final dark = ka.brightness == Brightness.dark;
     final media = MediaQuery.of(context);
     final top = media.padding.top;
     final screenW = media.size.width;
-    // At large text sizes the cover steps back so the title and the main
+    final inner = KaGrid.inner(screenW), outer = KaGrid.outer(screenW);
+    // At large text sizes the book steps back so the title and the main
     // action stay near the top of the screen.
     final bigText = MediaQuery.textScalerOf(context).scale(1) >= 1.5;
     final coverW = bigText
-        ? (screenW * 0.36).clamp(110.0, 160.0)
-        : (screenW * 0.5).clamp(150.0, 230.0);
-    final washH = top + 64 + coverW * 1.5 + 160;
-    final buttonBg = ka.surfaceRaised.withValues(alpha: dark ? 0.55 : 0.7);
+        ? (screenW * 0.34).clamp(104.0, 150.0)
+        : (screenW * 0.46).clamp(140.0, 220.0);
+    final lightH = top + 64 + coverW * 1.5 + 200;
 
     return Scaffold(
       backgroundColor: ka.canvas,
       body: Stack(
         children: [
-          // Stage light in the cover's own colour, pooling behind the cover
-          // and fading out before the details. No faint-tier text sits in
-          // the light (the facts line is muted), so it may glow as far as
-          // muted text allows, like the library hero.
+          const Positioned.fill(child: KaPaper()),
+          // Lamplight in the cover's own colour, pooling behind the book
+          // and gone before the details. No faint-tier text sits in it.
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            height: washH,
+            height: lightH,
             child: CoverToneBuilder(
               book: book,
-              builder: (context, tone) => KaAmbientGlow(
-                color: KaAmbientGlow.lightFor(tone, ka),
-                focus: const Alignment(0, -0.35),
+              builder: (context, tone) => KaLamplight(
+                tone: tone,
+                focus: const Alignment(-0.45, -0.3),
                 guardFaint: false,
               ),
             ),
           ),
           ListView(
             padding: EdgeInsets.fromLTRB(
-              20,
-              top + 60,
-              20,
-              40 + media.padding.bottom,
+              inner,
+              top + 64,
+              outer,
+              KaSpace.huge + media.padding.bottom,
             ),
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
+                  constraints: const BoxConstraints(maxWidth: 600),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: SizedBox(
-                          width: coverW,
-                          height: coverW * 1.5,
-                          child: BookCoverHero(
-                            book: book,
-                            radius: 10,
-                            elevation: 1.5,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          SizedBox(
+                            width: coverW,
+                            height: coverW * 1.5,
+                            child: BookCoverHero(
+                              book: book,
+                              radius: 6,
+                              elevation: 1.7,
+                              tilt: 0.12,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: KaSpace.xxl),
+                          // The book's facts, noted in the margin.
+                          Expanded(
+                            child: KaEntrance(
+                              index: 1,
+                              child: _Marginalia(book: book),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 28),
-                      // Title, author and facts rise in after the cover
-                      // lands (at once under reduce motion).
+                      const SizedBox(height: KaSpace.xxxl + 4),
+                      // Title, author and progress rise in after the
+                      // book lands (at once under reduce motion).
                       KaEntrance(
                         index: 1,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Semantics(
                               header: true,
                               child: Text(
                                 book.title,
-                                textAlign: TextAlign.center,
-                                style: ka.displayHero,
+                                style: ka.displayXL.copyWith(
+                                  fontSize: bigText ? 34 : 40,
+                                ),
                               ),
                             ),
                             if (book.author.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                book.author,
-                                textAlign: TextAlign.center,
-                                style: ka.ui(size: 16, color: ka.inkMuted),
-                              ),
+                              const SizedBox(height: KaSpace.m),
+                              KaMarginNote(book.author),
                             ],
-                            const SizedBox(height: 8),
-                            Text(
-                              _eyebrow(context, book),
-                              textAlign: TextAlign.center,
-                              style: ka.ui(
-                                size: 13,
-                                weight: FontWeight.w500,
-                                color: ka.inkMuted,
-                              ),
-                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: KaSpace.xxl),
                       KaEntrance(index: 2, child: _ProgressViz(book: book)),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: KaSpace.xxl),
                       KaEntrance(index: 3, child: _ContinueButton(book: book)),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: KaSpace.xs),
                       _CollectionsRow(bookId: book.id),
                       _BookStatsStrip(bookId: book.id),
                       _MetadataGroup(book: book),
@@ -162,32 +163,34 @@ class BookDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
-          // Header: round actions floating over the wash.
+          // Header: bare marks floating over the page.
           Positioned(
             left: 0,
             right: 0,
             top: top,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+              padding: const EdgeInsets.fromLTRB(
+                KaSpace.s,
+                KaSpace.xs,
+                KaSpace.s,
+                0,
+              ),
               child: Row(
                 children: [
                   KaIconButton(
                     icon: context.icons.back,
                     tooltip: l10n.back,
-                    background: buttonBg,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const Spacer(),
                   KaIconButton(
                     icon: context.icons.rename,
                     tooltip: l10n.rename,
-                    background: buttonBg,
                     onPressed: () => _rename(context, ref, book),
                   ),
                   KaIconButton(
                     icon: context.icons.delete,
                     tooltip: l10n.deleteFromLibrary,
-                    background: buttonBg,
                     onPressed: () => _delete(context, ref, book),
                   ),
                 ],
@@ -197,17 +200,6 @@ class BookDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  String _eyebrow(BuildContext context, Book book) {
-    final l10n = AppLocalizations.of(context)!;
-    final pages = book.pageCount ?? estimatePages(book.tokenCount);
-    final parts = [
-      formatLabel(book.format),
-      l10n.pagesEyebrow(pages),
-      if (book.chapterCount case final c?) l10n.chaptersEyebrow(c),
-    ];
-    return parts.join('  ·  ');
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref, Book book) async {
@@ -268,12 +260,10 @@ class _ProgressViz extends ConsumerWidget {
     final minutesLeft = pace > 0 ? (wordsLeft / pace).ceil() : 0;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 320),
-          child: LibraryProgressBar(value: progress, height: 5),
-        ),
-        const SizedBox(height: 9),
+        KaDotProgress(value: progress),
+        const SizedBox(height: KaSpace.s + 2),
         Text(
           finished
               ? l10n.finishedNicelyDone
@@ -283,10 +273,7 @@ class _ProgressViz extends ConsumerWidget {
                   formatMinutes(context, minutesLeft),
                 )
               : l10n.notStartedAbout(formatMinutes(context, minutesLeft)),
-          textAlign: TextAlign.center,
-          style: ka
-              .ui(size: 13, color: ka.inkMuted)
-              .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          style: ka.tabular(ka.marginNote),
         ),
       ],
     );
@@ -304,7 +291,6 @@ class _ContinueButton extends StatelessWidget {
     final started = book.currentToken > 0;
     return KaButton(
       label: started ? l10n.continueReading : l10n.startReading,
-      icon: context.icons.play,
       large: true,
       expand: true,
       onPressed: () {
@@ -330,35 +316,35 @@ class _BookStatsStrip extends ConsumerWidget {
 
     Widget cell(String value, String label) => Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: KaSpace.l),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              value,
-              style: ka
-                  .ui(size: 20, weight: FontWeight.w700)
-                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              // Long (Turkish) captions wrap to two lines — center the wrap.
-              textAlign: TextAlign.center,
-              style: ka.ui(size: 12, color: ka.inkMuted),
-            ),
+            Text(value, style: ka.displayNumeral(30)),
+            const SizedBox(height: KaSpace.s),
+            // Long (Turkish) labels wrap to two lines.
+            Text(context.upper(label), style: ka.smallCaps(size: 11.5)),
           ],
         ),
       ),
     );
+    Widget divider() => Container(
+      width: KaRules.hairline,
+      height: 56,
+      margin: const EdgeInsets.symmetric(horizontal: KaSpace.m),
+      color: ka.hairline,
+    );
 
     return KaGroup(
       header: l10n.lib2YourReading,
-      margin: const EdgeInsets.only(top: 28),
+      margin: const EdgeInsets.only(top: KaGrid.section),
       children: [
         Row(
           children: [
             cell(formatMinutes(context, totals.seconds ~/ 60), l10n.timeInBook),
+            divider(),
             cell(formatCount(context, totals.words), l10n.statsWordsRead),
+            divider(),
             cell(formatCount(context, totals.sessions), l10n.sessionsLabel),
           ],
         ),
@@ -384,58 +370,78 @@ class _CollectionsRow extends ConsumerWidget {
     final mine = all.where((c) => memberOf.contains(c.id)).toList();
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        KaButton(
-          label: l10n.addToCollection,
-          icon: context.icons.add,
-          style: KaButtonStyle.tonal,
-          large: true,
-          expand: true,
-          onPressed: () {
-            Haptics.tap();
-            showCollectionPicker(context, bookId: bookId);
-          },
+        Center(
+          child: KaButton(
+            label: l10n.addToCollection,
+            style: KaButtonStyle.plain,
+            onPressed: () {
+              Haptics.tap();
+              showCollectionPicker(context, bookId: bookId);
+            },
+          ),
         ),
         if (mine.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: KaSpace.s),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
+            spacing: KaSpace.l,
+            runSpacing: KaSpace.s,
             children: [
               for (final c in mine)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ka.fill,
-                    borderRadius: BorderRadius.circular(KaTheme.radiusPill),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: collectionColor(c.colorSeed, ka),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        c.name,
-                        style: ka.ui(size: 13, weight: FontWeight.w500),
-                      ),
-                    ],
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    KaPivotDot(
+                      size: 6,
+                      color: collectionColor(c.colorSeed, ka),
+                    ),
+                    const SizedBox(width: KaSpace.s - 1),
+                    Text(
+                      context.upper(c.name),
+                      style: ka.smallCaps(size: 14, color: ka.ink),
+                    ),
+                  ],
                 ),
             ],
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// The book's facts beside it, as marginalia: format, pages, chapters,
+/// language, each on its own short line under a rule.
+class _Marginalia extends StatelessWidget {
+  const _Marginalia({required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final pages = book.pageCount ?? estimatePages(book.tokenCount);
+    final facts = [
+      formatLabel(book.format),
+      l10n.pagesEyebrow(pages),
+      if (book.chapterCount case final c?) l10n.chaptersEyebrow(c),
+      if (book.language case final l? when l.isNotEmpty) l.toUpperCase(),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final f in facts) ...[
+          const KaRule.hairline(),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: KaSpace.s),
+            child: Text(context.upper(f), style: ka.smallCaps(size: 12.5)),
+          ),
+        ],
+        const KaRule.dotted(),
+        const SizedBox(height: KaSpace.xs),
       ],
     );
   }
@@ -477,20 +483,20 @@ class _MetadataGroup extends StatelessWidget {
         if (book.description case final desc? when desc.isNotEmpty)
           KaGroup(
             header: l10n.lib2About,
-            margin: const EdgeInsets.only(top: 28),
+            margin: const EdgeInsets.only(top: KaGrid.section),
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Text(
-                  desc,
-                  style: ka.ui(size: 14.5).copyWith(height: 1.5),
+                padding: const EdgeInsets.symmetric(vertical: KaSpace.l),
+                child: KaDropCap(
+                  text: desc,
+                  style: ka.serif(size: 16).copyWith(height: 1.55),
                 ),
               ),
             ],
           ),
         KaGroup(
           header: l10n.lib2Details,
-          margin: const EdgeInsets.only(top: 28),
+          margin: const EdgeInsets.only(top: KaGrid.section),
           children: [
             for (final (label, value) in rows)
               _DetailRow(label: label, value: value),
@@ -500,7 +506,7 @@ class _MetadataGroup extends StatelessWidget {
             when source.hasScheme && source.host.isNotEmpty)
           KaGroup(
             header: l10n.webSourceLabel,
-            margin: const EdgeInsets.only(top: 28),
+            margin: const EdgeInsets.only(top: KaGrid.section),
             children: [
               KaListRow(
                 title: l10n.webOpenOriginal,
@@ -529,7 +535,7 @@ class _DetailRow extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        padding: const EdgeInsets.symmetric(vertical: KaSpace.m + 1),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -538,8 +544,8 @@ class _DetailRow extends StatelessWidget {
             Flexible(
               flex: 2,
               child: Text(
-                label,
-                style: ka.ui(size: 15, weight: FontWeight.w500),
+                context.upper(label),
+                style: ka.smallCaps(size: 13.5, color: ka.inkMuted),
               ),
             ),
             const SizedBox(width: 16),
@@ -550,11 +556,7 @@ class _DetailRow extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
-                style: ka
-                    .ui(size: 15, color: ka.inkMuted)
-                    .copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                style: ka.tabular(ka.serif(size: 16)),
               ),
             ),
           ],

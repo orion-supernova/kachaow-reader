@@ -2495,5 +2495,6 @@
   "rptSending": "Gönderiliyor…",
   "rptSent": "Teşekkürler! Bildirimini aldık.",
   "rptQueued": "Şu an çevrimdışı görünüyorsun. Bildirimini internete bağlanır bağlanmaz göndereceğiz.",
-  "rptRejected": "Bu bildirimi gönderemedik. Lütfen daha az ekran görüntüsüyle ya da daha kısa bir açıklamayla yeniden dene."
+  "rptRejected": "Bu bildirimi gönderemedik. Lütfen daha az ekran görüntüsüyle ya da daha kısa bir açıklamayla yeniden dene.",
+  "homeLeftOffEyebrow": "Kaldığın yer"
 }

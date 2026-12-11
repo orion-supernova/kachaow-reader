@@ -219,16 +219,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         : ref.watch(collectionBookIdsProvider(selectedCollection)).value;
     final isDesktop = isDesktopLayout(context);
     final inShell = HomeShellScope.of(context);
-    final gutter = isDesktop ? 36.0 : 20.0;
+    final width = MediaQuery.sizeOf(context).width;
+    // The editorial grid: a wider inner margin than outer, as in a book.
+    final gutter = isDesktop ? 36.0 : KaGrid.inner(width);
+    final outer = isDesktop ? 36.0 : KaGrid.outer(width);
     final topInset = MediaQuery.paddingOf(context).top;
 
     final body = books.when<List<Widget>>(
       data: (list) {
         if (list.isEmpty) {
           return [
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: _EmptyLibrary(),
+            // Fills what is left of the screen without asking the page
+            // for its intrinsic height (the drop cap measures itself as it
+            // lays out, which intrinsics can't do).
+            SliverLayoutBuilder(
+              builder: (context, c) => SliverToBoxAdapter(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: c.remainingPaintExtent,
+                  ),
+                  child: const Center(child: _EmptyLibrary()),
+                ),
+              ),
             ),
           ];
         }
@@ -267,7 +279,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         return [
           if (resume != null)
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 6),
+              padding: EdgeInsets.fromLTRB(gutter, KaSpace.xxl, outer, 6),
               sliver: SliverToBoxAdapter(
                 child: KaEntrance(
                   child: Align(
@@ -282,7 +294,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
           if (inProgress.isNotEmpty)
             SliverPadding(
-              padding: const EdgeInsets.only(top: KaSpace.section + 8),
+              padding: const EdgeInsets.only(top: KaGrid.section + 8),
               sliver: SliverToBoxAdapter(
                 child: KaEntrance(
                   index: 2,
@@ -298,7 +310,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
           if (recent.isNotEmpty)
             SliverPadding(
-              padding: const EdgeInsets.only(top: KaSpace.section),
+              padding: const EdgeInsets.only(top: KaGrid.section),
               sliver: SliverToBoxAdapter(
                 child: KaEntrance(
                   index: 4,
@@ -314,9 +326,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
               gutter,
-              searching ? 8 : (resume != null || recent.isNotEmpty ? 34 : 22),
-              gutter,
-              14,
+              searching
+                  ? KaSpace.xxl
+                  : (resume != null || recent.isNotEmpty ? KaGrid.section : 22),
+              outer,
+              KaSpace.xl,
             ),
             sliver: SliverToBoxAdapter(
               child: _ShelfHeader(name: shelfName, count: visible.length),
@@ -329,9 +343,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               hasScrollBody: false,
               child: _EmptyCollection(),
             )
+          else if (searching)
+            // Results are set as an index: book, title, a dotted leader,
+            // how far you are.
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(gutter, 0, outer, 0),
+              sliver: SliverList.separated(
+                itemCount: visible.length,
+                separatorBuilder: (_, _) => const KaRule.hairline(),
+                itemBuilder: (context, i) =>
+                    _IndexEntry(book: visible[i], onOpen: openDetail),
+              ),
+            )
           else
             SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: gutter),
+              padding: EdgeInsets.fromLTRB(gutter, 0, outer, 0),
               sliver: _BookGrid(
                 books: _sortBooks(visible, sort),
                 isDesktop: isDesktop,
@@ -368,7 +394,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
         if (books.value?.isNotEmpty ?? false)
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 12),
+            padding: EdgeInsets.fromLTRB(gutter, 0, outer, KaSpace.s),
             sliver: SliverToBoxAdapter(
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -386,7 +412,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(bottom: 6),
-              child: CollectionChips(),
+              child: CollectionChips(padding: 22),
             ),
           ),
         ...body,
@@ -402,7 +428,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         : (continueReadingBook(shelf) ?? shelf.first);
     final content = Stack(
       children: [
-        // The stage light, behind everything (see [LibraryAmbience]).
+        // The page: ink or paper, with its grain.
+        const Positioned.fill(child: KaPaper()),
+        // The lamplight, behind everything (see [LibraryAmbience]).
         Positioned(
           top: 0,
           left: 0,
@@ -553,23 +581,24 @@ class _CompactBar extends StatelessWidget {
           ignoring: t < 1,
           child: Opacity(
             opacity: t,
-            child: KaGlass.recipe(
-              KaGlassRecipe.bar,
-              ka: ka,
-              border: false,
-              tint: ka.canvas,
-              child: Container(
-                height: topInset + 48,
-                padding: EdgeInsets.only(top: topInset),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: ka.hairline, width: 0.6),
-                  ),
+            // The page itself, cut off by a rule: paper, not glass.
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: ka.hairline, width: KaRules.rule),
                 ),
-                alignment: Alignment.center,
-                child: Text(
-                  title,
-                  style: ka.ui(size: 16, weight: FontWeight.w600),
+              ),
+              child: KaPaper(
+                vignette: false,
+                child: Container(
+                  height: topInset + 48,
+                  padding: EdgeInsets.only(top: topInset),
+                  alignment: Alignment.center,
+                  child: Text(
+                    title,
+                    style: ka.display(size: 18, weight: FontWeight.w500),
+                  ),
                 ),
               ),
             ),
@@ -974,8 +1003,45 @@ class _SidebarRowState extends State<_SidebarRow> {
   }
 }
 
-/// Empty-library state: a small fanned stack of jackets, a warm title, one
-/// clear "Add your first book" action and the formats the app opens.
+/// A search result, set as an index entry: a small book, its title, a
+/// dotted leader to how far you are, the author as a note beneath.
+class _IndexEntry extends StatelessWidget {
+  const _IndexEntry({required this.book, required this.onOpen});
+
+  final Book book;
+  final void Function(Book book) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final p = _bookProgress(book);
+    final folio = p >= 0.999
+        ? l10n.lib2Finished
+        : p > 0.001
+        ? l10n.lib2Percent((p * 100).round())
+        : l10n.lib2New;
+    return KaIndexRow(
+      title: book.title,
+      subtitle: book.author.isEmpty ? null : book.author,
+      folio: folio,
+      semanticLabel: l10n.lib2CardSemantics(book.title, folio),
+      leading: SizedBox(
+        width: 34,
+        height: 51,
+        child: BookCoverHero(book: book, radius: 3),
+      ),
+      onTap: () {
+        Haptics.tap();
+        onOpen(book);
+      },
+    );
+  }
+}
+
+/// Empty-library state: three generated books standing on a shelf, a
+/// warm title, the invitation opened with a drop cap, one clear "Add your
+/// first book" action, a quiet way to a free classic, and the formats the
+/// app opens set as a line of small capitals.
 class _EmptyLibrary extends ConsumerWidget {
   const _EmptyLibrary();
 
@@ -999,11 +1065,17 @@ class _EmptyLibrary extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 8, 28, 24),
+        padding: const EdgeInsets.fromLTRB(
+          KaSpace.xxl + 4,
+          KaSpace.s,
+          KaSpace.xxl + 4,
+          KaSpace.xxl,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _CoverFan(
                 titles: [
@@ -1012,72 +1084,47 @@ class _EmptyLibrary extends ConsumerWidget {
                   l10n.lib2EmptyCover3,
                 ],
               ),
-              const SizedBox(height: 30),
-              Text(
-                l10n.lib2EmptyTitle,
-                textAlign: TextAlign.center,
-                style: ka.display(size: 27),
+              const SizedBox(height: KaSpace.xxxl),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.lib2EmptyTitle,
+                  style: ka.display(size: 32, weight: FontWeight.w500),
+                ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                l10n.lib2EmptyBody,
-                textAlign: TextAlign.center,
-                style: ka
-                    .ui(size: 15, color: ka.inkMuted)
-                    .copyWith(height: 1.5),
+              const SizedBox(height: KaSpace.l),
+              KaDropCap(
+                text: l10n.lib2EmptyBody,
+                style: ka.serif(size: 17, color: ka.ink),
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: KaSpace.xxl + 2),
               Builder(
                 builder: (anchor) => KaButton(
                   label: l10n.lib2AddFirstBook,
-                  icon: context.icons.add,
                   large: true,
+                  expand: true,
                   onPressed: () => _startImport(anchor, ref),
                 ),
               ),
-              const SizedBox(height: 10),
-              KaButton(
-                label: l10n.clsEmptyTry,
-                style: KaButtonStyle.plain,
-                onPressed: () => showStarterBooksSheet(context),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                l10n.lib2WorksWith,
-                style: ka.ui(
-                  size: 12.5,
-                  weight: FontWeight.w600,
-                  color: ka.inkFaint,
+              const SizedBox(height: KaSpace.s),
+              Center(
+                child: KaButton(
+                  label: l10n.clsEmptyTry,
+                  style: KaButtonStyle.plain,
+                  onPressed: () => showStarterBooksSheet(context),
                 ),
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final f in _formats)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ka.fill,
-                        borderRadius: BorderRadius.circular(7),
-                      ),
-                      child: Text(
-                        f,
-                        style: ka
-                            .ui(
-                              size: 11.5,
-                              weight: FontWeight.w600,
-                              color: ka.inkMuted,
-                            )
-                            .copyWith(letterSpacing: 0.4),
-                      ),
-                    ),
-                ],
+              const SizedBox(height: KaSpace.xxl),
+              const KaRule.hairline(),
+              const SizedBox(height: KaSpace.m),
+              Text(
+                l10n.lib2WorksWith,
+                style: ka.marginNote.copyWith(color: ka.inkFaint),
+              ),
+              const SizedBox(height: KaSpace.xs),
+              Text(
+                _formats.join('  ·  '),
+                style: ka.smallCaps(size: 12.5, color: ka.inkMuted),
               ),
             ],
           ),
@@ -1087,7 +1134,8 @@ class _EmptyLibrary extends ConsumerWidget {
   }
 }
 
-/// Three generated jackets fanned like books on a table.
+/// Three generated books standing on a shelf, the middle one turned a
+/// little toward you.
 class _CoverFan extends StatelessWidget {
   const _CoverFan({required this.titles});
 
@@ -1095,31 +1143,37 @@ class _CoverFan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget jacket(String title, double w) => SizedBox(
+    Widget book(String title, double w, {double tilt = 0}) => SizedBox(
       width: w,
       height: w * 1.5,
       child: BookCoverFrame(
+        tilt: tilt,
         child: GeneratedCover(title: title, author: 'Ka-Chaow'),
       ),
     );
-    return SizedBox(
-      height: 190,
-      width: 320,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        clipBehavior: Clip.none,
+    return ExcludeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned(
-            left: 0,
-            bottom: 6,
-            child: Transform.rotate(angle: -0.16, child: jacket(titles[0], 96)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: KaSpace.s),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                book(titles[0], 84),
+                const SizedBox(width: KaSpace.m),
+                book(titles[1], 104, tilt: 0.18),
+                const SizedBox(width: KaSpace.m),
+                // The third leans on its neighbour.
+                Transform.rotate(
+                  angle: 0.09,
+                  alignment: Alignment.bottomLeft,
+                  child: book(titles[2], 80),
+                ),
+              ],
+            ),
           ),
-          Positioned(
-            right: 0,
-            bottom: 6,
-            child: Transform.rotate(angle: 0.16, child: jacket(titles[2], 96)),
-          ),
-          Positioned(bottom: 0, child: jacket(titles[1], 116)),
+          const KaShelfPlank(),
         ],
       ),
     );
@@ -1132,34 +1186,13 @@ class _EmptyCollection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final l10n = AppLocalizations.of(context)!;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 48),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(color: ka.fill, shape: BoxShape.circle),
-              child: Icon(context.icons.book, size: 24, color: ka.inkMuted),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.lib2EmptyCollectionTitle,
-              textAlign: TextAlign.center,
-              style: ka.ui(size: 17, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.emptyCollectionSubtitle,
-              textAlign: TextAlign.center,
-              style: ka.ui(size: 14, color: ka.inkMuted).copyWith(height: 1.5),
-            ),
-          ],
-        ),
+      child: KaEmptyState(
+        compact: true,
+        icon: context.icons.book,
+        title: l10n.lib2EmptyCollectionTitle,
+        message: l10n.emptyCollectionSubtitle,
       ),
     );
   }
@@ -1248,7 +1281,7 @@ class _BookGridState extends ConsumerState<_BookGrid>
     final desktop = widget.isDesktop;
     // Phones show three columns (two on the narrowest): more of the shelf
     // at a glance, the shelves above carry the big artwork.
-    final gap = desktop ? 30.0 : 16.0;
+    final gap = desktop ? 30.0 : 18.0;
     // Larger text needs wider captions: fewer, wider columns.
     final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
     final minCover = desktop ? 148.0 : 96.0 * textScale;
@@ -1257,6 +1290,9 @@ class _BookGridState extends ConsumerState<_BookGrid>
     Widget card(Book book, {bool row = false}) => BookCard(
       book: book,
       row: row,
+      // Each tile carries its stretch of shelf into half the gap, so a
+      // row of books stands on one plank: the grid is a bookcase.
+      shelfOverhang: gap / 2,
       // The root navigator, so detail (and the reader after it) cover the
       // tab bar.
       onOpen: () => Navigator.of(
@@ -1297,7 +1333,7 @@ class _BookGridState extends ConsumerState<_BookGrid>
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             crossAxisSpacing: gap,
-            mainAxisSpacing: desktop ? 30 : 22,
+            mainAxisSpacing: desktop ? 36 : 30,
             mainAxisExtent: w * 1.5 + caption,
           ),
           itemCount: widget.books.length,

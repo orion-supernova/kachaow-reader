@@ -59,6 +59,71 @@ abstract final class KaRadius {
 
   /// Book covers: printed jackets have barely-rounded corners.
   static const double cover = 6;
+
+  /// Buttons and fields: square shoulders, softened by a hair — a printed
+  /// block, not a capsule.
+  static const double button = 3;
+}
+
+/// The editorial grid: asymmetric page margins (the inner, "binding"
+/// side is wider, as in a printed book), a margin column for marginalia
+/// on wide layouts, and the vertical rhythm of sections.
+///
+/// Use [inner] / [outer] instead of a symmetric gutter on top-level pages
+/// built in the Ink & Light language (Home, Library, Book detail); lists
+/// inside sheets keep [KaSpace.gutter].
+abstract final class KaGrid {
+  /// The inner (leading) page margin for a page [width].
+  static double inner(double width) => width < 360
+      ? 18
+      : width >= 700
+      ? 56
+      : 26;
+
+  /// The outer (trailing) page margin for a page [width].
+  static double outer(double width) => width < 360
+      ? 14
+      : width >= 700
+      ? 40
+      : 18;
+
+  /// Both margins as padding.
+  static EdgeInsetsDirectional margins(
+    double width, {
+    double top = 0,
+    double bottom = 0,
+  }) => EdgeInsetsDirectional.fromSTEB(inner(width), top, outer(width), bottom);
+
+  /// Space between a section's rule and the next section's.
+  static const double section = 44;
+
+  /// Space between a label (small caps) and what it labels.
+  static const double label = 10;
+
+  /// The width of the margin-note column on wide layouts.
+  static const double marginColumn = 168;
+}
+
+/// Rules: hairlines and the heavier rules of a printed page. Rules carry
+/// structure where other apps use cards (see `KaRule`).
+abstract final class KaRules {
+  /// The finest line: between list rows.
+  static const double hairline = 0.6;
+
+  /// A section rule.
+  static const double rule = 1;
+
+  /// A heavy rule (the top of a sheet's header, the spread's foot).
+  static const double heavy = 2;
+
+  /// The gap between the two lines of a double rule.
+  static const double doubleGap = 2.5;
+
+  /// The pivot dot's diameter beside text of ordinary size.
+  static const double dot = 7;
+
+  /// The dot that ends a progress line.
+  static const double progressDot = 7;
 }
 
 /// Shadow recipes. Dark identities need deeper, wider shadows to read at
@@ -286,6 +351,66 @@ extension KaTypeScale on KaTheme {
   TextStyle numeral(double size, {Color? color}) => tabular(
     ui(size: size, weight: FontWeight.w700, color: color),
   ).copyWith(height: 1.0, letterSpacing: -size * 0.025);
+
+  /// The largest display type: a book's title on its own spread, a big
+  /// figure set as typography rather than data.
+  TextStyle get displayXL => display(
+    size: 44,
+    weight: FontWeight.w500,
+  ).copyWith(height: 1.0, letterSpacing: -1.2);
+
+  /// A display figure (a streak, a percentage on a spread): Fraunces at
+  /// its finest optical size, light, so a number reads like a folio.
+  TextStyle displayNumeral(double size, {Color? color}) => display(
+    size: size,
+    weight: FontWeight.w400,
+  ).copyWith(height: 0.95, letterSpacing: -size * 0.03, color: color);
+
+  /// True small capitals (Literata's `smcp` + `c2sc`), tracked: the label
+  /// voice of the Ink & Light system ("YOU LEFT OFF HERE", section labels,
+  /// tab names). Pass mixed-case text; the font draws the capitals, so
+  /// Turkish dotted İ stays correct.
+  TextStyle smallCaps({
+    double size = 13,
+    Color? color,
+    FontWeight weight = FontWeight.w600,
+  }) => TextStyle(
+    fontFamily: kSerifFamily,
+    fontSize: size,
+    fontWeight: weight,
+    fontVariations: [FontVariation('wght', weight.value.toDouble())],
+    fontFeatures: const [
+      FontFeature('smcp'),
+      FontFeature('c2sc'),
+      FontFeature.liningFigures(),
+    ],
+    letterSpacing: size * 0.09,
+    height: 1.2,
+    color: color ?? inkMuted,
+  );
+
+  /// Marginalia: secondary information set like a note in a book's margin
+  /// (Literata italic, muted).
+  TextStyle get marginNote => TextStyle(
+    fontFamily: kSerifFamily,
+    fontSize: 14,
+    fontStyle: FontStyle.italic,
+    height: 1.4,
+    color: inkMuted,
+  );
+
+  /// Serif text in the interface: hints, short literary lines, quotes.
+  TextStyle serif({
+    double size = 16,
+    Color? color,
+    FontStyle style = FontStyle.normal,
+  }) => TextStyle(
+    fontFamily: kSerifFamily,
+    fontSize: size,
+    fontStyle: style,
+    height: 1.4,
+    color: color ?? ink,
+  );
 
   /// The wash behind a pressed / selected row.
   Color get pressWash => ink.withValues(alpha: isDark ? 0.08 : 0.05);
