@@ -267,7 +267,7 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 
 <nav class="toc">
   <a href="#status">Where we are</a><a href="#risks">Gaps &amp; risks</a><a href="#roadmap">Now · Next · Later</a>
-  <a href="#activity">Friend activity (decided)</a><a href="#accounts">Accounts &amp; usernames</a><a href="#friends">Read with friends</a><a href="#backend">Backend options</a><a href="#questions">Open questions</a>
+  <a href="#activity">Friend activity (decided)</a><a href="#accounts">Accounts &amp; usernames</a><a href="#schema">Server tables</a><a href="#friends">Read with friends</a><a href="#backend">Backend options</a><a href="#questions">Open questions</a>
   <a href="#mocks">Mock designs</a><a href="premium.html">Pro plan →</a>
 </nav>
 
@@ -416,6 +416,28 @@ figure.mock figcaption b { color: var(--ink); font-size: 14.5px; display: block;
 <tr><td>Deleting the account</td><td>In Settings, one tap plus confirmation: removes profile, friends, activity and synced data (Pro), revokes Apple / Google tokens. Username released after the 30-day hold. Required by App Store rule 5.1.1(v), GDPR and KVKK.</td><td>Legal, and fair.</td></tr>
 <tr><td>Safety</td><td>Block (they can't find or add you, and don't learn it), report a profile or name, server-side rate limits on friend requests.</td><td>App Store rule 1.2 for user-generated content.</td></tr>
 </tbody></table></div>
+
+<h3 id="schema">Server tables and relations</h3>
+<p>Convex has no SQL foreign keys. Relations are typed <code>v.id("table")</code> fields, every lookup goes through an index, and deleting a parent deletes its children in the same transaction (our own cascade). Because the server is shared with other apps, every table that can grow has a retention rule, and a nightly sweep enforces it in small batches.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Table</th><th>Key fields → relations</th><th>Indexes</th><th>Grows? / retention</th><th>On account delete</th></tr></thead>
+<tbody>
+<tr><td><strong>users</strong></td><td>displayName, avatarStorageId?, rcAppUserId, createdAt, deletedAt?</td><td>by_rcAppUserId</td><td>One per person</td><td>Row removed after children</td></tr>
+<tr><td><strong>authAccounts</strong> (Convex Auth)</td><td>userId → users, provider (apple / google), providerAccountId</td><td>by_userId, by_provider_account</td><td>1–2 per user</td><td>Deleted, provider tokens revoked</td></tr>
+<tr><td><strong>usernames</strong></td><td>normalized (unique), display, userId → users?, heldUntil?</td><td>by_normalized, by_userId, by_heldUntil</td><td>One live + at most one held per user; held rows freed after 30 days</td><td>Kept as "held" 30 days, then freed</td></tr>
+<tr><td><strong>friendships</strong></td><td>userA, userB → users (sorted so the pair is unique), status (pending / accepted), requestedBy</td><td>by_pair, by_userA_status, by_userB_status</td><td>Bounded by friend cap (e.g. 200); pending expires after 30 days</td><td>All rows with either side removed</td></tr>
+<tr><td><strong>blocks</strong></td><td>blocker, blocked → users</td><td>by_blocker, by_pair</td><td>Small</td><td>Removed both ways</td></tr>
+<tr><td><strong>activity</strong></td><td>userId → users (one row each, upserted), state (reading / listening), bookTitle, bookAuthor, coverHash?, startedAt, lastBeatAt</td><td>by_userId, by_lastBeatAt</td><td><strong>One row per user</strong>, overwritten by each heartbeat; cleared 24 h after the last beat</td><td>Removed</td></tr>
+<tr><td><strong>reports</strong></td><td>reporter, target → users, reason, createdAt, resolvedAt?</td><td>by_target, by_resolvedAt</td><td>Resolved reports kept 1 year</td><td>Reporter's link anonymized</td></tr>
+<tr><td><strong>ttsUsage</strong> (live)</td><td>appUserId (RevenueCat), period, chars, window</td><td>by_appUserId, by_updatedAt</td><td>One per user; idle 400 days → removed</td><td>Removed</td></tr>
+<tr><td><strong>entitlementCache</strong> (live)</td><td>appUserId, active, expiresAt</td><td>by_appUserId, by_checkedAt</td><td>One per user; unchecked 30 days → removed</td><td>Removed</td></tr>
+<tr><td>Sync tables (Pro, later)</td><td>userId → users, bookKey; positions, highlights, notes, collections</td><td>by_user_book</td><td>Bounded by the user's library; book files in Convex storage with a per-user quota</td><td>Removed with files</td></tr>
+</tbody></table></div>
+<ul>
+<li><strong>Heartbeats overwrite, never append.</strong> Activity is one row per user, so a reader sending a beat every 2 minutes doesn't add rows. That keeps the database the same size no matter how much people read.</li>
+<li><strong>Delete account</strong> is one mutation that walks the tables above by index, in batches, rescheduling itself until done.</li>
+<li><strong>The box:</strong> Ka-Chaow has its own Convex instance (2 GB memory cap, logs capped at 3 × 10 MB per container) and a nightly backup at 03:40 UTC that keeps 7 copies. Document history is kept for 2 days (<code>DOCUMENT_RETENTION_DELAY</code>), so deleted rows really go away.</li>
+</ul>
 
 <div class="mocks">
 <figure class="mock"><span class="pairlabel">Activity · Atelier</span>
