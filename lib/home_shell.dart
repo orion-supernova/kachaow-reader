@@ -6,6 +6,7 @@ import 'core/nav/home_tab.dart';
 import 'core/nav/ka_nav_bar.dart';
 import 'core/theme/app_icons.dart';
 import 'core/window/live_resize.dart';
+import 'features/library/incoming_files.dart';
 import 'features/library/library_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/stats/stats_screen.dart';
@@ -120,7 +121,11 @@ class HomeShell extends ConsumerWidget {
             ref.read(homeTabProvider.notifier).select(HomeTab.library);
           }
         },
-        child: HomeShellScope(bottomInset: clearance, child: shell),
+        child: HomeShellScope(
+          bottomInset: clearance,
+          // Books sent from other apps import once the library is up.
+          child: IncomingFilesListener(child: shell),
+        ),
       ),
     );
   }

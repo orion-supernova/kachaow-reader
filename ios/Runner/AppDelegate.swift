@@ -31,5 +31,8 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VoiceCatalogPlugin") {
       VoiceCatalogPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IncomingFilesPlugin") {
+      IncomingFilesPlugin.register(with: registrar)
+    }
   }
 }

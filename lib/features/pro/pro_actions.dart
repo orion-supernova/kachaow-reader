@@ -3,8 +3,8 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/links/open_link.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_toast.dart';
@@ -33,15 +33,16 @@ void applyTypographyChoice(
   });
 }
 
-/// Opens [url] in the browser / store app. Returns false (after telling
-/// the user) when nothing could open it.
-Future<bool> openProLink(BuildContext context, String url) async {
-  var ok = false;
-  try {
-    ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-  } catch (_) {
-    ok = false;
-  }
+/// Opens [url]: legal pages in the in-app browser, store pages (manage
+/// subscription) in the store app — see [openLink]. Returns false (after
+/// telling the user) when nothing could open it.
+Future<bool> openProLink(
+  BuildContext context,
+  String url, {
+  UrlLaunch? launch,
+}) async {
+  final uri = Uri.tryParse(url);
+  final ok = uri != null && await openLink(uri, launch: launch);
   if (!ok && context.mounted) {
     KaToast.show(
       context,

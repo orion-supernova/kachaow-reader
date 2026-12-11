@@ -4041,4 +4041,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lgmMoreSettings => 'Diğer ayarlar';
+
+  @override
+  String incomingUnsupported(String name) {
+    return '“$name” açılamadı, Ka-Chaow bu biçimi okuyamıyor. EPUB, PDF, Word, düz metin, Markdown, HTML, RTF, ODT, FB2 ya da Kindle dosyalarını deneyebilirsin.';
+  }
+
+  @override
+  String incomingUnsupportedMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dosya Ka-Chaow’un okuyabildiği bir biçimde değil.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String incomingUnreadable(String name) {
+    return '“$name” okunamadı. Bir kez daha göndermeyi dener misin?';
+  }
 }

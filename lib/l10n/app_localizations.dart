@@ -7228,6 +7228,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More settings'**
   String get lgmMoreSettings;
+
+  /// Toast when another app sends a file the importer can't read.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” isn’t a format Ka-Chaow can read. Try EPUB, PDF, Word, plain text, Markdown, HTML, RTF, ODT, FB2 or Kindle files.'**
+  String incomingUnsupported(String name);
+
+  /// No description provided for @incomingUnsupportedMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file isn’t in a format Ka-Chaow can read.} other{{count} files aren’t in a format Ka-Chaow can read.}}'**
+  String incomingUnsupportedMany(int count);
+
+  /// No description provided for @incomingUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read “{name}”. Try sending it again.'**
+  String incomingUnreadable(String name);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

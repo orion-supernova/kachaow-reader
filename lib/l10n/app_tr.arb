@@ -1665,5 +1665,29 @@
   "lgmDimLow": "Düşük",
   "lgmDimNone": "Yok",
   "lgmTurnOff": "Satır kılavuzunu kapat",
-  "lgmMoreSettings": "Diğer ayarlar"
+  "lgmMoreSettings": "Diğer ayarlar",
+  "incomingUnsupported": "“{name}” açılamadı, Ka-Chaow bu biçimi okuyamıyor. EPUB, PDF, Word, düz metin, Markdown, HTML, RTF, ODT, FB2 ya da Kindle dosyalarını deneyebilirsin.",
+  "@incomingUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "incomingUnsupportedMany": "{count, plural, other{{count} dosya Ka-Chaow’un okuyabildiği bir biçimde değil.}}",
+  "@incomingUnsupportedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incomingUnreadable": "“{name}” okunamadı. Bir kez daha göndermeyi dener misin?",
+  "@incomingUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
