@@ -8,6 +8,9 @@ import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
+import 'package:kachaow_reader/features/goals/goal_notifications.dart'
+    show rootNavigatorKey;
+import 'package:kachaow_reader/features/player/reader_dock.dart';
 import 'package:kachaow_reader/features/reader/book_search.dart';
 import 'package:kachaow_reader/features/reader/line_guide.dart';
 import 'package:kachaow_reader/features/reader/normal_book_view.dart';
@@ -292,7 +295,10 @@ void main() {
 
     // A new search starts empty.
     await openSearch();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
     await tester.enterText(find.byType(TextField), 'zephyr');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.textContaining('Zephyr'));
@@ -302,12 +308,18 @@ void main() {
     // the search ends and the page loses its highlight.
     await tester.tap(find.text('zephyr'));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'zephyr');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'zephyr',
+    );
     await tester.tap(find.byTooltip(l10n.rs2Close));
     await tester.pumpAndSettle();
     expect(find.text('zephyr'), findsNothing);
     await openSearch();
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '',
+    );
   });
 
   testWidgets('contents lists chapters and jumps to one', (tester) async {
@@ -569,4 +581,224 @@ void main() {
     );
     expect(a.onToggleLineGuide, isNull);
   });
+
+  testWidgets('the real reader opens, closes and opens again from the dock', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final tokens = _tokens();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPrefsProvider.overrideWithValue(prefs),
+        appDatabaseProvider.overrideWithValue(db),
+        tokenCacheStoreProvider.overrideWithValue(_MemoryTokenCache(tokens)),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(settingsProvider.notifier)
+        .update((s) => s.copyWith(readingMode: ReaderMode.normal));
+    await container
+        .read(libraryRepositoryProvider)
+        .insertBook(
+          BooksCompanion.insert(
+            id: 'b1',
+            title: 'Paged Book',
+            format: 'txt',
+            tokenCount: tokens.length,
+            sentenceCount: 1,
+            paragraphCount: 27,
+            importedAt: DateTime(2026),
+          ),
+        );
+    final book = (await container
+        .read(libraryRepositoryProvider)
+        .getBook('b1'))!;
+    var libraryTaps = 0;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          navigatorKey: rootNavigatorKey,
+          navigatorObservers: [ReaderDock.instance.rootObserver],
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: buildThemeData(KaTheme.obsidian),
+          builder: (context, child) => ReaderDockHost(child: child!),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  const SizedBox(height: 100),
+                  TextButton(
+                    onPressed: () => openReader(context, book),
+                    child: const Text('open book'),
+                  ),
+                  TextButton(
+                    onPressed: () => libraryTaps++,
+                    child: const Text('library'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    for (var round = 1; round <= 3; round++) {
+      await tester.tap(find.text('open book'));
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        find.byType(ReaderScreen),
+        findsOneWidget,
+        reason: 'round $round open',
+      );
+      expect(tester.takeException(), isNull, reason: 'round $round open');
+      // Bring the chrome up if it's hidden, then close with the reader's X.
+      if (find.byTooltip(l10n.rc2CloseBook).hitTestable().evaluate().isEmpty) {
+        await tester.tapAt(const Offset(195, 422));
+        await _settle(tester);
+      }
+      await tester.tap(find.byTooltip(l10n.rc2CloseBook).hitTestable());
+      await _settle(tester);
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(tester.takeException(), isNull, reason: 'round $round close');
+      expect(
+        find.byType(ReaderScreen),
+        findsNothing,
+        reason: 'round $round closed',
+      );
+      await tester.tap(find.text('library'));
+      await tester.pump();
+      expect(
+        libraryTaps,
+        round,
+        reason: 'round $round: the app still responds',
+      );
+    }
+  });
+  testWidgets(
+    'in Listen the real reader minimizes and comes back from the dock',
+    (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final tokens = _tokens();
+      final container = ProviderContainer(
+        overrides: [
+          sharedPrefsProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenCacheStoreProvider.overrideWithValue(_MemoryTokenCache(tokens)),
+        ],
+      );
+      addTearDown(container.dispose);
+      container
+          .read(settingsProvider.notifier)
+          .update((s) => s.copyWith(readingMode: ReaderMode.audio));
+      await container
+          .read(libraryRepositoryProvider)
+          .insertBook(
+            BooksCompanion.insert(
+              id: 'b1',
+              title: 'Paged Book',
+              format: 'txt',
+              tokenCount: tokens.length,
+              sentenceCount: 1,
+              paragraphCount: 27,
+              importedAt: DateTime(2026),
+            ),
+          );
+      final book = (await container
+          .read(libraryRepositoryProvider)
+          .getBook('b1'))!;
+      var libraryTaps = 0;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: rootNavigatorKey,
+            navigatorObservers: [ReaderDock.instance.rootObserver],
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: buildThemeData(KaTheme.obsidian),
+            builder: (context, child) => ReaderDockHost(child: child!),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    const SizedBox(height: 100),
+                    TextButton(
+                      onPressed: () => openReader(context, book),
+                      child: const Text('open book'),
+                    ),
+                    TextButton(
+                      onPressed: () => libraryTaps++,
+                      child: const Text('library'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+      final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+      for (var round = 1; round <= 3; round++) {
+        await tester.tap(find.text('open book'));
+        await _settle(tester);
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(
+          find.byType(ReaderScreen).hitTestable(),
+          findsOneWidget,
+          reason: 'round $round open',
+        );
+        expect(tester.takeException(), isNull, reason: 'round $round open');
+        // Bring the chrome up if it's hidden, then close with the reader's X.
+        if (find
+            .byTooltip(l10n.uxMinimizePlayer)
+            .hitTestable()
+            .evaluate()
+            .isEmpty) {
+          await tester.tapAt(const Offset(195, 422));
+          await _settle(tester);
+        }
+        await tester.tap(find.byTooltip(l10n.uxMinimizePlayer).hitTestable());
+        await _settle(tester);
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(tester.takeException(), isNull, reason: 'round $round close');
+        expect(
+          find.byType(ReaderScreen).hitTestable(),
+          findsNothing,
+          reason: 'round $round minimized',
+        );
+        await tester.tap(find.text('library'));
+        await tester.pump();
+        expect(
+          libraryTaps,
+          round,
+          reason: 'round $round: the app still responds',
+        );
+      }
+    },
+  );
 }
