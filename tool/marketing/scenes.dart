@@ -191,7 +191,7 @@ final scenes = <Scene>[
     ),
     tr: const Caption(
       'Kâğıt gibi sayfalar.',
-      'Sayfa çevirerek ya da kaydırarak oku. Özenli heceleme ve uzun okumalara uygun sakin temalar.',
+      'Sayfa çevir ya da kaydır. Uzun okumalar için göz yormayan temalar.',
     ),
     run: (tester, d, locale) async {
       await openReader(
