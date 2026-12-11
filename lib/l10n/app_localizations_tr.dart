@@ -4058,4 +4058,106 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get figureClose => 'Kapat';
+
+  @override
+  String get recapPreviouslyLabel => 'Önceki sayfalarda';
+
+  @override
+  String get recapWelcomeBack => 'Tekrar hoş geldin';
+
+  @override
+  String recapWelcomeBackBody(int days) {
+    return '$days gündür ara verdin. Devam etmeden önce son sayfaların kısa bir özetini ister misin?';
+  }
+
+  @override
+  String get recapShowRecap => 'Özeti göster';
+
+  @override
+  String get recapNotNow => 'Şimdi değil';
+
+  @override
+  String get recapChapterLabel => 'Bölüm özeti';
+
+  @override
+  String get recapSoFar => 'Kaldığın yere kadar olanlar';
+
+  @override
+  String get recapChapterEnd => 'Bölüm bitti. Özetini ister misin?';
+
+  @override
+  String get recapAction => 'Özetle';
+
+  @override
+  String get recapTocTooltip => 'Bu bölümü özetle';
+
+  @override
+  String recapReading(int done, int total) {
+    return 'Sayfalar okunuyor ($done/$total)';
+  }
+
+  @override
+  String get recapWriting => 'Özetin yazılıyor…';
+
+  @override
+  String get recapPrivacyNote => 'Apple Intelligence ile cihazında yazıldı. Hiçbir şey telefonundan çıkmaz ve yalnızca okuduğun sayfalar kullanılır.';
+
+  @override
+  String recapLanguageFallback(String book, String used) {
+    return 'Apple Intelligence bu kitabın dilini ($book) henüz desteklemiyor. Bu yüzden özeti $used yazdık.';
+  }
+
+  @override
+  String get recapWriteAgain => 'Yeniden yaz';
+
+  @override
+  String get recapOffTitle => 'Apple Intelligence’ı aç';
+
+  @override
+  String get recapOffBody => 'Özetleri cihazında Apple Intelligence yazar. Ayarlar › Apple Intelligence ve Siri bölümünden aç, sonra buraya dön.';
+
+  @override
+  String get recapNotReadyTitle => 'Neredeyse hazır';
+
+  @override
+  String get recapNotReadyBody => 'Apple Intelligence bu cihazda hâlâ hazırlanıyor. Biraz sonra yeniden dene.';
+
+  @override
+  String get recapCheckAgain => 'Yeniden kontrol et';
+
+  @override
+  String get recapErrorTitle => 'Özet yazılamadı';
+
+  @override
+  String get recapErrorBody => 'Cihazda bir sorun çıktı. Birazdan yeniden dene.';
+
+  @override
+  String get recapErrorSensitive => 'Apple Intelligence bu sayfaları özetleyemedi. Bazı bölümler onun için fazla hassas olabilir.';
+
+  @override
+  String get recapErrorBusy => 'Apple Intelligence şu an meşgul. Birazdan yeniden dene.';
+
+  @override
+  String get recapErrorLanguage => 'Apple Intelligence bu dilde henüz cihazında yazamıyor.';
+
+  @override
+  String get recapTryAgain => 'Yeniden dene';
+
+  @override
+  String get recapStop => 'Durdur';
+
+  @override
+  String get recapNothingTitle => 'Önce biraz oku';
+
+  @override
+  String get recapNothingBody => 'Özetler yalnızca okuduğun kısmı kapsar. Burada henüz özetlenecek bir şey yok.';
+
+  @override
+  String get recapBenefit => 'Özetler';
+
+  @override
+  String get recapBenefitBody => 'Son sayfaları ya da okuduğun herhangi bir bölümü hatırla. Destekleyen iPhone ve iPad’lerde Apple Intelligence ile cihazında yazılır.';
+
+  @override
+  String get recapBenefitHeadline => 'Kaldığın yerden kolayca devam et';
 }

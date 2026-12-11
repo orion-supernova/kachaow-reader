@@ -27,6 +27,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		9829729FC1614742A3F22115 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 95BEE524B95325439E4D647A /* Pods_RunnerTests.framework */; };
 		A1B2C3D42F0000000000A002 /* LookupPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F0000000000A001 /* LookupPlugin.swift */; };
+		A1B2C3D42F0000000000C002 /* RecapsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D42F0000000000C001 /* RecapsPlugin.swift */; };
 		AA917867427BA939893595E3 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = BA6924D61CEDB15403B940EA /* SwiftUI.framework */; };
 		AD7AC3BDBB09AD9C489E1DFA /* ListenWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B94D69A89403E9977C7747DB /* ListenWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C39DAF075C5BE9FA08D3E0E6 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0F68107C5DBB1C73328792C0 /* WidgetKit.framework */; };
@@ -113,6 +114,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9E105809D7BFF0FAB0D191E8 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
 		A1B2C3D42F0000000000A001 /* LookupPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookupPlugin.swift; sourceTree = "<group>"; };
+		A1B2C3D42F0000000000C001 /* RecapsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecapsPlugin.swift; sourceTree = "<group>"; };
 		B94D69A89403E9977C7747DB /* ListenWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ListenWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BA6924D61CEDB15403B940EA /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		BA8EDE4FDFF1C4C69A4DB9EF /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -223,6 +225,7 @@
 				A1F0C0DE2F00000100000002 /* IncomingFilesPlugin.swift */,
 				7884E86B2EC3CC0A00C636F5 /* OcrPlugin.swift */,
 				A1B2C3D42F0000000000A001 /* LookupPlugin.swift */,
+				A1B2C3D42F0000000000C001 /* RecapsPlugin.swift */,
 				A1B2C3D42F0000000000B001 /* VoiceCatalogPlugin.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				4A9180DA0A979D1A26AF1F4F /* Runner.entitlements */,
@@ -539,6 +542,7 @@
 				A1F0C0DE2F00000100000001 /* IncomingFilesPlugin.swift in Sources */,
 				7884E86C2EC3CC0A00C636F6 /* OcrPlugin.swift in Sources */,
 				A1B2C3D42F0000000000A002 /* LookupPlugin.swift in Sources */,
+				A1B2C3D42F0000000000C002 /* RecapsPlugin.swift in Sources */,
 				5CF121EBF488228A676DC146 /* LiveActivityPlugin.swift in Sources */,
 				C63AA2469D1FCC60F7A372C1 /* ListenActivityShared.swift in Sources */,
 				A1B2C3D42F0000000000B002 /* VoiceCatalogPlugin.swift in Sources */,
@@ -647,6 +651,11 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.walhallaa.kachaowReader.v02;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -865,6 +874,11 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.walhallaa.kachaowReader.v02;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -888,6 +902,11 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.walhallaa.kachaowReader.v02;
 				PRODUCT_NAME = "$(TARGET_NAME)";

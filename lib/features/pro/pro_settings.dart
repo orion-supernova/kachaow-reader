@@ -287,7 +287,7 @@ class _ProManageScreenState extends ConsumerState<ProManageScreen> {
             header: l10n.ob4WhatYouGet,
             dividerIndent: 60,
             children: [
-              for (final f in kProBenefitOrder)
+              for (final f in proBenefitsHere())
                 KaListRow(
                   leading: KaIconBadge(
                     icon: proFeatureCopy(l10n, f).glyph,
