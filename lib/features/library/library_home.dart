@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
@@ -29,8 +31,7 @@ List<Book> inProgressShelf(List<Book> books, {Book? except}) {
 
 /// The newest imports, newest first.
 List<Book> recentlyAddedShelf(List<Book> books) {
-  final list = [...books]
-    ..sort((a, b) => b.importedAt.compareTo(a.importedAt));
+  final list = [...books]..sort((a, b) => b.importedAt.compareTo(a.importedAt));
   return list.take(12).toList();
 }
 
@@ -87,7 +88,7 @@ class _LibrarySearchFieldState extends State<LibrarySearchField> {
         final hasText = value.text.isNotEmpty;
         return AnimatedContainer(
           duration: KaMotion.duration(context, KaMotion.quick),
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),
           decoration: BoxDecoration(
             color: ka.fill,
             borderRadius: BorderRadius.circular(KaRadius.md),
@@ -98,29 +99,42 @@ class _LibrarySearchFieldState extends State<LibrarySearchField> {
               Icon(context.icons.search, size: 18, color: ka.inkMuted),
               const SizedBox(width: 8),
               Expanded(
-                child: TextField(
-                  controller: widget.controller,
-                  focusNode: _focus,
-                  onChanged: widget.onChanged,
-                  textInputAction: TextInputAction.search,
-                  style: ka.ui(size: 16),
-                  cursorColor: ka.accent,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    hintText: l10n.uxSearchLibrary,
-                    hintStyle: ka.ui(size: 16, color: ka.inkMuted),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                // The field itself is the whole pill's height, so its tap
+                // target meets the platform minimum.
+                child: SizedBox(
+                  height: math.max(
+                    KaA11y.minTarget(context),
+                    MediaQuery.textScalerOf(context).scale(16) * 1.35 + 14,
+                  ),
+                  child: TextField(
+                    expands: true,
+                    maxLines: null,
+                    textAlignVertical: TextAlignVertical.center,
+                    controller: widget.controller,
+                    focusNode: _focus,
+                    onChanged: widget.onChanged,
+                    textInputAction: TextInputAction.search,
+                    style: ka.ui(size: 16),
+                    cursorColor: ka.accent,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      hintText: l10n.uxSearchLibrary,
+                      hintStyle: ka.ui(size: 16, color: ka.inkMuted),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
                 ),
               ),
               AnimatedSwitcher(
                 duration: KaMotion.duration(context, KaMotion.quick),
-                transitionBuilder: (c, a) =>
-                    FadeTransition(opacity: a, child: ScaleTransition(scale: a, child: c)),
+                transitionBuilder: (c, a) => FadeTransition(
+                  opacity: a,
+                  child: ScaleTransition(scale: a, child: c),
+                ),
                 child: hasText
                     ? KaIconButton(
                         key: const ValueKey('clear'),
@@ -182,10 +196,7 @@ class BookShelf extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 12),
-          child: Semantics(
-            header: true,
-            child: Text(title, style: ka.title2),
-          ),
+          child: Semantics(header: true, child: Text(title, style: ka.title2)),
         ),
         SizedBox(
           height: height,
@@ -233,7 +244,9 @@ class _ShelfTile extends StatelessWidget {
       pressedScale: 0.96,
       semanticLabel: showProgress
           ? '${book.title}, ${l10n.uiPercentRead(percent)}'
-          : (book.author.isEmpty ? book.title : '${book.title}, ${book.author}'),
+          : (book.author.isEmpty
+                ? book.title
+                : '${book.title}, ${book.author}'),
       child: SizedBox(
         width: BookShelf.coverWidth,
         child: ExcludeSemantics(

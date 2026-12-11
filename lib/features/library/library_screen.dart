@@ -251,8 +251,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       .firstOrNull
                       ?.name ??
                   l10n.allBooks;
-        void openDetail(Book book) => Navigator.of(context, rootNavigator: true)
-            .push(KaPageRoute(builder: (_) => BookDetailScreen(bookId: book.id)));
+        void openDetail(Book book) => Navigator.of(
+          context,
+          rootNavigator: true,
+        ).push(KaPageRoute(builder: (_) => BookDetailScreen(bookId: book.id)));
         return [
           if (resume != null)
             SliverPadding(
@@ -639,9 +641,7 @@ class LibrarySidebar extends ConsumerWidget {
         border: false,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(color: ka.hairline, width: 0.6),
-            ),
+            border: Border(right: BorderSide(color: ka.hairline, width: 0.6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1075,18 +1075,12 @@ class _CoverFan extends StatelessWidget {
           Positioned(
             left: 0,
             bottom: 6,
-            child: Transform.rotate(
-              angle: -0.16,
-              child: jacket(titles[0], 96),
-            ),
+            child: Transform.rotate(angle: -0.16, child: jacket(titles[0], 96)),
           ),
           Positioned(
             right: 0,
             bottom: 6,
-            child: Transform.rotate(
-              angle: 0.16,
-              child: jacket(titles[2], 96),
-            ),
+            child: Transform.rotate(angle: 0.16, child: jacket(titles[2], 96)),
           ),
           Positioned(bottom: 0, child: jacket(titles[1], 116)),
         ],
@@ -1218,7 +1212,9 @@ class _BookGridState extends ConsumerState<_BookGrid>
     // Phones show three columns (two on the narrowest): more of the shelf
     // at a glance, the shelves above carry the big artwork.
     final gap = desktop ? 30.0 : 16.0;
-    final minCover = desktop ? 148.0 : 96.0;
+    // Larger text needs wider captions: fewer, wider columns.
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+    final minCover = desktop ? 148.0 : 96.0 * textScale;
     final maxCover = desktop ? 184.0 : 150.0;
     final caption = BookCard.coverGap + BookCard.captionHeight(context);
     return SliverLayoutBuilder(

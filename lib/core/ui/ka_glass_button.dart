@@ -43,7 +43,8 @@ class KaGlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final fg =
-        color ?? (selected ? ka.accent : ka.ink).withValues(
+        color ??
+        (selected ? ka.accent : ka.ink).withValues(
           alpha: onPressed == null ? 0.35 : 1,
         );
     final text = label;

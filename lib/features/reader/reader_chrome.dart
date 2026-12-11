@@ -203,9 +203,11 @@ class ReaderTitleLine extends StatelessWidget {
       children: [
         scrim,
         Padding(
+          // With buttons, the bar sits a few points down: the very top edge
+          // stays the page's (a drag from it curls the page by its corner).
           padding: EdgeInsets.fromLTRB(
             pad.left + edge,
-            pad.top,
+            pad.top + (hasButtons ? 6 : 0),
             pad.right + edge,
             14,
           ),

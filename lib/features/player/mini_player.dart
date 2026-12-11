@@ -116,7 +116,9 @@ class MiniPlayer extends ConsumerWidget {
           : chapter.isNotEmpty
           ? chapter
           : playing
-          ? (book.author.isNotEmpty ? book.author : l10n.uxPercentListened(percent))
+          ? (book.author.isNotEmpty
+                ? book.author
+                : l10n.uxPercentListened(percent))
           : l10n.uxPaused;
 
       void command(ListenCommand c) {

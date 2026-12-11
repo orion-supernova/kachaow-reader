@@ -130,33 +130,48 @@ class ContinueReadingCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: KaButton(
-                  label: l10n.lib2Continue,
-                  icon: context.icons.play,
-                  expand: true,
-                  onPressed: () => _open(context),
-                ),
-              ),
+          Builder(
+            builder: (context) {
+              final continueButton = KaButton(
+                label: l10n.lib2Continue,
+                icon: context.icons.play,
+                expand: true,
+                onPressed: () => _open(context),
+              );
               // Already in Listen: Continue *is* listening.
-              if (!listening) ...[
-                const SizedBox(width: 10),
-                Semantics(
-                  label: l10n.uxListenToBook(book.title),
-                  excludeSemantics: true,
-                  button: true,
-                  onTap: () => _listen(context, ref),
-                  child: KaButton(
-                    label: l10n.uxListen,
-                    icon: context.icons.catSound,
-                    style: KaButtonStyle.tonal,
-                    onPressed: () => _listen(context, ref),
-                  ),
+              if (listening) return continueButton;
+              final listenButton = Semantics(
+                label: l10n.uxListenToBook(book.title),
+                excludeSemantics: true,
+                button: true,
+                onTap: () => _listen(context, ref),
+                child: KaButton(
+                  label: l10n.uxListen,
+                  icon: context.icons.catSound,
+                  style: KaButtonStyle.tonal,
+                  expand: true,
+                  onPressed: () => _listen(context, ref),
                 ),
-              ],
-            ],
+              );
+              // Large text: the two actions stack instead of squeezing.
+              if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    continueButton,
+                    const SizedBox(height: 10),
+                    listenButton,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(flex: 3, child: continueButton),
+                  const SizedBox(width: 10),
+                  Expanded(flex: 2, child: listenButton),
+                ],
+              );
+            },
           ),
         ],
       ),

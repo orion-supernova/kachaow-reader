@@ -83,8 +83,7 @@ abstract final class CoverTone {
       final hsl = HSLColor.fromColor(c);
       // Favour colourful, mid-light pixels; keep a floor so a greyscale
       // cover still yields its own grey.
-      final w =
-          0.15 + hsl.saturation * (1 - (hsl.lightness - 0.5).abs() * 1.6);
+      final w = 0.15 + hsl.saturation * (1 - (hsl.lightness - 0.5).abs() * 1.6);
       final weight = math.max(0.05, w) * a;
       r += pixels[i] * weight;
       g += pixels[i + 1] * weight;
@@ -112,11 +111,7 @@ abstract final class CoverTone {
           .withLightness(hsl.lightness.clamp(0.14, 0.24))
           .toColor();
     }
-    return Color.lerp(
-      hsl.withSaturation(sat).toColor(),
-      ka.canvas,
-      0.72,
-    )!;
+    return Color.lerp(hsl.withSaturation(sat).toColor(), ka.canvas, 0.72)!;
   }
 }
 

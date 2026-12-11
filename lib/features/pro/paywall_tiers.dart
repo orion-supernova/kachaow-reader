@@ -46,7 +46,10 @@ List<ProPlanKind> planKindsOf(PaywallTier tier) => switch (tier) {
     ProPlanKind.monthly,
     ProPlanKind.lifetime,
   ],
-  PaywallTier.ultra => const [ProPlanKind.ultraYearly, ProPlanKind.ultraMonthly],
+  PaywallTier.ultra => const [
+    ProPlanKind.ultraYearly,
+    ProPlanKind.ultraMonthly,
+  ],
 };
 
 PaywallTier tierOf(ProPlanKind k) =>
@@ -389,10 +392,11 @@ class PaywallCompareTable extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: KaMotion.duration(context, KaMotion.base),
                   decoration: BoxDecoration(
-                    color: (highlight == PaywallTier.ultra
-                            ? kUltraGold
-                            : ka.accent)
-                        .withValues(alpha: ka.isDark ? 0.1 : 0.07),
+                    color:
+                        (highlight == PaywallTier.ultra
+                                ? kUltraGold
+                                : ka.accent)
+                            .withValues(alpha: ka.isDark ? 0.1 : 0.07),
                     borderRadius: BorderRadius.circular(KaRadius.md),
                   ),
                 ),
@@ -441,7 +445,9 @@ class PaywallCompareTable extends StatelessWidget {
                               ),
                               SizedBox(
                                 width: colW,
-                                child: Center(child: cell(pro, PaywallTier.pro)),
+                                child: Center(
+                                  child: cell(pro, PaywallTier.pro),
+                                ),
                               ),
                               SizedBox(
                                 width: colW,
