@@ -469,4 +469,36 @@ void main() {
     expect(c.read(settingsProvider).isGuidedBook, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  group('Listen', () {
+    testWidgets('the voice button is one tap away and the speed shown is '
+        'the listening speed, never the reading WPM', (tester) async {
+      await _pumpReader(
+        tester,
+        (s) => s.copyWith(readingMode: ReaderMode.audio, targetWpm: 450),
+      );
+      await _settle(tester);
+      final button = find.byKey(const ValueKey('listen-voice-button'));
+      expect(button, findsOneWidget);
+      expect(find.text(l10n.listenVoiceButton), findsOneWidget);
+      // Speed-read at 450 WPM, then Listen: the narrator is at 1.0×.
+      expect(find.text('450'), findsNothing);
+      expect(find.text('1.0×'), findsOneWidget);
+      expect(find.text(l10n.listenSpeedSuggested), findsOneWidget);
+
+      await tester.tap(button);
+      await _settle(tester);
+      expect(find.text(l10n.listenVoiceSheetTitle), findsWidgets);
+      expect(find.text(l10n.listenVoiceSwitch.toUpperCase()), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('other modes have no voice button', (tester) async {
+      await _pumpReader(
+        tester,
+        (s) => s.copyWith(readingMode: ReaderMode.kaChaow),
+      );
+      expect(find.byKey(const ValueKey('listen-voice-button')), findsNothing);
+    });
+  });
 }

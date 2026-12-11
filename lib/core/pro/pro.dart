@@ -93,7 +93,9 @@ enum ProFeature {
   /// (ElevenLabs underneath). Never name the provider in user-facing copy.
   elevenLabsVoices,
 
-  /// Lock-screen Live Activity / rich media controls with sleep-timer edit.
+  /// Rich lock-screen media controls with sleep-timer edit (the Android
+  /// media notification). iOS shows the system Now Playing card only, so
+  /// there this gates nothing and isn't advertised (`proBenefitsHere`).
   liveActivity,
 
   /// Highlights export, notebook export.
@@ -151,7 +153,8 @@ class ProStatus extends Notifier<bool> {
 /// streak. Pro adds what costs us money or serves power readers:
 ///
 ///  * Studio Voices (cloud voices);
-///  * the Live Activity (plain lock-screen controls stay free);
+///  * lock-screen sleep-timer controls on Android (plain lock-screen
+///    controls stay free);
 ///  * exporting highlights and notebooks (copying one stays free);
 ///  * the extended font and page-theme library;
 ///  * full statistics history and charts (today, the week and the streak

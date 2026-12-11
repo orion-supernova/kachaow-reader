@@ -10,15 +10,15 @@ import '../../engine/rsvp_controller.dart';
 enum SleepPreset { off, m5, m15, m30, m60, endOfChapter }
 
 /// What the sleep timer is doing, for surfaces that only need the kind
-/// (the Live Activity, the media notification).
+/// (the Android media notification).
 enum SleepMode { off, countdown, endOfChapter }
 
 /// Owns the countdown for audio mode's sleep timer. The host creates one per
 /// reader session, listens to [remaining]/[preset] for the chip UI, and gets
 /// [onFire] when the timer elapses (it should pause playback).
 ///
-/// This is the ONE sleep-timer state: the in-app chip and sheet, the iOS
-/// Live Activity and the Android media notification all read it (via
+/// This is the ONE sleep-timer state: the in-app chip and sheet and the
+/// Android media notification all read it (via
 /// [changes]) and edit it ([start], [adjust], [cancel]) — the lock-screen
 /// +/− buttons land here through the Listen session.
 class SleepTimerController {

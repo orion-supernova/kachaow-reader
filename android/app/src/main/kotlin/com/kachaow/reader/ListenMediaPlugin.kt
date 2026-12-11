@@ -40,7 +40,8 @@ object ListenMediaHub {
 
 /**
  * `ka_chow_reader/media` on Android: the Listen-mode media session and its
- * ongoing notification (the Android counterpart of the iOS Live Activity).
+ * ongoing notification: the one lock-screen player on Android (iOS uses the
+ * system Now Playing card).
  *
  * Native rather than audio_service: playback is the in-process TextToSpeech
  * engine driven by the Dart narrator, so all this needs is a MediaSession, a
@@ -54,24 +55,36 @@ class ListenMediaPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private var context: Context? = null
     private val main = Handler(Looper.getMainLooper())
 
+    /** The sink this engine installed in [ListenMediaHub]. */
+    private var ownSink: ((String) -> Unit)? = null
+
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, "ka_chow_reader/media").also {
             it.setMethodCallHandler(this)
         }
-        ListenMediaHub.commandSink = { command ->
+        val sink: (String) -> Unit = { command ->
             main.post {
                 channel?.invokeMethod("onCommand", mapOf("command" to command))
             }
         }
+        ownSink = sink
+        ListenMediaHub.commandSink = sink
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel?.setMethodCallHandler(null)
         channel = null
-        ListenMediaHub.commandSink = null
-        // The engine (and the narrator with it) is gone: end the session.
-        stopService()
+        // The hub is app-wide; another engine may have attached since (an
+        // activity recreated before the old engine detached). Only tear
+        // down what is still ours, or the new engine would lose every
+        // lock-screen command and its notification.
+        if (ListenMediaHub.commandSink === ownSink) {
+            ListenMediaHub.commandSink = null
+            // The engine (and the narrator with it) is gone: end the session.
+            stopService()
+        }
+        ownSink = null
         context = null
     }
 

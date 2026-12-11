@@ -18,7 +18,7 @@ import 'home_widget_snapshot.dart';
 ///
 /// A plain channel rather than the home_widget package: the snapshot is
 /// one JSON blob both platforms read as is, the cover thumbnail reuses the
-/// Live Activity's App Group code, and taps arrive through the same queue
+/// shared App Group code (`ListenAppGroup`), and taps arrive through the same queue
 /// pattern as books shared from other apps. The package would add its own
 /// storage keys, a background callback engine and a URL scheme handler we
 /// don't need.

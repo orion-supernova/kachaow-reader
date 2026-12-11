@@ -15,14 +15,17 @@ import '../../audio/engines/elevenlabs/elevenlabs_auth.dart';
 import '../../audio/engines/elevenlabs/elevenlabs_models.dart';
 import '../../audio/engines/elevenlabs/elevenlabs_providers.dart';
 import '../../audio/engines/voice_tier.dart';
+import '../../audio/engines/elevenlabs/studio_voice_labels.dart';
 import 'studio_devices_screen.dart';
+import 'studio_quality.dart';
 import 'voice_tier_kit.dart';
 
 /// The cloud tier (Pro): ElevenLabs voices that Ka-Chaow provides through
 /// its own proxy — no account or key of the user's. Everyone sees the
 /// voices and can play their free preview clips; choosing one goes through
-/// the paywall. Pro users see their monthly allowance (as listening time
-/// per quality tier, from the server's numbers), the tier and their devices.
+/// the paywall. Pro users then pick the narration quality (a setting of the
+/// voice they chose, with a preview of it in each quality, not a second
+/// voice list), and see their monthly allowance and devices.
 class ElevenLabsSection extends ConsumerStatefulWidget {
   const ElevenLabsSection({
     super.key,
@@ -65,7 +68,7 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
     if (!await _ensurePro() || !mounted) return;
     await ref
         .read(elevenLabsPrefsProvider)
-        .rememberVoiceName(voice.id, voice.name);
+        .rememberVoiceName(voice.id, studioVoiceDisplayName(voice.name));
     ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
     widget.onSelect('${VoicePrefix.elevenLabs}${voice.id}');
     unawaited(_sample(voice, toggle: false));
@@ -139,14 +142,14 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         header,
-        if (isPro || !gated) ...[
-          _accountGroup(l10n),
-          const SizedBox(height: 12),
-        ],
         KaGroup(
           margin: EdgeInsets.zero,
           children: _voiceRows(l10n, voicesAsync),
         ),
+        if (isPro || !gated) ...[
+          const SizedBox(height: 18),
+          _qualityGroup(l10n, voicesAsync.value ?? const []),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(
@@ -157,7 +160,11 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
             ).ui(size: 12.5, color: KaTheme.of(context).inkMuted),
           ),
         ),
-        if (isPro || !gated) _cacheGroup(l10n),
+        if (isPro || !gated) ...[
+          const SizedBox(height: 12),
+          _accountGroup(l10n),
+          _cacheGroup(l10n),
+        ],
       ],
     );
   }
@@ -187,10 +194,43 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
     );
   }
 
-  /// Allowance, quality tier, devices and the last problem (Pro).
+  /// The narration quality, previewed with the chosen Studio Voice (Pro).
+  Widget _qualityGroup(AppLocalizations l10n, List<ElevenLabsVoice> voices) {
+    final ka = KaTheme.of(context);
+    final sel = VoiceSelection.parse(widget.selected);
+    String? voiceId;
+    String? voiceName;
+    if (sel.tier == VoiceTier.elevenLabs && sel.id != null) {
+      voiceId = sel.id;
+      for (final v in voices) {
+        if (v.id == voiceId) voiceName = studioVoiceDisplayName(v.name);
+      }
+      voiceName ??= ref.read(elevenLabsPrefsProvider).voiceName(voiceId!);
+      if (voiceName != null) voiceName = studioVoiceDisplayName(voiceName);
+    }
+    return Column(
+      key: const ValueKey('studio-quality'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+          child: Text(
+            l10n.vo4CloudTier,
+            style: ka.ui(size: 15, weight: FontWeight.w600),
+          ),
+        ),
+        StudioQualityPicker(
+          samples: widget.samples,
+          voiceId: voiceId,
+          voiceName: voiceName,
+        ),
+      ],
+    );
+  }
+
+  /// Allowance, devices and the last problem (Pro).
   Widget _accountGroup(AppLocalizations l10n) {
     final ka = KaTheme.of(context);
-    final prefs = ref.watch(elevenLabsPrefsProvider);
     return KaGroup(
       margin: EdgeInsets.zero,
       children: [
@@ -202,37 +242,6 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
             subtitle: quota == null
                 ? l10n.vo4CloudAllowanceUnknown
                 : studioAllowanceText(context, l10n, quota),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.vo4CloudTier,
-                style: ka.ui(
-                  size: 13,
-                  weight: FontWeight.w600,
-                  color: ka.inkMuted,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _TierPicker(
-                value: prefs.tier,
-                onChanged: (t) async {
-                  Haptics.tap();
-                  await prefs.setTier(t);
-                  ref.read(elevenLabsSpeechEngineProvider).resetCircuit();
-                  if (mounted) setState(() {});
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.vo4CloudTierNote,
-                style: ka.ui(size: 12.5, color: ka.inkMuted),
-              ),
-            ],
           ),
         ),
         KaListRow(
@@ -345,8 +354,8 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
   Widget _voiceRow(ElevenLabsVoice v) {
     final key = '${VoicePrefix.elevenLabs}${v.id}';
     return VoiceRow(
-      name: v.name,
-      subtitle: v.subtitle.isEmpty ? null : v.subtitle,
+      name: studioVoiceDisplayName(v.name),
+      subtitle: studioVoiceSubtitle(v, AppLocalizations.of(context)!),
       selected: widget.selected == key,
       onTap: () => unawaited(_choose(v)),
       sampleState: widget.samples.isPlaying(key)
@@ -355,26 +364,6 @@ class _ElevenLabsSectionState extends ConsumerState<ElevenLabsSection> {
           ? false
           : null,
       onSample: () => unawaited(_sample(v)),
-    );
-  }
-}
-
-class _TierPicker extends StatelessWidget {
-  const _TierPicker({required this.value, required this.onChanged});
-
-  final StudioVoiceTier value;
-  final ValueChanged<StudioVoiceTier> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return KaSegmented<StudioVoiceTier>(
-      value: value,
-      options: [
-        (StudioVoiceTier.standard, l10n.vo4CloudTierStandard),
-        (StudioVoiceTier.premium, l10n.vo4CloudTierPremium),
-      ],
-      onChanged: onChanged,
     );
   }
 }

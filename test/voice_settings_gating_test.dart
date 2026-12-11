@@ -212,18 +212,27 @@ void main() {
     );
   });
 
-  testWidgets('the quality switch stores the tier with a one-line note', (
+  testWidgets('quality is a setting of the narration, not a voice filter', (
     tester,
   ) async {
     final c = await pump(tester, pro: true);
     expect(c.read(elevenLabsPrefsProvider).tier, StudioVoiceTier.standard);
+    // One voice list, then the quality as two cards that explain it.
+    expect(find.text('Rachel'), findsOneWidget);
+    expect(find.textContaining('not which voices you can choose'), findsOne);
     expect(
-      find.text('Premium sounds richer and uses your allowance twice as fast.'),
+      find.text(
+        'Richer and more expressive. It uses your allowance twice as fast.',
+      ),
       findsOneWidget,
     );
-    await tester.tap(find.text('Premium'));
+    final premium = find.byKey(const ValueKey('studio-quality-premium'));
+    await tester.ensureVisible(premium);
+    await tester.tap(premium);
     await tester.pump();
     expect(c.read(elevenLabsPrefsProvider).tier, StudioVoiceTier.premium);
+    // Switching quality leaves the list exactly as it was.
+    expect(find.text('Rachel'), findsOneWidget);
   });
 
   testWidgets('the device limit links to Your devices', (tester) async {

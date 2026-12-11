@@ -10,7 +10,6 @@
 		00F23BCED029329FE30D584C /* ExportFolderPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44A24E9BB1E54B12E0B81F17 /* ExportFolderPlugin.swift */; };
 		100CBD34DDFDC45C4C1651D7 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF847BF14480B3BEB8E5AE1 /* ShareViewController.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
-		2C600A2AB164E7C8F4CAF193 /* ListenLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E88FA7AAD45EBC9808FAF65 /* ListenLiveActivity.swift */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3E736ADDA08A461CE9D08A31 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1F2A84845148117D7595CEF3 /* UniformTypeIdentifiers.framework */; };
@@ -124,7 +123,6 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		7C4B5D7C9DFA9076F27389FE /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
-		7E88FA7AAD45EBC9808FAF65 /* ListenLiveActivity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ListenLiveActivity.swift; sourceTree = "<group>"; };
 		8A626C8CFB538F91F1A948FF /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		95BEE524B95325439E4D647A /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
@@ -296,7 +294,6 @@
 			isa = PBXGroup;
 			children = (
 				08F235AA0BA609B26828C2C5 /* ListenActivityShared.swift */,
-				7E88FA7AAD45EBC9808FAF65 /* ListenLiveActivity.swift */,
 				65BAFB0A6EC7501E01247477 /* ListenWidgetBundle.swift */,
 				B0A1D9E12F00000000000001 /* ReadingWidgetShared.swift */,
 				B0A1D9E12F00000000000004 /* ReadingWidget.swift */,
@@ -611,7 +608,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				8FCAB29A4613CBC4DC72D5A5 /* ListenActivityShared.swift in Sources */,
-				2C600A2AB164E7C8F4CAF193 /* ListenLiveActivity.swift in Sources */,
 				FF9FAF4B247579EF963E043A /* ListenWidgetBundle.swift in Sources */,
 				B0A1D9E12F00000000000002 /* ReadingWidgetShared.swift in Sources */,
 				B0A1D9E12F00000000000005 /* ReadingWidget.swift in Sources */,

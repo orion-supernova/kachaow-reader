@@ -14,6 +14,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../audio/engines/advanced_voices.dart';
 import '../audio/engines/elevenlabs/elevenlabs_providers.dart';
+import '../audio/engines/elevenlabs/studio_voice_labels.dart';
 import '../audio/engines/voice_tier.dart';
 import '../reader/neural_voices.dart';
 import '../audio/model_downloads/model_download_error_text.dart';
@@ -125,7 +126,11 @@ class _NarrationVoiceTileState extends ConsumerState<NarrationVoiceTile> {
       case VoiceTier.advanced:
         return label(advancedVoiceById(id)?.name ?? id);
       case VoiceTier.elevenLabs:
-        return label(ref.read(elevenLabsPrefsProvider).voiceName(id) ?? id);
+        return label(
+          studioVoiceDisplayName(
+            ref.read(elevenLabsPrefsProvider).voiceName(id) ?? id,
+          ),
+        );
       case VoiceTier.system:
         return FutureBuilder<List<TtsVoice>>(
           future: _systemVoices(localeCode),

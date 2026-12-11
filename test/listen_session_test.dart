@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/engine/rsvp_controller.dart';
 import 'package:kachaow_reader/engine/rsvp_ticker.dart';
 import 'package:kachaow_reader/features/audio/listen_media_bridge.dart';
 import 'package:kachaow_reader/features/audio/listen_session.dart';
+import 'package:kachaow_reader/features/audio/listening_speed.dart';
 import 'package:kachaow_reader/features/reader/sleep_timer.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
@@ -69,7 +71,11 @@ void main() {
   late SleepTimerController sleep;
   late _FakeBridge bridge;
   late ListenSession session;
-  late int wpm;
+
+  /// Listening speed; the fake voice speaks 200 wpm at 1.0×.
+  late double speed;
+  int wpm() => (speed * 200).round();
+  const profile = ListenSpeedProfile(suggested: 1.0, min: 0.5, max: 2.0);
   late bool pro;
   late DateTime now;
 
@@ -77,7 +83,7 @@ void main() {
 
   void setUpSession({int startSentence = 0}) {
     tokens = _book();
-    wpm = 200;
+    speed = 1.0;
     pro = true;
     now = DateTime(2026, 12, 10, 22);
     controller = RsvpController(
@@ -104,9 +110,10 @@ void main() {
         ListenChapter(title: 'One', startToken: 0, endToken: mid),
         ListenChapter(title: 'Two', startToken: mid, endToken: tokens.length),
       ],
-      wpm: () => wpm,
-      wpmStep: () => 25,
-      setWpm: (v) => wpm = v,
+      listenWpm: wpm,
+      speed: () => speed,
+      setSpeed: (v) => speed = v,
+      speedProfile: () => profile,
       richControls: () => pro,
       strings: () => ListenStrings.english,
       clock: () => now,
@@ -128,7 +135,9 @@ void main() {
     expect(s.title, 'The Lighthouse');
     expect(s.chapterTitle, 'Two');
     expect(s.chapterLabel, 'Chapter 2 of 2');
-    expect(s.speedLabel, '200 wpm');
+    expect(s.speedLabel, '1.0×');
+    expect(s.speed, 1.0);
+    expect(s.wpm, 200);
     expect(s.isPlaying, isFalse);
     expect(s.sleepMode, 'off');
     expect(s.richControls, isTrue);
@@ -182,29 +191,30 @@ void main() {
 
   test('a short forward skip never stays in the same sentence', () {
     setUpSession(startSentence: 3);
-    wpm = 20; // 15 s = 5 words, still inside this sentence
+    speed = 0.1; // 20 wpm: 15 s = 5 words, still inside this sentence
     session.activate();
     bridge.commandsIn.add(ListenCommand.skipForward);
     expect(controller.index, sentenceStart(4));
     tearDownSession();
   });
 
-  test('speed buttons step and cycle within the narration range', () {
+  test('speed buttons step and cycle the listening speed in its range', () {
     setUpSession();
     session.activate();
     bridge.commandsIn.add(ListenCommand.speedUp);
-    expect(wpm, 225);
+    expect(speed, 1.1);
+    expect(bridge.last.speedLabel, '1.1×');
     bridge.commandsIn.add(ListenCommand.speedDown);
     bridge.commandsIn.add(ListenCommand.speedDown);
-    expect(wpm, 175);
+    expect(speed, 0.9);
     bridge.commandsIn.add(ListenCommand.cycleSpeed);
-    expect(wpm, 200);
-    wpm = 400;
+    expect(speed, 1.0);
+    speed = 2.0;
     bridge.commandsIn.add(ListenCommand.cycleSpeed);
-    expect(wpm, ListenSession.speedPresets.first);
-    wpm = ListenSession.maxWpm;
+    expect(speed, 0.75, reason: 'wraps to the slowest preset');
+    speed = 2.0;
     bridge.commandsIn.add(ListenCommand.speedUp);
-    expect(wpm, ListenSession.maxWpm);
+    expect(speed, 2.0, reason: 'never past the voice range');
     tearDownSession();
   });
 
@@ -328,9 +338,10 @@ void main() {
       author: 'a',
       coverPath: null,
       chapters: const [],
-      wpm: () => 200,
-      wpmStep: () => 25,
-      setWpm: (_) {},
+      listenWpm: () => 200,
+      speed: () => 1.0,
+      setSpeed: (_) {},
+      speedProfile: () => profile,
       richControls: () => true,
       strings: () => ListenStrings.english,
       remoteCommands: remote.stream,
@@ -382,6 +393,56 @@ void main() {
       binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
     });
 
+    test('commands go to the session on the lock screen; an older book '
+        'closing cannot tear it down', () async {
+      final calls = <MethodCall>[];
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call);
+        return true;
+      });
+      setUpSession();
+      final older = MethodChannelListenMediaBridge(supported: true);
+      final newer = MethodChannelListenMediaBridge(supported: true);
+      final toOlder = <ListenCommand>[];
+      final toNewer = <ListenCommand>[];
+      older.commands.listen(toOlder.add);
+      newer.commands.listen(toNewer.add);
+      Future<void> send(String command) =>
+          binding.defaultBinaryMessenger.handlePlatformMessage(
+            MethodChannelListenMediaBridge.channelName,
+            const StandardMethodCodec().encodeMethodCall(
+              MethodCall('onCommand', {'command': command}),
+            ),
+            (_) {},
+          );
+
+      // The older book is playing (docked); the newer one only opened.
+      await older.start(session.snapshot(), ListenStrings.english.labels);
+      await send('toggle');
+      await pumpEventQueue();
+      expect(toOlder, [ListenCommand.toggle]);
+      expect(toNewer, isEmpty);
+
+      // The newer one starts Listen: it owns the surfaces now.
+      await newer.start(session.snapshot(), ListenStrings.english.labels);
+      calls.clear();
+      await older.update(session.snapshot());
+      await older.stop();
+      older.dispose();
+      expect(calls, isEmpty, reason: 'the older book may not touch them');
+      await send('pause');
+      await pumpEventQueue();
+      expect(toNewer, [ListenCommand.pause]);
+
+      await newer.stop();
+      expect(calls.single.method, 'stop');
+      newer.dispose();
+      tearDownSession();
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    });
+
     test('is silent where the platform has no native side', () async {
       final bridge = MethodChannelListenMediaBridge(supported: false);
       setUpSession();
@@ -390,6 +451,59 @@ void main() {
       await bridge.stop();
       bridge.dispose();
       tearDownSession();
+    });
+  });
+
+  group('one lock-screen player per platform', () {
+    test('iOS uses the system Now Playing card and no Live Activity', () {
+      expect(
+        listenLockScreenSurfaceFor(TargetPlatform.iOS, isWeb: false),
+        ListenLockScreenSurface.systemNowPlaying,
+      );
+    });
+
+    test('Android uses its media session notification', () {
+      expect(
+        listenLockScreenSurfaceFor(TargetPlatform.android, isWeb: false),
+        ListenLockScreenSurface.mediaSession,
+      );
+    });
+
+    test('desktop and web show none', () {
+      expect(
+        listenLockScreenSurfaceFor(TargetPlatform.macOS, isWeb: false),
+        ListenLockScreenSurface.none,
+      );
+      expect(
+        listenLockScreenSurfaceFor(TargetPlatform.android, isWeb: true),
+        ListenLockScreenSurface.none,
+      );
+    });
+
+    test('on iOS the media bridge never reaches native code', () async {
+      final calls = <MethodCall>[];
+      final binding = TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel(MethodChannelListenMediaBridge.channelName);
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call);
+        return true;
+      });
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        final bridge = MethodChannelListenMediaBridge();
+        setUpSession();
+        await bridge.start(session.snapshot(), ListenStrings.english.labels);
+        await bridge.update(session.snapshot());
+        await bridge.stop();
+        expect(calls, isEmpty);
+        bridge.dispose();
+        tearDownSession();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+      }
     });
   });
 }

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Commands the lock screen / Live Activity / media notification send back
+/// Commands the lock screen / media notification send back
 /// to the app. Wire names are the enum names.
 enum ListenCommand {
   play,
@@ -27,7 +27,7 @@ enum ListenCommand {
   /// Audio focus regained: resume if [interruptionBegan] paused us.
   interruptionEnded,
 
-  /// The notification's close action / the activity dismissed: pause.
+  /// The notification's close action: pause.
   stop;
 
   static ListenCommand? parse(String? wire) {
@@ -58,6 +58,7 @@ class ListenSnapshot {
     required this.duration,
     required this.isPlaying,
     required this.wpm,
+    required this.speed,
     required this.speedLabel,
     required this.sleepMode,
     required this.sleepRemaining,
@@ -91,7 +92,12 @@ class ListenSnapshot {
   final Duration duration;
 
   final bool isPlaying;
+
+  /// The pace heard, in words a minute (time estimates).
   final int wpm;
+
+  /// Listening speed, 1.0 = the voice's natural pace.
+  final double speed;
   final String speedLabel;
 
   /// 'off' | 'countdown' | 'endOfChapter'.
@@ -104,8 +110,8 @@ class ListenSnapshot {
   /// Short caption for the sleep state ("Sleep in 12 min", "End of chapter").
   final String sleepLabel;
 
-  /// Pro gate ([ProFeature.liveActivity]): the Live Activity and the
-  /// lock-screen sleep-timer edit buttons.
+  /// Pro gate ([ProFeature.liveActivity]): the sleep-timer edit buttons of
+  /// the Android media notification.
   final bool richControls;
 
   /// When this snapshot was taken (countdowns are anchored to it).
@@ -133,6 +139,7 @@ class ListenSnapshot {
     'durationSec': duration.inMilliseconds / 1000.0,
     'isPlaying': isPlaying,
     'wpm': wpm,
+    'speed': speed,
     'speedLabel': speedLabel,
     'sleepMode': sleepMode,
     'sleepRemainingSec': sleepRemaining == null
@@ -188,10 +195,39 @@ class ListenLabels {
   };
 }
 
-/// The app side of the lock-screen surfaces: the iOS Live Activity
-/// (ActivityKit) and the Android media session + foreground-service
-/// notification. One interface so the Listen session is testable with a
-/// fake.
+/// The one lock-screen player a Listen session shows.
+///
+/// There is exactly one per platform, never two side by side:
+///
+///  * iOS — the system Now Playing card (`MPNowPlayingInfoCenter` and the
+///    remote commands, set up by `TtsPlugin.swift`). It is what the lock
+///    screen, Control Center, the Dynamic Island, AirPods, CarPlay and the
+///    Watch all use, so it has to be there while audio plays. A Live
+///    Activity on top of it was a second, weaker copy of the same player
+///    (1.0.32 showed both), so Listen starts none.
+///  * Android — our MediaSession and its MediaStyle notification
+///    (`ListenPlaybackService.kt`). That notification IS the system media
+///    player there (lock screen, shade, Bluetooth, Auto).
+///  * Elsewhere — nothing.
+enum ListenLockScreenSurface { systemNowPlaying, mediaSession, none }
+
+/// The lock-screen player for [platform] (see [ListenLockScreenSurface]).
+ListenLockScreenSurface listenLockScreenSurfaceFor(
+  TargetPlatform platform, {
+  bool isWeb = kIsWeb,
+}) {
+  if (isWeb) return ListenLockScreenSurface.none;
+  return switch (platform) {
+    TargetPlatform.iOS => ListenLockScreenSurface.systemNowPlaying,
+    TargetPlatform.android => ListenLockScreenSurface.mediaSession,
+    _ => ListenLockScreenSurface.none,
+  };
+}
+
+/// The app side of the lock-screen player that needs the app's help: the
+/// Android media session + foreground-service notification. (iOS's Now
+/// Playing card is driven by the TTS channel.) One interface so the Listen
+/// session is testable with a fake.
 abstract class ListenMediaBridge {
   Stream<ListenCommand> get commands;
 
@@ -208,20 +244,39 @@ abstract class ListenMediaBridge {
 }
 
 /// MethodChannel implementation (`ka_chow_reader/media`): native
-/// `LiveActivityPlugin.swift` on iOS, `ListenMediaPlugin.kt` on Android.
-/// A silent no-op elsewhere.
+/// `ListenMediaPlugin.kt` on Android. On iOS the channel only exists to end
+/// a Live Activity an older version left behind, so this bridge is silent
+/// there (see [listenLockScreenSurfaceFor]).
+///
+/// The native side is one per app, but a reader screen makes one bridge per
+/// open book (the docked mini-player keeps one book open under another).
+/// So the bridges share one routing table: native commands go to the
+/// bridge that started the surfaces last (the session the lock screen
+/// shows), and only that bridge may update or stop them. An older book
+/// closing can't tear down the newer book's notification, and opening a
+/// book can't steal the commands of the one that is playing.
 class MethodChannelListenMediaBridge implements ListenMediaBridge {
   MethodChannelListenMediaBridge({MethodChannel? channel, bool? supported})
     : _channel = channel ?? const MethodChannel(channelName),
       _supported =
           supported ??
-          (!kIsWeb &&
-              (defaultTargetPlatform == TargetPlatform.iOS ||
-                  defaultTargetPlatform == TargetPlatform.android)) {
-    if (_supported) _channel.setMethodCallHandler(_onCall);
+          (listenLockScreenSurfaceFor(defaultTargetPlatform) ==
+              ListenLockScreenSurface.mediaSession) {
+    if (_supported) {
+      _live.add(this);
+      _channel.setMethodCallHandler(_route);
+    }
   }
 
   static const String channelName = 'ka_chow_reader/media';
+
+  /// Bridges alive, and the one that owns the native surfaces.
+  static final Set<MethodChannelListenMediaBridge> _live = {};
+  static MethodChannelListenMediaBridge? _owner;
+
+  /// The bridge commands currently go to (tests).
+  @visibleForTesting
+  static MethodChannelListenMediaBridge? get owner => _owner;
 
   final MethodChannel _channel;
   final bool _supported;
@@ -230,12 +285,15 @@ class MethodChannelListenMediaBridge implements ListenMediaBridge {
   @override
   Stream<ListenCommand> get commands => _commands.stream;
 
-  Future<Object?> _onCall(MethodCall call) async {
-    if (call.method == 'onCommand') {
-      final args = call.arguments;
-      final wire = args is Map ? args['command'] as String? : args as String?;
-      final command = ListenCommand.parse(wire);
-      if (command != null && !_commands.isClosed) _commands.add(command);
+  static Future<Object?> _route(MethodCall call) async {
+    if (call.method != 'onCommand') return null;
+    final args = call.arguments;
+    final wire = args is Map ? args['command'] as String? : args as String?;
+    final command = ListenCommand.parse(wire);
+    if (command == null) return null;
+    final target = _owner;
+    if (target != null && !target._commands.isClosed) {
+      target._commands.add(command);
     }
     return null;
   }
@@ -252,19 +310,33 @@ class MethodChannelListenMediaBridge implements ListenMediaBridge {
   }
 
   @override
-  Future<void> start(ListenSnapshot snapshot, ListenLabels labels) =>
-      _invoke('start', {...snapshot.toMap(), 'labels': labels.toMap()});
+  Future<void> start(ListenSnapshot snapshot, ListenLabels labels) {
+    if (!_supported) return Future.value();
+    _owner = this;
+    return _invoke('start', {...snapshot.toMap(), 'labels': labels.toMap()});
+  }
 
   @override
-  Future<void> update(ListenSnapshot snapshot) =>
-      _invoke('update', snapshot.toMap());
+  Future<void> update(ListenSnapshot snapshot) {
+    if (!identical(_owner, this)) return Future.value();
+    return _invoke('update', snapshot.toMap());
+  }
 
   @override
-  Future<void> stop() => _invoke('stop');
+  Future<void> stop() {
+    if (!identical(_owner, this)) return Future.value();
+    _owner = null;
+    return _invoke('stop');
+  }
 
   @override
   void dispose() {
-    if (_supported) _channel.setMethodCallHandler(null);
+    if (_supported) {
+      _live.remove(this);
+      if (identical(_owner, this)) _owner = null;
+      // The handler is shared; only the last bridge takes it down.
+      if (_live.isEmpty) _channel.setMethodCallHandler(null);
+    }
     _commands.close();
   }
 }

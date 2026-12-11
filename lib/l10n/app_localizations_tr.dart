@@ -5029,6 +5029,142 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vo4CloudDevices => 'Cihazların';
 
   @override
+  String get listenSpeedTitle => 'Dinleme hızı';
+
+  @override
+  String get listenSpeedSuggested => 'Önerilen';
+
+  @override
+  String listenSpeedSuggestedValue(String speed) {
+    return 'Bu ses için önerilen hız: $speed';
+  }
+
+  @override
+  String listenSpeedBackToSuggested(String speed) {
+    return 'Önerilen hıza dön ($speed)';
+  }
+
+  @override
+  String listenSpeedVoiceMax(String speed) {
+    return 'Bu ses en fazla $speed hızda net duyulur.';
+  }
+
+  @override
+  String get listenSpeedPerVoice => 'Her ses kendi hızını hatırlar. Bu hız, okuma hızından ayrıdır.';
+
+  @override
+  String get listenVoiceButton => 'Ses';
+
+  @override
+  String get listenVoiceSheetTitle => 'Ses ve hız';
+
+  @override
+  String get listenVoiceNow => 'Şu an okuyan';
+
+  @override
+  String get listenVoiceKindDevice => 'Cihaz sesi';
+
+  @override
+  String get listenVoiceKindOnDevice => 'Cihazında çalışan ses';
+
+  @override
+  String listenVoiceKindStudio(String quality) {
+    return 'Stüdyo Ses · $quality';
+  }
+
+  @override
+  String get listenVoiceSwitch => 'Sesi değiştir';
+
+  @override
+  String get listenVoiceAll => 'Tüm sesler';
+
+  @override
+  String get listenVoiceAllBody => 'Yeni sesler indir ve seslerini yönet';
+
+  @override
+  String listenVoiceStudioLeft(String time) {
+    return 'Bu ay kalan Stüdyo dinleme süren: $time';
+  }
+
+  @override
+  String get studioQualityIntro => 'Kalite, seçebileceğin sesleri değil anlatıcının nasıl duyulduğunu değiştirir. Her Stüdyo Ses iki kalitede de okur.';
+
+  @override
+  String get studioQualityStandardBody => 'Net ve doğal bir anlatım. Uzun dinlemeler için en verimli seçenek.';
+
+  @override
+  String get studioQualityPremiumBody => 'Daha zengin ve daha canlı bir anlatım. Dinleme hakkını iki kat hızlı harcar.';
+
+  @override
+  String studioQualityTimeLeft(String time) {
+    return 'Yaklaşık $time kaldı';
+  }
+
+  @override
+  String studioQualityHear(String voice, String quality) {
+    return '$voice sesini $quality kalitede dinle';
+  }
+
+  @override
+  String get studioQualityPickVoice => 'Farkı duymak için bir Stüdyo Ses seç.';
+
+  @override
+  String studioVoiceStyle(String style) {
+    String _temp0 = intl.Intl.selectLogic(
+      style,
+      {
+        'warmStoryteller': 'Sıcak bir hikâye anlatıcısı',
+        'clearEducator': 'Açık ve anlaşılır bir eğitmen',
+        'deepComforting': 'Derin ve huzur veren',
+        'calmReassuring': 'Sakin ve güven veren',
+        'steadyBroadcaster': 'Dengeli bir spiker',
+        'velvetyActress': 'Kadifemsi ve etkileyici',
+        'warmBright': 'Sıcak ve canlı',
+        'knowledgeable': 'Bilgili ve profesyonel',
+        'wiseMature': 'Bilge ve olgun',
+        'smoothTrustworthy': 'Akıcı ve güven veren',
+        'playfulWarm': 'Neşeli ve sıcak',
+        'energetic': 'Enerjik',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studioVoiceAccent(String accent) {
+    String _temp0 = intl.Intl.selectLogic(
+      accent,
+      {
+        'british': 'İngiliz aksanı',
+        'american': 'Amerikan aksanı',
+        'australian': 'Avustralya aksanı',
+        'irish': 'İrlanda aksanı',
+        'scottish': 'İskoç aksanı',
+        'indian': 'Hint aksanı',
+        'swedish': 'İsveç aksanı',
+        'transatlantic': 'Transatlantik aksan',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String studioVoiceGender(String gender) {
+    String _temp0 = intl.Intl.selectLogic(
+      gender,
+      {
+        'male': 'Erkek',
+        'female': 'Kadın',
+        'neutral': 'Nötr',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
   String vo4ErrDeviceLimit(int max) {
     return 'Stüdyo Sesler zaten $max cihazda kullanılıyor. Okumaya cihaz sesiyle devam ediyoruz.';
   }

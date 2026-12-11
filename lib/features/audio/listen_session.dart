@@ -6,6 +6,7 @@ import '../../engine/rsvp_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/sleep_timer.dart';
 import 'listen_media_bridge.dart';
+import 'listening_speed.dart';
 
 /// A chapter as the Listen surfaces see it: a title and a token range.
 @immutable
@@ -28,7 +29,7 @@ class ListenChapter {
 class ListenStrings {
   const ListenStrings({
     required this.chapterOf,
-    required this.wpm,
+    required this.speed,
     required this.sleepIn,
     required this.sleepAtChapterEnd,
     required this.sleepOff,
@@ -37,7 +38,7 @@ class ListenStrings {
 
   factory ListenStrings.of(AppLocalizations l10n) => ListenStrings(
     chapterOf: l10n.au4ChapterOf,
-    wpm: l10n.au4Wpm,
+    speed: (v) => formatListenSpeed(v, l10n.localeName),
     sleepIn: l10n.au4SleepIn,
     sleepAtChapterEnd: l10n.au4SleepAtChapterEnd,
     sleepOff: l10n.au4SleepOff,
@@ -58,7 +59,7 @@ class ListenStrings {
   /// Fallback for tests and pre-localization starts.
   static final ListenStrings english = ListenStrings(
     chapterOf: (c, t) => 'Chapter $c of $t',
-    wpm: (w) => '$w wpm',
+    speed: (v) => formatListenSpeed(v, 'en'),
     sleepIn: (m) => 'Sleep in $m min',
     sleepAtChapterEnd: 'Sleeps at chapter end',
     sleepOff: 'No sleep timer',
@@ -77,7 +78,9 @@ class ListenStrings {
   );
 
   final String Function(int current, int total) chapterOf;
-  final String Function(int wpm) wpm;
+
+  /// The listening speed as shown ("1.25×").
+  final String Function(double speed) speed;
   final String Function(int minutes) sleepIn;
   final String sleepAtChapterEnd;
   final String sleepOff;
@@ -85,16 +88,20 @@ class ListenStrings {
 }
 
 /// Glue between a reader in Listen (audio) mode and the lock-screen
-/// surfaces: publishes [ListenSnapshot]s to the [ListenMediaBridge] (iOS
-/// Live Activity, Android media notification) and turns their commands
-/// into controller / sleep-timer / speed changes.
+/// surfaces: publishes [ListenSnapshot]s to the [ListenMediaBridge] (the
+/// Android media notification; iOS uses the system Now Playing card, fed
+/// through [onPublished]) and turns their commands into controller /
+/// sleep-timer / speed changes.
 ///
 /// It owns no playback state of its own: the [RsvpController] is the
 /// source of truth for position and play/pause, the [SleepTimerController]
-/// for the sleep timer and the settings for WPM. Narration reacts to those
-/// as usual (the narrator re-speaks after a seek and retimes after a WPM
-/// change), so a command from the lock screen behaves exactly like the
-/// in-app button.
+/// for the sleep timer and the listening-speed store for the speed.
+/// Narration reacts to those as usual (the narrator re-speaks after a seek
+/// and retimes after a speed change), so a command from the lock screen
+/// behaves exactly like the in-app button.
+///
+/// The speed here is Listen's own ([ListeningSpeeds]), a multiplier of the
+/// voice's natural pace — never the reader's speed-reading WPM.
 class ListenSession {
   ListenSession({
     required this.controller,
@@ -105,9 +112,10 @@ class ListenSession {
     required this.author,
     required this.coverPath,
     required this.chapters,
-    required this.wpm,
-    required this.wpmStep,
-    required this.setWpm,
+    required this.listenWpm,
+    required this.speed,
+    required this.setSpeed,
+    required this.speedProfile,
     required this.richControls,
     required this.strings,
     Stream<String>? remoteCommands,
@@ -140,9 +148,16 @@ class ListenSession {
   /// In reading order; may be empty (a book without headings).
   final List<ListenChapter> chapters;
 
-  final int Function() wpm;
-  final int Function() wpmStep;
-  final void Function(int wpm) setWpm;
+  /// The pace heard right now, in words a minute (speed × the voice's
+  /// natural pace): time estimates and the 15 s skips.
+  final int Function() listenWpm;
+
+  /// The listening speed (1.0 = the voice's natural pace) and its setter.
+  final double Function() speed;
+  final void Function(double speed) setSpeed;
+
+  /// The current voice's speed range (the lock-screen steps stay in it).
+  final ListenSpeedProfile Function() speedProfile;
 
   /// [ProFeature.liveActivity] gate, read live.
   final bool Function() richControls;
@@ -158,12 +173,8 @@ class ListenSession {
   /// Skip distance of the 15 s buttons.
   static const Duration skipInterval = Duration(seconds: 15);
 
-  /// Speeds the lock-screen speed button cycles through (WPM).
-  static const List<int> speedPresets = [150, 175, 200, 250, 300, 350, 400];
-
-  /// The narration WPM range the lock-screen +/- speed buttons stay in.
-  static const int minWpm = 80;
-  static const int maxWpm = 700;
+  /// The lock-screen speed buttons' step.
+  static const double speedStep = 0.1;
 
   StreamSubscription<ListenCommand>? _commandSub;
   StreamSubscription<String>? _remoteSub;
@@ -218,6 +229,7 @@ class ListenSession {
     }
     _commandSub?.cancel();
     _remoteSub?.cancel();
+    bridge.dispose();
   }
 
   // ---- State → surfaces -------------------------------------------------
@@ -231,7 +243,7 @@ class ListenSession {
   }
 
   Duration _listeningTime(int tokens) {
-    final w = wpm();
+    final w = listenWpm();
     final perMinute = w <= 0 ? 175 : w;
     return Duration(milliseconds: (tokens / perMinute * 60000).round());
   }
@@ -254,7 +266,8 @@ class ListenSession {
     final chapterStart = chapter?.startToken ?? 0;
     final chapterEnd = chapter?.endToken ?? length;
     final chapterSpan = (chapterEnd - chapterStart).clamp(1, 1 << 30);
-    final w = wpm();
+    final w = listenWpm();
+    final v = speed();
     final mode = sleepTimer.mode;
     final chapterLeft = chapterRemaining();
     final Duration? sleepLeft = switch (mode) {
@@ -283,7 +296,8 @@ class ListenSession {
       duration: _listeningTime(length),
       isPlaying: controller.isPlaying,
       wpm: w,
-      speedLabel: s.wpm(w),
+      speed: v,
+      speedLabel: s.speed(v),
       sleepMode: mode.name,
       sleepRemaining: sleepLeft,
       sleepLabel: sleepLabel,
@@ -297,6 +311,7 @@ class ListenSession {
   static bool _isStateChange(ListenSnapshot prev, ListenSnapshot next) {
     if (prev.isPlaying != next.isPlaying ||
         prev.wpm != next.wpm ||
+        prev.speed != next.speed ||
         prev.sleepMode != next.sleepMode ||
         prev.sleepLabel != next.sleepLabel ||
         prev.chapterTitle != next.chapterTitle ||
@@ -362,7 +377,7 @@ class ListenSession {
 
   // ---- Surfaces → state -------------------------------------------------
 
-  /// Applies a lock-screen / notification / Live Activity command.
+  /// Applies a lock-screen / notification command.
   void handle(ListenCommand command) {
     if (!_active) return;
     switch (command) {
@@ -382,11 +397,11 @@ class ListenSession {
       case ListenCommand.previousSentence:
         controller.rewindSentence();
       case ListenCommand.speedUp:
-        _setWpm(wpm() + wpmStep());
+        _setSpeed(speed() + speedStep);
       case ListenCommand.speedDown:
-        _setWpm(wpm() - wpmStep());
+        _setSpeed(speed() - speedStep);
       case ListenCommand.cycleSpeed:
-        _setWpm(nextSpeedPreset(wpm()));
+        _setSpeed(nextListenSpeedPreset(speed(), speedProfile()));
       case ListenCommand.sleepPlus:
         if (richControls()) {
           sleepTimer.adjust(
@@ -425,15 +440,7 @@ class ListenSession {
     _push();
   }
 
-  void _setWpm(int value) => setWpm(value.clamp(minWpm, maxWpm));
-
-  /// The preset after [current] (wrapping to the slowest).
-  static int nextSpeedPreset(int current) {
-    for (final p in speedPresets) {
-      if (p > current) return p;
-    }
-    return speedPresets.first;
-  }
+  void _setSpeed(double value) => setSpeed(speedProfile().clamp(value));
 
   /// Moves the cursor by [delta] of listening time at the current pace,
   /// landing on a sentence start so narration resumes cleanly. Backward
@@ -442,10 +449,9 @@ class ListenSession {
     final tokens = controller.tokens;
     if (tokens.isEmpty) return;
     final index = controller.index;
-    final words = (wpm() * delta.inMilliseconds.abs() / 60000).round().clamp(
-      1,
-      tokens.length,
-    );
+    final words = (listenWpm() * delta.inMilliseconds.abs() / 60000)
+        .round()
+        .clamp(1, tokens.length);
     if (delta.isNegative) {
       var target = (index - words).clamp(0, tokens.length - 1);
       target -= tokens[target].indexInSentence;
