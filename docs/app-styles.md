@@ -148,32 +148,74 @@ square shoulders, a running-foot tab bar of small-caps words with a gliding
 dot. Fully implemented in `letterpress_skin.dart`; it is the reference for
 how far a skin can go.
 
-### 3. Cut Paper (`cutPaper`, brief)
+### 3. Cut Paper (`cutPaper`, shipped)
 
 *Layers of coloured paper, cut with scissors and stacked.* Depth comes from
-real offsets, not blur.
+real offsets, never blur. Files: `cut_paper.dart` (tokens),
+`cut_paper_skin.dart` (faces), `cut_paper/paper.dart` (the stocks, the
+ticket shape, hand-cut edges, the settle) and `cut_paper/tab_strip.dart`
+(the tab bar).
 
-- **Navigation:** a paper tab strip at the bottom. Each tab is a cut card
-  of a different stock colour (derived from the theme: canvas, a tint of
-  the accent, a tint of ink); the current one is pulled up by 8pt and its
-  label sits on it. Switching slides the old one down and the new one up
-  (two staggered moves, `motion.glide`).
-- **Surfaces:** every card is a sheet of paper with a hard, offset shadow
-  (0, 3) of 100% opacity in a darker stock, no blur. Groups are a stack of
-  two sheets slightly rotated (±0.6°) under the top one. Sheets rise as a
-  big card with a hand-cut edge (gently irregular top, 2–4pt, not a torn
-  deckle).
-- **Shape:** small radii (6pt) with one corner cut diagonally on hero
-  cards and buttons (a ticket notch).
-- **Type:** display in Fraunces WONK 1, SOFT 0, heavier (+100). UI in
-  Hanken Grotesk. Labels in `caps` voice (Hanken 700, tracked), set on
-  little paper tags.
-- **Buttons:** primary is a solid accent card with the offset shadow; on
-  press it drops onto its shadow (translate 0, 3; no scale).
-- **Lines:** `none`. Separation by stock colour and offset only.
-- **Motion:** tempo 0.9, with tiny settle rotations on cards entering.
-- **Reader chrome:** a top band of a darker stock with a cut bottom edge;
-  the bottom band likewise. Static.
+- **The box of paper** (`PaperStocks`): every colour is mixed from the
+  theme, so each theme gets its own stocks: `card` (the plain sheet),
+  `blush` (a tint of the accent), `slate` (a tint of ink, grey kraft),
+  `deep` (a strong accent stock for backing sheets), a `recess` for slots
+  cut into the paper, and `shadowOn(under)`: the paper underneath a shade
+  darker, at full opacity, never blurred.
+- **Navigation: a pocket of index cards.** Three layers at the foot of the
+  screen: a back board with a hand-cut top edge, one card per destination
+  standing in front of it (blush, slate, plain; each leaning a little,
+  never twice the same way), and a pocket of darker kraft across the
+  bottom holding them. Icon and label sit side by side on each card. The
+  chosen card is pulled up 10pt, straightens, and its corner is
+  **dog-eared in red** (the reader's own way of keeping a place; the
+  style's answer to Lamplit's ribbon). Switching, the old card drops into
+  the pocket first and the new one rises after it on the glide, a touch
+  too far, and settles. Under reduce motion it simply changes.
+- **Surfaces:** cards are stock with a hard (0, 3) shadow. Groups are a
+  card on two more sheets (slate and blush) set ±0.7° askew, so the
+  stack's colours peek out at the edges; inside a sheet a group is a single
+  slate card on a (0, 2) shadow. The resume spread is a **ticket** (the top
+  corner cut off on the diagonal) on a stack of a sheet in the cover's own
+  colour and one of blush; it lands from a slight tilt when it appears.
+  Figures are cards of alternating stocks, each a hair askew. Panels that
+  are choices are chosen by an accent card behind them (their shadow turns
+  red and they lift 2pt), with a paper check square.
+- **Page masthead:** in place of lamplight, top-level pages get a big
+  piece of paper in the ambient colour (accent or the book's cover) cut
+  with a few crooked straight strokes, over a smaller piece of kraft;
+  both throw hard shadows and drift away as the page scrolls.
+- **Sheets** rise as a big card with a hand-cut top edge over a second,
+  accent-coloured sheet whose own cut shows 9pt above it. The grabber is a
+  short slot cut into the paper. Floating sheets, popovers and slips are
+  cards with a hard shadow; toasts lie a fraction of a degree askew.
+- **Shape:** 6pt radii; the ticket notch on the main button, ink buttons,
+  the hero, dialogs, slips and icon badges.
+- **Type:** Fraunces WONK 1, SOFT 0, +100 weight. Hanken Grotesk, buttons
+  at 700. Labels in `caps` voice, set on **paper tags**: little slips of
+  stock at a slight angle (group headers, eyebrows, the section action,
+  the red "You left off here" tag on the hero). Notes in muted sans, not
+  italic.
+- **Buttons:** primary is a red ticket on a deeper red shadow; while
+  pressed it **drops onto its shadow** (translate 3pt, no scale). Ink is
+  an ink ticket, tonal a kraft card that drops 2pt.
+- **Controls:** tracks and search are recesses (a slot with its top edge
+  in shade); the segment thumb and switch knob are little paper cards;
+  chosen words are red slips lifted 2pt; progress is a strip of red paper
+  in a slot, its end cut on the diagonal.
+- **Lines:** `none`. Menus part sections with a strip of kraft.
+- **Motion:** tempo 0.9; glide `Cubic(0.25, 1.18, 0.4, 1)`; cards that
+  appear (the hero, dialogs) settle from a tilt once. Nothing loops.
+- **Reader chrome:** the bands are a darker stock than the page, their
+  page-facing edge cut by hand with the cut's thickness showing. Static.
+
+Deviations from the brief: the tab cards carry icon and label side by
+side and are lifted 10pt (8pt read as a wobble, not a choice); the chosen
+card is marked by the red dog-ear rather than by its label alone; group
+under-sheets lean 0.7° and are offset a few points so they read at a
+glance; the masthead paper replaces the lamplight; tab labels stay in
+sentence case (caps are kept for tags, so the bar never becomes a row of
+capital words).
 
 ### 4. Aura (`aura`, brief)
 
