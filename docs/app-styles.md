@@ -223,22 +223,74 @@ frosted milk glass.
 - **Reader chrome:** a top caption box (yellowed stock, ink outline) for
   the title; the bottom band as a strip of buttons in outlined boxes.
 
-### 6. Still (`still`, brief, optional)
+### 6. Still (`still`, shipped)
 
-*Almost nothing but the words.* For readers who want the app to disappear.
+*Almost nothing but the words.* For readers who want the app to
+disappear around the book: a quiet, well-made object (a cloth notebook, a
+river stone), not an empty screen. Implemented in `still.dart` and
+`still_skin.dart`.
 
-- **Navigation:** no visible bar at rest: three words at the bottom edge,
-  the current one in ink, the others at 35%. A hairline appears under the
-  current word only while the finger is down.
-- **Surfaces:** none. Groups are space and type; sheets are the canvas
-  colour with a faint top shadow and no grabber shape (a short gap).
-- **Shape:** zero radii, no outlines.
-- **Type:** everything in one serif (Literata or the reader's own font):
-  display, UI and labels; labels in sentence case, muted.
-- **Lines:** `none`.
+- **The still point.** The one saturated mark left in the app is a single
+  red dot over the place you are: the tab you are on, the choice you made,
+  the chosen menu row, the head of every progress line. It never travels:
+  it fades out where it was and in where it lands.
+- **Navigation:** no bar. Three words at the bottom edge in Literata, the
+  current one in ink (medium) with the still point over it, the others in
+  muted ink. Behind them the page thins into its own colour (a mist of
+  the canvas), so what scrolls underneath dissolves instead of meeting an
+  edge. Changing tabs cross-fades the words and the point.
+- **Surfaces:** none on the page. Groups are an italic header, rows and
+  air; panels are their words; figures stand side by side with no wells;
+  the "You left off here" spread is the book and its passage on the bare
+  page, led by the point and an italic eyebrow. The page itself is lit
+  like daylight on paper (a shade brighter at the top), never textured.
+- **Stones of tone:** what you touch is a soft rounded field of ink at
+  6–9% (search, text fields, the chosen segment or word, tonal buttons);
+  no outlines anywhere (a focused field alone shows a faint ink edge).
+- **Buttons:** the primary is a solid stone of ink with the label in
+  paper colour (cream on the dark themes); destructive primaries are the
+  accent. Presses dim (opacity), never scale.
+- **Sheets** rise as square leaves of the page's paper with a soft shadow
+  above them and a short gap instead of a grabber; popovers, toasts and
+  dialogs are rounded (14pt) with their own, theme-aware lift.
+- **Shape:** 14pt controls, square cards and sheets (there are no cards),
+  4pt chips. Switches are pebbles: off, a pale stone in a faint hollow;
+  on, the hollow fills with ink.
+- **Type:** Literata everywhere (display, interface, labels, notes), with
+  its optical size following the point size in the skin's faces (titles
+  at 40pt are cut fine, light weight 300). Labels and asides in italic,
+  muted; sentence case. Icons in category badges become the glyph alone,
+  in muted ink.
+- **Lines:** `none`. Progress is a stroke of ink, faint where it began and
+  full at the present, ending in the point.
 - **Depth:** shadow 0.3, grain 0, no lamplight, no vignette.
-- **Motion:** tempo 1.2, fades only (no slides, no springs).
-- **Reader chrome:** text only, no band colour.
+- **Motion:** tempo 1.2, fades only (colours, the point, the chosen
+  stone); no slides, springs or scale.
+- **Reader chrome:** words on the page: the bands take the page's colour
+  and mist into the text toward it, with no strip, rule or shadow.
+
+Deviations from the brief, on purpose:
+
+- *Unselected tabs at 35% ink* would fail AA contrast; they use the muted
+  ink (AA in every theme) and the point marks the current one.
+- *A hairline under the current word while pressed* would underline UI
+  text; the press dims the word instead (the tab's own press feel).
+- *Zero radii* everywhere read as the boxy, square editorial look; with no
+  cards left, only touchable things have a shape, and they are softened
+  (14pt). Sheets keep the square top of the brief.
+- *No surfaces at all* left choices hard to read; chosen segments, words
+  and plan panels gather a faint stone of tone (fading in), and chosen
+  pictures lift a little (a halo of ink on the dark themes).
+
+Missing skin hooks (worked around inside the skin):
+
+- `KaNavBarSpec` carries no scroll or idle signal, so the bar cannot
+  recede while the page scrolls; it recedes by being words on a mist.
+- `ka.display()` sets Fraunces' optical size only; feature titles set
+  through it get Literata's default optical size (12), not one matched
+  to their size. A per-family `opsz` in the type scale would fix it.
+- `ka.label()` in the sentence voice is the UI family at weight 600;
+  Still would set labels in italic (as its own faces do).
 
 ## Checks for a style
 
