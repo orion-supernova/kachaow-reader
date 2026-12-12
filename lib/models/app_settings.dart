@@ -22,6 +22,18 @@ String systemLanguageCode([List<Locale>? locales]) {
 /// surface stays calm in all of them.
 enum KaThemeId { obsidian, atelier, velocity }
 
+/// The app's style: shape, depth, navigation, surfaces, type pairing and
+/// motion — everything about the look except colour, which is the
+/// [KaThemeId]'s. Any style works in any theme. Persisted by name; the
+/// styles a build does not implement yet resolve to [lamplit] (see
+/// `KaStyles` in `lib/core/theme/styles/styles.dart`).
+///
+///  * [lamplit] — the default: soft, rounded, lit by the book's cover.
+///  * [letterpress] — the printed page: rules, small capitals, the dot.
+///  * [cutPaper], [aura], [kachaow], [still] — briefed in
+///    `docs/app-styles.md`, built in their own style files.
+enum KaStyle { lamplit, letterpress, cutPaper, aura, kachaow, still }
+
 /// Irlen-style tint overlays for visual stress reduction.
 enum IrlenTint { off, peach, mint, parchment }
 
@@ -199,6 +211,7 @@ class AppSettings {
     this.themeId = KaThemeId.obsidian,
     this.irlenTint = IrlenTint.off,
     this.iconStyle = AppIconStyle.phosphor,
+    this.appStyle = KaStyle.lamplit,
     // Reading mode
     this.readingMode = ReaderMode.kaChaow,
     this.kaChaowStyle = KaChaowStyle.word,
@@ -279,6 +292,9 @@ class AppSettings {
   final KaThemeId themeId;
   final IrlenTint irlenTint;
   final AppIconStyle iconStyle;
+
+  /// The app's style (shape, depth, navigation, motion); see [KaStyle].
+  final KaStyle appStyle;
 
   // Reading mode
   final ReaderMode readingMode;
@@ -462,6 +478,7 @@ class AppSettings {
     KaThemeId? themeId,
     IrlenTint? irlenTint,
     AppIconStyle? iconStyle,
+    KaStyle? appStyle,
     ReaderMode? readingMode,
     KaChaowStyle? kaChaowStyle,
     HighlightGranularity? bookGranularity,
@@ -534,6 +551,7 @@ class AppSettings {
       themeId: themeId ?? this.themeId,
       irlenTint: irlenTint ?? this.irlenTint,
       iconStyle: iconStyle ?? this.iconStyle,
+      appStyle: appStyle ?? this.appStyle,
       readingMode: readingMode ?? this.readingMode,
       kaChaowStyle: kaChaowStyle ?? this.kaChaowStyle,
       bookGranularity: bookGranularity ?? this.bookGranularity,
@@ -610,6 +628,7 @@ class AppSettings {
     'themeId': themeId.name,
     'irlenTint': irlenTint.name,
     'iconStyle': iconStyle.name,
+    'appStyle': appStyle.name,
     'readingMode': readingMode.name,
     'kaChaowStyle': kaChaowStyle.name,
     'bookGranularity': bookGranularity.name,
@@ -739,6 +758,7 @@ class AppSettings {
         json['iconStyle'],
         defaults.iconStyle,
       ),
+      appStyle: enumFrom(KaStyle.values, json['appStyle'], defaults.appStyle),
       readingMode: enumFrom(
         ReaderMode.values,
         resolvedMode,

@@ -254,7 +254,7 @@ void main() {
     row('Unreadable pages', '2');
 
     // Chapter count joins the headline stats.
-    expect(find.text('CHAPTERS'), findsOneWidget);
+    expect(find.text('chapters'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
 
     // Degraded: a friendly banner up top.
@@ -265,7 +265,7 @@ void main() {
     expect(find.textContaining('2 pages may be garbled'), findsOneWidget);
 
     // Warnings, localized from their codes.
-    expect(find.text('WORTH KNOWING'), findsOneWidget);
+    expect(find.text('Worth knowing'), findsOneWidget);
     expect(
       find.textContaining('12 pages were read with text recognition'),
       findsOneWidget,
@@ -301,6 +301,6 @@ void main() {
     expect(find.text('Some pages didn’t come through cleanly'), findsNothing);
     expect(find.text('Drop caps repaired'), findsNothing);
     expect(find.text('Pages read with text recognition'), findsNothing);
-    expect(find.text('WORTH KNOWING'), findsNothing);
+    expect(find.text('Worth knowing'), findsNothing);
   });
 }

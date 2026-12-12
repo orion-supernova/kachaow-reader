@@ -390,7 +390,7 @@ class _Status extends StatelessWidget {
           const SizedBox(width: KaSpace.xs + 2),
           Text(
             label,
-            style: ka.smallCaps(size: 12.5, color: done ? ka.inkMuted : ka.ink),
+            style: ka.label(size: 12.5, color: done ? ka.inkMuted : ka.ink),
           ),
         ],
       ),

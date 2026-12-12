@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../haptics.dart';
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
 import 'ka_a11y.dart';
-import 'ka_ink.dart';
 import 'ka_pressable.dart';
 
-/// The toggle: an inked capsule. Off, a keyline with a hollow dot at rest
-/// on the left; on, the capsule fills with ink and the pivot dot slides to
-/// the right (on a small spring, stretching a little while held). Still
-/// reads as a switch at a glance; never the platform's green pill.
+/// The toggle. The component owns the state, the spring (stretching a
+/// little while held), the drag and the semantics; the face is the
+/// style's ([KaSkin.switchFace]): an inked capsule carrying the pivot dot
+/// in Letterpress, a soft capsule that fills with the accent in Lamplit.
 class KaSwitch extends StatefulWidget {
   const KaSwitch({
     super.key,
@@ -34,7 +34,7 @@ class _KaSwitchState extends State<KaSwitch>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pos = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: KaMotion.ease,
     value: widget.value ? 1 : 0,
   );
   bool _held = false;
@@ -43,7 +43,16 @@ class _KaSwitchState extends State<KaSwitch>
   void didUpdateWidget(KaSwitch old) {
     super.didUpdateWidget(old);
     if (old.value != widget.value) {
-      _pos.animateTo(widget.value ? 1 : 0, curve: Curves.easeOutBack);
+      final d = KaMotion.duration(context, KaMotion.ease);
+      if (d == Duration.zero) {
+        _pos.value = widget.value ? 1 : 0;
+      } else {
+        _pos.animateTo(
+          widget.value ? 1 : 0,
+          duration: d,
+          curve: Curves.easeOutBack,
+        );
+      }
     }
   }
 
@@ -62,7 +71,6 @@ class _KaSwitchState extends State<KaSwitch>
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final enabled = widget.onChanged != null;
     return Semantics(
       toggled: widget.value,
@@ -87,57 +95,10 @@ class _KaSwitchState extends State<KaSwitch>
             opacity: enabled ? 1 : 0.4,
             child: AnimatedBuilder(
               animation: _pos,
-              builder: (context, _) {
-                final t = _pos.value.clamp(0.0, 1.0);
-                // An inked capsule: off, a keyline with a hollow dot at
-                // rest on the left; on, filled with ink, the pivot dot
-                // carried to the right.
-                const w = 48.0, h = 28.0, pad = 5.0;
-                final knob = h - pad * 2;
-                final knobW = knob + (_held ? 5 : 0);
-                final x = pad + (w - pad * 2 - knobW) * _pos.value;
-                final fill = Color.lerp(
-                  ka.ink.withValues(alpha: 0),
-                  ka.ink,
-                  t,
-                )!;
-                final edge = Color.lerp(ka.inkMuted, ka.ink, t)!;
-                return SizedBox(
-                  width: w,
-                  height: h,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: fill,
-                            border: Border.all(
-                              color: edge,
-                              width: KaRules.rule * 1.2,
-                            ),
-                            borderRadius: BorderRadius.circular(h / 2),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: x,
-                        top: pad,
-                        width: knobW,
-                        height: knob,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: t > 0.5 ? ka.accent : null,
-                            border: t > 0.5
-                                ? null
-                                : Border.all(color: ka.inkMuted, width: 1.4),
-                            borderRadius: BorderRadius.circular(knob / 2),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              builder: (context, _) => KaTheme.of(context).skin.switchFace(
+                context,
+                KaSwitchSpec(t: _pos.value, held: _held, enabled: enabled),
+              ),
             ),
           ),
         ),
@@ -375,10 +336,11 @@ class _KaSliderState extends State<KaSlider> {
   }
 }
 
-/// A segmented choice set as type: the options as words along a hairline,
-/// the chosen one in ink with the pivot dot beneath it, gliding to a new
-/// choice; the others in muted ink. Labels never truncate silently: they
-/// scale down to fit.
+/// A choice among two to four options. The component owns the choice,
+/// targets and semantics; the face is the style's ([KaSkin.segmented]):
+/// words over a hairline with the pivot dot gliding under the chosen one
+/// in Letterpress, a soft track with a raised thumb in Lamplit. Labels
+/// never truncate silently: they scale down to fit.
 class KaSegmented<T> extends StatelessWidget {
   const KaSegmented({
     super.key,
@@ -395,118 +357,49 @@ class KaSegmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     var index = options.indexWhere((o) => o.$1 == value);
     if (index < 0) index = 0;
-    final n = options.length;
     // Each segment's hit area spans the platform's minimum touch target.
     final target = math.max(height, KaA11y.minTarget(context));
-    return LayoutBuilder(
-      builder: (context, c) {
-        final segW = c.maxWidth / n;
-        return SizedBox(
-          height: target + KaRules.dot,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: KaRules.dot / 2,
-                child: const KaRule.hairline(),
+    return KaTheme.of(context).skin.segmented(
+      context,
+      KaSegmentedSpec(
+        labels: [for (final o in options) o.$2],
+        index: index,
+        height: height,
+        target: target,
+        enabled: onChanged != null,
+        segment: (i, face) => Semantics(
+          button: true,
+          selected: i == index,
+          inMutuallyExclusiveGroup: true,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onChanged == null || i == index
+                  ? null
+                  : () {
+                      Haptics.tick();
+                      onChanged!(options[i].$1);
+                    },
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: target),
+                child: face,
               ),
-              AnimatedPositioned(
-                duration: KaMotion.duration(context, KaMotion.slow),
-                curve: KaMotion.glide,
-                left: segW * index + segW / 2 - KaRules.dot / 2,
-                bottom: 0,
-                width: KaRules.dot,
-                height: KaRules.dot,
-                child: const KaPivotDot(),
-              ),
-              Positioned.fill(
-                bottom: KaRules.dot,
-                child: Row(
-                  children: [
-                    for (final (i, (v, label)) in options.indexed)
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          selected: i == index,
-                          inMutuallyExclusiveGroup: true,
-                          child: MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: onChanged == null || i == index
-                                  ? null
-                                  : () {
-                                      Haptics.tick();
-                                      onChanged!(v);
-                                    },
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: KaSpace.xs + 2,
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: AnimatedDefaultTextStyle(
-                                      duration: KaMotion.duration(
-                                        context,
-                                        KaMotion.quick,
-                                      ),
-                                      style: ka.ui(
-                                        size: 14,
-                                        weight: i == index
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: i == index
-                                            ? ka.ink
-                                            : ka.inkMuted,
-                                      ),
-                                      child: Text(label, maxLines: 1),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-/// Button variants for [KaButton].
-enum KaButtonStyle {
-  /// An ink-filled block with the label reversed out and the pivot dot
-  /// before it: the one primary action on a screen.
-  primary,
-
-  /// The same ink block without the dot: a strong action that isn't the
-  /// screen's main one (a dialog's confirm beside a primary elsewhere).
-  ink,
-
-  /// A ruled outline (a hairline frame, square-shouldered): secondary
-  /// actions beside a primary.
-  tonal,
-
-  /// Type alone, led by the pivot dot (a ring until pressed), never
-  /// underlined: quiet links ("Try a free classic").
-  plain,
-}
-
-/// The app's button. Printed, not glossy: an ink block (primary), a ruled
-/// frame (tonal) or a word with the dot (plain). Square shoulders with a
-/// barely-there radius, the label in the UI face; presses settle instead
-/// of rippling.
+/// The app's button, in four weights ([KaButtonStyle]): primary (the one
+/// main action on a screen), ink, tonal and plain. The component owns the
+/// press (it settles instead of rippling), the target and the label; the
+/// face is the style's ([KaSkin.button]): a glowing accent capsule in
+/// Lamplit, an ink block led by the pivot dot in Letterpress.
 class KaButton extends StatelessWidget {
   const KaButton({
     super.key,
@@ -540,68 +433,23 @@ class KaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final block = style == KaButtonStyle.primary || style == KaButtonStyle.ink;
-    final Color fg = switch (style) {
-      KaButtonStyle.primary || KaButtonStyle.ink => ka.canvas,
-      KaButtonStyle.tonal => destructive ? ka.accent : ka.ink,
-      KaButtonStyle.plain => destructive ? ka.accent : ka.ink,
-    };
-    final h = large ? 54.0 : 46.0;
-    final leading = glyph != null
-        ? IconTheme.merge(
-            data: IconThemeData(color: fg, size: large ? 20 : 18),
+    final skin = ka.skin;
+    final feel = skin.buttonPress(ka, style);
+    final Widget Function(Color, double)? lead = glyph != null
+        ? (color, size) => IconTheme.merge(
+            data: IconThemeData(color: color, size: size),
             child: glyph!,
           )
         : icon != null
-        ? Icon(icon, size: large ? 19 : 17, color: fg)
+        ? (color, size) => Icon(icon, size: size, color: color)
         : null;
-    final dotFirst =
-        style == KaButtonStyle.primary || style == KaButtonStyle.plain;
-    final content = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (dotFirst && leading == null) ...[
-          KaPivotDot(
-            size: 7,
-            hollow: style == KaButtonStyle.plain && !destructive,
-          ),
-          const SizedBox(width: KaSpace.s + 2),
-        ],
-        if (leading != null) ...[leading, const SizedBox(width: KaSpace.s + 1)],
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: ka
-                .ui(size: large ? 16.5 : 15, weight: FontWeight.w600, color: fg)
-                .copyWith(letterSpacing: 0.15, decoration: TextDecoration.none),
-          ),
-        ),
-      ],
-    );
-    final Decoration? decoration = switch (style) {
-      KaButtonStyle.primary || KaButtonStyle.ink => BoxDecoration(
-        color: ka.ink,
-        borderRadius: BorderRadius.circular(KaRadius.button),
-      ),
-      KaButtonStyle.tonal => BoxDecoration(
-        borderRadius: BorderRadius.circular(KaRadius.button),
-        border: Border.all(
-          color: destructive ? ka.accent : ka.ink.withValues(alpha: 0.75),
-          width: KaRules.rule,
-        ),
-      ),
-      KaButtonStyle.plain => null,
-    };
     return Opacity(
       opacity: onPressed == null ? 0.45 : 1,
       child: KaPressable(
         onTap: onPressed,
-        pressedScale: block ? 0.97 : 0.98,
-        pressedOpacity: block ? 0.88 : 0.6,
-        borderRadius: BorderRadius.circular(KaRadius.button),
+        pressedScale: feel.scale,
+        pressedOpacity: feel.opacity,
+        borderRadius: BorderRadius.circular(ka.tokens.shape.control),
         semanticLabel: label,
         // The label is the whole announcement: the visible text is not read
         // a second time. The hit area reaches the platform minimum even
@@ -609,18 +457,17 @@ class KaButton extends StatelessWidget {
         child: KaTapTarget(
           width: false,
           child: ExcludeSemantics(
-            child: Container(
-              height: style == KaButtonStyle.plain ? null : h,
-              constraints: style == KaButtonStyle.plain
-                  ? BoxConstraints(minHeight: KaA11y.minTarget(context))
-                  : null,
-              padding: EdgeInsets.symmetric(
-                horizontal: style == KaButtonStyle.plain
-                    ? KaSpace.xs
-                    : (large ? KaSpace.xxl + 2 : KaSpace.xl),
+            child: skin.button(
+              context,
+              KaButtonSpec(
+                label: label,
+                style: style,
+                leading: lead,
+                large: large,
+                expand: expand,
+                destructive: destructive,
+                enabled: onPressed != null,
               ),
-              decoration: decoration,
-              child: content,
             ),
           ),
         ),
@@ -629,11 +476,11 @@ class KaButton extends StatelessWidget {
   }
 }
 
-/// An icon button (44pt / 48dp target). In the Ink & Light system it is a
-/// glyph in ink with no disc behind it; [filled] draws a fine ring instead
-/// (a control floating over art), [selected] marks it with the pivot dot
-/// beneath. [background] still paints a solid disc where the glyph has to
-/// sit on a photo or cover.
+/// An icon button (44pt / 48dp target). [filled] marks a control that
+/// floats over art (a fine ring, a soft disc), [selected] a toggle that is
+/// on (the pivot dot beneath, an accent disc), [background] paints a solid
+/// disc where the glyph has to sit on a photo or cover. The face is the
+/// style's ([KaSkin.iconButton]).
 class KaIconButton extends StatelessWidget {
   const KaIconButton({
     super.key,
@@ -672,8 +519,6 @@ class KaIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final fg = color ?? ka.ink;
-    final shown = onPressed == null ? fg.withValues(alpha: 0.35) : fg;
     final target = math.max(KaA11y.minTarget(context), size);
     return KaPressable(
       onTap: onPressed,
@@ -685,36 +530,26 @@ class KaIconButton extends StatelessWidget {
       child: SizedBox(
         width: target,
         height: target,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                color: background,
-                shape: BoxShape.circle,
-                border: filled && background == null
-                    ? Border.all(
-                        color: ka.ink.withValues(alpha: 0.28),
-                        width: KaRules.hairline,
-                      )
-                    : null,
-              ),
-              alignment: Alignment.center,
-              child: glyph != null
-                  ? IconTheme.merge(
-                      data: IconThemeData(color: shown, size: iconSize),
+        child: Center(
+          child: ka.skin.iconButton(
+            context,
+            KaIconButtonSpec(
+              glyph: glyph != null
+                  ? (color, size) => IconTheme.merge(
+                      data: IconThemeData(color: color, size: size),
                       child: glyph!,
                     )
-                  : Icon(icon, size: iconSize, color: shown),
+                  : (color, size) => Icon(icon, size: size, color: color),
+              size: size,
+              iconSize: iconSize,
+              color: color,
+              background: background,
+              filled: filled,
+              selected: selected,
+              enabled: onPressed != null,
+              target: target,
             ),
-            if (selected)
-              Positioned(
-                bottom: (target - size) / 2 - 1,
-                child: const KaPivotDot(size: 5),
-              ),
-          ],
+          ),
         ),
       ),
     );

@@ -234,8 +234,8 @@ void main() {
       expect(find.text('Version $kAppVersion'), findsOneWidget);
       expect(find.text('4 packages'), findsOneWidget);
       expect(find.text('2 fonts'), findsOneWidget);
-      expect(find.text('FONTS'), findsOneWidget);
-      expect(find.text('PACKAGES'), findsOneWidget);
+      expect(find.text('Fonts'), findsOneWidget);
+      expect(find.text('Packages'), findsOneWidget);
 
       // Fonts come first, packages after.
       final loraY = tester.getTopLeft(find.text('Lora')).dy;
@@ -261,7 +261,7 @@ void main() {
       expect(find.text('beta_pkg'), findsOneWidget);
       expect(find.text('alpha_pkg'), findsNothing);
       expect(find.text('Lora'), findsNothing);
-      expect(find.text('FONTS'), findsNothing);
+      expect(find.text('Fonts'), findsNothing);
 
       // A phrase only in delta's licence text.
       await tester.enterText(find.byType(TextField), 'zebra keeper');
@@ -275,7 +275,7 @@ void main() {
       await tester.pump();
       expect(find.text('Lora'), findsOneWidget);
       expect(find.text('Mystery Sans'), findsOneWidget);
-      expect(find.text('PACKAGES'), findsNothing);
+      expect(find.text('Packages'), findsNothing);
     });
 
     testWidgets('shows an empty state, and clearing brings rows back', (
@@ -311,7 +311,7 @@ void main() {
 
       expect(find.byType(LicenseDetailScreen), findsOneWidget);
       expect(find.text('MIT · Apache-2.0 · 2 licenses'), findsOneWidget);
-      expect(find.text('LICENSE 1 OF 2'), findsOneWidget);
+      expect(find.text('License 1 of 2'), findsOneWidget);
       expect(
         find.textContaining('Permission is hereby granted'),
         findsOneWidget,
@@ -339,7 +339,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('SIL Open Font License'), findsOneWidget);
-      expect(find.text('LICENSE 1 OF 2'), findsNothing);
+      expect(find.text('License 1 of 2'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

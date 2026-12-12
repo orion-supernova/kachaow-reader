@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/format/letter_case.dart';
+import '../../../core/theme/ka_style.dart';
 import '../../../core/theme/ka_pigments.dart';
 import '../../../engine/pacing.dart';
 import '../../../ingestion/enrichment/orp_calculator.dart';
@@ -561,7 +561,7 @@ class BionicPreview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              context.upper(label),
+              context.labelCase(label),
               style: TextStyle(
                 fontSize: 10,
                 letterSpacing: 0.8,

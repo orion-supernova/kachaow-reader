@@ -1,25 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../format/letter_case.dart';
+import '../theme/ka_skin.dart';
+import '../theme/ka_style.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
-import 'ka_ink.dart';
 import 'ka_pressable.dart';
 
-/// Printed structures that replace cards: the chrome band (a strip of
-/// paper ruled off from the page), the ruled panel (a block of the page
-/// set between rules, in place of a rounded tinted card) and figures (big
-/// display numerals over a small-caps label).
+/// Structures that hold content: the chrome band, the panel, the hero
+/// panel, figures, slips and picture choices. Each asks the active
+/// style's skin for its face.
 
-/// Which edge of a [KaBand] carries its rule: the edge that faces the
-/// page.
-enum KaBandEdge { top, bottom }
-
-/// A strip of paper ruled off from the page: the reader's chrome (the
+/// A strip of chrome set off from the page: the reader's chrome (the
 /// title band at the top, the action band at the foot), a pinned header
-/// over a scrolling list. Solid paper, so whatever scrolls beneath passes
-/// under it cleanly, and one rule along the [edge] that meets the page.
-/// No blur, no shadow, no rounded corners.
+/// over a scrolling list. Solid, so whatever scrolls beneath passes under
+/// it cleanly; how it parts from the page at its [edge] is the style's
+/// ([KaSkin.band]): a rule in Letterpress, a soft shadow in Lamplit.
 class KaBand extends StatelessWidget {
   const KaBand({
     super.key,
@@ -32,49 +27,37 @@ class KaBand extends StatelessWidget {
 
   final Widget child;
 
-  /// The ruled edge (the one facing the page).
+  /// The edge that faces the page.
   final KaBandEdge edge;
 
-  /// The paper; the canvas by default (the reader passes its page colour).
+  /// The material; the canvas by default (the reader passes its page
+  /// colour).
   final Color? color;
   final Color? ruleColor;
   final EdgeInsetsGeometry padding;
 
-  /// The band's rule colour in [ka]: ink at a whisper, finer than a
-  /// section rule.
-  static Color rule(KaTheme ka) =>
-      ka.ink.withValues(alpha: ka.isDark ? 0.28 : 0.32);
-
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final side = BorderSide(
-      color: ruleColor ?? rule(ka),
-      width: KaRules.hairline,
-    );
-    // Sized by its child (or by its parent's tight constraints, as a
-    // backdrop behind controls laid out on top of it).
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color ?? ka.canvas,
-        border: edge == KaBandEdge.top
-            ? Border(top: side)
-            : Border(bottom: side),
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-  }
+  Widget build(BuildContext context) => KaTheme.of(context).skin.band(
+    context,
+    KaBandSpec(
+      child: child,
+      edge: edge,
+      color: color,
+      ruleColor: ruleColor,
+      padding: padding,
+    ),
+  );
 }
 
-/// A block of the page set between rules, where an app would draw a
-/// rounded tinted card: a section rule over it, a hairline under it, an
-/// optional small-caps [eyebrow] (with a [mark] such as the Pro seal at
-/// its end) and the content in the page's own colour.
+/// A block of related content: a stats section, a plan, the Pro card. An
+/// optional [eyebrow] label (with a [mark] such as the Pro seal at its
+/// end) over the content. How it is held is the style's
+/// ([KaSkin.panel]): set between rules in Letterpress, a cushion in
+/// Lamplit.
 ///
-/// As a choice (a plan, a tier) give it [selected] and [onTap]: the chosen
-/// panel's top rule turns double and the pivot dot leads its eyebrow; the
-/// others keep a hairline and a hollow dot. It announces itself as a
-/// selectable button.
+/// As a choice (a plan, a tier) give it [selected] and [onTap]: it
+/// announces itself as a selectable button, and the style marks the
+/// chosen one (a double rule and the dot; an accent ring and a radio).
 class KaRuledPanel extends StatelessWidget {
   const KaRuledPanel({
     super.key,
@@ -106,52 +89,17 @@ class KaRuledPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final chosen = selected ?? false;
     final choice = selected != null;
-    final ink = ka.ink.withValues(alpha: ka.isDark ? 0.55 : 0.75);
-    final top = choice && !chosen
-        ? KaRule.hairline(color: ka.hairline)
-        : chosen
-        ? KaRule.double(color: ka.ink)
-        : KaRule.section(color: ink);
-    final head = eyebrow == null && mark == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.only(top: KaSpace.m),
-            child: Row(
-              children: [
-                if (choice) ...[
-                  KaPivotDot(
-                    size: KaRules.dot,
-                    hollow: !chosen,
-                    color: chosen ? (accent ?? ka.accent) : ka.inkFaint,
-                  ),
-                  const SizedBox(width: KaSpace.s),
-                ],
-                if (eyebrow != null)
-                  Expanded(
-                    child: KaSmallCaps(
-                      eyebrow!,
-                      color: chosen || !choice ? ka.ink : ka.inkMuted,
-                      maxLines: 1,
-                    ),
-                  )
-                else
-                  const Spacer(),
-                ?mark,
-              ],
-            ),
-          );
-    final body = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        top,
-        ?head,
-        Padding(padding: padding, child: child),
-        const KaRule.hairline(),
-      ],
+    final body = KaTheme.of(context).skin.panel(
+      context,
+      KaPanelSpec(
+        child: child,
+        eyebrow: eyebrow,
+        mark: mark,
+        selected: selected,
+        padding: padding,
+        accent: accent,
+      ),
     );
     if (onTap == null && semanticLabel == null) return body;
     final labelled = Semantics(
@@ -170,6 +118,29 @@ class KaRuledPanel extends StatelessWidget {
       child: labelled,
     );
   }
+}
+
+/// The stage of a page's main object: the "You left off here" spread on
+/// Home, a book's title page. The style decides how it is lit
+/// ([KaSkin.heroPanel]): Lamplit sets it on a cushion washed with the
+/// cover's colour ([tone]) and lit from the book's corner; Letterpress
+/// opens it with an [eyebrow] in small capitals over a section rule.
+class KaHeroPanel extends StatelessWidget {
+  const KaHeroPanel({super.key, required this.child, this.tone, this.eyebrow});
+
+  final Widget child;
+
+  /// The colour of the object on stage (a cover's tone).
+  final Color? tone;
+
+  /// What the stage is ("You left off here").
+  final String? eyebrow;
+
+  @override
+  Widget build(BuildContext context) => KaTheme.of(context).skin.heroPanel(
+    context,
+    KaHeroPanelSpec(child: child, tone: tone, eyebrow: eyebrow),
+  );
 }
 
 /// A figure set as type: the [value] in display numerals, the [label] in
@@ -212,9 +183,9 @@ class KaFigure extends StatelessWidget {
           const SizedBox(height: KaSpace.s),
           // Long (Turkish) labels wrap to two lines.
           Text(
-            context.upper(label),
+            context.labelCase(label),
             textAlign: align,
-            style: ka.smallCaps(size: 11.5),
+            style: ka.label(size: 11.5),
           ),
           if (note != null && note!.trim().isNotEmpty)
             Padding(
@@ -231,7 +202,8 @@ class KaFigure extends StatelessWidget {
   }
 }
 
-/// [KaFigure]s side by side, parted by fine vertical rules.
+/// [KaFigure]s side by side ([KaSkin.figureRow]): parted by fine vertical
+/// rules in Letterpress, each in its own soft well in Lamplit.
 class KaFigureRow extends StatelessWidget {
   const KaFigureRow({
     super.key,
@@ -243,38 +215,16 @@ class KaFigureRow extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final children = <Widget>[];
-    for (final (i, f) in figures.indexed) {
-      if (i > 0) {
-        children.add(
-          Container(
-            width: KaRules.hairline,
-            margin: const EdgeInsets.symmetric(horizontal: KaSpace.m),
-            color: ka.hairline,
-          ),
-        );
-      }
-      children.add(Expanded(child: f));
-    }
-    return Padding(
-      padding: padding,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaTheme.of(context).skin.figureRow(
+    context,
+    KaFigureRowSpec(figures: figures, padding: padding),
+  );
 }
 
-/// A slip of paper laid over the page: the notices that float above
-/// content (an undo after a jump, a one-time hint, the search term lit on
-/// the page, a quiet nudge). Raised paper with square shoulders, a
-/// hairline edge and a soft shadow; never a frosted pill. With
-/// [liveRegion] it is announced when it appears.
+/// A slip laid over the page: the notices that float above content (an
+/// undo after a jump, a one-time hint, the search term lit on the page, a
+/// quiet nudge, toasts). The material is the style's ([KaSkin.slip]).
+/// With [liveRegion] it is announced when it appears.
 class KaSlip extends StatelessWidget {
   const KaSlip({
     super.key,
@@ -296,15 +246,9 @@ class KaSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final slip = DecoratedBox(
-      decoration: BoxDecoration(
-        color: color ?? ka.surfaceRaised,
-        borderRadius: BorderRadius.circular(KaRadius.button),
-        border: Border.all(color: ka.hairline, width: KaRules.hairline),
-        boxShadow: KaShadows.float(ka),
-      ),
-      child: Padding(padding: padding, child: child),
+    final slip = KaTheme.of(context).skin.slip(
+      context,
+      KaSlipSpec(child: child, padding: padding, color: color),
     );
     if (!liveRegion) return slip;
     return Semantics(container: true, liveRegion: true, child: slip);
@@ -312,10 +256,10 @@ class KaSlip extends StatelessWidget {
 }
 
 /// A choice shown as a picture of itself (a page theme, a reading font, a
-/// way of turning pages): the picture in a fine frame with square
-/// shoulders, an optional [label] under it. The chosen one is framed in
-/// ink, its label in ink with the pivot dot beneath; the others keep a
-/// hairline and muted type. No tinted fill, no accent ring.
+/// way of turning pages, an app style): the picture, an optional [label]
+/// under it. How the chosen one is marked is the style's
+/// ([KaSkin.choiceFrame]): framed in ink with the pivot dot in
+/// Letterpress, ringed in the accent in Lamplit.
 class KaChoiceFrame extends StatelessWidget {
   const KaChoiceFrame({
     super.key,
@@ -341,63 +285,21 @@ class KaChoiceFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final frame = DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(KaRadius.button),
-        border: Border.all(
-          color: selected ? ka.ink : ka.hairline,
-          width: selected ? KaRules.rule + 0.4 : KaRules.hairline,
-        ),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(KaRadius.button),
-        child: Padding(padding: padding, child: child),
-      ),
-    );
-    final framed = badge == null
-        ? frame
-        : Stack(
-            fit: StackFit.passthrough,
-            children: [
-              frame,
-              Positioned(top: KaSpace.xs, right: KaSpace.xs, child: badge!),
-            ],
-          );
     return KaPressable(
       onTap: onTap,
       selected: selected,
       semanticLabel: semanticLabel,
       pressedScale: 0.96,
       child: ExcludeSemantics(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            framed,
-            if (label != null) ...[
-              const SizedBox(height: KaSpace.xs + 1),
-              Text(
-                label!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: ka.ui(
-                  size: 12,
-                  weight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? ka.ink : ka.inkMuted,
-                ),
-              ),
-            ],
-            const SizedBox(height: KaSpace.xxs + 1),
-            Center(
-              child: KaPivotDot(
-                size: 5,
-                color: selected ? null : Colors.transparent,
-              ),
-            ),
-          ],
+        child: KaTheme.of(context).skin.choiceFrame(
+          context,
+          KaChoiceFrameSpec(
+            child: child,
+            selected: selected,
+            label: label,
+            badge: badge,
+            padding: padding,
+          ),
         ),
       ),
     );

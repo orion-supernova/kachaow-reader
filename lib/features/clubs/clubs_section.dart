@@ -43,10 +43,8 @@ class ClubsSection extends ConsumerWidget {
       child: Semantics(
         header: true,
         child: Text(
-          l10n.clubsHeader.toUpperCase(),
-          style: ka
-              .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
-              .copyWith(letterSpacing: 0.6),
+          context.labelCase(l10n.clubsHeader),
+          style: ka.label(size: 12, color: ka.inkFaint),
         ),
       ),
     );

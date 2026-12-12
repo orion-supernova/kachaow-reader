@@ -55,7 +55,7 @@ class ListenSpeedControl extends ConsumerWidget {
     // The voice has a ceiling of its own (an on-device model), and we're
     // at it: say why "faster" stops here.
     final capped = atMax && profile.max < kListenSpeedMax - 1e-9;
-    final muted = ka.smallCaps(size: 11.5);
+    final muted = ka.label(size: 11.5);
 
     final Widget caption = suggested
         ? Text(

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../core/constants.dart';
-import '../../core/format/letter_case.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -744,7 +743,7 @@ class _LicenseTextCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 7),
               child: Text(
-                context.upper(caption!),
+                context.labelCase(caption!),
                 style: ka
                     .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
                     .copyWith(letterSpacing: 0.6),

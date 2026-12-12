@@ -240,7 +240,7 @@ void main() {
         initial: [_today(24)],
       );
       expect(find.text('Goal reached'), findsOneWidget);
-      expect(find.text('DAILY GOAL'), findsOneWidget);
+      expect(find.text('Daily goal'), findsOneWidget);
       // Mid-flight: confetti painting, the number still counting.
       await tester.pump(const Duration(milliseconds: 1400));
       expect(

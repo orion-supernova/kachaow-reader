@@ -61,6 +61,10 @@ class KaPaper extends StatelessWidget {
     final ka = KaTheme.of(context);
     final base = color ?? ka.canvas;
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2;
+    // The style scales the theme's grain and says whether pages vignette.
+    final depth = ka.tokens.depth;
+    final grainLevel = grain ? ka.grainOpacity * depth.grain : 0.0;
+    final vignette = this.vignette && depth.vignette;
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -74,7 +78,7 @@ class KaPaper extends StatelessWidget {
               guardFaint: guardFaint,
             ),
           ),
-        if ((grain && ka.grainOpacity > 0) || vignette)
+        if (grainLevel > 0 || vignette)
           Positioned.fill(
             child: IgnorePointer(
               child: ExcludeSemantics(
@@ -82,7 +86,7 @@ class KaPaper extends StatelessWidget {
                   child: CustomPaint(
                     painter: _PaperPainter(
                       dark: ka.isDark,
-                      grain: grain ? ka.grainOpacity : 0,
+                      grain: grainLevel,
                       vignette: vignette,
                       dpr: dpr,
                     ),

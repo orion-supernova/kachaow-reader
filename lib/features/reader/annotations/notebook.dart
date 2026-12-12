@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/dates.dart';
-import '../../../core/format/letter_case.dart';
 import '../../../core/haptics.dart';
 import '../../../core/pro/pro.dart';
 import '../../../core/theme/app_icons.dart';
@@ -377,8 +376,8 @@ class _FilterChip extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              context.upper(label),
-              style: ka.smallCaps(
+              context.labelCase(label),
+              style: ka.label(
                 size: 12.5,
                 color: selected ? ka.ink : ka.inkMuted,
               ),

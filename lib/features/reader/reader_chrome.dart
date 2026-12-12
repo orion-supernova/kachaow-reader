@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -126,10 +125,10 @@ class ReaderTitleLine extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      context.upper(title),
+                      context.labelCase(title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: ka.smallCaps(size: 12, color: ka.inkMuted),
+                      style: ka.label(size: 12, color: ka.inkMuted),
                     ),
                   ),
                   if (showCap) ...[
@@ -558,9 +557,9 @@ class ReaderModeButton extends StatelessWidget {
               if (showLabel) ...[
                 const SizedBox(width: KaSpace.s),
                 Text(
-                  context.upper(label),
+                  context.labelCase(label),
                   maxLines: 1,
-                  style: ka.smallCaps(size: 12.5, color: ka.ink),
+                  style: ka.label(size: 12.5, color: ka.ink),
                 ),
               ],
               const SizedBox(width: KaSpace.xs),
@@ -847,7 +846,7 @@ class _ModeRow extends StatelessWidget {
                 const SizedBox(width: KaSpace.s),
                 Text(
                   shortcut!,
-                  style: ka.tabular(ka.smallCaps(size: 11, color: ka.inkFaint)),
+                  style: ka.tabular(ka.label(size: 11, color: ka.inkFaint)),
                 ),
               ],
             ],

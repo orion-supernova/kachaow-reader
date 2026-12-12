@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/app_icons.dart';
 import '../../core/theme/ka_theme.dart';
@@ -13,6 +12,7 @@ import '../../providers.dart';
 import '../../core/nav/ka_book_route.dart';
 import '../player/reader_dock.dart';
 import 'cover_art.dart';
+import 'cover_tone.dart';
 import 'left_off_passage.dart';
 
 /// "You left off here": the library's opening spread. The book you are
@@ -66,7 +66,7 @@ class ContinueReadingCard extends ConsumerWidget {
     final scaler = MediaQuery.textScalerOf(context);
     final largeText = scaler.scale(10) > 13;
 
-    return LayoutBuilder(
+    final spread = LayoutBuilder(
       builder: (context, c) {
         // Large text stacks the spread; a narrow phone keeps it side by
         // side with a smaller book.
@@ -131,9 +131,10 @@ class ContinueReadingCard extends ConsumerWidget {
             children: [
               Expanded(child: KaDotProgress(value: _progress)),
               const SizedBox(width: KaSpace.m),
-              Text(
-                context.upper(l10n.uiPercentRead(percent)),
-                style: ka.tabular(ka.smallCaps(size: 13, color: ka.inkMuted)),
+              KaSmallCaps(
+                l10n.uiPercentRead(percent),
+                tabular: true,
+                color: ka.inkMuted,
               ),
             ],
           ),
@@ -180,54 +181,51 @@ class ContinueReadingCard extends ConsumerWidget {
                 ],
               );
 
-        return Semantics(
-          container: true,
-          label: l10n.uiContinueReadingSemantics(book.title, percent),
-          child: KaPressable(
-            onTap: () => _open(context),
-            pressedScale: 0.99,
-            pressedOpacity: 0.9,
-            hoverColor: Colors.transparent,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ExcludeSemantics(
-                  child: KaSmallCaps(
-                    l10n.homeLeftOffEyebrow,
-                    dot: true,
-                    color: ka.ink,
-                  ),
-                ),
-                const SizedBox(height: KaSpace.m),
-                const KaRule.section(),
-                const SizedBox(height: KaSpace.xl + 2),
-                if (stacked) ...[
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: object,
-                  ),
-                  const SizedBox(height: KaSpace.xxl),
-                  words,
-                ] else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      object,
-                      const SizedBox(width: KaSpace.xl + 2),
-                      Expanded(child: words),
-                    ],
-                  ),
-                const SizedBox(height: KaSpace.xxl + 4),
-                title,
-                const SizedBox(height: KaSpace.l),
-                progress,
-                const SizedBox(height: KaSpace.xl),
-                actions,
-              ],
-            ),
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (stacked) ...[
+              Align(alignment: AlignmentDirectional.centerStart, child: object),
+              const SizedBox(height: KaSpace.xxl),
+              words,
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  object,
+                  const SizedBox(width: KaSpace.xl + 2),
+                  Expanded(child: words),
+                ],
+              ),
+            const SizedBox(height: KaSpace.xxl + 4),
+            title,
+            const SizedBox(height: KaSpace.l),
+            progress,
+            const SizedBox(height: KaSpace.xl),
+            actions,
+          ],
         );
       },
+    );
+
+    return Semantics(
+      container: true,
+      label: l10n.uiContinueReadingSemantics(book.title, percent),
+      child: KaPressable(
+        onTap: () => _open(context),
+        pressedScale: 0.99,
+        pressedOpacity: 0.9,
+        hoverColor: Colors.transparent,
+        // The stage is lit by the book on it (in styles that light it).
+        child: CoverToneBuilder(
+          book: book,
+          builder: (context, tone) => KaHeroPanel(
+            tone: tone,
+            eyebrow: l10n.homeLeftOffEyebrow,
+            child: spread,
+          ),
+        ),
+      ),
     );
   }
 }

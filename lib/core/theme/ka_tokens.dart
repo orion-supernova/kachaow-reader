@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'ka_style.dart';
 import 'ka_theme.dart';
 
 /// Ka-Chaow's design tokens beyond colour: spacing, radii, elevation,
@@ -129,10 +130,15 @@ abstract final class KaRules {
 /// Shadow recipes. Dark identities need deeper, wider shadows to read at
 /// all; light ones stay barely there.
 abstract final class KaShadows {
+  /// The style's shadow depth ([KaDepthTokens.shadow]).
+  static double _depth(KaTheme ka) => ka.style.tokens.depth.shadow;
+
   /// A resting card (shelf tiles, the continue-reading hero).
   static List<BoxShadow> card(KaTheme ka) => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: ka.isDark ? 0.34 : 0.07),
+      color: Colors.black.withValues(
+        alpha: ((ka.isDark ? 0.34 : 0.07) * _depth(ka)).clamp(0.0, 1.0),
+      ),
       blurRadius: 24,
       offset: const Offset(0, 10),
     ),
@@ -141,10 +147,39 @@ abstract final class KaShadows {
   /// Chrome that floats over content (tab bar, mini-player, glass buttons).
   static List<BoxShadow> float(KaTheme ka) => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: ka.isDark ? 0.42 : 0.12),
+      color: Colors.black.withValues(
+        alpha: ((ka.isDark ? 0.42 : 0.12) * _depth(ka)).clamp(0.0, 1.0),
+      ),
       blurRadius: 28,
       offset: const Offset(0, 8),
     ),
+  ];
+
+  /// A soft resting lift for a surface laid on the page (a card, a tile):
+  /// a tight contact shadow and a wide, faint one, warm rather than grey.
+  static List<BoxShadow> soft(KaTheme ka) => [
+    BoxShadow(
+      color: Colors.black.withValues(
+        alpha: ((ka.isDark ? 0.28 : 0.05) * _depth(ka)).clamp(0.0, 1.0),
+      ),
+      blurRadius: 2,
+      offset: const Offset(0, 1),
+    ),
+    BoxShadow(
+      color: const Color(0xFF3B2A17).withValues(
+        alpha: ((ka.isDark ? 0.0 : 0.07) * _depth(ka)).clamp(0.0, 1.0),
+      ),
+      blurRadius: 22,
+      offset: const Offset(0, 8),
+    ),
+    if (ka.isDark)
+      BoxShadow(
+        color: Colors.black.withValues(
+          alpha: (0.3 * _depth(ka)).clamp(0.0, 1.0),
+        ),
+        blurRadius: 24,
+        offset: const Offset(0, 10),
+      ),
   ];
 
   /// A coloured glow under an accent element (the primary action).
@@ -164,7 +199,9 @@ abstract final class KaShadows {
         KaElevation.floating => float(ka),
         KaElevation.overlay => [
           BoxShadow(
-            color: Colors.black.withValues(alpha: ka.isDark ? 0.5 : 0.16),
+            color: Colors.black.withValues(
+              alpha: ((ka.isDark ? 0.5 : 0.16) * _depth(ka)).clamp(0.0, 1.0),
+            ),
             blurRadius: 40,
             offset: const Offset(0, 16),
           ),
@@ -363,9 +400,14 @@ abstract final class KaMotion {
   static bool reduced(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-  /// [d], or zero under reduce motion.
-  static Duration duration(BuildContext context, Duration d) =>
-      reduced(context) ? Duration.zero : d;
+  /// [d] at the style's tempo ([KaMotionTokens.tempo]), or zero under
+  /// reduce motion.
+  static Duration duration(BuildContext context, Duration d) {
+    if (reduced(context)) return Duration.zero;
+    final tempo =
+        Theme.of(context).extension<KaTheme>()?.style.tokens.motion.tempo ?? 1;
+    return tempo == 1 ? d : d * tempo;
+  }
 }
 
 /// The type scale, on top of the two app faces: Fraunces ([KaTheme.display])
@@ -427,10 +469,13 @@ extension KaTypeScale on KaTheme {
 
   /// The largest display type: a book's title on its own spread, a big
   /// figure set as typography rather than data.
-  TextStyle get displayXL => display(
-    size: 44,
+  TextStyle get displayXL => displayXLAt(44);
+
+  /// [displayXL] set at [size] (a smaller spread at large text).
+  TextStyle displayXLAt(double size) => display(
+    size: size,
     weight: FontWeight.w500,
-  ).copyWith(height: 1.0, letterSpacing: -1.2);
+  ).copyWith(height: 1.0, letterSpacing: -size * 0.027);
 
   /// A display figure (a streak, a percentage on a spread): Fraunces at
   /// its finest optical size, light, so a number reads like a folio.
@@ -462,22 +507,52 @@ extension KaTypeScale on KaTheme {
     color: color ?? inkMuted,
   );
 
+  /// The label voice of the active style ([KaTypeTokens.labelVoice]):
+  /// eyebrows, section names, tags, the unit under a figure. Pair it with
+  /// `context.labelCase(text)`, which capitalises for the voices that
+  /// need it (Turkish dotted İ included). Prefer the `KaSmallCaps` widget,
+  /// which does both.
+  TextStyle label({double size = 13, Color? color, FontWeight? weight}) =>
+      switch (style.tokens.type.labelVoice) {
+        KaLabelVoice.smallCaps => smallCaps(
+          size: size,
+          color: color,
+          weight: weight ?? FontWeight.w600,
+        ),
+        KaLabelVoice.sentence => ui(
+          size: size + 1,
+          weight: weight ?? FontWeight.w600,
+          color: color ?? inkMuted,
+        ).copyWith(letterSpacing: 0.1, height: 1.25),
+        KaLabelVoice.caps => ui(
+          size: size - 1,
+          weight: weight ?? FontWeight.w700,
+          color: color ?? inkMuted,
+        ).copyWith(letterSpacing: size * 0.1, height: 1.25),
+      };
+
   /// Marginalia: secondary information set like a note in a book's margin
-  /// (Literata italic, muted).
-  TextStyle get marginNote => TextStyle(
-    fontFamily: kSerifFamily,
-    fontSize: 14,
-    fontStyle: FontStyle.italic,
-    height: 1.4,
-    color: inkMuted,
-  );
+  /// (italic interface serif, muted), or muted sans in styles that don't
+  /// set notes in italic ([KaTypeTokens.italicNotes]).
+  TextStyle get marginNote => style.tokens.type.italicNotes
+      ? TextStyle(
+          fontFamily: style.tokens.type.serif,
+          fontSize: 14,
+          fontStyle: FontStyle.italic,
+          height: 1.4,
+          color: inkMuted,
+        )
+      : ui(size: 14, color: inkMuted).copyWith(height: 1.4);
 
   /// A smaller margin note (footers, captions under figures).
   TextStyle get marginNoteSmall => marginNote.copyWith(fontSize: 13);
 
   /// The fine print: terms under a price, legal lines.
-  TextStyle get finePrint =>
-      marginNote.copyWith(fontSize: 12, height: 1.3, fontStyle: FontStyle.normal);
+  TextStyle get finePrint => marginNote.copyWith(
+    fontSize: 12,
+    height: 1.3,
+    fontStyle: FontStyle.normal,
+  );
 
   /// Serif text in the interface: hints, short literary lines, quotes.
   TextStyle serif({
@@ -485,7 +560,7 @@ extension KaTypeScale on KaTheme {
     Color? color,
     FontStyle style = FontStyle.normal,
   }) => TextStyle(
-    fontFamily: kSerifFamily,
+    fontFamily: this.style.tokens.type.serif,
     fontSize: size,
     fontStyle: style,
     height: 1.4,

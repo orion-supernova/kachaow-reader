@@ -142,7 +142,7 @@ void main() {
 
     // The full path worked: DB row → tokens → reader chrome, paused at 0%.
     // The running head sets the title in small capitals.
-    expect(find.text('SEEDED BOOK'), findsOneWidget);
+    expect(find.text('Seeded Book'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
     expect(tester.takeException(), isNull);
 

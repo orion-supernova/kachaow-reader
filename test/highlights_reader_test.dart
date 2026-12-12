@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/core/pro/pro.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
@@ -181,6 +182,10 @@ HighlightsCompanion _seed(
   createdAt: DateTime(2026, 12, 1),
   updatedAt: DateTime(2026, 12, 1),
 );
+
+/// [text] inside the open sheet (the page behind may show it too).
+Finder _inSheet(String text) =>
+    find.descendant(of: find.byType(KaSheet), matching: find.text(text));
 
 void main() {
   group('paged surface', () {
@@ -530,8 +535,8 @@ void main() {
       await tester.tap(find.text(l10n.hlNotesTab));
       await tester.pumpAndSettle();
 
-      expect(find.text('CHAPTER 1'), findsOneWidget);
-      expect(find.text('CHAPTER 2'), findsOneWidget);
+      expect(_inSheet('Chapter 1'), findsOneWidget);
+      expect(_inSheet('Chapter 2'), findsOneWidget);
       expect(find.text('word103 word104 word105'), findsOneWidget);
       expect(find.text('Opening thought'), findsOneWidget);
       expect(find.text('word2010 word2011'), findsOneWidget);
@@ -540,7 +545,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.tap(find.bySemanticsLabel(l10n.hlColorGreen));
       await tester.pumpAndSettle();
-      expect(find.text('CHAPTER 1'), findsNothing);
+      expect(_inSheet('Chapter 1'), findsNothing);
       expect(find.text('word2010 word2011'), findsOneWidget);
       semantics.dispose();
 

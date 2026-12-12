@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/format/dates.dart';
 import '../../core/haptics.dart';
 import '../../core/links/open_link.dart';
@@ -137,9 +136,7 @@ class BookDetailScreen extends ConsumerWidget {
                               header: true,
                               child: Text(
                                 book.title,
-                                style: ka.displayXL.copyWith(
-                                  fontSize: bigText ? 34 : 40,
-                                ),
+                                style: ka.displayXLAt(bigText ? 34 : 40),
                               ),
                             ),
                             if (book.author.isNotEmpty) ...[
@@ -383,8 +380,8 @@ class _CollectionsRow extends ConsumerWidget {
                     ),
                     const SizedBox(width: KaSpace.s - 1),
                     Text(
-                      context.upper(c.name),
-                      style: ka.smallCaps(size: 14, color: ka.ink),
+                      context.labelCase(c.name),
+                      style: ka.label(size: 14, color: ka.ink),
                     ),
                   ],
                 ),
@@ -422,7 +419,7 @@ class _Marginalia extends StatelessWidget {
           const KaRule.hairline(),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: KaSpace.s),
-            child: Text(context.upper(f), style: ka.smallCaps(size: 12.5)),
+            child: Text(context.labelCase(f), style: ka.label(size: 12.5)),
           ),
         ],
         const KaRule.dotted(),
@@ -529,8 +526,8 @@ class _DetailRow extends StatelessWidget {
             Flexible(
               flex: 2,
               child: Text(
-                context.upper(label),
-                style: ka.smallCaps(size: 13.5, color: ka.inkMuted),
+                context.labelCase(label),
+                style: ka.label(size: 13.5, color: ka.inkMuted),
               ),
             ),
             const SizedBox(width: 16),

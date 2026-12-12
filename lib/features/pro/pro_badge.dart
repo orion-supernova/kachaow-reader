@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -64,8 +63,8 @@ class ProBadge extends ConsumerWidget {
         if (!compact) ...[
           const SizedBox(width: KaSpace.xs),
           Text(
-            context.upper(ultra ? l10n.uxTierUltra : l10n.vo4BadgePro),
-            style: ka.smallCaps(
+            context.labelCase(ultra ? l10n.uxTierUltra : l10n.vo4BadgePro),
+            style: ka.label(
               size: 12,
               weight: FontWeight.w700,
               color: unlocked ? ink : ink.withValues(alpha: 0.82),

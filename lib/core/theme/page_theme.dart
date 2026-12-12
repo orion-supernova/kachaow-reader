@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/app_settings.dart';
 import 'ka_theme.dart';
+import 'styles/styles.dart';
 
 /// A page theme: the paper and ink of the book surfaces, plus the calm
 /// chrome tones that sit over that paper (bars, sheets, captions), so the
@@ -215,13 +216,17 @@ KaTheme pageKaTheme(KaTheme base, PageThemeId id) =>
   return t == null ? (base.readerCanvas, base.readerInk) : (t.paper, t.ink);
 }
 
-final Map<(KaThemeId, PageThemeId), ThemeData> _themeCache = {};
+final Map<(KaThemeId, PageThemeId, KaStyle), ThemeData> _themeCache = {};
 
-/// The full [ThemeData] of identity [identity] under page theme [id].
-ThemeData pageThemeData(KaThemeId identity, PageThemeId id) =>
-    _themeCache[(identity, id)] ??= buildThemeData(
-      pageKaTheme(KaTheme.forId(identity), id),
-    );
+/// The full [ThemeData] of identity [identity] under page theme [id], in
+/// app style [style].
+ThemeData pageThemeData(
+  KaThemeId identity,
+  PageThemeId id, [
+  KaStyle style = KaStyle.lamplit,
+]) => _themeCache[(identity, id, style)] ??= buildThemeData(
+  pageKaTheme(KaTheme.resolve(identity, style), id),
+);
 
 /// Wraps a reader route so every book surface, the chrome over it and the
 /// sheets it opens use page theme [id] over the app identity [identity].
@@ -251,11 +256,14 @@ class PageThemeScope extends StatelessWidget {
   Widget build(BuildContext context) {
     // Auto under a plain identity theme: nothing to do. (Under a captured
     // page theme it resets to the identity below.)
+    final ambient = Theme.of(context).extension<KaTheme>();
+    // The page theme changes colours only: the app style carries through.
+    final style = ambient?.style ?? KaStyles.fallback;
     if (id == PageThemeId.auto &&
-        _identities.contains(Theme.of(context).extension<KaTheme>())) {
+        _identities.any((t) => t.withStyle(style) == ambient)) {
       return child;
     }
-    final data = pageThemeData(identity, id);
+    final data = pageThemeData(identity, id, style.id);
     if (identical(Theme.of(context), data)) return child;
     return Theme(data: data, child: child);
   }

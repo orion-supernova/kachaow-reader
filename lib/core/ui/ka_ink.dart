@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../format/letter_case.dart';
+import '../theme/ka_skin.dart';
+import '../theme/ka_style.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
 
@@ -10,10 +11,12 @@ import '../theme/ka_tokens.dart';
 /// dot, small capitals, marginalia and drop caps. Pages are built from
 /// these and from space — not from rounded cards.
 
-/// A printed rule. [KaRule.hairline] between rows, [KaRule.section] above a
-/// section, [KaRule.double] under a masthead (two lines, the lower one
-/// finer), and [KaRule.dotted] — a rule that ends in the pivot dot — to
-/// close a passage or mark "you are here".
+/// A rule between things. [KaRule.hairline] between rows, [KaRule.section]
+/// above a section, [KaRule.double] under a masthead, and [KaRule.dotted]
+/// to close a passage. What it looks like is the style's
+/// ([KaSkin.rule]): printed rules in Letterpress (a double rule is two
+/// lines, a dotted one ends in the pivot dot), a soft fading divider
+/// between rows and plain space between sections in Lamplit.
 class KaRule extends StatelessWidget {
   const KaRule({
     super.key,
@@ -74,90 +77,26 @@ class KaRule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final c =
-        color ??
-        (weight >= KaRules.rule ? ka.ink.withValues(alpha: 0.85) : ka.hairline);
-    final height = _double
-        ? weight + KaRules.doubleGap + KaRules.hairline
+    final kind = _double
+        ? KaRuleKind.double
         : _dot
-        ? KaRules.dot
-        : weight;
-    return ExcludeSemantics(
-      child: Padding(
-        padding: EdgeInsetsDirectional.only(start: indent, end: endIndent),
-        child: SizedBox(
-          height: height,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _RulePainter(
-              color: c,
-              weight: weight,
-              isDouble: _double,
-              dot: _dot ? ka.accent : null,
-              rtl: Directionality.of(context) == TextDirection.rtl,
-            ),
-          ),
-        ),
+        ? KaRuleKind.dotted
+        : weight >= KaRules.rule
+        ? KaRuleKind.section
+        : weight == KaRules.hairline
+        ? KaRuleKind.hairline
+        : KaRuleKind.plain;
+    return ka.skin.rule(
+      context,
+      KaRuleSpec(
+        kind: kind,
+        weight: weight,
+        color: color,
+        indent: indent,
+        endIndent: endIndent,
       ),
     );
   }
-}
-
-class _RulePainter extends CustomPainter {
-  _RulePainter({
-    required this.color,
-    required this.weight,
-    required this.isDouble,
-    required this.dot,
-    required this.rtl,
-  });
-
-  final Color color;
-  final double weight;
-  final bool isDouble;
-  final Color? dot;
-  final bool rtl;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    if (dot != null) {
-      final r = KaRules.dot / 2;
-      final y = size.height / 2;
-      final end = rtl ? r : size.width - r;
-      canvas.drawRect(
-        Rect.fromLTRB(
-          rtl ? r * 2 + 3 : 0,
-          y - weight / 2,
-          rtl ? size.width : size.width - r * 2 - 3,
-          y + weight / 2,
-        ),
-        p,
-      );
-      canvas.drawCircle(Offset(end, y), r, Paint()..color = dot!);
-      return;
-    }
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, weight), p);
-    if (isDouble) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          0,
-          weight + KaRules.doubleGap,
-          size.width,
-          KaRules.hairline,
-        ),
-        p,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RulePainter old) =>
-      old.color != color ||
-      old.weight != weight ||
-      old.isDouble != isDouble ||
-      old.dot != dot ||
-      old.rtl != rtl;
 }
 
 /// The pivot dot: the red letter your eye fixes on in Speed mode, and the
@@ -229,84 +168,17 @@ class KaDotProgress extends StatelessWidget {
   final bool onArt;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final line =
-        color ?? (onArt ? Colors.white.withValues(alpha: 0.92) : ka.ink);
-    final t =
-        track ?? (onArt ? Colors.black.withValues(alpha: 0.38) : ka.hairline);
-    return ExcludeSemantics(
-      child: SizedBox(
-        height: dot,
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _DotProgressPainter(
-            value: value.clamp(0.0, 1.0),
-            line: line,
-            track: t,
-            dotColor: ka.accent,
-            thickness: thickness,
-            dot: dot,
-            rtl: Directionality.of(context) == TextDirection.rtl,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DotProgressPainter extends CustomPainter {
-  _DotProgressPainter({
-    required this.value,
-    required this.line,
-    required this.track,
-    required this.dotColor,
-    required this.thickness,
-    required this.dot,
-    required this.rtl,
-  });
-
-  final double value;
-  final Color line;
-  final Color track;
-  final Color dotColor;
-  final double thickness;
-  final double dot;
-  final bool rtl;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = dot / 2;
-    final y = size.height / 2;
-    final usable = math.max(0.0, size.width - dot);
-    double x(double f) => rtl ? size.width - r - usable * f : r + usable * f;
-    final half = thickness / 2;
-    canvas.drawRect(
-      Rect.fromLTRB(0, y - half * 0.6, size.width, y + half * 0.6),
-      Paint()..color = track,
-    );
-    final at = x(value);
-    canvas.drawRect(
-      Rect.fromLTRB(
-        math.min(x(0) - r, at),
-        y - half,
-        math.max(x(0) - r, at),
-        y + half,
-      ),
-      Paint()..color = line,
-    );
-    canvas.drawCircle(Offset(at, y), r, Paint()..color = dotColor);
-  }
-
-  @override
-  bool shouldRepaint(_DotProgressPainter old) =>
-      old.value != value ||
-      old.line != line ||
-      old.track != track ||
-      old.dotColor != dotColor ||
-      old.thickness != thickness ||
-      old.dot != dot ||
-      old.rtl != rtl;
+  Widget build(BuildContext context) => KaTheme.of(context).skin.progress(
+    context,
+    KaProgressSpec(
+      value: value,
+      color: color,
+      track: track,
+      thickness: thickness,
+      dot: dot,
+      onArt: onArt,
+    ),
+  );
 }
 
 /// Loading: the pivot dot breathing, a faint ring spreading from it like
@@ -485,8 +357,10 @@ class _CircleReveal extends CustomClipper<Path> {
   bool shouldReclip(_CircleReveal old) => old.t != t || old.origin != origin;
 }
 
-/// A label in true small capitals ("YOU LEFT OFF HERE", section labels):
-/// the system's label voice. Optionally led by the pivot dot.
+/// A label in the active style's voice ([KaTheme.label]): true small
+/// capitals in Letterpress ("YOU LEFT OFF HERE"), sentence case in
+/// Lamplit ("You left off here"). Eyebrows, section names, the unit under
+/// a figure. Optionally led by the pivot dot.
 class KaSmallCaps extends StatelessWidget {
   const KaSmallCaps(
     this.text, {
@@ -497,11 +371,15 @@ class KaSmallCaps extends StatelessWidget {
     this.maxLines = 2,
     this.textAlign,
     this.header = false,
+    this.tabular = false,
   });
 
   final String text;
   final Color? color;
   final double size;
+
+  /// Figures that don't jitter (a percentage that ticks).
+  final bool tabular;
 
   /// Lead with the pivot dot (the one label on a screen that matters most).
   final bool dot;
@@ -515,13 +393,15 @@ class KaSmallCaps extends StatelessWidget {
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
     final label = Text(
-      // Capitals for the app language first (Turkish İ), then set as
-      // small capitals by the font.
-      context.upper(text),
+      // In the style's label voice: small capitals (capitalised for the
+      // app language first, Turkish İ), caps, or sentence case.
+      context.labelCase(text),
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       textAlign: textAlign,
-      style: ka.smallCaps(size: size, color: color),
+      style: tabular
+          ? ka.tabular(ka.label(size: size, color: color))
+          : ka.label(size: size, color: color),
     );
     final Widget body = dot
         ? Row(
@@ -567,7 +447,8 @@ class KaMarginNote extends StatelessWidget {
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
       style: ka.marginNote,
     );
-    if (!tick) return note;
+    // The tick is a rule: only styles that draw rules draw it.
+    if (!tick || ka.tokens.lines.mode != KaLineMode.ruled) return note;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,

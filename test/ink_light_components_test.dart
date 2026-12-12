@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/nav/ka_nav_bar.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/core/theme/styles/styles.dart';
 import 'package:kachaow_reader/core/ui/ka_gallery.dart';
 import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/features/library/left_off_passage.dart';
@@ -81,7 +82,7 @@ void main() {
       await tester.pumpWidget(
         _app(const Center(child: KaCloseButton(word: 'Close'))),
       );
-      expect(find.text('CLOSE'), findsOneWidget);
+      expect(find.text('Close'), findsOneWidget);
     });
   });
 
@@ -176,10 +177,22 @@ void main() {
     testWidgets('small capitals use the app language (Turkish İ)', (
       tester,
     ) async {
+      // Letterpress sets labels in small capitals.
       await tester.pumpWidget(
-        _app(const KaSmallCaps('bildirimler'), locale: const Locale('tr')),
+        _app(
+          const KaSmallCaps('bildirimler'),
+          theme: KaTheme.atelier.withStyle(KaStyles.of(KaStyle.letterpress)),
+          locale: const Locale('tr'),
+        ),
       );
       expect(find.text('BİLDİRİMLER'), findsOneWidget);
+    });
+
+    testWidgets('labels keep sentence case in Lamplit', (tester) async {
+      await tester.pumpWidget(
+        _app(const KaSmallCaps('Bildirimler'), locale: const Locale('tr')),
+      );
+      expect(find.text('Bildirimler'), findsOneWidget);
     });
 
     testWidgets('the loading pulse holds still under reduce motion', (
@@ -265,7 +278,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('LIBRARY'), findsOneWidget);
+      expect(find.text('Library'), findsOneWidget);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Library')),
         matchesSemantics(

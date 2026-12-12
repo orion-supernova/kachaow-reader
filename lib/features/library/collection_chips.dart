@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/app_icons.dart';
@@ -193,8 +192,8 @@ class _Chip extends StatelessWidget {
           const SizedBox(width: KaSpace.s - 1),
         ],
         Text(
-          context.upper(label),
-          style: ka.smallCaps(
+          context.labelCase(label),
+          style: ka.label(
             size: 15,
             weight: selected ? FontWeight.w700 : FontWeight.w500,
             color: fg,

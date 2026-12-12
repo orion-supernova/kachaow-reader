@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/format/letter_case.dart';
 import '../../l10n/app_localizations.dart';
 
 import '../../core/haptics.dart';
@@ -743,7 +742,7 @@ class ImportProgressCard extends StatelessWidget {
                 children: [
                   if (caption case final c?) ...[
                     Text(
-                      context.upper(c),
+                      context.labelCase(c),
                       style: ka
                           .ui(
                             size: 11.5,
@@ -877,7 +876,7 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.upper(l10n.importPreview), style: caption),
+            Text(context.labelCase(l10n.importPreview), style: caption),
             const SizedBox(height: 8),
             // Editable title — tap the row (or the pencil) to rename before
             // adding to the library.
@@ -975,7 +974,10 @@ class _ImportReceiptSheetState extends State<ImportReceiptSheet> {
                     ],
                     if (quality.warnings.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      Text(context.upper(l10n.impWorthKnowing), style: caption),
+                      Text(
+                        context.labelCase(l10n.impWorthKnowing),
+                        style: caption,
+                      ),
                       for (final warning in quality.warnings) ...[
                         const SizedBox(height: 9),
                         Row(
@@ -1243,7 +1245,7 @@ class _Stat extends StatelessWidget {
           ),
           const SizedBox(height: 1),
           Text(
-            context.upper(label),
+            context.labelCase(label),
             style: ka
                 .ui(size: 10.5, weight: FontWeight.w600, color: ka.inkFaint)
                 .copyWith(letterSpacing: 0.6),

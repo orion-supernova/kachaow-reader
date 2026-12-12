@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
 import '../../l10n/app_localizations.dart';
@@ -228,8 +227,8 @@ class SettingsSearchField extends StatelessWidget {
                   widthFactor: 1,
                   child: ExcludeSemantics(
                     child: Text(
-                      context.upper(l10n.cancel),
-                      style: ka.smallCaps(size: 14, color: ka.ink),
+                      context.labelCase(l10n.cancel),
+                      style: ka.label(size: 14, color: ka.ink),
                     ),
                   ),
                 ),

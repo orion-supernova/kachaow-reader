@@ -61,7 +61,7 @@ void main() {
     );
     expect(find.text('Free classics'), findsWidgets);
     expect(find.text('Children’s Stories'), findsOneWidget);
-    expect(find.text('POPULAR ON PROJECT GUTENBERG'), findsOneWidget);
+    expect(find.text('Popular on Project Gutenberg'), findsOneWidget);
     expect(find.text("Alice's Adventures in Wonderland"), findsWidgets);
     final note = find.textContaining('public domain in the USA');
     await tester.scrollUntilVisible(
@@ -103,7 +103,7 @@ void main() {
       language: CatalogLanguage.turkish,
     );
     expect(find.text('Kaşağı ve Başka Hikâyeler'), findsOneWidget);
-    expect(find.text('COLLECTIONS FROM VIKIKAYNAK'), findsOneWidget);
+    expect(find.text('Collections from Vikikaynak'), findsOneWidget);
     expect(find.text('Dede Korkut Hikâyeleri'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

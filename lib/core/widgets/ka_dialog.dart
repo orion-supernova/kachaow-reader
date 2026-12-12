@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
 import '../ui/ka_ui.dart';
 
-/// A confirm dialog: a leaf of the sheet material with a centred display
-/// title over a hairline, the message, two kit buttons, a soft scale-in
-/// and a blurred dim behind. Returns true when the user confirms.
+/// A confirm dialog: the style's dialog card ([KaSkin.dialogCard]) with a
+/// centred title, the message, two kit buttons, a soft scale-in and a
+/// blurred dim behind. Returns true when the user confirms.
 ///
 /// [destructive] marks a confirm that throws something away: a warning
 /// medallion sits above the title, the confirm button turns accent red, and
@@ -142,75 +143,39 @@ class KaDialogCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
+    final laid = LayoutBuilder(
+      builder: (context, c) {
+        final stacked = _needsStack(ka, c.maxWidth);
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, a) in actions.reversed.indexed) ...[
+                if (i > 0) const SizedBox(height: KaSpace.s),
+                a,
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (final (i, a) in actions.indexed) ...[
+              if (i > 0) const SizedBox(width: KaSpace.s + 2),
+              Expanded(child: a),
+            ],
+          ],
+        );
+      },
+    );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 340),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Material(
           type: MaterialType.transparency,
-          // A leaf of the sheet material ([KaSheet]): raised paper or ink
-          // with grain, square shoulders, lifted off the page.
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(KaRadius.xs),
-              boxShadow: KaShadows.float(ka),
-            ),
-            child: KaSheet(
-              deckle: false,
-              grabber: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  KaSpace.xxl,
-                  KaSpace.l,
-                  KaSpace.xxl,
-                  KaSpace.xl,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 26, color: ka.accent),
-                      const SizedBox(height: KaSpace.m),
-                    ],
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: ka.display(size: 22).copyWith(height: 1.2),
-                    ),
-                    const SizedBox(height: KaSpace.m),
-                    const KaRule.hairline(),
-                    const SizedBox(height: KaSpace.m),
-                    body,
-                    const SizedBox(height: 22),
-                    LayoutBuilder(
-                      builder: (context, c) {
-                        final stacked = _needsStack(ka, c.maxWidth);
-                        if (stacked) {
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final (i, a)
-                                  in actions.reversed.indexed) ...[
-                                if (i > 0) const SizedBox(height: 8),
-                                a,
-                              ],
-                            ],
-                          );
-                        }
-                        return Row(
-                          children: [
-                            for (final (i, a) in actions.indexed) ...[
-                              if (i > 0) const SizedBox(width: 10),
-                              Expanded(child: a),
-                            ],
-                          ],
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          child: ka.skin.dialogCard(
+            context,
+            KaDialogSpec(icon: icon, title: title, body: body, actions: laid),
           ),
         ),
       ),

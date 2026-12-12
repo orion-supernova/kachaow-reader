@@ -1,11 +1,14 @@
-/// The app's design kit — the Ink & Light system: tokens, the paper and
-/// ink material, typographic primitives (rules, the pivot dot, small caps,
-/// marginalia), book objects and shelves, the app's own marks, and the
-/// controls and surfaces every screen is built from. Feature code composes
-/// these and never rebuilds them locally; `docs/design-direction.md` says
-/// which to use where.
+/// The app's design kit: tokens, the app styles (`KaStyle`, their tokens
+/// and skins), the paper and ink material, typographic primitives (rules,
+/// the pivot dot, labels, marginalia), book objects and shelves, the
+/// app's own marks, and the controls and surfaces every screen is built
+/// from. Feature code composes these and never rebuilds them locally or
+/// names a style; `docs/design-direction.md` says which to use where and
+/// `docs/app-styles.md` how styles work.
 library;
 
+export '../theme/ka_skin.dart';
+export '../theme/ka_style.dart';
 export '../theme/ka_tokens.dart';
 export 'ka_a11y.dart';
 export 'ka_ambient.dart';
@@ -23,6 +26,6 @@ export 'ka_popover.dart';
 export 'ka_pressable.dart';
 export 'ka_skeleton.dart';
 export 'ka_states.dart';
+export 'ka_style_shift.dart';
 export 'ka_surfaces.dart';
 export 'ka_text_field.dart';
-

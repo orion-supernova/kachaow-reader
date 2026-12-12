@@ -67,7 +67,7 @@ const List<ReadingFont> kReadingFontOrder = [
 /// The reader's tokens under [s]'s page theme, for previews drawn outside
 /// the reader (Settings) or that must follow a choice live (the sheet).
 KaTheme previewKaTheme(AppSettings s) =>
-    pageKaTheme(KaTheme.forId(s.themeId), s.pageTheme);
+    pageKaTheme(KaTheme.resolve(s.themeId, s.appStyle), s.pageTheme);
 
 // ---- Page themes ---------------------------------------------------------
 
@@ -88,7 +88,7 @@ class PageThemePicker extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final identity = KaTheme.forId(settings.themeId);
+    final identity = KaTheme.resolve(settings.themeId, settings.appStyle);
     const perRow = 4;
     final ids = PageThemeId.values;
     final rows = <Widget>[];

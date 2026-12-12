@@ -255,7 +255,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zephyr');
     await tester.pump(const Duration(milliseconds: 300));
     expect(
-      find.text(l10n.readerSearchResults(1).toUpperCase()),
+      find.text(l10n.readerSearchResults(1)),
       findsOneWidget,
     );
     await tester.tap(find.textContaining('Zephyr'));

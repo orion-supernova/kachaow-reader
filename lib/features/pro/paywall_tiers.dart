@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
-import '../../core/format/letter_case.dart';
 import '../../core/theme/ka_pro_tones.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -153,9 +152,9 @@ class PaywallTierSwitch extends StatelessWidget {
                                   ),
                                   const SizedBox(width: KaSpace.s),
                                   Text(
-                                    context.upper(tierName(l10n, t)),
+                                    context.labelCase(tierName(l10n, t)),
                                     maxLines: 1,
-                                    style: ka.smallCaps(
+                                    style: ka.label(
                                       size: 15,
                                       color: t == value ? ka.ink : ka.inkMuted,
                                     ),
@@ -230,13 +229,16 @@ class PaywallTierSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // The name and its tag wrap rather than overflow in a narrow
+          // panel or at large text.
+          Wrap(
+            spacing: KaSpace.m,
+            runSpacing: KaSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(tierName(l10n, tier), style: ka.display(size: 28)),
-              if (ultra) ...[
-                const SizedBox(width: KaSpace.m),
+              if (ultra)
                 KaTag(label: l10n.uxUltraBadge, tone: KaTagTone.neutral),
-              ],
             ],
           ),
           const SizedBox(height: KaSpace.xxs),
@@ -334,9 +336,9 @@ class PaywallCompareTable extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            context.upper(tierName(l10n, t)),
+            context.labelCase(tierName(l10n, t)),
             textAlign: TextAlign.center,
-            style: ka.smallCaps(
+            style: ka.label(
               size: 13,
               color: t == highlight ? ka.ink : ka.inkMuted,
             ),

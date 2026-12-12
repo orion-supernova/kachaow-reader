@@ -124,8 +124,8 @@ void main() {
         ],
       ),
     );
-    expect(find.text('NOW'), findsOneWidget);
-    expect(find.text('EARLIER TODAY'), findsOneWidget);
+    expect(find.text('Now'), findsOneWidget);
+    expect(find.text('Earlier today'), findsOneWidget);
     expect(find.text('Elif'), findsOneWidget);
     expect(find.textContaining('Reading now'), findsOneWidget);
     expect(find.textContaining('Read 25 min'), findsOneWidget);

@@ -3,17 +3,19 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../haptics.dart';
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
 import 'ka_a11y.dart';
-import 'ka_ink.dart';
 import 'ka_marks.dart';
 import 'ka_pressable.dart';
 
-/// The close control: a drawn ink "×" (two crossed nib strokes, see
-/// [KaMark.close]) in a full 44pt target, no grey disc behind it. With
-/// [word] it reads "Close" in small capitals before the mark, for sheets
-/// where the word helps (a long form, the first sheet a reader meets).
+/// The close control: the drawn close mark (two crossed nib strokes, see
+/// [KaMark.close]) in a full 44pt target. With [word] it reads "Close"
+/// beside the mark, for sheets where the word helps (a long form, the
+/// first sheet a reader meets). The face is the style's
+/// ([KaSkin.closeButton]): the bare mark in Letterpress, a soft disc in
+/// Lamplit.
 ///
 /// Every sheet, panel and dismissible surface closes through this; never
 /// draw a close button locally.
@@ -43,7 +45,7 @@ class KaCloseButton extends StatelessWidget {
     final ka = KaTheme.of(context);
     final label =
         tooltip ?? MaterialLocalizations.of(context).closeButtonTooltip;
-    final ink = color ?? ka.ink;
+    final ink = color;
     final target = KaA11y.minTarget(context);
     return KaPressable(
       onTap: () {
@@ -56,31 +58,31 @@ class KaCloseButton extends StatelessWidget {
       hoverColor: Colors.transparent,
       child: ConstrainedBox(
         constraints: BoxConstraints(minWidth: target, minHeight: target),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (word != null) ...[
-              const SizedBox(width: KaSpace.s),
-              ExcludeSemantics(
-                child: KaSmallCaps(word!, color: ink, maxLines: 1),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: ExcludeSemantics(
+            child: ka.skin.closeButton(
+              context,
+              KaCloseButtonSpec(
+                mark: (color, size) => KaMark.close(size: size, color: color),
+                word: word,
+                size: size,
+                color: ink,
               ),
-              const SizedBox(width: KaSpace.s),
-            ],
-            KaMark.close(size: size, color: ink),
-            if (word != null) const SizedBox(width: KaSpace.s),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// The search field, set like a line you write on: a rule underneath (a
-/// hairline at rest, an ink rule while you type), the hint in italic
-/// serif, and the pivot dot at the start of the line — a ring at rest that
-/// fills while the field has focus or text, so the dot is where your words
-/// will go. The clear control is the system's [KaCloseButton].
+/// The search field. The component owns the input, focus, clearing and
+/// the clear control ([KaCloseButton], key `ka-search-clear`); the face is
+/// the style's ([KaSkin.searchField]): a line you write on led by the
+/// pivot dot in Letterpress, a soft well that lifts while you type in
+/// Lamplit.
 ///
 /// Every search in the app (library, settings, the reader's search,
 /// licences, the classics catalog) is this field; results below it are
@@ -190,64 +192,36 @@ class _KaSearchFieldState extends State<KaSearchField> {
                     onPressed: _clear,
                   )
                 : const SizedBox(width: KaSpace.s));
-        return AnimatedContainer(
-          duration: KaMotion.duration(context, KaMotion.quick),
-          constraints: BoxConstraints(minHeight: minH),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: active ? ka.ink : ka.hairline,
-                width: active ? KaRules.rule : KaRules.rule * 0.8,
+        return ka.skin.searchField(
+          context,
+          KaSearchFieldSpec(
+            active: active,
+            large: widget.large,
+            minHeight: minH,
+            trailing: trailing,
+            input: (text, hint) => TextField(
+              controller: widget.controller,
+              focusNode: _focus,
+              autofocus: widget.autofocus,
+              onChanged: widget.onChanged,
+              onSubmitted: widget.onSubmitted,
+              onTapOutside: widget.onTapOutside,
+              textInputAction: TextInputAction.search,
+              cursorColor: ka.accent,
+              cursorWidth: 2,
+              style: text,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                filled: false,
+                hintText: widget.hint,
+                hintMaxLines: 1,
+                hintStyle: hint,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: KaSpace.m),
               ),
             ),
-          ),
-          child: Row(
-            children: [
-              AnimatedSwitcher(
-                duration: KaMotion.duration(context, KaMotion.quick),
-                transitionBuilder: (c, a) =>
-                    ScaleTransition(scale: a, child: c),
-                child: KaPivotDot(
-                  key: ValueKey(active),
-                  size: widget.large ? 9 : 8,
-                  hollow: !active,
-                  color: active ? ka.accent : ka.inkMuted,
-                ),
-              ),
-              const SizedBox(width: KaSpace.m),
-              Expanded(
-                child: TextField(
-                  controller: widget.controller,
-                  focusNode: _focus,
-                  autofocus: widget.autofocus,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  onTapOutside: widget.onTapOutside,
-                  textInputAction: TextInputAction.search,
-                  cursorColor: ka.accent,
-                  cursorWidth: 2,
-                  style: ka.serif(size: size),
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    filled: false,
-                    hintText: widget.hint,
-                    hintMaxLines: 1,
-                    hintStyle: ka.serif(
-                      size: size,
-                      color: ka.inkMuted,
-                      style: FontStyle.italic,
-                    ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: KaSpace.m,
-                    ),
-                  ),
-                ),
-              ),
-              trailing,
-            ],
           ),
         );
       },

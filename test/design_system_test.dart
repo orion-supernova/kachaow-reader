@@ -176,7 +176,7 @@ void main() {
     );
     expect(find.text('9 books'), findsOneWidget);
     // The action is set in small capitals.
-    await tester.tap(find.text('SEE ALL'));
+    await tester.tap(find.text('See all'));
     expect(tapped, isTrue);
   });
 

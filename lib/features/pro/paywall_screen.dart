@@ -431,20 +431,21 @@ class NightPanel extends StatelessWidget {
   final Widget child;
   final double bottomRadius;
 
-  /// The panel is night in every theme, so what sits on it takes the ink
-  /// (dark) theme: a primary button is a cream block here even when the
-  /// app is on paper.
-  static final ThemeData _night = buildThemeData(KaTheme.obsidian);
-
   @override
   Widget build(BuildContext context) {
+    // The panel is night in every theme, so what sits on it takes the ink
+    // (dark) theme, in the app style the reader wears: a primary button is
+    // a cream block here even when the app is on paper.
+    final night = buildThemeData(
+      KaTheme.obsidian.withStyle(KaTheme.of(context).style),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.vertical(
         bottom: Radius.circular(bottomRadius),
       ),
       child: CustomPaint(
         painter: const NightGlowPainter(),
-        child: Theme(data: _night, child: child),
+        child: Theme(data: night, child: child),
       ),
     );
   }
@@ -585,7 +586,7 @@ class ProWordmark extends StatelessWidget {
               SizedBox(width: small ? KaSpace.xs : KaSpace.s),
               Text(
                 'Ka-Chaow Pro',
-                style: ka.smallCaps(size: small ? 11 : 13, color: ka.ink),
+                style: ka.label(size: small ? 11 : 13, color: ka.ink),
               ),
             ],
           ),

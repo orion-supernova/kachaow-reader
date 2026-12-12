@@ -489,7 +489,7 @@ void main() {
       await tester.tap(button);
       await _settle(tester);
       expect(find.text(l10n.listenVoiceSheetTitle), findsWidgets);
-      expect(find.text(l10n.listenVoiceSwitch.toUpperCase()), findsOneWidget);
+      expect(find.text(l10n.listenVoiceSwitch), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

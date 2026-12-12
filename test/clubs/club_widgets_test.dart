@@ -141,7 +141,7 @@ void main() {
       api: _FakeClubApi(),
       clubs: ClubsSnapshot.fromJson(const {'clubs': []}),
     );
-    expect(find.text('BOOK CLUBS'), findsOneWidget);
+    expect(find.text('Book clubs'), findsOneWidget);
     expect(find.text('Read together'), findsOneWidget);
     expect(find.text('Start a club'), findsOneWidget);
     expect(find.text('Join with a code'), findsOneWidget);

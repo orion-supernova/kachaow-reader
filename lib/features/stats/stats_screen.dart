@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/pro/pro.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/ui/ka_ui.dart';
@@ -479,7 +478,7 @@ class _ChartSection extends StatelessWidget {
       goalMinutes,
       stats.minutesToday,
     );
-    final labelStyle = ka.smallCaps(size: 11, color: ka.inkFaint);
+    final labelStyle = ka.label(size: 11, color: ka.inkFaint);
     final chart = Semantics(
       label: summary,
       image: true,
@@ -493,9 +492,9 @@ class _ChartSection extends StatelessWidget {
           hairline: ka.hairline,
           ink: ka.ink,
           labelStyle: labelStyle,
-          todayLabelStyle: ka.smallCaps(size: 11, color: ka.accent),
-          goalLabel: context.upper(l10n.sh2StatsGoalLabel),
-          goalLabelStyle: ka.smallCaps(size: 10.5, color: ka.inkMuted),
+          todayLabelStyle: ka.label(size: 11, color: ka.accent),
+          goalLabel: context.labelCase(l10n.sh2StatsGoalLabel),
+          goalLabelStyle: ka.label(size: 10.5, color: ka.inkMuted),
           ghost: ghost,
         ),
       ),

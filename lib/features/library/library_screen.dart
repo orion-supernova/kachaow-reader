@@ -1153,7 +1153,7 @@ class _EmptyLibrary extends ConsumerWidget {
               const SizedBox(height: KaSpace.xs),
               Text(
                 _formats.join('  ·  '),
-                style: ka.smallCaps(size: 12.5, color: ka.inkMuted),
+                style: ka.label(size: 12.5, color: ka.inkMuted),
               ),
             ],
           ),

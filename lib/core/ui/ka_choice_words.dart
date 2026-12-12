@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../format/letter_case.dart';
 import '../haptics.dart';
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
-import '../theme/ka_tokens.dart';
 import 'ka_a11y.dart';
-import 'ka_ink.dart';
 import 'ka_pressable.dart';
 
 /// A single choice among more options than a [KaSegmented] holds (five
-/// noise colours, six tints): the options as words in small capitals that
-/// wrap from line to line, the chosen one in ink and led by the pivot dot,
-/// the others muted behind a hollow dot. No pills, no fills.
+/// noise colours, six tints): options that wrap from line to line. The
+/// face is the style's ([KaSkin.choiceWords]): small-capital words led by
+/// the pivot dot in Letterpress, soft chips in Lamplit.
 class KaChoiceWords<T> extends StatelessWidget {
   const KaChoiceWords({
     super.key,
@@ -26,15 +24,18 @@ class KaChoiceWords<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final target = KaA11y.minTarget(context);
-    return Wrap(
-      spacing: KaSpace.l,
-      children: [
-        for (final (v, label) in options)
-          Semantics(
+    final index = options.indexWhere((o) => o.$1 == value);
+    return KaTheme.of(context).skin.choiceWords(
+      context,
+      KaChoiceWordsSpec(
+        labels: [for (final o in options) o.$2],
+        index: index,
+        target: KaA11y.minTarget(context),
+        option: (i, face) {
+          final (v, label) = options[i];
+          return Semantics(
             button: true,
-            selected: v == value,
+            selected: i == index,
             inMutuallyExclusiveGroup: true,
             label: label,
             excludeSemantics: true,
@@ -42,36 +43,17 @@ class KaChoiceWords<T> extends StatelessWidget {
               haptic: false,
               pressedScale: 1,
               pressedOpacity: 0.55,
-              onTap: onChanged == null || v == value
+              onTap: onChanged == null || i == index
                   ? null
                   : () {
                       Haptics.tick();
                       onChanged!(v);
                     },
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: target),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    KaPivotDot(
-                      size: KaRules.dot - 1,
-                      hollow: v != value,
-                      color: v == value ? ka.accent : ka.inkFaint,
-                    ),
-                    const SizedBox(width: KaSpace.s),
-                    Text(
-                      context.upper(label),
-                      style: ka.smallCaps(
-                        size: 13,
-                        color: v == value ? ka.ink : ka.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              child: face,
             ),
-          ),
-      ],
+          );
+        },
+      ),
     );
   }
 }

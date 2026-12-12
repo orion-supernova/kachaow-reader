@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/notifications/notifications.dart';
 import '../../core/theme/app_icons.dart';
@@ -191,7 +190,7 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
       final data = ShareCardData(
         kind: c.kind,
         glyph: c.kind == CelebrationKind.streak ? context.glyphs.flame : null,
-        eyebrow: context.upper(_eyebrow(l10n)),
+        eyebrow: context.labelCase(_eyebrow(l10n)),
         headline: _title(l10n),
         dateLabel: DateFormat.MMMd(locale).format(c.at),
         bookTitle: book?.title ?? c.bookTitle,
@@ -353,7 +352,7 @@ class _CelebrationScreenState extends ConsumerState<CelebrationScreen>
         Center(child: emblem),
         const SizedBox(height: 28),
         Text(
-          context.upper(_eyebrow(l10n)),
+          context.labelCase(_eyebrow(l10n)),
           textAlign: TextAlign.center,
           style: ka
               .ui(size: 12, weight: FontWeight.w700, color: ka.accent)

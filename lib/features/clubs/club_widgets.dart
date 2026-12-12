@@ -197,7 +197,7 @@ class UnreadDot extends StatelessWidget {
         const SizedBox(width: KaSpace.xs + 2),
         Text(
           count > 99 ? '99+' : '$count',
-          style: ka.tabular(ka.smallCaps(size: 13, color: ka.ink)),
+          style: ka.tabular(ka.label(size: 13, color: ka.ink)),
         ),
       ],
     );

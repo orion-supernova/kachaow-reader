@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../format/letter_case.dart';
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
-import '../theme/ka_tokens.dart';
-import 'ka_ink.dart';
 import 'ka_pressable.dart';
 
 /// The one way the app says "nothing here yet": a piece of art (or the
-/// glyph standing in a ring of ink, the pivot dot beside it), a line in
-/// the display face saying what this place is for, one sentence of help
-/// set in italic serif, and at most one action. Empty states are an
-/// invitation, never an error: no grey boxes, no exclamation marks.
+/// glyph), a title saying what this place is for (announced as a
+/// heading), one sentence of help, and at most one action. Empty states
+/// are an invitation, never an error. The face is the style's
+/// ([KaSkin.emptyState]).
 class KaEmptyState extends StatelessWidget {
   const KaEmptyState({
     super.key,
@@ -39,95 +37,24 @@ class KaEmptyState extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final glyph = icon;
-    final ring = compact ? 52.0 : 68.0;
-    final Widget? top =
-        art ??
-        (glyph == null
-            ? null
-            : SizedBox(
-                width: ring + KaSpace.s,
-                height: ring,
-                child: Stack(
-                  children: [
-                    Container(
-                      width: ring,
-                      height: ring,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: ka.ink.withValues(alpha: 0.6),
-                          width: KaRules.rule,
-                        ),
-                      ),
-                      child: Icon(
-                        glyph,
-                        size: compact ? 22 : 28,
-                        color: ka.ink,
-                      ),
-                    ),
-                    const Positioned(
-                      right: 0,
-                      bottom: KaSpace.xs,
-                      child: KaPivotDot(size: 9),
-                    ),
-                  ],
-                ),
-              ));
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: KaSpace.xxxl,
-        vertical: compact ? KaSpace.huge : KaSpace.xxxl,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (top != null) ...[
-            ExcludeSemantics(child: top),
-            SizedBox(height: compact ? KaSpace.l : KaSpace.xxl),
-          ],
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: compact
-                  ? ka
-                        .display(size: 22, weight: FontWeight.w500)
-                        .copyWith(height: 1.2)
-                  : ka
-                        .display(size: 28, weight: FontWeight.w500)
-                        .copyWith(height: 1.12),
-            ),
-          ),
-          if (message != null && message!.trim().isNotEmpty) ...[
-            const SizedBox(height: KaSpace.s + 2),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: ka.serif(
-                  size: 16,
-                  color: ka.inkMuted,
-                  style: FontStyle.italic,
-                ),
-              ),
-            ),
-          ],
-          if (action != null) ...[const SizedBox(height: KaSpace.xxl), action!],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaTheme.of(context).skin.emptyState(
+    context,
+    KaEmptyStateSpec(
+      title: title,
+      message: message,
+      icon: icon,
+      art: art,
+      action: action,
+      compact: compact,
+    ),
+  );
 }
 
-/// A section's masthead, set like a running head in a book: the title in
-/// the display face, a hairline running from it to the edge, an optional
-/// italic [detail] note ("9 books") at the line's end, and an optional
-/// trailing text action ("See all", led by the pivot dot).
+/// A section's head on a page: the title (announced as a heading), an
+/// optional [detail] ("9 books") and an optional trailing text action
+/// ("See all"). The face is the style's ([KaSkin.sectionHeader]): a
+/// running head with a hairline in Letterpress, a display title with an
+/// accent action in Lamplit.
 class KaSectionHeader extends StatelessWidget {
   const KaSectionHeader({
     super.key,
@@ -144,73 +71,24 @@ class KaSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
     final label = actionLabel;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Flexible(
-          flex: 6,
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: ka
-                  .display(size: 22, weight: FontWeight.w500)
-                  .copyWith(height: 1.15),
-            ),
-          ),
-        ),
-        const SizedBox(width: KaSpace.m),
-        const Expanded(flex: 2, child: KaRule.hairline()),
-        if (detail != null) ...[
-          const SizedBox(width: KaSpace.s),
-          Text(detail!, style: ka.tabular(ka.marginNote)),
-        ],
-        if (label != null && onAction != null) ...[
-          const SizedBox(width: KaSpace.s),
-          KaPressable(
-            onTap: onAction,
-            pressedScale: 0.95,
-            semanticLabel: label,
-            child: ExcludeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: KaSpace.s),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const KaPivotDot(size: 6),
-                    const SizedBox(width: KaSpace.xs + 2),
-                    Text(
-                      context.upper(label),
-                      style: ka.smallCaps(size: 13, color: ka.ink),
-                    ),
-                  ],
-                ),
+    return KaTheme.of(context).skin.sectionHeader(
+      context,
+      KaSectionHeaderSpec(
+        title: title,
+        detail: detail,
+        actionLabel: label,
+        action: label == null || onAction == null
+            ? null
+            : (face) => KaPressable(
+                onTap: onAction,
+                pressedScale: 0.95,
+                semanticLabel: label,
+                child: ExcludeSemantics(child: face),
               ),
-            ),
-          ),
-        ],
-      ],
+      ),
     );
   }
-}
-
-/// How a [KaTag] is coloured.
-enum KaTagTone {
-  /// Accent wash, accent text: news ("New").
-  accent,
-
-  /// Neutral fill: plain facts ("EPUB").
-  neutral,
-
-  /// Solid accent under white text, for sitting on artwork (a cover).
-  onArt,
-
-  /// Dark glass under white text, for sitting on artwork.
-  onArtQuiet,
 }
 
 /// A small label pill: "New" on a cover, a format, a state.
@@ -227,41 +105,7 @@ class KaTag extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final (Color bg, Color fg) = switch (tone) {
-      KaTagTone.accent => (Colors.transparent, ka.accent),
-      KaTagTone.neutral => (Colors.transparent, ka.inkMuted),
-      KaTagTone.onArt => (ka.accentFill, Colors.white),
-      KaTagTone.onArtQuiet => (
-        Colors.black.withValues(alpha: 0.55),
-        Colors.white,
-      ),
-    };
-    final onArt = tone == KaTagTone.onArt || tone == KaTagTone.onArtQuiet;
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: onArt ? 6 : 0, vertical: 2),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(KaRadius.button / 1.5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11, color: fg),
-            const SizedBox(width: 3),
-          ],
-          Flexible(
-            child: Text(
-              context.upper(label),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: ka.smallCaps(size: 12, color: fg, weight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaTheme.of(
+    context,
+  ).skin.tag(context, KaTagSpec(label: label, tone: tone, icon: icon));
 }

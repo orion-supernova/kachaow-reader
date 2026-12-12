@@ -2,21 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
-import 'ka_ink.dart';
 import 'ka_pressable.dart';
-import 'ka_surfaces.dart';
 
 /// Anchored popovers: one material and one way of opening for every menu
 /// that hangs from a button (the reader's mode picker and choice menus,
 /// the Line Guide menu, the library's sort, add and book menus).
 ///
-/// The material is the sheet's paper ([KaSheet] with square shoulders and
-/// a straight edge), lifted off the page by a soft shadow and closed with
-/// a section rule along the edge nearest its button. Rows are type on
-/// paper: the chosen one is led by the pivot dot, a destructive one is set
-/// in the accent below a hairline. Nothing is tinted or rounded.
+/// The material ([KaSkin.popover]) and the rows ([KaSkin.menuRow]) are the
+/// style's: square-shouldered paper with rows on hairlines and the pivot
+/// dot in Letterpress, a rounded lifted card with a check in Lamplit. A
+/// destructive row is set in the accent, parted from the rest
+/// ([KaSkin.menuDivider]).
 
 /// The popover material on its own. [showKaPopover] wraps its content in
 /// it; use it directly for a card that is laid out by hand.
@@ -31,23 +30,9 @@ class KaPopover extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(KaRadius.xs),
-        boxShadow: KaShadows.of(ka, KaElevation.overlay),
-      ),
-      child: KaSheet(
-        deckle: false,
-        grabber: false,
-        child: Material(
-          type: MaterialType.transparency,
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KaTheme.of(
+    context,
+  ).skin.popover(context, KaPopoverSpec(child: child, padding: padding));
 }
 
 /// One choice in a popover menu ([showKaMenu], [KaMenu]).
@@ -96,8 +81,6 @@ class KaMenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final color = destructive ? ka.accent : ka.ink;
     return KaPressable(
       onTap: onTap,
       pressedScale: 1,
@@ -105,52 +88,14 @@ class KaMenuRow extends StatelessWidget {
       selected: selected,
       semanticLabel: label,
       child: ExcludeSemantics(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: KaSpace.l,
-              vertical: KaSpace.s,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: KaSpace.l,
-                  child: selected
-                      ? const Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: KaPivotDot(size: KaRules.dot - 1),
-                        )
-                      : null,
-                ),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: ka
-                        .serif(size: 16, color: color)
-                        .copyWith(
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          height: 1.25,
-                        ),
-                  ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: KaSpace.m),
-                  trailing!,
-                ] else if (icon != null) ...[
-                  const SizedBox(width: KaSpace.m),
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: destructive ? color : ka.inkMuted,
-                  ),
-                ],
-              ],
-            ),
+        child: KaTheme.of(context).skin.menuRow(
+          context,
+          KaMenuRowSpec(
+            label: label,
+            icon: icon,
+            trailing: trailing,
+            selected: selected,
+            destructive: destructive,
           ),
         ),
       ),
@@ -171,26 +116,15 @@ class KaMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final skin = KaTheme.of(context).skin;
     final rows = <Widget>[];
     var parted = false;
     for (final (i, item) in items.indexed) {
       if (i > 0) {
-        if (item.destructive && !parted) {
-          parted = true;
-          rows.add(
-            const Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: KaSpace.l,
-                vertical: KaSpace.xs,
-              ),
-              child: KaRule.section(),
-            ),
-          );
-        } else {
-          rows.add(
-            const KaRule.hairline(indent: KaSpace.l, endIndent: KaSpace.l),
-          );
-        }
+        final section = item.destructive && !parted;
+        if (section) parted = true;
+        final divider = skin.menuDivider(context, section: section);
+        if (divider != null) rows.add(divider);
       }
       rows.add(
         KaMenuRow(

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/nav/ka_route.dart';
 import '../../core/theme/app_icons.dart';
@@ -294,7 +293,7 @@ class _ReadyView extends ConsumerWidget {
     Widget header(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 7),
       child: Text(
-        context.upper(text),
+        context.labelCase(text),
         style: ka
             .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
             .copyWith(letterSpacing: 0.6),

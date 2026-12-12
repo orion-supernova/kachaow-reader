@@ -3,15 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../ui/ka_ui.dart';
+import 'ka_skin.dart';
 import 'ka_theme.dart';
 
 /// Where a [KaToast] appears.
 enum KaToastPosition { top, bottom }
 
-/// A transient slip of paper (the popover material) that rises in from the
-/// bottom (or the top) of the screen: the app's single replacement for the
-/// Material SnackBar. Optional leading glyph, and an optional action (Undo)
-/// set as a small-caps word led by the pivot dot.
+/// A transient slip ([KaSlip], the style's material) that rises in from
+/// the bottom (or the top) of the screen: the app's single replacement for
+/// the Material SnackBar. Optional leading glyph, and an optional action
+/// (Undo) in the style's text-action face ([KaSkin.textAction]).
 class KaToast {
   static OverlayEntry? _active;
 
@@ -197,7 +198,7 @@ class _KaToastState extends State<_KaToast>
     // A slip of paper laid over the page (the popover's material): the
     // note in serif, its glyph in ink, the action a word in small capitals
     // led by the pivot dot.
-    Widget capsule = KaPopover(
+    Widget capsule = KaSlip(
       // With an action, its 44pt hit area sets the slip's height.
       padding: EdgeInsets.fromLTRB(
         KaSpace.l,
@@ -217,7 +218,9 @@ class _KaToastState extends State<_KaToast>
               widget.message,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: ka.serif(size: 15),
+              style: ka.tokens.type.italicNotes
+                  ? ka.serif(size: 15)
+                  : ka.ui(size: 15, weight: FontWeight.w500),
             ),
           ),
           if (hasAction) ...[
@@ -228,19 +231,9 @@ class _KaToastState extends State<_KaToast>
               semanticLabel: widget.actionLabel,
               child: KaTapTarget(
                 child: ExcludeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: KaSpace.m),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const KaPivotDot(size: KaRules.dot - 1),
-                        const SizedBox(width: KaSpace.xs + 2),
-                        Text(
-                          widget.actionLabel!,
-                          style: ka.smallCaps(size: 13, color: ka.ink),
-                        ),
-                      ],
-                    ),
+                  child: ka.skin.textAction(
+                    context,
+                    KaTextActionSpec(label: widget.actionLabel!),
                   ),
                 ),
               ),

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../../models/app_settings.dart';
 import '../constants.dart';
+import 'ka_skin.dart';
+import 'ka_style.dart';
+import 'styles/styles.dart';
 
 /// Bundled font family names (see pubspec `fonts:`).
 const String kDisplayFamily = 'Fraunces';
@@ -13,6 +16,11 @@ const String kMonoFamily = 'Space Mono';
 /// The design tokens shared by all three visual identities. Components
 /// speak only this vocabulary; identities differ purely in token values
 /// (plus a few chrome flags), so switching themes restyles everything.
+///
+/// It also carries the app [style] ([KaStyleData]): shape, depth,
+/// navigation, type pairing and motion, orthogonal to the palette. The
+/// type scale ([display], [ui], [serif], `label()`) follows the style's
+/// type tokens and every shared component asks [skin] for its face.
 class KaTheme extends ThemeExtension<KaTheme> {
   const KaTheme({
     required this.id,
@@ -31,9 +39,27 @@ class KaTheme extends ThemeExtension<KaTheme> {
     required this.grainOpacity,
     required this.letterpressRules,
     required this.velocityChrome,
+    this.style = KaStyles.fallback,
   });
 
   final KaThemeId id;
+
+  /// The app style this palette is worn in.
+  final KaStyleData style;
+
+  /// The active style's component faces.
+  KaSkin get skin => style.skin;
+
+  /// The active style's tokens.
+  KaStyleTokens get tokens => style.tokens;
+
+  /// This palette in [style].
+  KaTheme withStyle(KaStyleData style) =>
+      identical(style, this.style) ? this : copyWith(style: style);
+
+  /// The palette [id] in the style [style].
+  static KaTheme resolve(KaThemeId id, KaStyle style) =>
+      forId(id).withStyle(KaStyles.of(style));
   final Brightness brightness;
 
   /// App background.
@@ -183,25 +209,35 @@ class KaTheme extends ThemeExtension<KaTheme> {
   /// is cut at a larger optical size than it is set ([size] × 1.5, up to
   /// the face's 144), so titles get the fine hairlines and tight
   /// apertures of a printed headline instead of text-size sturdiness.
-  TextStyle display({double size = 28, FontWeight weight = FontWeight.w600}) =>
-      TextStyle(
-        fontFamily: kDisplayFamily,
-        fontSize: size,
-        fontWeight: weight,
-        fontVariations: [
-          FontVariation('opsz', (size * 1.5).clamp(9.0, 144.0)),
-          FontVariation('wght', weight.value.toDouble()),
-        ],
-        color: ink,
-        height: 1.15,
-      );
+  ///
+  /// The family and its axes come from the style's type tokens: Lamplit
+  /// sets Fraunces with its SOFT axis up (rounded terminals), Letterpress
+  /// keeps the sharp cut.
+  TextStyle display({double size = 28, FontWeight weight = FontWeight.w600}) {
+    final t = style.tokens.type;
+    final w = (weight.value + t.displayWeightShift).clamp(100, 900);
+    final fraunces = t.display == kDisplayFamily;
+    return TextStyle(
+      fontFamily: t.display,
+      fontSize: size,
+      fontWeight: FontWeight.values[((w / 100).round() - 1).clamp(0, 8)],
+      fontVariations: [
+        if (fraunces) FontVariation('opsz', (size * 1.5).clamp(9.0, 144.0)),
+        FontVariation('wght', w.toDouble()),
+        if (fraunces) FontVariation('SOFT', t.displaySoft),
+        if (fraunces) FontVariation('WONK', t.displayWonk),
+      ],
+      color: ink,
+      height: 1.15,
+    );
+  }
 
   TextStyle ui({
     double size = 14,
     FontWeight weight = FontWeight.w400,
     Color? color,
   }) => TextStyle(
-    fontFamily: kUiFamily,
+    fontFamily: style.tokens.type.ui,
     fontSize: size,
     fontWeight: weight,
     color: color ?? ink,
@@ -232,6 +268,7 @@ class KaTheme extends ThemeExtension<KaTheme> {
     double? grainOpacity,
     bool? letterpressRules,
     bool? velocityChrome,
+    KaStyleData? style,
   }) => KaTheme(
     id: id ?? this.id,
     brightness: brightness ?? this.brightness,
@@ -249,6 +286,7 @@ class KaTheme extends ThemeExtension<KaTheme> {
     grainOpacity: grainOpacity ?? this.grainOpacity,
     letterpressRules: letterpressRules ?? this.letterpressRules,
     velocityChrome: velocityChrome ?? this.velocityChrome,
+    style: style ?? this.style,
   );
 
   @override
@@ -269,7 +307,8 @@ class KaTheme extends ThemeExtension<KaTheme> {
       other.ghostInk == ghostInk &&
       other.grainOpacity == grainOpacity &&
       other.letterpressRules == letterpressRules &&
-      other.velocityChrome == velocityChrome;
+      other.velocityChrome == velocityChrome &&
+      other.style == style;
 
   @override
   int get hashCode => Object.hash(
@@ -289,6 +328,7 @@ class KaTheme extends ThemeExtension<KaTheme> {
     grainOpacity,
     letterpressRules,
     velocityChrome,
+    style,
   );
 
   @override
@@ -387,7 +427,12 @@ TextStyle readingTextStyle(
 /// Builds the Material ThemeData for an identity, with [KaTheme] attached
 /// as an extension. Material widgets pick up sensible colors; custom
 /// widgets read the extension directly.
+///
+/// The style rides on [ka] ([KaTheme.style]); its shape tokens round the
+/// few stock Material surfaces that remain (tooltips, menus, dialogs).
 ThemeData buildThemeData(KaTheme ka) {
+  final shape = ka.style.tokens.shape;
+  final uiFamily = ka.style.tokens.type.ui;
   final colorScheme = ColorScheme(
     brightness: ka.brightness,
     primary: ka.accent,
@@ -406,11 +451,7 @@ ThemeData buildThemeData(KaTheme ka) {
       (ka.brightness == Brightness.dark
               ? Typography.material2021().white
               : Typography.material2021().black)
-          .apply(
-            fontFamily: kUiFamily,
-            bodyColor: ka.ink,
-            displayColor: ka.ink,
-          );
+          .apply(fontFamily: uiFamily, bodyColor: ka.ink, displayColor: ka.ink);
 
   return ThemeData(
     useMaterial3: true,
@@ -445,10 +486,10 @@ ThemeData buildThemeData(KaTheme ka) {
       waitDuration: const Duration(milliseconds: 600),
       decoration: BoxDecoration(
         color: ka.ink.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(shape.chip),
       ),
       textStyle: TextStyle(
-        fontFamily: kUiFamily,
+        fontFamily: uiFamily,
         fontSize: 12,
         color: ka.canvas,
       ),
@@ -459,10 +500,10 @@ ThemeData buildThemeData(KaTheme ka) {
       elevation: 12,
       shadowColor: Colors.black.withValues(alpha: 0.3),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(shape.popover),
         side: BorderSide(color: ka.hairline, width: 0.6),
       ),
-      textStyle: TextStyle(fontFamily: kUiFamily, fontSize: 15, color: ka.ink),
+      textStyle: TextStyle(fontFamily: uiFamily, fontSize: 15, color: ka.ink),
     ),
     scrollbarTheme: ScrollbarThemeData(
       thickness: const WidgetStatePropertyAll(5),
@@ -477,18 +518,18 @@ ThemeData buildThemeData(KaTheme ka) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: ka.fill,
-      hintStyle: TextStyle(fontFamily: kUiFamily, color: ka.inkFaint),
+      hintStyle: TextStyle(fontFamily: uiFamily, color: ka.inkFaint),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(shape.control),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(shape.control),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(shape.control),
         borderSide: BorderSide(color: ka.accent.withValues(alpha: 0.6)),
       ),
     ),
@@ -497,12 +538,7 @@ ThemeData buildThemeData(KaTheme ka) {
       foregroundColor: ka.ink,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        fontFamily: kDisplayFamily,
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: ka.ink,
-      ),
+      titleTextStyle: ka.display(size: 22),
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: ka.accent,
@@ -524,7 +560,9 @@ ThemeData buildThemeData(KaTheme ka) {
     dialogTheme: DialogThemeData(
       backgroundColor: ka.surfaceRaised,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(shape.popover),
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: ka.surfaceRaised,

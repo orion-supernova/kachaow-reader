@@ -3,20 +3,20 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../constants.dart';
+import '../theme/ka_skin.dart';
 import '../theme/ka_theme.dart';
 import '../theme/ka_tokens.dart';
 import '../ui/ka_a11y.dart';
-import '../ui/ka_ink.dart';
-import '../ui/ka_paper.dart';
 import 'ka_back_button.dart';
 
 /// The page frame for the shell's screens (Settings and its sub-pages,
-/// Stats): a large editorial title signed with the accent "pivot" dot, a
-/// slim bar that frosts over the content and picks up the small title once
-/// the large one scrolls away, and a content column capped at [maxWidth] on
-/// wide windows. A faint stage light of the accent pools behind the title
-/// (the same light the library draws from a book's cover), so every top
-/// level page shares one atmosphere.
+/// Stats): a large title signed with the accent "pivot" dot, a slim bar
+/// that picks up the small title once the large one scrolls away, and a
+/// content column capped at [maxWidth] on wide windows. A faint stage
+/// light of the accent pools behind the title (the same light the library
+/// draws from a book's cover), so every top level page shares one
+/// atmosphere. The background, title and bar are the style's
+/// ([KaSkin.pageBackground], [KaSkin.pageTitle], [KaSkin.pageBar]).
 ///
 /// The back button appears whenever the route can pop. Bottom padding
 /// follows the media padding, which inside the home shell already includes
@@ -52,10 +52,13 @@ class KaPage extends StatefulWidget {
   /// Height of the slim bar under the status bar.
   static const double barHeight = 52;
 
-  /// The large title's style, for pages that draw their own header.
+  /// The large title's type, for pages that draw their own header.
   static TextStyle titleStyle(KaTheme ka) => ka
-      .display(size: 38, weight: FontWeight.w500)
-      .copyWith(letterSpacing: -0.9, height: 1.05);
+      .display(size: 36, weight: FontWeight.w600)
+      .copyWith(
+        letterSpacing: -0.7 * ka.tokens.type.displayTracking,
+        height: 1.05,
+      );
 
   /// Horizontal gutter for a page of [width]: 20 on phones, centring the
   /// capped column on wide windows.
@@ -148,16 +151,9 @@ class _KaPageState extends State<KaPage> {
             child: AnimatedOpacity(
               opacity: _compact ? 1 : 0,
               duration: KaMotion.duration(context, KaMotion.quick),
-              // The bar is the page itself, cut off by a rule: paper (or
-              // ink) with its grain, not frosted glass.
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: ka.hairline, width: KaRules.rule),
-                  ),
-                ),
-                child: KaPaper(vignette: false, child: const SizedBox.expand()),
-              ),
+              // The bar's backdrop is the style's: the page cut off by a
+              // rule, or the page lifted on a soft shadow.
+              child: ka.skin.pageBar(context, KaPageBarSpec(compact: _compact)),
             ),
           ),
           Padding(
@@ -173,7 +169,7 @@ class _KaPageState extends State<KaPage> {
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: animate
-                        ? const Duration(milliseconds: 200)
+                        ? KaMotion.duration(context, KaMotion.swift)
                         : Duration.zero,
                     child: _compact
                         ? Text(
@@ -201,38 +197,19 @@ class _KaPageState extends State<KaPage> {
       ),
     );
 
-    const glowHeight = 380.0;
-    final glow = Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      height: top + glowHeight,
-      child: ValueListenableBuilder<double>(
-        valueListenable: _offset,
-        builder: (context, o, child) {
-          final d = o.clamp(0.0, glowHeight);
-          return Opacity(
-            opacity: 1 - d / glowHeight,
-            child: Transform.translate(
-              offset: Offset(0, -d * 0.35),
-              child: child,
-            ),
-          );
-        },
-        child: KaLamplight(
-          tone: widget.ambient ?? ka.accent,
-          intensity: ka.isDark ? 0.42 : 0.3,
-          focus: const Alignment(-0.8, -0.6),
-        ),
-      ),
-    );
-
     return Scaffold(
       backgroundColor: ka.canvas,
       body: Stack(
         children: [
-          const Positioned.fill(child: KaPaper()),
-          glow,
+          Positioned.fill(
+            child: ka.skin.pageBackground(
+              context,
+              KaPageBackgroundSpec(
+                ambient: widget.ambient ?? ka.accent,
+                scroll: _offset,
+              ),
+            ),
+          ),
           Positioned.fill(child: scroll),
           Positioned(left: 0, right: 0, top: 0, child: bar),
         ],
@@ -241,10 +218,10 @@ class _KaPageState extends State<KaPage> {
   }
 }
 
-/// The large page title: Fraunces cut at display size, signed with the
-/// pivot dot (the reading pivot, the app's one saturated mark), an
-/// optional intro line in italic serif, and optionally a double rule under
-/// it all, like a masthead.
+/// The large page title, signed with the pivot dot (the reading pivot,
+/// the app's one saturated mark), an optional intro line, and optionally
+/// closed like a masthead ([rule]: a double rule in Letterpress, space in
+/// Lamplit). The face is the style's ([KaSkin.pageTitle]).
 class KaLargeTitle extends StatelessWidget {
   const KaLargeTitle({
     super.key,
@@ -260,43 +237,8 @@ class KaLargeTitle extends StatelessWidget {
   final bool rule;
 
   @override
-  Widget build(BuildContext context) {
-    final ka = KaTheme.of(context);
-    final style = KaPage.titleStyle(ka);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Text(title, style: style),
-              const Padding(
-                padding: EdgeInsets.only(left: 3, bottom: 10),
-                child: KaPivotDot(size: 8),
-              ),
-            ],
-          ),
-        ),
-        if (intro != null && intro!.trim().isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: KaSpace.s, right: KaSpace.s),
-            child: Text(
-              intro!,
-              style: ka.serif(
-                size: 15.5,
-                color: ka.inkMuted,
-                style: FontStyle.italic,
-              ),
-            ),
-          ),
-        if (rule)
-          const Padding(
-            padding: EdgeInsets.only(top: KaSpace.l, bottom: KaSpace.xs),
-            child: KaRule.double(),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => KaTheme.of(context).skin.pageTitle(
+    context,
+    KaPageTitleSpec(title: title, intro: intro, rule: rule),
+  );
 }

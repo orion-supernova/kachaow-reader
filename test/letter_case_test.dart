@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/format/letter_case.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/core/theme/styles/styles.dart';
+import 'package:kachaow_reader/models/app_settings.dart';
 import 'package:kachaow_reader/core/ui/ka_ui.dart';
 import 'package:kachaow_reader/l10n/app_localizations.dart';
 
@@ -37,7 +39,10 @@ void main() {
           locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: buildThemeData(KaTheme.atelier),
+          // Letterpress capitalises its labels (small caps).
+          theme: buildThemeData(
+            KaTheme.atelier.withStyle(KaStyles.of(KaStyle.letterpress)),
+          ),
           home: const Scaffold(
             body: KaGroup(header: 'Bildirimler ve izinler', children: []),
           ),

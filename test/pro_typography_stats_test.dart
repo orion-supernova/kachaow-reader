@@ -366,12 +366,12 @@ void main() {
     ) async {
       final calls = _fakePaywall();
       await _pump(tester, home: const StatsScreen(), overrides: history());
-      expect(find.text('TODAY'), findsWidgets);
-      expect(find.text('LAST 7 DAYS'), findsOneWidget);
-      expect(find.text('LAST 14 DAYS'), findsNothing);
-      expect(find.text('CURRENT STREAK'), findsOneWidget);
+      expect(find.text('Today'), findsWidgets);
+      expect(find.text('Last 7 days'), findsOneWidget);
+      expect(find.text('Last 14 days'), findsNothing);
+      expect(find.text('Current streak'), findsOneWidget);
       expect(find.byKey(const ValueKey('stats-pro-teaser')), findsOneWidget);
-      expect(find.text('TIME PER BOOK'), findsNothing);
+      expect(find.text('Time per book'), findsNothing);
       expect(find.text('See with Pro'), findsOneWidget);
 
       await tester.ensureVisible(
@@ -390,9 +390,9 @@ void main() {
         pro: true,
       );
       expect(find.byKey(const ValueKey('stats-pro-teaser')), findsNothing);
-      expect(find.text('LAST 14 DAYS'), findsOneWidget);
-      expect(find.text('LAST 17 WEEKS'), findsOneWidget);
-      expect(find.text('TIME PER BOOK'), findsOneWidget);
+      expect(find.text('Last 14 days'), findsOneWidget);
+      expect(find.text('Last 17 weeks'), findsOneWidget);
+      expect(find.text('Time per book'), findsOneWidget);
       expect(find.text('Dune'), findsOneWidget);
       expect(find.text('See with Pro'), findsNothing);
     });

@@ -22,7 +22,6 @@ import '../settings/previews/mode_previews.dart';
 import '../settings/previews/page_turn_previews.dart';
 import '../settings/previews/preview_paint.dart';
 import 'onboarding_kit.dart';
-import '../../core/format/letter_case.dart';
 
 /// The show-and-try steps: welcome and the four ways to read, each a live
 /// demo drawn by the reader's own painters.
@@ -777,8 +776,8 @@ class _TaskChecklist extends StatelessWidget {
               ),
               const SizedBox(width: KaSpace.xs + 2),
               Text(
-                context.upper(label(t)),
-                style: ka.smallCaps(
+                context.labelCase(label(t)),
+                style: ka.label(
                   size: 12,
                   color: done.contains(t) || t == current
                       ? ka.ink
@@ -912,8 +911,8 @@ class _VoiceTiers extends StatelessWidget {
         const SizedBox(width: KaSpace.xs + 2),
         Flexible(
           child: Text(
-            context.upper(text),
-            style: ka.smallCaps(size: 12, color: ka.ink),
+            context.labelCase(text),
+            style: ka.label(size: 12, color: ka.ink),
           ),
         ),
         if (pro) ...[const SizedBox(width: KaSpace.xs + 2), const ProBadge()],

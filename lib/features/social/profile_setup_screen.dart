@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/theme/ka_theme.dart';
 import '../../core/theme/ka_toast.dart';
@@ -110,7 +109,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     Widget label(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
       child: Text(
-        context.upper(text),
+        context.labelCase(text),
         style: ka
             .ui(size: 12, weight: FontWeight.w600, color: ka.inkFaint)
             .copyWith(letterSpacing: 0.6),
