@@ -13,7 +13,8 @@ import '../haptics.dart';
 class KaPressable extends StatefulWidget {
   const KaPressable({
     super.key,
-    required this.child,
+    this.child,
+    this.builder,
     this.onTap,
     this.onLongPress,
     this.pressedScale = 0.97,
@@ -25,9 +26,17 @@ class KaPressable extends StatefulWidget {
     this.selected,
     this.tooltip,
     this.behavior = HitTestBehavior.opaque,
-  });
+  }) : assert(
+         (child == null) != (builder == null),
+         'Give a child or a builder.',
+       );
 
-  final Widget child;
+  final Widget? child;
+
+  /// Builds the content for how far into a press it is (0 at rest, 1 held
+  /// down, eased), for a face that moves only a part of itself (a block
+  /// dropping onto its shadow, a glow dimming). In place of [child].
+  final Widget Function(BuildContext context, double pressed)? builder;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -99,25 +108,35 @@ class _KaPressableState extends State<KaPressable>
         widget.hoverColor ??
         DefaultTextStyle.of(context).style.color?.withValues(alpha: 0.06) ??
         const Color(0x0F000000);
+    final hover = BoxDecoration(
+      color: (_hover || _focus) && _enabled ? wash : null,
+      borderRadius: widget.borderRadius,
+    );
     Widget child = AnimatedBuilder(
       animation: _press,
       builder: (context, child) {
         final t = Curves.easeOut.transform(_press.value);
         final scale = 1 - (1 - widget.pressedScale) * t;
         final opacity = 1 - (1 - widget.pressedOpacity) * t;
+        final content = widget.builder == null
+            ? child!
+            : DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: hover,
+                child: widget.builder!(context, t),
+              );
         return Opacity(
           opacity: opacity,
-          child: Transform.scale(scale: scale, child: child),
+          child: Transform.scale(scale: scale, child: content),
         );
       },
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          color: (_hover || _focus) && _enabled ? wash : null,
-          borderRadius: widget.borderRadius,
-        ),
-        child: widget.child,
-      ),
+      child: widget.child == null
+          ? null
+          : DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: hover,
+              child: widget.child,
+            ),
     );
 
     child = FocusableActionDetector(

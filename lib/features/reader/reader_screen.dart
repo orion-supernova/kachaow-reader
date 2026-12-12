@@ -1166,6 +1166,7 @@ class _ReaderViewState extends ConsumerState<_ReaderView>
                   // ruled off from the text, carrying the controls.
                   child: KaBand(
                     edge: KaBandEdge.top,
+                    role: KaBandRole.readerFoot,
                     color: ka.readerCanvas,
                     child: Padding(
                       padding: EdgeInsets.only(

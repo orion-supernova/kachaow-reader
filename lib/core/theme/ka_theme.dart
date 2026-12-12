@@ -209,6 +209,8 @@ class KaTheme extends ThemeExtension<KaTheme> {
   /// is cut at a larger optical size than it is set ([size] × 1.5, up to
   /// the face's 144), so titles get the fine hairlines and tight
   /// apertures of a printed headline instead of text-size sturdiness.
+  /// A style with another display face sets its own optical size
+  /// (`KaTypeTokens.displayOpsz`).
   ///
   /// The family and its axes come from the style's type tokens: Lamplit
   /// sets Fraunces with its SOFT axis up (rounded terminals), Letterpress
@@ -222,7 +224,8 @@ class KaTheme extends ThemeExtension<KaTheme> {
       fontSize: size,
       fontWeight: FontWeight.values[((w / 100).round() - 1).clamp(0, 8)],
       fontVariations: [
-        if (fraunces) FontVariation('opsz', (size * 1.5).clamp(9.0, 144.0)),
+        if (t.displayOpsz != null)
+          FontVariation('opsz', t.displayOpsz!.at(size)),
         FontVariation('wght', w.toDouble()),
         if (fraunces) FontVariation('SOFT', t.displaySoft),
         if (fraunces) FontVariation('WONK', t.displayWonk),

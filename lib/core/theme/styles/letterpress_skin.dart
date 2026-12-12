@@ -832,15 +832,18 @@ class LetterpressSkin extends KaBaseSkin {
         framed,
         if (s.label != null) ...[
           const SizedBox(height: KaSpace.xs + 1),
-          Text(
-            s.label!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: ka.ui(
-              size: 12,
-              weight: s.selected ? FontWeight.w700 : FontWeight.w500,
-              color: s.selected ? ka.ink : ka.inkMuted,
+          // Large text: the name shrinks to fit the tile, never "…".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              s.label!,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: ka.ui(
+                size: 12,
+                weight: s.selected ? FontWeight.w700 : FontWeight.w500,
+                color: s.selected ? ka.ink : ka.inkMuted,
+              ),
             ),
           ),
         ],

@@ -121,6 +121,32 @@ class KaLineTokens {
   final bool leaders;
 }
 
+/// How display type sets a variable face's optical-size axis (`opsz`):
+/// cut at [scale] × the point size, kept within the face's range
+/// ([min] – [max]).
+@immutable
+class KaOpticalSize {
+  const KaOpticalSize({
+    required this.scale,
+    required this.min,
+    required this.max,
+  });
+
+  /// Fraunces (9 – 144), cut a size and a half above the set size so
+  /// titles get a printed headline's hairlines.
+  static const fraunces = KaOpticalSize(scale: 1.5, min: 9, max: 144);
+
+  /// Literata (7 – 72), cut at the size it is set.
+  static const literata = KaOpticalSize(scale: 1, min: 7, max: 72);
+
+  final double scale;
+  final double min;
+  final double max;
+
+  /// The `opsz` value for type set at [size].
+  double at(double size) => (size * scale).clamp(min, max);
+}
+
 /// The type pairing. Families must be bundled (pubspec `fonts:`).
 @immutable
 class KaTypeTokens {
@@ -130,9 +156,11 @@ class KaTypeTokens {
     this.displayWonk = 1,
     this.displayWeightShift = 0,
     this.displayTracking = 1,
+    this.displayOpsz = KaOpticalSize.fraunces,
     this.ui = kUiFamily,
     this.serif = kSerifFamily,
     this.labelVoice = KaLabelVoice.smallCaps,
+    this.labelItalic = false,
     this.italicNotes = true,
   });
 
@@ -152,6 +180,10 @@ class KaTypeTokens {
   /// Multiplier on display letter-spacing.
   final double displayTracking;
 
+  /// The display face's optical size, for a [display] family with an
+  /// `opsz` axis; null leaves the axis alone.
+  final KaOpticalSize? displayOpsz;
+
   /// Interface sans: buttons, rows, dense controls.
   final String ui;
 
@@ -160,6 +192,9 @@ class KaTypeTokens {
 
   /// How labels are voiced.
   final KaLabelVoice labelVoice;
+
+  /// Sentence-case labels ([KaLabelVoice.sentence]) are set in italic.
+  final bool labelItalic;
 
   /// Asides (authors, footers) as italic serif; otherwise muted sans.
   final bool italicNotes;

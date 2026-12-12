@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/haptics.dart';
@@ -364,68 +365,37 @@ class LibrarySkeleton extends StatelessWidget {
   }
 }
 
-/// The library's stage light: the top of the screen glows in the colour of
-/// the book you're reading (its cover's tone), pooling behind the
-/// continue-reading hero and dissolving into the canvas further down —
-/// so opening the app feels like walking back into that book's room.
-///
-/// The light drifts up and fades a little faster than the page scrolls
-/// (a gentle parallax), and is gone by the time the shelves arrive. With
-/// no book under way it falls back to a faint wash of the accent.
+/// The library home's background: the style's page background
+/// ([KaSkin.pageBackground]) lit by the book you are reading (its cover's
+/// tone), or by the accent with no book under way. Lamplit pools the
+/// cover's light behind the "You left off here" stage; other styles draw
+/// their own light (an aurora, cut paper, halftone dots) in its colour.
 class LibraryAmbience extends StatelessWidget {
-  const LibraryAmbience({
-    super.key,
-    required this.book,
-    required this.scroll,
-    required this.height,
-  });
+  const LibraryAmbience({super.key, required this.book, required this.scroll});
 
   final Book? book;
-  final ScrollController scroll;
-  final double height;
+
+  /// How far the page has scrolled (the light drifts away with it).
+  final ValueListenable<double> scroll;
 
   @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    Widget glow(Color light, double intensity, {bool guardFaint = true}) =>
-        ListenableBuilder(
-          listenable: scroll,
-          builder: (context, child) {
-            final o = scroll.hasClients
-                ? scroll.offset.clamp(0.0, height).toDouble()
-                : 0.0;
-            if (o >= height) return const SizedBox.shrink();
-            return Transform.translate(
-              offset: Offset(0, -o * 0.35),
-              child: Opacity(opacity: 1 - o / height, child: child),
-            );
-          },
-          child: SizedBox(
-            height: height,
-            // Behind the hero no faint-tier text lives in the light (title,
-            // search, hero and shelf titles are ink, muted or accent), so it
-            // may glow as far as muted text allows. The empty library's
-            // "Works with" caption is faint: that light stays guarded.
-            child: KaAmbientGlow(
-              color: light,
-              intensity: intensity,
-              focus: const Alignment(-0.75, 0.05),
-              guardFaint: guardFaint,
-            ),
+    Widget background(Color ambient, {required bool cover}) =>
+        ka.skin.pageBackground(
+          context,
+          KaPageBackgroundSpec(
+            ambient: ambient,
+            scroll: scroll,
+            home: true,
+            cover: cover,
           ),
         );
     final b = book;
-    if (b == null) {
-      return glow(KaAmbientGlow.lightFor(ka.accent, ka), 0.35);
-    }
+    if (b == null) return background(ka.accent, cover: false);
     return CoverToneBuilder(
       book: b,
-      // Lamplight: the cover's colour warmed toward a bulb's.
-      builder: (context, tone) => glow(
-        KaAmbientGlow.lightFor(KaLamplight.warm(tone), ka),
-        1,
-        guardFaint: false,
-      ),
+      builder: (context, tone) => background(tone, cover: true),
     );
   }
 }

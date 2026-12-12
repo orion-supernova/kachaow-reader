@@ -453,8 +453,9 @@ class KaButton extends StatelessWidget {
         semanticLabel: label,
         // The label is the whole announcement: the visible text is not read
         // a second time. The hit area reaches the platform minimum even
-        // where the button is drawn smaller.
-        child: KaTapTarget(
+        // where the button is drawn smaller. The face hears how far into
+        // the press it is (a block can drop onto its shadow).
+        builder: (context, pressed) => KaTapTarget(
           width: false,
           child: ExcludeSemantics(
             child: skin.button(
@@ -467,6 +468,7 @@ class KaButton extends StatelessWidget {
                 expand: expand,
                 destructive: destructive,
                 enabled: onPressed != null,
+                pressed: onPressed == null ? 0 : pressed,
               ),
             ),
           ),
@@ -548,6 +550,7 @@ class KaIconButton extends StatelessWidget {
               selected: selected,
               enabled: onPressed != null,
               target: target,
+              band: KaBandScope.of(context),
             ),
           ),
         ),

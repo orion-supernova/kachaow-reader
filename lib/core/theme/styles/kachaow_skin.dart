@@ -607,8 +607,7 @@ class KachaowSkin extends KaBaseSkin {
     // The reader's title line is a caption strip: the page's paper
     // yellowed a little, inked off from the page. The foot is the page's
     // own paper under a thick ink line. Both are static.
-    final solid = base.a > 0.99;
-    final paper = top && solid
+    final paper = s.role == KaBandRole.readerTitle
         ? Color.lerp(
             base,
             KcInk.stockFor(ka.accent, dark: base.computeLuminance() < 0.25),
@@ -631,7 +630,8 @@ class KachaowSkin extends KaBaseSkin {
   KaPressFeel buttonPress(KaTheme ka, KaButtonStyle style) =>
       style == KaButtonStyle.plain
       ? (scale: 0.95, opacity: 0.6)
-      // Block buttons shove into their shadow instead (see button()).
+      // Block buttons shove into their shadow instead
+      // ([KaButtonSpec.pressed], see button()).
       : (scale: 1, opacity: 1);
 
   @override
@@ -682,6 +682,7 @@ class KachaowSkin extends KaBaseSkin {
     };
     return _ShoveFace(
       enabled: s.enabled,
+      pressed: s.pressed,
       height: h,
       fill: fill,
       line: KcInk.line(ka),
@@ -699,6 +700,27 @@ class KachaowSkin extends KaBaseSkin {
     final boxed = s.selected || s.filled || s.background != null;
     final fg = s.selected ? Colors.white : (s.color ?? ka.ink);
     final shown = s.enabled ? fg : fg.withValues(alpha: 0.35);
+    if (!boxed && s.band == KaBandRole.readerFoot) {
+      // The reader's foot is a strip of buttons in outlined boxes, drawn
+      // in the glyph's own ink so they sit on any page colour. Static.
+      final d = math.min(s.size, s.target - 4);
+      return SizedBox(
+        width: s.size,
+        height: s.size,
+        child: Center(
+          child: Container(
+            width: d,
+            height: d,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: shown, width: 2),
+            ),
+            child: s.glyph(shown, s.iconSize),
+          ),
+        ),
+      );
+    }
     if (!boxed) {
       return SizedBox(
         width: s.size,
@@ -1027,16 +1049,19 @@ class KachaowSkin extends KaBaseSkin {
         framed,
         if (s.label != null) ...[
           const SizedBox(height: KaSpace.xs + 2),
-          Text(
-            context.labelCase(s.label!),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: _caps(
-              ka,
-              size: 11,
-              color: s.selected ? ka.ink : ka.inkMuted,
-              weight: s.selected ? FontWeight.w800 : FontWeight.w700,
+          // Large text: the name shrinks to fit the tile, never "…".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              context.labelCase(s.label!),
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: _caps(
+                ka,
+                size: 11,
+                color: s.selected ? ka.ink : ka.inkMuted,
+                weight: s.selected ? FontWeight.w800 : FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -1566,12 +1591,13 @@ class KachaowSkin extends KaBaseSkin {
   }
 }
 
-/// A block button's face that shoves down into its hard shadow while a
-/// finger is on it (the pointer is only watched, never claimed: the
-/// component's own gesture does the work).
-class _ShoveFace extends StatefulWidget {
+/// A block button's face that shoves down into its hard shadow as the
+/// button is pressed ([pressed], 0 at rest … 1 held): the shadow stays
+/// put and the block travels onto it.
+class _ShoveFace extends StatelessWidget {
   const _ShoveFace({
     required this.enabled,
+    required this.pressed,
     required this.height,
     required this.fill,
     required this.line,
@@ -1581,6 +1607,7 @@ class _ShoveFace extends StatefulWidget {
   });
 
   final bool enabled;
+  final double pressed;
   final double height;
   final Color fill;
   final Color line;
@@ -1591,73 +1618,49 @@ class _ShoveFace extends StatefulWidget {
   static const Offset depth = Offset(4, 4);
 
   @override
-  State<_ShoveFace> createState() => _ShoveFaceState();
-}
-
-class _ShoveFaceState extends State<_ShoveFace> {
-  bool _down = false;
-
-  void _set(bool v) {
-    if (!widget.enabled) v = false;
-    if (v != _down) setState(() => _down = v);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final ka = KaTheme.of(context);
-    final shove = _down ? _ShoveFace.depth : Offset.zero;
-    return Listener(
-      onPointerDown: (_) => _set(true),
-      onPointerUp: (_) => _set(false),
-      onPointerCancel: (_) => _set(false),
-      child: Padding(
-        padding: const EdgeInsets.only(right: 4, bottom: 4),
-        // Grows with large text: the height is a floor, not a cap.
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: widget.height),
-          child: Stack(
-            clipBehavior: Clip.none,
-            fit: StackFit.passthrough,
-            children: [
-              // The shadow stays put; the block travels onto it.
-              if (widget.enabled)
-                Positioned.fill(
-                  left: _ShoveFace.depth.dx,
-                  top: _ShoveFace.depth.dy,
-                  right: -_ShoveFace.depth.dx,
-                  bottom: -_ShoveFace.depth.dy,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: widget.shadow,
-                      borderRadius: BorderRadius.circular(
-                        ka.tokens.shape.control,
-                      ),
-                    ),
-                  ),
-                ),
-              TweenAnimationBuilder<Offset>(
-                tween: Tween(end: shove),
-                duration: KaMotion.duration(context, KaMotion.instant),
-                curve: KaMotion.standard,
-                builder: (context, o, child) =>
-                    Transform.translate(offset: o, child: child),
-                child: Container(
-                  constraints: BoxConstraints(minHeight: widget.height),
-                  padding: widget.padding.add(
-                    const EdgeInsets.symmetric(vertical: KaSpace.xs),
-                  ),
+    return Padding(
+      padding: const EdgeInsets.only(right: 4, bottom: 4),
+      // Grows with large text: the height is a floor, not a cap.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough,
+          children: [
+            // The shadow stays put; the block travels onto it.
+            if (enabled)
+              Positioned.fill(
+                left: depth.dx,
+                top: depth.dy,
+                right: -depth.dx,
+                bottom: -depth.dy,
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: widget.fill,
+                    color: shadow,
                     borderRadius: BorderRadius.circular(
                       ka.tokens.shape.control,
                     ),
-                    border: Border.all(color: widget.line, width: 2.5),
                   ),
-                  child: widget.child,
                 ),
               ),
-            ],
-          ),
+            Transform.translate(
+              offset: depth * pressed,
+              child: Container(
+                constraints: BoxConstraints(minHeight: height),
+                padding: padding.add(
+                  const EdgeInsets.symmetric(vertical: KaSpace.xs),
+                ),
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(ka.tokens.shape.control),
+                  border: Border.all(color: line, width: 2.5),
+                ),
+                child: child,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -173,6 +173,7 @@ class ReaderTitleLine extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             child: KaBand(
+              role: KaBandRole.readerTitle,
               color: ka.readerCanvas,
               child: const SizedBox.expand(),
             ),

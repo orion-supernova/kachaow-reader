@@ -27,6 +27,7 @@ import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
 import 'package:kachaow_reader/core/theme/styles/styles.dart';
 import 'package:kachaow_reader/core/ui/ka_gallery.dart';
+import 'package:kachaow_reader/core/ui/ka_style_preview.dart';
 import 'package:kachaow_reader/features/library/cover_art.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
 import 'package:kachaow_reader/data/repositories/stats_repository.dart';
@@ -364,6 +365,19 @@ void main() {
               const SettingsCategoryScreen(category: SettingsCategory.display),
         );
         await _snap(tester, '${n}_5_display_settings', dir: dir);
+        // The picker's row scrolled to its end: the styles past the first
+        // two and a bit.
+        await tester.drag(
+          find
+              .ancestor(
+                of: find.byType(KaStylePreview).first,
+                matching: find.byType(SingleChildScrollView),
+              )
+              .first,
+          const Offset(-1200, 0),
+        );
+        await _settle(tester);
+        await _snap(tester, '${n}_5b_style_picker_end', dir: dir);
         await _reset(tester);
 
         await _boot(

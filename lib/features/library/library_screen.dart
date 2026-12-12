@@ -180,12 +180,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// bar is settled by [_CompactBar.settled]).
   final _compact = ValueNotifier<double>(0);
 
+  /// How far the page has scrolled (the background's light drifts with it).
+  final _offset = ValueNotifier<double>(0);
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
       final t = _scroll.offset.clamp(0.0, _CompactBar.settled);
       if (t != _compact.value) _compact.value = t;
+      _offset.value = _scroll.offset;
     });
   }
 
@@ -194,6 +198,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     _scroll.dispose();
     _search.dispose();
     _compact.dispose();
+    _offset.dispose();
     super.dispose();
   }
 
@@ -429,17 +434,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         : (continueReadingBook(shelf) ?? shelf.first);
     final content = Stack(
       children: [
-        // The page: ink or paper, with its grain.
-        const Positioned.fill(child: KaPaper()),
-        // The lamplight, behind everything (see [LibraryAmbience]).
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
+        // The page and its light, the style's, lit by the book you are
+        // reading (see [LibraryAmbience]).
+        Positioned.fill(
           child: LibraryAmbience(
             book: selectedCollection == null ? ambienceBook : null,
-            scroll: _scroll,
-            height: topInset + 560,
+            scroll: _offset,
           ),
         ),
         Positioned.fill(child: scrollView),

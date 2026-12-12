@@ -53,7 +53,9 @@ abstract class KaSkin {
 
   // ---- Page -------------------------------------------------------------------
 
-  /// Behind a top-level page: the material and its ambient light.
+  /// Behind a top-level page: the material and its ambient light. The
+  /// library home asks for it too ([KaPageBackgroundSpec.home]), lit by
+  /// the book you are reading.
   Widget pageBackground(BuildContext context, KaPageBackgroundSpec s);
 
   /// A page's large title (and intro).
@@ -98,8 +100,14 @@ abstract class KaSkin {
   /// A button's face (the component adds the press, target, semantics).
   Widget button(BuildContext context, KaButtonSpec s);
 
-  /// How far a button sinks and dims while pressed.
+  /// How far a button sinks and dims while pressed. A face that moves
+  /// only a part of itself (a block dropping onto its shadow, a glow
+  /// dimming) returns no scale or fade here and reads
+  /// [KaButtonSpec.pressed] instead.
   KaPressFeel buttonPress(KaTheme ka, KaButtonStyle style);
+
+  /// How a tab in the tab bar sinks and dims while pressed.
+  KaPressFeel tabPress(KaTheme ka);
 
   /// An icon button's face (the visible part, centred in its target).
   Widget iconButton(BuildContext context, KaIconButtonSpec s);
@@ -226,6 +234,21 @@ class KaLayerScope extends InheritedWidget {
   bool updateShouldNotify(KaLayerScope oldWidget) => oldWidget.layer != layer;
 }
 
+/// Publishes the [KaBandRole] of the band everything below it sits in, so
+/// a control can tell its face where it is (the reader's action bar).
+class KaBandScope extends InheritedWidget {
+  const KaBandScope({super.key, required this.role, required super.child});
+
+  final KaBandRole role;
+
+  /// The role of the nearest band above [context]; null outside bands.
+  static KaBandRole? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<KaBandScope>()?.role;
+
+  @override
+  bool updateShouldNotify(KaBandScope oldWidget) => oldWidget.role != role;
+}
+
 // ============================================================================
 // Specs. Plain data the components hand their skin.
 // ============================================================================
@@ -266,13 +289,26 @@ class KaNavBarSpec {
 }
 
 class KaPageBackgroundSpec {
-  const KaPageBackgroundSpec({required this.ambient, required this.scroll});
+  const KaPageBackgroundSpec({
+    required this.ambient,
+    required this.scroll,
+    this.home = false,
+    this.cover = false,
+  });
 
   /// The colour of the light (the accent, a book's cover).
   final Color ambient;
 
   /// How far the page has scrolled (the light drifts away with it).
   final ValueListenable<double> scroll;
+
+  /// The library home: the light pools further down, behind the "You
+  /// left off here" stage, and is the colour of the book on it.
+  final bool home;
+
+  /// [ambient] is a book cover's tone (the book you are reading), not the
+  /// accent.
+  final bool cover;
 }
 
 class KaPageTitleSpec {
@@ -405,7 +441,12 @@ class KaPanelSpec {
 }
 
 class KaHeroPanelSpec {
-  const KaHeroPanelSpec({required this.child, this.tone, this.eyebrow});
+  const KaHeroPanelSpec({
+    required this.child,
+    this.tone,
+    this.eyebrow,
+    this.eyebrowTone = KaTagTone.accent,
+  });
 
   final Widget child;
 
@@ -414,6 +455,10 @@ class KaHeroPanelSpec {
 
   /// What the stage is ("You left off here").
   final String? eyebrow;
+
+  /// The eyebrow's colour role: the stage's flag ([KaTagTone.accent], the
+  /// page's one saturated mark) or a quiet caption ([KaTagTone.neutral]).
+  final KaTagTone eyebrowTone;
 }
 
 class KaFigureRowSpec {
@@ -426,10 +471,23 @@ class KaFigureRowSpec {
 /// Which edge of a band faces the page.
 enum KaBandEdge { top, bottom }
 
+/// What a band is for.
+enum KaBandRole {
+  /// A pinned header or footer over a scrolling list (the default).
+  header,
+
+  /// The reader's title strip over the page (the book's name, close).
+  readerTitle,
+
+  /// The reader's foot: the scrubber and the action bar under the page.
+  readerFoot,
+}
+
 class KaBandSpec {
   const KaBandSpec({
     required this.child,
     required this.edge,
+    this.role = KaBandRole.header,
     this.color,
     this.ruleColor,
     required this.padding,
@@ -437,6 +495,7 @@ class KaBandSpec {
 
   final Widget child;
   final KaBandEdge edge;
+  final KaBandRole role;
   final Color? color;
   final Color? ruleColor;
   final EdgeInsetsGeometry padding;
@@ -466,6 +525,7 @@ class KaButtonSpec {
     required this.expand,
     required this.destructive,
     required this.enabled,
+    this.pressed = 0,
   });
 
   final String label;
@@ -477,6 +537,11 @@ class KaButtonSpec {
   final bool expand;
   final bool destructive;
   final bool enabled;
+
+  /// How far into a press the button is: 0 at rest, 1 held down (eased;
+  /// it springs back on release). A face can sink a part of itself onto
+  /// its shadow or dim its glow by it.
+  final double pressed;
 }
 
 class KaIconButtonSpec {
@@ -490,6 +555,7 @@ class KaIconButtonSpec {
     required this.selected,
     required this.enabled,
     required this.target,
+    this.band,
   });
 
   /// The glyph, built for a colour and size.
@@ -512,6 +578,10 @@ class KaIconButtonSpec {
 
   /// The square hit target the face is centred in.
   final double target;
+
+  /// The band the button sits in ([KaBandRole.readerFoot]: the reader's
+  /// action bar); null when it is not in one.
+  final KaBandRole? band;
 }
 
 class KaCloseButtonSpec {

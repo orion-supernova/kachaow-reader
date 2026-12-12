@@ -677,6 +677,7 @@ class _MockChrome extends StatelessWidget {
       color: look.paper,
       ruleColor: ink.withValues(alpha: 0.3),
       edge: top ? KaBandEdge.bottom : KaBandEdge.top,
+      role: top ? KaBandRole.readerTitle : KaBandRole.readerFoot,
       child: SizedBox(
         height: 34,
         child: Padding(

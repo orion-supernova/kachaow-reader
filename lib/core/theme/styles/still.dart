@@ -35,9 +35,12 @@ const KaStyleData stillStyle = KaStyleData(
       display: kSerifFamily,
       displayWeightShift: -100,
       displayTracking: 0.5,
+      // Literata's optical size follows the point size (titles cut fine).
+      displayOpsz: KaOpticalSize.literata,
       ui: kSerifFamily,
       serif: kSerifFamily,
       labelVoice: KaLabelVoice.sentence,
+      labelItalic: true,
       italicNotes: true,
     ),
     motion: KaMotionTokens(

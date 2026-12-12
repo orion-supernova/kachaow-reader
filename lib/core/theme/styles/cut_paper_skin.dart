@@ -519,15 +519,24 @@ class CutPaperSkin extends KaBaseSkin {
                   if (s.eyebrow != null) ...[
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: paperTag(
-                        context,
-                        s.eyebrow!,
-                        background: ka.accentFill,
-                        foreground: Colors.white,
-                        shadow: paper.shadowOfFill(ka.accentFill),
-                        angle: -0.035,
-                        size: 12,
-                      ),
+                      child: s.eyebrowTone == KaTagTone.accent
+                          // The stage's flag: a red tag.
+                          ? paperTag(
+                              context,
+                              s.eyebrow!,
+                              background: ka.accentFill,
+                              foreground: Colors.white,
+                              shadow: paper.shadowOfFill(ka.accentFill),
+                              angle: -0.035,
+                              size: 12,
+                            )
+                          // A quiet caption: a kraft tag.
+                          : paperTag(
+                              context,
+                              s.eyebrow!,
+                              angle: -0.035,
+                              size: 12,
+                            ),
                     ),
                     const SizedBox(height: KaSpace.l + 2),
                   ],
@@ -617,7 +626,8 @@ class CutPaperSkin extends KaBaseSkin {
   KaPressFeel buttonPress(KaTheme ka, KaButtonStyle style) =>
       style == KaButtonStyle.plain
       ? (scale: 0.97, opacity: 0.6)
-      // Block buttons drop onto their shadow instead (see [button]).
+      // Block buttons drop onto their shadow instead
+      // ([KaButtonSpec.pressed], see [button]).
       : (scale: 1, opacity: 1);
 
   @override
@@ -682,10 +692,13 @@ class CutPaperSkin extends KaBaseSkin {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
     };
-    return _DropTicket(
-      enabled: s.enabled,
-      depth: s.style == KaButtonStyle.tonal ? 2 : 3,
-      builder: (down, depth) => Container(
+    // Under a finger the ticket drops onto its shadow (translate, no
+    // scale): the card travels down while its shadow stays where it lay.
+    final depth = s.style == KaButtonStyle.tonal ? 2.0 : 3.0;
+    final drop = depth * s.pressed;
+    return Transform.translate(
+      offset: Offset(0, drop),
+      child: Container(
         height: h,
         padding: EdgeInsets.symmetric(
           horizontal: s.large ? KaSpace.xxl + 4 : KaSpace.xl + 2,
@@ -693,8 +706,8 @@ class CutPaperSkin extends KaBaseSkin {
         decoration: ShapeDecoration(
           color: fill,
           shape: shape,
-          shadows: s.enabled && !down
-              ? PaperStocks.hard(shadow, Offset(0, depth))
+          shadows: s.enabled && drop < depth
+              ? PaperStocks.hard(shadow, Offset(0, depth - drop))
               : null,
         ),
         child: content,
@@ -1008,15 +1021,18 @@ class CutPaperSkin extends KaBaseSkin {
         framed,
         if (s.label != null) ...[
           const SizedBox(height: KaSpace.s),
-          Text(
-            s.label!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: ka.ui(
-              size: 12.5,
-              weight: s.selected ? FontWeight.w800 : FontWeight.w500,
-              color: s.selected ? ka.ink : ka.inkMuted,
+          // Large text: the name shrinks to fit the tile, never "…".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              s.label!,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: ka.ui(
+                size: 12.5,
+                weight: s.selected ? FontWeight.w800 : FontWeight.w500,
+                color: s.selected ? ka.ink : ka.inkMuted,
+              ),
             ),
           ),
         ],
@@ -1549,51 +1565,6 @@ class CutPaperSkin extends KaBaseSkin {
 // ============================================================================
 // Private faces and painters.
 // ============================================================================
-
-/// A block button's face that drops onto its own shadow while a finger is
-/// on it (translate, no scale). It only listens to pointers to paint the
-/// press; the button component owns the tap.
-class _DropTicket extends StatefulWidget {
-  const _DropTicket({
-    required this.enabled,
-    required this.depth,
-    required this.builder,
-  });
-
-  final bool enabled;
-  final double depth;
-  final Widget Function(bool down, double depth) builder;
-
-  @override
-  State<_DropTicket> createState() => _DropTicketState();
-}
-
-class _DropTicketState extends State<_DropTicket> {
-  bool _down = false;
-
-  void _set(bool v) {
-    if (!widget.enabled || v == _down) return;
-    setState(() => _down = v);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = widget.depth;
-    return Listener(
-      onPointerDown: (_) => _set(true),
-      onPointerUp: (_) => _set(false),
-      onPointerCancel: (_) => _set(false),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(end: _down ? d : 0),
-        duration: KaMotion.duration(context, KaMotion.press),
-        curve: KaMotion.standard,
-        builder: (context, y, child) =>
-            Transform.translate(offset: Offset(0, y), child: child),
-        child: widget.builder(_down, d),
-      ),
-    );
-  }
-}
 
 /// A slot cut into the paper: a recess with its top edge in shade.
 class _Recess extends StatelessWidget {

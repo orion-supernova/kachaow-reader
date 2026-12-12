@@ -519,11 +519,16 @@ extension KaTypeScale on KaTheme {
           color: color,
           weight: weight ?? FontWeight.w600,
         ),
-        KaLabelVoice.sentence => ui(
-          size: size + 1,
-          weight: weight ?? FontWeight.w600,
-          color: color ?? inkMuted,
-        ).copyWith(letterSpacing: 0.1, height: 1.25),
+        KaLabelVoice.sentence =>
+          ui(
+            size: size + 1,
+            weight: weight ?? FontWeight.w600,
+            color: color ?? inkMuted,
+          ).copyWith(
+            letterSpacing: 0.1,
+            height: 1.25,
+            fontStyle: style.tokens.type.labelItalic ? FontStyle.italic : null,
+          ),
         KaLabelVoice.caps => ui(
           size: size - 1,
           weight: weight ?? FontWeight.w700,

@@ -214,7 +214,8 @@ class _KaSearchFieldState extends State<KaSearchField> {
                 isCollapsed: true,
                 filled: false,
                 hintText: widget.hint,
-                hintMaxLines: 1,
+                // Large text: the hint wraps instead of ending in "…".
+                hintMaxLines: scaler.scale(10) > 13 ? 3 : 1,
                 hintStyle: hint,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,

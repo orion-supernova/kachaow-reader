@@ -39,9 +39,13 @@ KaTheme.style ──► tokens (KaStyleTokens)  shape · depth · lines · type 
     between rows and space between sections, `none` uses space only) and
     `leaders` (dot leaders in contents rows).
   - `type`: `display` family plus Fraunces axes (`displaySoft`,
-    `displayWonk`, `displayWeightShift`, `displayTracking`), `ui` and
-    `serif` families, `labelVoice` (`smallCaps`, `sentence`, `caps`) and
-    `italicNotes` (margin notes in italic serif or quiet UI type).
+    `displayWonk`, `displayWeightShift`, `displayTracking`), the display
+    face's optical size (`displayOpsz`: `KaOpticalSize.fraunces`, cut at
+    1.5× the set size, by default; `KaOpticalSize.literata` follows the
+    size; null leaves the axis alone), `ui` and `serif` families,
+    `labelVoice` (`smallCaps`, `sentence`, `caps`), `labelItalic`
+    (sentence-case labels in italic) and `italicNotes` (margin notes in
+    italic serif or quiet UI type).
   - `motion`: `tempo` (multiplies every `KaMotion.duration`), `glide` (the
     spring curve of sliding indicators), `press` (the pressed scale).
 - **`KaSkin`** (`lib/core/theme/ka_skin.dart`): one method per component
@@ -50,7 +54,8 @@ KaTheme.style ──► tokens (KaStyleTokens)  shape · depth · lines · type 
   a small spec and place what it returns. Faces: `navBar` + `navBarExtent`,
   `pageBackground`, `pageTitle`, `pageBar`, `sectionHeader`, `rule`,
   `group`, `listRow`, `iconBadge`, `panel`, `heroPanel`, `figureRow`,
-  `band`, `button` + `buttonPress`, `iconButton`, `closeButton`,
+  `band`, `button` + `buttonPress`, `tabPress`, `iconButton`,
+  `closeButton`,
   `segmented`, `switchFace`, `choiceWords`, `choiceFrame`, `tag`,
   `textAction`, `searchField`, `fieldDecoration` + `fieldText`, `sheet`,
   `grabber`, `sheetHeader`, `popover`, `menuRow`, `menuDivider`, `slip`,
@@ -65,6 +70,25 @@ KaTheme.style ──► tokens (KaStyleTokens)  shape · depth · lines · type 
 - **`KaLayerScope`**: sheets, popovers and dialogs mark their content
   `raised`, so a card face can become a well inside a sheet instead of a
   card on a card.
+- **Hooks the specs carry** so a face never has to guess:
+  - `KaPageBackgroundSpec.home` / `.cover`: the library home asks for the
+    page background too, lit by the resume book's cover tone (`cover`)
+    or the accent. The base skin keeps the home's book light
+    (`homeBackground`: the cover's colour pooled behind the hero);
+    Aura's aurora, Cut Paper's masthead paper and Ka-Chaow!'s halftone
+    light come up behind "Library" in the book's colour.
+  - `KaButtonSpec.pressed` (0 at rest … 1 held, eased): a face moves a
+    part of itself under the finger (a block onto its shadow, a dimming
+    glow) and returns no scale or fade from `buttonPress`. Never watch
+    the pointer in a skin.
+  - `tabPress`: the tab bar's press (scale and fade; 0.94 / 0.7 in the
+    base skin).
+  - `KaBandSpec.role` (`header`, `readerTitle`, `readerFoot`): what a band
+    is for. `KaBand` also publishes it (`KaBandScope`), and
+    `KaIconButtonSpec.band` tells an icon button's face it sits in the
+    reader's action bar.
+  - `KaHeroPanelSpec.eyebrowTone`: the hero eyebrow's colour role
+    (`accent`, the stage's flag, by default; or `neutral`).
 - **`KaHeading`**: use it in skins for any title a component announces as
   a heading.
 
@@ -106,7 +130,8 @@ engine for everyone, with a baseline in `KaBaseSkin`).
   smaller, never larger than the space it is given.
 - **Large text.** Faces grow with text up to 200% (nav labels clamp at
   160%). Use `FittedBox(fit: BoxFit.scaleDown)` where a label must stay on
-  one line; never `TextOverflow.ellipsis` on a control label.
+  one line (style picker names do); never `TextOverflow.ellipsis` on a
+  control label. Search hints wrap (up to three lines) instead.
 - **Reduce motion.** Use `KaMotion.duration(context, …)`: it returns zero
   under reduce motion and applies the style's tempo. Never animate while
   reading (reader chrome bands are static faces).
@@ -184,7 +209,8 @@ ticket shape, hand-cut edges, the settle) and `cut_paper/tab_strip.dart`
 - **Page masthead:** in place of lamplight, top-level pages get a big
   piece of paper in the ambient colour (accent or the book's cover) cut
   with a few crooked straight strokes, over a smaller piece of kraft;
-  both throw hard shadows and drift away as the page scrolls.
+  both throw hard shadows and drift away as the page scrolls. The home
+  page gets it too, cut from the colour of the book you are reading.
 - **Sheets** rise as a big card with a hand-cut top edge over a second,
   accent-coloured sheet whose own cut shows 9pt above it. The grabber is a
   short slot cut into the paper. Floating sheets, popovers and slips are
@@ -194,11 +220,13 @@ ticket shape, hand-cut edges, the settle) and `cut_paper/tab_strip.dart`
 - **Type:** Fraunces WONK 1, SOFT 0, +100 weight. Hanken Grotesk, buttons
   at 700. Labels in `caps` voice, set on **paper tags**: little slips of
   stock at a slight angle (group headers, eyebrows, the section action,
-  the red "You left off here" tag on the hero). Notes in muted sans, not
+  the red "You left off here" tag on the hero; red for the hero's
+  `eyebrowTone` accent, kraft for neutral). Notes in muted sans, not
   italic.
 - **Buttons:** primary is a red ticket on a deeper red shadow; while
-  pressed it **drops onto its shadow** (translate 3pt, no scale). Ink is
-  an ink ticket, tonal a kraft card that drops 2pt.
+  pressed it **drops onto its shadow** (translate 3pt, no scale, through
+  `KaButtonSpec.pressed`: the card travels, its shadow stays). Ink is an
+  ink ticket, tonal a kraft card that drops 2pt.
 - **Controls:** tracks and search are recesses (a slot with its top edge
   in shade); the segment thumb and switch knob are little paper cards;
   chosen words are red slips lifted 2pt; progress is a strip of red paper
@@ -256,8 +284,10 @@ aurora), `aura/orb_rail.dart` (the tab bar).
 - **Type:** Fraunces wght −150, SOFT 100, WONK 0, tracking 0.6; Hanken
   Grotesk; labels in sentence case; asides in muted sans (no italics).
 - **Buttons:** primary is a glowing capsule (accent fill, an outer glow of
-  the light, a sheen across its top third). Press dims it (opacity), with
-  no scale. Tonal is a glass capsule; ink keeps its solid fill.
+  the light, a sheen across its top third). Press dims its glow (to a
+  quarter, through `KaButtonSpec.pressed`), with no scale. Tonal is a
+  glass capsule and ink keeps its solid fill; both dim (opacity) on press.
+  Tabs dim without scaling (`tabPress`).
 - **Selection is light.** Chosen choices, frames and toggled icon buttons
   get a lit ring (a crisp accent line with a soft halo, drawn as a stroke
   so it never floods the glass). The switch track glows when on. The
@@ -276,19 +306,9 @@ Deviations from the brief:
 - Cards are painted, not blurred (`BackdropFilter` only on chrome; see
   above).
 - Labels stay in `inkMuted` (no extra 0.8 opacity), for contrast.
-- Primary press dims the whole capsule. Dimming only the glow needs a
-  pressed state in `KaButtonSpec` (see the missing hooks below).
 
-Missing hooks (for the engine):
-
-- **Home background.** The library home draws its own `KaPaper` and
-  `LibraryAmbience` instead of `KaSkin.pageBackground`, so the aurora
-  appears on `KaPage` screens (Settings, Stats) but not on the home page.
-  A `pageBackground` call there (with the cover tone as `ambient`) would
-  put the drifting aurora behind "Library" too.
-- **Pressed state for faces.** `KaButtonSpec` has no `pressed`, so a face
-  cannot dim just its glow. The nav tab's press (scale 0.94) is fixed in
-  `KaNavBar` and cannot be turned into a glow change.
+The home page asks for its background too, so the aurora drifts behind
+"Library" in the colour of the book you are reading.
 
 ### 5. Ka-Chaow! (`kachaow`, shipped)
 
@@ -347,26 +367,22 @@ Implemented in `kachaow.dart`, `kachaow_skin.dart` and `kachaow/`
   section rules, a 3 + 1.2pt double rule.
 - **Motion:** tempo 0.75, glide `Cubic(0.34, 1.7, 0.5, 1)` (strong
   overshoot).
-- **Reader chrome:** the top band is a caption strip (the page's paper
-  yellowed halfway to the caption stock) inked off from the page with a
-  2.5pt line; the foot is the page's paper under the same line. Static.
+- **Reader chrome:** the top band (`KaBandRole.readerTitle`) is a caption
+  strip (the page's paper yellowed halfway to the caption stock) inked off
+  from the page with a 2.5pt line; the foot is the page's paper under the
+  same line, its icon buttons a strip of outlined boxes in the glyph's own
+  ink (`KaIconButtonSpec.band`). Static.
 
 **Deviations from the brief.** Headers lean (a skew) instead of being
 rotated, so they stay crisp and aligned to the grid. Group headers became
 captions overlapping their panels, which carries the comic far more than a
 skewed heading would. The hero's dots burst from behind the book rather
-than fading across a far corner, so they never sit under the quote. The
-reader's bottom icon buttons stay unboxed (the skin cannot tell them from
-other plain icon buttons); boxed faces are reserved for icon buttons that
-are filled or on. No condensed sans is bundled, so labels use Hanken
-Grotesk 800 in capitals.
+than fading across a far corner, so they never sit under the quote. No
+condensed sans is bundled, so labels use Hanken Grotesk 800 in capitals.
+Block buttons shove onto their shadow through `KaButtonSpec.pressed`.
 
-**Missing hooks.** `KaButtonSpec` has no pressed state: the shove is drawn
-by the face watching the pointer with a `Listener` (it never claims the
-gesture), and `buttonPress` returns no scale or fade for block buttons. A
-`pressed` field on the spec would let the face drop the listener. A band
-cannot tell the reader's title strip from other pinned headers except by
-its edge and an opaque colour.
+The home page asks for its background too, so the halftone light falls
+behind "Library" in the colour of the book you are reading.
 
 ### 6. Still (`still`, shipped)
 
@@ -427,15 +443,17 @@ Deviations from the brief, on purpose:
   and plan panels gather a faint stone of tone (fading in), and chosen
   pictures lift a little (a halo of ink on the dark themes).
 
-Missing skin hooks (worked around inside the skin):
+Through the shared hooks: `ka.display()` cuts Literata at the size it
+is set (`displayOpsz: KaOpticalSize.literata`), so feature titles match
+the skin's own; `ka.label()` sets its sentence-case labels in italic
+(`labelItalic`); tabs dim without scaling (`tabPress`). The home page
+keeps the book's light behind the stage (`homeBackground`), not the
+daylight of the other pages.
+
+Missing skin hook (worked around inside the skin):
 
 - `KaNavBarSpec` carries no scroll or idle signal, so the bar cannot
   recede while the page scrolls; it recedes by being words on a mist.
-- `ka.display()` sets Fraunces' optical size only; feature titles set
-  through it get Literata's default optical size (12), not one matched
-  to their size. A per-family `opsz` in the type scale would fix it.
-- `ka.label()` in the sentence voice is the UI family at weight 600;
-  Still would set labels in italic (as its own faces do).
 
 ## Checks for a style
 

@@ -168,6 +168,8 @@ class StillSkin extends KaBaseSkin {
 
   @override
   Widget pageBackground(BuildContext context, KaPageBackgroundSpec s) {
+    // Home keeps the book's own light behind the stage.
+    if (s.home) return homeBackground(context, s);
     final ka = KaTheme.of(context);
     // Daylight on paper: the page a shade brighter at the top, falling
     // off long before the content. No lamp, no grain, nothing moves.
@@ -522,6 +524,9 @@ class StillSkin extends KaBaseSkin {
   // ---- Controls ---------------------------------------------------------------------
 
   @override
+  KaPressFeel tabPress(KaTheme ka) => (scale: 1, opacity: 0.7);
+
+  @override
   KaPressFeel buttonPress(KaTheme ka, KaButtonStyle style) =>
       // Fades only: a press dims, it never shrinks.
       style == KaButtonStyle.plain
@@ -797,11 +802,10 @@ class StillSkin extends KaBaseSkin {
               weight: s.selected ? FontWeight.w500 : FontWeight.w400,
               color: s.selected ? ka.ink : ka.inkMuted,
             ),
-            child: Text(
-              s.label!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
+            // Large text: the name shrinks to fit the tile, never "…".
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(s.label!, maxLines: 1, textAlign: TextAlign.center),
             ),
           ),
           const SizedBox(height: KaSpace.xs + 1),

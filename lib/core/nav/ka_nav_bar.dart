@@ -77,6 +77,8 @@ class _KaNavTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ka = KaTheme.of(context);
+    final feel = ka.skin.tabPress(ka);
     return Semantics(
       button: true,
       selected: selected,
@@ -89,8 +91,8 @@ class _KaNavTab extends StatelessWidget {
       child: KaPressable(
         onTap: onTap,
         haptic: false,
-        pressedScale: 0.94,
-        pressedOpacity: 0.7,
+        pressedScale: feel.scale,
+        pressedOpacity: feel.opacity,
         hoverColor: Colors.transparent,
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: KaA11y.minTarget(context)),

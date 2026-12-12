@@ -441,9 +441,14 @@ class AuraSkin extends KaBaseSkin {
   // ---- Controls ---------------------------------------------------------------------
 
   @override
+  KaPressFeel tabPress(KaTheme ka) => (scale: 1, opacity: 0.7);
+
+  @override
   KaPressFeel buttonPress(KaTheme ka, KaButtonStyle style) => switch (style) {
-    // The light dims under the finger; nothing sinks.
-    KaButtonStyle.primary || KaButtonStyle.ink => (scale: 1, opacity: 0.74),
+    // The light dims under the finger; nothing sinks. The primary's glow
+    // dims by itself ([KaButtonSpec.pressed], see [button]).
+    KaButtonStyle.primary => (scale: 1, opacity: 1),
+    KaButtonStyle.ink => (scale: 1, opacity: 0.74),
     KaButtonStyle.tonal => (scale: 1, opacity: 0.68),
     KaButtonStyle.plain => (scale: 1, opacity: 0.55),
   };
@@ -504,7 +509,8 @@ class AuraSkin extends KaBaseSkin {
     switch (s.style) {
       case KaButtonStyle.primary:
         final glow = AuraGlass.glowTone(ka.accent, ka);
-        final depth = ka.tokens.depth.shadow;
+        // Under a finger the glow dims to a quarter; the capsule stays.
+        final depth = ka.tokens.depth.shadow * (1 - 0.75 * s.pressed);
         return Container(
           height: h,
           decoration: BoxDecoration(
@@ -922,15 +928,18 @@ class AuraSkin extends KaBaseSkin {
         framed,
         if (s.label != null) ...[
           const SizedBox(height: KaSpace.xs + 2),
-          Text(
-            s.label!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: ka.ui(
-              size: 12.5,
-              weight: s.selected ? FontWeight.w700 : FontWeight.w500,
-              color: s.selected ? ka.ink : ka.inkMuted,
+          // Large text: the name shrinks to fit the tile, never "…".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              s.label!,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: ka.ui(
+                size: 12.5,
+                weight: s.selected ? FontWeight.w700 : FontWeight.w500,
+                color: s.selected ? ka.ink : ka.inkMuted,
+              ),
             ),
           ),
         ],

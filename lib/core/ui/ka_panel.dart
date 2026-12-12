@@ -20,6 +20,7 @@ class KaBand extends StatelessWidget {
     super.key,
     required this.child,
     this.edge = KaBandEdge.bottom,
+    this.role = KaBandRole.header,
     this.color,
     this.ruleColor,
     this.padding = EdgeInsets.zero,
@@ -29,6 +30,10 @@ class KaBand extends StatelessWidget {
 
   /// The edge that faces the page.
   final KaBandEdge edge;
+
+  /// What the band is for (the reader's title strip, its foot). Controls
+  /// inside it can read it ([KaBandScope]).
+  final KaBandRole role;
 
   /// The material; the canvas by default (the reader passes its page
   /// colour).
@@ -40,8 +45,9 @@ class KaBand extends StatelessWidget {
   Widget build(BuildContext context) => KaTheme.of(context).skin.band(
     context,
     KaBandSpec(
-      child: child,
+      child: KaBandScope(role: role, child: child),
       edge: edge,
+      role: role,
       color: color,
       ruleColor: ruleColor,
       padding: padding,
@@ -126,7 +132,13 @@ class KaRuledPanel extends StatelessWidget {
 /// cover's colour ([tone]) and lit from the book's corner; Letterpress
 /// opens it with an [eyebrow] in small capitals over a section rule.
 class KaHeroPanel extends StatelessWidget {
-  const KaHeroPanel({super.key, required this.child, this.tone, this.eyebrow});
+  const KaHeroPanel({
+    super.key,
+    required this.child,
+    this.tone,
+    this.eyebrow,
+    this.eyebrowTone = KaTagTone.accent,
+  });
 
   final Widget child;
 
@@ -136,10 +148,18 @@ class KaHeroPanel extends StatelessWidget {
   /// What the stage is ("You left off here").
   final String? eyebrow;
 
+  /// The eyebrow's colour role (the stage's flag, or a quiet caption).
+  final KaTagTone eyebrowTone;
+
   @override
   Widget build(BuildContext context) => KaTheme.of(context).skin.heroPanel(
     context,
-    KaHeroPanelSpec(child: child, tone: tone, eyebrow: eyebrow),
+    KaHeroPanelSpec(
+      child: child,
+      tone: tone,
+      eyebrow: eyebrow,
+      eyebrowTone: eyebrowTone,
+    ),
   );
 }
 

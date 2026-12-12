@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../ui/ka_ambient.dart';
 import '../../ui/ka_ink.dart';
 import '../../ui/ka_paper.dart';
 import '../app_icons.dart';
@@ -140,6 +141,7 @@ class KaBaseSkin extends KaSkin {
 
   @override
   Widget pageBackground(BuildContext context, KaPageBackgroundSpec s) {
+    if (s.home) return homeBackground(context, s);
     final ka = KaTheme.of(context);
     final top = MediaQuery.paddingOf(context).top;
     const glowHeight = 380.0;
@@ -172,6 +174,56 @@ class KaBaseSkin extends KaSkin {
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  /// The library home's stage light: the top of the screen glows in the
+  /// colour of the book you are reading (its cover's tone, warmed toward
+  /// a bulb's), pooling behind the "You left off here" stage and
+  /// dissolving into the page further down, so opening the app feels like
+  /// walking back into that book's room. With no book under way it is a
+  /// faint wash of the accent. The light drifts up and fades a little
+  /// faster than the page scrolls, and is gone by the time the shelves
+  /// arrive.
+  Widget homeBackground(BuildContext context, KaPageBackgroundSpec s) {
+    final ka = KaTheme.of(context);
+    final height = MediaQuery.paddingOf(context).top + 560;
+    return Stack(
+      children: [
+        const Positioned.fill(child: KaPaper()),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: ValueListenableBuilder<double>(
+            valueListenable: s.scroll,
+            builder: (context, offset, child) {
+              final o = offset.clamp(0.0, height);
+              if (o >= height) return const SizedBox.shrink();
+              return Transform.translate(
+                offset: Offset(0, -o * 0.35),
+                child: Opacity(opacity: 1 - o / height, child: child),
+              );
+            },
+            child: SizedBox(
+              height: height,
+              // Behind the hero no faint-tier text lives in the book's
+              // light (title, search, hero and shelf titles are ink, muted
+              // or accent), so it may glow as far as muted text allows.
+              // The accent's wash over an empty library stays guarded.
+              child: KaAmbientGlow(
+                color: KaAmbientGlow.lightFor(
+                  s.cover ? KaLamplight.warm(s.ambient) : s.ambient,
+                  ka,
+                ),
+                intensity: s.cover ? 1 : 0.35,
+                focus: const Alignment(-0.75, 0.05),
+                guardFaint: !s.cover,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -654,6 +706,9 @@ class KaBaseSkin extends KaSkin {
   // ---- Controls ---------------------------------------------------------------------
 
   @override
+  KaPressFeel tabPress(KaTheme ka) => (scale: 0.94, opacity: 0.7);
+
+  @override
   KaPressFeel buttonPress(KaTheme ka, KaButtonStyle style) =>
       style == KaButtonStyle.plain
       ? (scale: 0.97, opacity: 0.6)
@@ -1024,15 +1079,18 @@ class KaBaseSkin extends KaSkin {
         framed,
         if (s.label != null) ...[
           const SizedBox(height: KaSpace.xs + 2),
-          Text(
-            s.label!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: ka.ui(
-              size: 12.5,
-              weight: s.selected ? FontWeight.w700 : FontWeight.w500,
-              color: s.selected ? ka.ink : ka.inkMuted,
+          // Large text: the name shrinks to fit the tile, never "…".
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              s.label!,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: ka.ui(
+                size: 12.5,
+                weight: s.selected ? FontWeight.w700 : FontWeight.w500,
+                color: s.selected ? ka.ink : ka.inkMuted,
+              ),
             ),
           ),
         ],

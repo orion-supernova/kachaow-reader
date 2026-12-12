@@ -262,6 +262,7 @@ class BottomBarPreview extends StatelessWidget {
             ),
             KaBand(
               edge: KaBandEdge.top,
+              role: KaBandRole.readerFoot,
               color: ka.readerCanvas,
               padding: const EdgeInsets.fromLTRB(
                 KaSpace.l,
@@ -275,29 +276,27 @@ class BottomBarPreview extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      // Pages / Scroll as words over a hairline, the dot
-                      // under the first.
+                      // Pages / Scroll: the reader's own switch, in
+                      // the style's face, drawn small.
                       SizedBox(
-                        width: 92,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                for (final w in const [34.0, 30.0])
-                                  Container(
-                                    width: w,
-                                    height: 4,
-                                    color: ka.ink.withValues(
-                                      alpha: w > 30 ? 0.7 : 0.3,
-                                    ),
-                                  ),
-                              ],
+                        width: 104,
+                        child: IgnorePointer(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: SizedBox(
+                              width: 172,
+                              child: KaSegmented<bool>(
+                                height: 34,
+                                value: false,
+                                onChanged: (_) {},
+                                options: [
+                                  (false, l10n.rc2LayoutPages),
+                                  (true, l10n.rc2LayoutScroll),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: KaSpace.xs),
-                            const KaRule.hairline(),
-                          ],
+                          ),
                         ),
                       ),
                       const Spacer(),
