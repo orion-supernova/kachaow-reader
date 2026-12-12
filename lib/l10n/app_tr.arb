@@ -2496,5 +2496,19 @@
   "rptSent": "Teşekkürler! Bildirimini aldık.",
   "rptQueued": "Şu an çevrimdışı görünüyorsun. Bildirimini internete bağlanır bağlanmaz göndereceğiz.",
   "rptRejected": "Bu bildirimi gönderemedik. Lütfen daha az ekran görüntüsüyle ya da daha kısa bir açıklamayla yeniden dene.",
-  "homeLeftOffEyebrow": "Kaldığın yer"
+  "homeLeftOffEyebrow": "Kaldığın yer",
+  "appStyle": "Uygulama stili",
+  "appStyleHint": "Uygulamanın bütün görünüşü ve hareketleri. Renkler yine temadan gelir.",
+  "styleLamplit": "Lamba ışığı",
+  "styleLamplitBlurb": "Yumuşak ve sıcak. Işığını okuduğun kitaptan alır.",
+  "styleLetterpress": "Matbaa",
+  "styleLetterpressBlurb": "İnce çizgileri ve yırtık kenarlarıyla kâğıda basılmış gibi.",
+  "styleCutPaper": "Kâğıt oyma",
+  "styleCutPaperBlurb": "Kesilip üst üste dizilmiş renkli kâğıt katmanları.",
+  "styleAura": "Hale",
+  "styleAuraBlurb": "Karanlıkta parlayan ışık ve cam.",
+  "styleKachaow": "Ka-Chaow!",
+  "styleKachaowBlurb": "Bir çizgi roman gibi cesur, gürültülü ve hızlı.",
+  "styleStill": "Dingin",
+  "styleStillBlurb": "Ekranda kelimelerden başka neredeyse hiçbir şey yok."
 }

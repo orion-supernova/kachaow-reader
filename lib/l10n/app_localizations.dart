@@ -62,7 +62,8 @@ import 'app_localizations_tr.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,17 +84,18 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('tr')
+    Locale('tr'),
   ];
 
   /// No description provided for @appTitle.
@@ -1953,7 +1956,12 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Bar chart of reading time over the last 14 days. {daysRead} days with reading, {daysMet} met the {goal}-minute goal. Today: {today} minutes.'**
-  String uiStatsBarChartSemantics(int daysRead, int daysMet, int goal, int today);
+  String uiStatsBarChartSemantics(
+    int daysRead,
+    int daysMet,
+    int goal,
+    int today,
+  );
 
   /// No description provided for @uiStatsHeatmapSemantics.
   ///
@@ -6111,7 +6119,13 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{introPrice} for the first {days} days, then {price} {period}. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in {store} at least 24 hours before it renews.'**
-  String ob4TermsIntro(String introPrice, int days, String price, String period, String store);
+  String ob4TermsIntro(
+    String introPrice,
+    int days,
+    String price,
+    String period,
+    String store,
+  );
 
   /// No description provided for @ob4TermsRenew.
   ///
@@ -11254,9 +11268,94 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You left off here'**
   String get homeLeftOffEyebrow;
+
+  /// Settings row: the app's visual style (shapes, depth, motion), independent of colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'App style'**
+  String get appStyle;
+
+  /// Hint under the App style picker.
+  ///
+  /// In en, this message translates to:
+  /// **'How the whole app looks and moves. Colours still come from the theme.'**
+  String get appStyleHint;
+
+  /// Name of the default app style: soft, warm, lit by the book.
+  ///
+  /// In en, this message translates to:
+  /// **'Lamplit'**
+  String get styleLamplit;
+
+  /// One-line description of the Lamplit style.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft and warm, lit by the book you are reading.'**
+  String get styleLamplitBlurb;
+
+  /// Name of the printed, ruled app style.
+  ///
+  /// In en, this message translates to:
+  /// **'Letterpress'**
+  String get styleLetterpress;
+
+  /// One-line description of the Letterpress style.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on paper, with fine rules and torn edges.'**
+  String get styleLetterpressBlurb;
+
+  /// Name of an app style made of layered coloured paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut Paper'**
+  String get styleCutPaper;
+
+  /// One-line description of the Cut Paper style.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers of coloured paper, cut and stacked.'**
+  String get styleCutPaperBlurb;
+
+  /// Name of an app style made of light and glass.
+  ///
+  /// In en, this message translates to:
+  /// **'Aura'**
+  String get styleAura;
+
+  /// One-line description of the Aura style.
+  ///
+  /// In en, this message translates to:
+  /// **'Light and glass, glowing in the dark.'**
+  String get styleAuraBlurb;
+
+  /// Name of the bold comic-book app style (brand word, not translated).
+  ///
+  /// In en, this message translates to:
+  /// **'Ka-Chaow!'**
+  String get styleKachaow;
+
+  /// One-line description of the Ka-Chaow! style.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold, loud and fast, like a comic book.'**
+  String get styleKachaowBlurb;
+
+  /// Name of the near-invisible, calm app style.
+  ///
+  /// In en, this message translates to:
+  /// **'Still'**
+  String get styleStill;
+
+  /// One-line description of the Still style.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost nothing on screen but the words.'**
+  String get styleStillBlurb;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -11265,25 +11364,26 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'tr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'tr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return AppLocalizationsEn();
-    case 'tr': return AppLocalizationsTr();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'tr':
+      return AppLocalizationsTr();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

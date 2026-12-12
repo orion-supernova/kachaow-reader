@@ -24,13 +24,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyLibraryTitle => 'No books yet';
 
   @override
-  String get emptyLibrarySubtitle => 'Tap the button below to import your first book';
+  String get emptyLibrarySubtitle =>
+      'Tap the button below to import your first book';
 
   @override
   String get emptyCollectionTitle => 'This collection is empty';
 
   @override
-  String get emptyCollectionSubtitle => 'Add books to this collection from your library';
+  String get emptyCollectionSubtitle =>
+      'Add books to this collection from your library';
 
   @override
   String get sortLibrary => 'Sort library';
@@ -345,13 +347,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookHighlight => 'Highlight';
 
   @override
-  String get focusModeOnPlayDesc => 'Only the words stay on screen. Tap to pause and bring the controls back.';
+  String get focusModeOnPlayDesc =>
+      'Only the words stay on screen. Tap to pause and bring the controls back.';
 
   @override
   String get targetSpeedDesc => 'Words per minute in Ka-Chaow and Guided.';
 
   @override
-  String get speedStepDesc => 'How much each faster or slower tap changes the speed.';
+  String get speedStepDesc =>
+      'How much each faster or slower tap changes the speed.';
 
   @override
   String get resumeRampDesc => 'Ease back up to speed after a pause.';
@@ -360,7 +364,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewindOnResumeDesc => 'Words to replay when you continue.';
 
   @override
-  String get highlightPivotDesc => 'Pins every word on one letter, so your eyes don\'t have to move.';
+  String get highlightPivotDesc =>
+      'Pins every word on one letter, so your eyes don\'t have to move.';
 
   @override
   String get pivotPositionDesc => 'How far into each word the red letter sits.';
@@ -375,7 +380,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wordSizeDesc => '';
 
   @override
-  String get bionicReadingDesc => 'Bolds the start of each word to lead your eye.';
+  String get bionicReadingDesc =>
+      'Bolds the start of each word to lead your eye.';
 
   @override
   String get bionicStrengthDesc => '';
@@ -387,10 +393,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clausePauseDesc => 'Extra time after , ; :';
 
   @override
-  String get longWordSlowdownDesc => 'More time for words of 12 letters or more.';
+  String get longWordSlowdownDesc =>
+      'More time for words of 12 letters or more.';
 
   @override
-  String get commonWordSpeedupDesc => 'Less time for everyday words like “the” and “of”.';
+  String get commonWordSpeedupDesc =>
+      'Less time for everyday words like “the” and “of”.';
 
   @override
   String get nameNumberCareDesc => 'More time for names and figures.';
@@ -411,7 +419,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyGoalDesc => '';
 
   @override
-  String get restRemindersDesc => 'Every 20 min, a nudge to look 20 ft away for 20 s.';
+  String get restRemindersDesc =>
+      'Every 20 min, a nudge to look 20 ft away for 20 s.';
 
   @override
   String get pomodoroDesc => 'Read in focused rounds with short breaks.';
@@ -604,7 +613,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookTimeLeftTapToChange => 'Time left in book · tap to change';
 
   @override
-  String get chapterTimeLeftTapToChange => 'Time left in chapter · tap to change';
+  String get chapterTimeLeftTapToChange =>
+      'Time left in chapter · tap to change';
 
   @override
   String timeLeftLabel(String time) {
@@ -620,7 +630,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookmarksHeader => 'BOOKMARKS';
 
   @override
-  String get noBookmarksYet => 'No bookmarks yet.\nLong-press a paragraph to keep your place.';
+  String get noBookmarksYet =>
+      'No bookmarks yet.\nLong-press a paragraph to keep your place.';
 
   @override
   String get bookmarkAdded => 'Bookmarked';
@@ -635,7 +646,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restYourEyes => 'Rest your eyes';
 
   @override
-  String get restYourEyesBody => 'Look at something 20 feet away for 20 seconds.';
+  String get restYourEyesBody =>
+      'Look at something 20 feet away for 20 seconds.';
 
   @override
   String get takeABreak => 'Take a break';
@@ -646,7 +658,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get colourOverlayDesc => 'A tint over the whole app to ease visual stress.';
+  String get colourOverlayDesc =>
+      'A tint over the whole app to ease visual stress.';
 
   @override
   String get settingChanged => 'Setting changed';
@@ -696,7 +709,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get deleteCollectionMessage => 'The books stay in your library — only the collection goes.';
+  String get deleteCollectionMessage =>
+      'The books stay in your library — only the collection goes.';
 
   @override
   String get noCollectionsYet => 'No collections yet — create one below.';
@@ -791,7 +805,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteVoiceTitle => 'Delete voice?';
 
   @override
-  String get deleteVoiceMessage => 'The downloaded voice files will be removed. You can download it again anytime.';
+  String get deleteVoiceMessage =>
+      'The downloaded voice files will be removed. You can download it again anytime.';
 
   @override
   String get voicePreviewText => 'This is how your book will sound.';
@@ -800,7 +815,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voicePlaySample => 'Play sample';
 
   @override
-  String get moreVoicesHint => 'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.';
+  String get moreVoicesHint =>
+      'Higher-quality device voices can be downloaded in iOS Settings → Accessibility → Spoken Content → Voices.';
 
   @override
   String get qualityPremium => 'PREMIUM';
@@ -906,7 +922,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerLineGuide => 'Line Guide';
 
   @override
-  String get readerLineGuideDesc => 'Dims the page around the lines you\'re reading. Tap above or below the band to move it, or hold it and drag.';
+  String get readerLineGuideDesc =>
+      'Dims the page around the lines you\'re reading. Tap above or below the band to move it, or hold it and drag.';
 
   @override
   String get readerLineGuideLines => 'Lines in focus';
@@ -938,7 +955,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerYouAreHere => 'You\'re here';
 
   @override
-  String get readerNoChapters => 'This book has no chapter headings, so it reads as one long chapter.';
+  String get readerNoChapters =>
+      'This book has no chapter headings, so it reads as one long chapter.';
 
   @override
   String get readerFocusLine => 'Line Guide on';
@@ -1006,7 +1024,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiStatsLoading => 'Loading your reading…';
 
   @override
-  String uiStatsBarChartSemantics(int daysRead, int daysMet, int goal, int today) {
+  String uiStatsBarChartSemantics(
+    int daysRead,
+    int daysMet,
+    int goal,
+    int today,
+  ) {
     return 'Bar chart of reading time over the last 14 days. $daysRead days with reading, $daysMet met the $goal-minute goal. Today: $today minutes.';
   }
 
@@ -1045,16 +1068,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiLicenses => 'Licenses';
 
   @override
-  String get uiLicensesDesc => 'Open-source software and fonts, including OpenDyslexic (OFL).';
+  String get uiLicensesDesc =>
+      'Open-source software and fonts, including OpenDyslexic (OFL).';
 
   @override
   String get contactUs => 'Contact us';
 
   @override
-  String get contactUsDesc => 'Questions, ideas or a bug? We read every message.';
+  String get contactUsDesc =>
+      'Questions, ideas or a bug? We read every message.';
 
   @override
-  String get contactUsKeywords => 'contact support help feedback email mail bug';
+  String get contactUsKeywords =>
+      'contact support help feedback email mail bug';
 
   @override
   String contactUsCopied(String email) {
@@ -1095,7 +1121,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setSecAbout => 'About';
 
   @override
-  String get uiAboutTagline => 'An offline reader that paces words to your eye.';
+  String get uiAboutTagline =>
+      'An offline reader that paces words to your eye.';
 
   @override
   String get uiCatReading => 'Reading';
@@ -1113,7 +1140,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiCatPacing => 'Pacing';
 
   @override
-  String get uiCatPacingBlurb => 'Where words linger: pauses, long words, names';
+  String get uiCatPacingBlurb =>
+      'Where words linger: pauses, long words, names';
 
   @override
   String get uiCatDisplay => 'Display';
@@ -1146,7 +1174,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiGroupAdvancedPacing => 'Advanced multipliers';
 
   @override
-  String get uiPacingIntro => 'In Ka-Chaow and Guided, some words get a little more time. Watch the bars change as you adjust.';
+  String get uiPacingIntro =>
+      'In Ka-Chaow and Guided, some words get a little more time. Watch the bars change as you adjust.';
 
   @override
   String get uiPageTurn => 'Page turn';
@@ -1188,7 +1217,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiLineGuide => 'Line Guide';
 
   @override
-  String get uiLineGuideDesc => 'A reading ruler: keeps a band of lines lit and dims the rest.';
+  String get uiLineGuideDesc =>
+      'A reading ruler: keeps a band of lines lit and dims the rest.';
 
   @override
   String get uiLineGuideLines => 'Lines in the band';
@@ -1200,7 +1230,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiLineGuideAutoPace => 'Auto-pace';
 
   @override
-  String get uiLineGuideAutoPaceDesc => 'Moves the band on its own at your target speed.';
+  String get uiLineGuideAutoPaceDesc =>
+      'Moves the band on its own at your target speed.';
 
   @override
   String get uiThemeHint => 'Obsidian and Velocity are dark; Atelier is light.';
@@ -1215,7 +1246,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiBionicStrengthDesc => 'How much of each word is bolded.';
 
   @override
-  String get uiPagePreviewText => 'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.';
+  String get uiPagePreviewText =>
+      'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room, until the city outside, the rain and the late hour had all fallen away and only the story remained.';
 
   @override
   String get hlHighlight => 'Highlight';
@@ -1289,7 +1321,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hlNotesTab => 'Notes';
 
   @override
-  String get hlNotesEmpty => 'Highlights and notes you make while reading gather here. Long-press a word to begin.';
+  String get hlNotesEmpty =>
+      'Highlights and notes you make while reading gather here. Long-press a word to begin.';
 
   @override
   String get hlNotesFilterAll => 'All';
@@ -1324,7 +1357,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hlLookupUnavailable => 'Look Up isn\'t available on this device';
 
   @override
-  String get hlTranslateUnavailable => 'Translate isn\'t available on this device';
+  String get hlTranslateUnavailable =>
+      'Translate isn\'t available on this device';
 
   @override
   String get hlSelectionMenu => 'Selection actions';
@@ -1350,13 +1384,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdWarmLight => 'Warm light';
 
   @override
-  String get rdWarmLightDesc => 'An amber wash that is gentler on the eyes at night. Text stays crisp.';
+  String get rdWarmLightDesc =>
+      'An amber wash that is gentler on the eyes at night. Text stays crisp.';
 
   @override
   String get rdAutoWarm => 'Switch to warm colors after sunset';
 
   @override
-  String get rdAutoWarmDesc => 'Warm light turns on by itself at 19:00 and off at 07:00, easing in and out over ten minutes.';
+  String get rdAutoWarmDesc =>
+      'Warm light turns on by itself at 19:00 and off at 07:00, easing in and out over ten minutes.';
 
   @override
   String get rdSpacing => 'Spacing';
@@ -1368,7 +1404,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rdSpread => 'Pages on screen';
 
   @override
-  String get rdSpreadDesc => 'Auto shows two facing pages, like an open book, on a wide landscape screen.';
+  String get rdSpreadDesc =>
+      'Auto shows two facing pages, like an open book, on a wide landscape screen.';
 
   @override
   String get rdSpreadAuto => 'Auto';
@@ -1394,22 +1431,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impFileUnreadable => 'Could not read the selected file.';
 
   @override
-  String get impNoReadableText => 'No readable text could be recovered from this file. If it is a scanned PDF, it contains images rather than text.';
+  String get impNoReadableText =>
+      'No readable text could be recovered from this file. If it is a scanned PDF, it contains images rather than text.';
 
   @override
-  String get impLittleText => 'Very little text was recovered — the file may be mostly images or unsupported layout.';
+  String get impLittleText =>
+      'Very little text was recovered — the file may be mostly images or unsupported layout.';
 
   @override
   String get impCancelled => 'Import cancelled.';
 
   @override
-  String get impPdfScannedNoOcr => 'This PDF is scanned images (no selectable text), and text recognition isn’t available on this device.';
+  String get impPdfScannedNoOcr =>
+      'This PDF is scanned images (no selectable text), and text recognition isn’t available on this device.';
 
   @override
-  String get impPdfPassword => 'This PDF is password-protected. Remove the password (for example by printing it to a new PDF) and import it again.';
+  String get impPdfPassword =>
+      'This PDF is password-protected. Remove the password (for example by printing it to a new PDF) and import it again.';
 
   @override
-  String get impPdfDamaged => 'This PDF could not be opened — the file looks damaged.';
+  String get impPdfDamaged =>
+      'This PDF could not be opened — the file looks damaged.';
 
   @override
   String get impPdfUnreadable => 'This PDF couldn’t be read.';
@@ -1418,15 +1460,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impPdfNoPages => 'This PDF has no pages.';
 
   @override
-  String get impPdfRecovered => 'The file is damaged; it was read in recovery mode.';
+  String get impPdfRecovered =>
+      'The file is damaged; it was read in recovery mode.';
 
   @override
   String impPdfOcrPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pages were read with text recognition; expect occasional misread words.',
-      one: '1 page was read with text recognition; expect occasional misread words.',
+      other:
+          '$count pages were read with text recognition; expect occasional misread words.',
+      one:
+          '1 page was read with text recognition; expect occasional misread words.',
     );
     return '$_temp0';
   }
@@ -1447,22 +1492,27 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pages are images; text recognition isn’t available on this device, so they were skipped.',
-      one: '1 page is an image; text recognition isn’t available on this device, so it was skipped.',
+      other:
+          '$count pages are images; text recognition isn’t available on this device, so they were skipped.',
+      one:
+          '1 page is an image; text recognition isn’t available on this device, so it was skipped.',
     );
     return '$_temp0';
   }
 
   @override
-  String get impPdfScannedNothingRecognized => 'This PDF is scanned images, and no text could be recognized in them.';
+  String get impPdfScannedNothingRecognized =>
+      'This PDF is scanned images, and no text could be recognized in them.';
 
   @override
   String impPdfGarbledPages(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pages use fonts without a text map; their text may be garbled or missing.',
-      one: '1 page uses a font without a text map; its text may be garbled or missing.',
+      other:
+          '$count pages use fonts without a text map; their text may be garbled or missing.',
+      one:
+          '1 page uses a font without a text map; its text may be garbled or missing.',
     );
     return '$_temp0';
   }
@@ -1479,34 +1529,41 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get impNotesMoved => 'Footnotes, margin notes and captions were moved to the end of their section.';
+  String get impNotesMoved =>
+      'Footnotes, margin notes and captions were moved to the end of their section.';
 
   @override
   String get impHtmlNoText => 'This page has no readable text.';
 
   @override
-  String get impEpubOpenFailed => 'This EPUB could not be opened. The file may be damaged or not actually an EPUB.';
+  String get impEpubOpenFailed =>
+      'This EPUB could not be opened. The file may be damaged or not actually an EPUB.';
 
   @override
-  String get impEpubUnreadable => 'This EPUB could not be read. It may be corrupt, empty, or use an unsupported structure.';
+  String get impEpubUnreadable =>
+      'This EPUB could not be read. It may be corrupt, empty, or use an unsupported structure.';
 
   @override
-  String get impEpubNoText => 'This EPUB has no readable text. It may contain only images.';
+  String get impEpubNoText =>
+      'This EPUB has no readable text. It may contain only images.';
 
   @override
   String get impEpubDrm => 'This EPUB is DRM-protected and cannot be imported.';
 
   @override
-  String get impEpubFixedLayout => 'This is a fixed-layout book whose text is stored in scattered pieces; some words or line breaks may be out of place.';
+  String get impEpubFixedLayout =>
+      'This is a fixed-layout book whose text is stored in scattered pieces; some words or line breaks may be out of place.';
 
   @override
   String get impDocxOpenFailed => 'This DOCX could not be opened.';
 
   @override
-  String get impNotDocx => 'This file is not a valid Word document (no document.xml).';
+  String get impNotDocx =>
+      'This file is not a valid Word document (no document.xml).';
 
   @override
-  String get impDocxDamaged => 'This Word document is damaged and could not be read.';
+  String get impDocxDamaged =>
+      'This Word document is damaged and could not be read.';
 
   @override
   String get impOdtOpenFailed => 'This document could not be opened.';
@@ -1515,13 +1572,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impOdtDamaged => 'This document is damaged and could not be read.';
 
   @override
-  String get impNotOdt => 'This file is not a valid OpenDocument text (no content.xml).';
+  String get impNotOdt =>
+      'This file is not a valid OpenDocument text (no content.xml).';
 
   @override
   String get impNotRtf => 'This file is not a valid RTF document.';
 
   @override
-  String get impNoTextInDocument => 'No readable text was found in this document.';
+  String get impNoTextInDocument =>
+      'No readable text was found in this document.';
 
   @override
   String get impNotFb2 => 'This file is not a FictionBook (FB2) document.';
@@ -1533,7 +1592,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impFb2ArchiveOpenFailed => 'This archive could not be opened.';
 
   @override
-  String get impNoFb2InArchive => 'This archive does not contain a FictionBook (FB2) book.';
+  String get impNoFb2InArchive =>
+      'This archive does not contain a FictionBook (FB2) book.';
 
   @override
   String get impFb2Damaged => 'This FB2 book is damaged and could not be read.';
@@ -1544,13 +1604,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get impKindleDrm => 'This Kindle book is DRM-protected and cannot be imported.';
+  String get impKindleDrm =>
+      'This Kindle book is DRM-protected and cannot be imported.';
 
   @override
-  String get impEbookDrm => 'This e-book is DRM-protected and cannot be imported.';
+  String get impEbookDrm =>
+      'This e-book is DRM-protected and cannot be imported.';
 
   @override
-  String get impKindleDamaged => 'This Kindle book is damaged and could not be read.';
+  String get impKindleDamaged =>
+      'This Kindle book is damaged and could not be read.';
 
   @override
   String get impNoTextInBook => 'No readable text was found in this book.';
@@ -1562,7 +1625,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get impNotKindle => 'This file is not a valid Kindle/Palm e-book.';
 
   @override
-  String get impMobiUnsupportedCompression => 'This MOBI uses an unsupported compression.';
+  String get impMobiUnsupportedCompression =>
+      'This MOBI uses an unsupported compression.';
 
   @override
   String get impReadingPages => 'Reading pages…';
@@ -1667,8 +1731,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pages may be garbled or missing. The rest of the book reads normally — you can still add it.',
-      one: '1 page may be garbled or missing. The rest of the book reads normally — you can still add it.',
+      other:
+          '$count pages may be garbled or missing. The rest of the book reads normally — you can still add it.',
+      one:
+          '1 page may be garbled or missing. The rest of the book reads normally — you can still add it.',
     );
     return '$_temp0';
   }
@@ -1711,7 +1777,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lib2EmptyTitle => 'Your shelf is waiting';
 
   @override
-  String get lib2EmptyBody => 'Bring in a book you love, then flash through it word by word, turn its pages, or listen along.';
+  String get lib2EmptyBody =>
+      'Bring in a book you love, then flash through it word by word, turn its pages, or listen along.';
 
   @override
   String get lib2AddFirstBook => 'Add your first book';
@@ -1811,7 +1878,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sh2StatsLast7 => 'Last 7 days';
 
   @override
-  String get stProTeaserBody => 'See where your reading time goes, compare your weeks and watch yourself improve.';
+  String get stProTeaserBody =>
+      'See where your reading time goes, compare your weeks and watch yourself improve.';
 
   @override
   String get stProTeaserCta => 'See with Pro';
@@ -1855,7 +1923,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sh2StatsEmptyTitle => 'Your reading story starts here';
 
   @override
-  String get sh2StatsEmptyBody => 'Open a book and read for a few minutes. Your ring, streak and pace fill in as you go.';
+  String get sh2StatsEmptyBody =>
+      'Open a book and read for a few minutes. Your ring, streak and pace fill in as you go.';
 
   @override
   String get sh2StatsEmptyChart => 'Your last two weeks will take shape here';
@@ -1864,16 +1933,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sh2StatsWhatYoullSee => 'What you\'ll see';
 
   @override
-  String get sh2StatsTrackTime => 'Every minute you spend reading, across all your books';
+  String get sh2StatsTrackTime =>
+      'Every minute you spend reading, across all your books';
 
   @override
-  String get sh2StatsTrackWords => 'How many words have passed before your eyes';
+  String get sh2StatsTrackWords =>
+      'How many words have passed before your eyes';
 
   @override
   String get sh2StatsTrackPace => 'Your average speed in words per minute';
 
   @override
-  String get sh2StatsTrackFinished => 'Books you have read to the very last page';
+  String get sh2StatsTrackFinished =>
+      'Books you have read to the very last page';
 
   @override
   String get sh2StatsDailyGoal => 'Daily goal';
@@ -1944,7 +2016,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rs2EmptyBookmarksTitle => 'No bookmarks yet';
 
   @override
-  String get rs2EmptyBookmarksBody => 'Tap the ribbon at the top of a page, or choose Bookmark after selecting text, to keep your place.';
+  String get rs2EmptyBookmarksBody =>
+      'Tap the ribbon at the top of a page, or choose Bookmark after selecting text, to keep your place.';
 
   @override
   String get rs2EmptyNotesTitle => 'Your notebook is empty';
@@ -1956,7 +2029,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rs2SearchEmptyTitle => 'Search the whole book';
 
   @override
-  String get rs2SearchEmptyBody => 'Matches appear in reading order, each in its own sentence.';
+  String get rs2SearchEmptyBody =>
+      'Matches appear in reading order, each in its own sentence.';
 
   @override
   String get rs2SearchNoneBody => 'Try a shorter word, or check the spelling.';
@@ -1997,13 +2071,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rc2ExitFullscreen => 'Exit full screen';
 
   @override
-  String get rc2FullscreenHintPage => 'Tap the middle of the page to show controls';
+  String get rc2FullscreenHintPage =>
+      'Tap the middle of the page to show controls';
 
   @override
   String get rc2FullscreenHintAny => 'Tap the screen to show controls';
 
   @override
-  String get rc2FullscreenHintGuide => 'Tap the highlighted line to show controls';
+  String get rc2FullscreenHintGuide =>
+      'Tap the highlighted line to show controls';
 
   @override
   String get rc2CloseBook => 'Close book';
@@ -2119,7 +2195,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ty3Indent => 'First-line indent';
 
   @override
-  String get ty3IndentDesc => 'Never after a heading or scene break, as in printed books.';
+  String get ty3IndentDesc =>
+      'Never after a heading or scene break, as in printed books.';
 
   @override
   String get ty3IndentNone => 'None';
@@ -2155,10 +2232,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ty3SampleTitle => 'The Lighthouse';
 
   @override
-  String get ty3SampleText1 => 'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room.';
+  String get ty3SampleText1 =>
+      'The lamp on the desk had burned low, but she kept reading. Each line pulled her a little further from the quiet room.';
 
   @override
-  String get ty3SampleText2 => 'Outside, the rain and the late hour had fallen away, and only the story remained, clear and close as a voice.';
+  String get ty3SampleText2 =>
+      'Outside, the rain and the late hour had fallen away, and only the story remained, clear and close as a voice.';
 
   @override
   String get ty3TypeGroup => 'Type';
@@ -2229,13 +2308,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lg3ReadoutTap => 'Tap to switch between pages, time left and percentage';
+  String get lg3ReadoutTap =>
+      'Tap to switch between pages, time left and percentage';
 
   @override
   String get lg3Readout => 'Bottom bar';
 
   @override
-  String get lg3ReadoutDesc => 'What the bar under the page shows. Tap it while reading to switch.';
+  String get lg3ReadoutDesc =>
+      'What the bar under the page shows. Tap it while reading to switch.';
 
   @override
   String get lg3ReadoutPages => 'Pages';
@@ -2298,7 +2379,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lg3AutoAdvance => 'Auto-advance';
 
   @override
-  String get lg3AutoAdvanceDesc => 'Walks the band down the page by itself. Tap the band to start or pause.';
+  String get lg3AutoAdvanceDesc =>
+      'Walks the band down the page by itself. Tap the band to start or pause.';
 
   @override
   String get lg3Speed => 'Speed';
@@ -2327,7 +2409,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lg3TapToMove => 'Tap to move';
 
   @override
-  String get lg3TapToMoveDesc => 'Tap above or below the band to move it a line. Off: taps turn pages as usual.';
+  String get lg3TapToMoveDesc =>
+      'Tap above or below the band to move it a line. Off: taps turn pages as usual.';
 
   @override
   String get lg3More => 'More options';
@@ -2386,19 +2469,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3HowYouRead => 'How you read';
 
   @override
-  String get pv3HowYouReadKeywords => 'reading mode read listen guided ka-chaow';
+  String get pv3HowYouReadKeywords =>
+      'reading mode read listen guided ka-chaow';
 
   @override
   String get pv3ModeReadBlurb => 'Turn real pages at your own pace.';
 
   @override
-  String get pv3ModeListenBlurb => 'The book is read aloud; each word lights up as it\'s spoken.';
+  String get pv3ModeListenBlurb =>
+      'The book is read aloud; each word lights up as it\'s spoken.';
 
   @override
-  String get pv3ModeGuidedBlurb => 'A soft highlight glides through the page at your speed.';
+  String get pv3ModeGuidedBlurb =>
+      'A soft highlight glides through the page at your speed.';
 
   @override
-  String get pv3ModeKaChaowBlurb => 'Words flash one at a time on a fixed point. Your eyes stay still.';
+  String get pv3ModeKaChaowBlurb =>
+      'Words flash one at a time on a fixed point. Your eyes stay still.';
 
   @override
   String pv3OptionsFor(String mode) {
@@ -2409,13 +2496,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3FlashDesc => 'One word at a time, or a whole sentence at once.';
 
   @override
-  String get pv3GuidedHighlightDesc => 'Follow the page word by word, or a sentence at a time.';
+  String get pv3GuidedHighlightDesc =>
+      'Follow the page word by word, or a sentence at a time.';
 
   @override
   String get pv3PagesLink => 'Page turns and text';
 
   @override
-  String get pv3PagesLinkDesc => 'Curl, slide or scroll; page colour, font and size.';
+  String get pv3PagesLinkDesc =>
+      'Curl, slide or scroll; page colour, font and size.';
 
   @override
   String get pv3GroupSpeed => 'Speed';
@@ -2424,22 +2513,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3Speed => 'Speed';
 
   @override
-  String get pv3FocusCaption => 'The red letter stays put; every word lines up on it.';
+  String get pv3FocusCaption =>
+      'The red letter stays put; every word lines up on it.';
 
   @override
   String get pv3TurnKeywords => 'curl slide fade scroll page turn';
 
   @override
-  String get pv3TurnCurlBlurb => 'The page curls under your finger, like paper.';
+  String get pv3TurnCurlBlurb =>
+      'The page curls under your finger, like paper.';
 
   @override
   String get pv3TurnSlideBlurb => 'Pages glide sideways, side by side.';
 
   @override
-  String get pv3TurnFadeBlurb => 'One page softly dissolves into the next. The calmest.';
+  String get pv3TurnFadeBlurb =>
+      'One page softly dissolves into the next. The calmest.';
 
   @override
-  String get pv3TurnScrollBlurb => 'One long page you scroll, no turning at all.';
+  String get pv3TurnScrollBlurb =>
+      'One long page you scroll, no turning at all.';
 
   @override
   String get pv3GroupPauses => 'Pauses at punctuation';
@@ -2528,7 +2621,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3DemoTurnTitle => 'Turn a page';
 
   @override
-  String get pv3DemoTurnHint => 'Swipe the page from its right edge, or tap it.';
+  String get pv3DemoTurnHint =>
+      'Swipe the page from its right edge, or tap it.';
 
   @override
   String get pv3DemoSwipeTip => 'Swipe left to turn';
@@ -2545,7 +2639,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3DemoSpeedTitle => 'Find your speed';
 
   @override
-  String get pv3DemoSpeedHint => 'Tap to play or pause, then drag the speed until it feels easy.';
+  String get pv3DemoSpeedHint =>
+      'Tap to play or pause, then drag the speed until it feels easy.';
 
   @override
   String pv3UseSpeed(int wpm) {
@@ -2562,10 +2657,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3DemoFocusTitle => 'Move the focus point';
 
   @override
-  String get pv3DemoFocusHint => 'Drag sideways to move the red letter. Tap for another word.';
+  String get pv3DemoFocusHint =>
+      'Drag sideways to move the red letter. Tap for another word.';
 
   @override
-  String get pv3DemoFocusTip => 'Most readers like it about a third of the way in.';
+  String get pv3DemoFocusTip =>
+      'Most readers like it about a third of the way in.';
 
   @override
   String pv3FocusReadout(String percent, String letter) {
@@ -2579,7 +2676,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3DemoPacingTitle => 'Hear the rhythm';
 
   @override
-  String get pv3DemoPacingHint => 'Each bar is how long a word stays on screen. Compare with an even beat.';
+  String get pv3DemoPacingHint =>
+      'Each bar is how long a word stays on screen. Compare with an even beat.';
 
   @override
   String get pv3WithPauses => 'With pauses';
@@ -2588,25 +2686,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pv3EvenBeat => 'Even beat';
 
   @override
-  String get pv3SampleText3 => 'Somewhere below, a door closed and footsteps faded down the stairs. She turned the page and the lighthouse came back into view.';
+  String get pv3SampleText3 =>
+      'Somewhere below, a door closed and footsteps faded down the stairs. She turned the page and the lighthouse came back into view.';
 
   @override
-  String get pv3RsvpSample => 'Reading one word at a time keeps your eyes still, so the story can move.';
+  String get pv3RsvpSample =>
+      'Reading one word at a time keeps your eyes still, so the story can move.';
 
   @override
-  String get pv3PacingSample => 'At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.';
+  String get pv3PacingSample =>
+      'At dawn, Captain Elena Ruiz sailed 1,200 extraordinary miles north. The sea was calm.';
 
   @override
-  String get pv3FocusWords => 'recognition the lighthouse a remarkable read extraordinarily calm';
+  String get pv3FocusWords =>
+      'recognition the lighthouse a remarkable read extraordinarily calm';
 
   @override
-  String get pv3BionicSample => 'The quiet room fell away and only the story remained.';
+  String get pv3BionicSample =>
+      'The quiet room fell away and only the story remained.';
 
   @override
   String get fx4LicensesTitle => 'Licenses';
 
   @override
-  String get fx4LicensesIntro => 'Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.';
+  String get fx4LicensesIntro =>
+      'Ka-Chaow Reader is built on open-source software and set in open typefaces. Thank you to everyone who made them.';
 
   @override
   String fx4LicensesVersion(String version) {
@@ -2684,13 +2788,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fx4LicensesFontSpecimen => 'The quick brown fox jumps over the lazy dog.';
+  String get fx4LicensesFontSpecimen =>
+      'The quick brown fox jumps over the lazy dog.';
 
   @override
   String get fx4Hyphenation => 'Hyphenation';
 
   @override
-  String get fx4HyphenationDesc => 'Breaks long words at line ends so spacing stays even. On automatically with justified text.';
+  String get fx4HyphenationDesc =>
+      'Breaks long words at line ends so spacing stays even. On automatically with justified text.';
 
   @override
   String rx4ModeButton(String mode) {
@@ -2698,16 +2804,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get rx4ModeGuidedDesc => 'The page lights up word by word at your pace';
+  String get rx4ModeGuidedDesc =>
+      'The page lights up word by word at your pace';
 
   @override
-  String get rx4ModeKaChaowDesc => 'One word or one sentence at a time, at speed';
+  String get rx4ModeKaChaowDesc =>
+      'One word or one sentence at a time, at speed';
 
   @override
   String get rx4MenuFullscreenDesc => 'Just the page, nothing else on screen';
 
   @override
-  String get rx4MenuFullscreenExitDesc => 'Bring back the status bar and controls';
+  String get rx4MenuFullscreenExitDesc =>
+      'Bring back the status bar and controls';
 
   @override
   String get rx4ShowControls => 'Show controls';
@@ -2771,10 +2880,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gl4BodyStreak7 => 'A full week of reading, every single day. That\'s a habit taking root.';
+  String get gl4BodyStreak7 =>
+      'A full week of reading, every single day. That\'s a habit taking root.';
 
   @override
-  String get gl4BodyStreak30 => 'Thirty days without a gap. Reading is part of your days now.';
+  String get gl4BodyStreak30 =>
+      'Thirty days without a gap. Reading is part of your days now.';
 
   @override
   String get gl4BodyStreak100 => 'One hundred days in a row. Truly remarkable.';
@@ -2813,7 +2924,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gl4PickerUnit => 'min/day';
 
   @override
-  String get gl4PickerHint => 'Small and steady beats big and rare. Most readers start with 15 to 30 minutes.';
+  String get gl4PickerHint =>
+      'Small and steady beats big and rare. Most readers start with 15 to 30 minutes.';
 
   @override
   String get gl4SaveGoal => 'Save goal';
@@ -2861,7 +2973,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gl4NotifChannel => 'Reading goals';
 
   @override
-  String get gl4NotifChannelDesc => 'When you reach your daily goal, a streak milestone or the end of a book';
+  String get gl4NotifChannelDesc =>
+      'When you reach your daily goal, a streak milestone or the end of a book';
 
   @override
   String get gl4CardMinToday => 'min today';
@@ -2884,7 +2997,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gl4HistoryTitle => 'Milestones';
 
   @override
-  String get gl4HistoryEmpty => 'Reach your daily goal and it will be kept here, along with streaks and finished books.';
+  String get gl4HistoryEmpty =>
+      'Reach your daily goal and it will be kept here, along with streaks and finished books.';
 
   @override
   String gl4HistoryGoal(int minutes) {
@@ -2982,7 +3096,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4WelcomeTitle => 'Read the way your mind wants to';
 
   @override
-  String get ob4WelcomeBody => 'Four ways to read any book: turn real pages, listen, follow a guide, or let Ka-Chaow flash it one word at a time.';
+  String get ob4WelcomeBody =>
+      'Four ways to read any book: turn real pages, listen, follow a guide, or let Ka-Chaow flash it one word at a time.';
 
   @override
   String get ob4WelcomeCta => 'Show me';
@@ -3020,16 +3135,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4KaChaowTitle => 'Ka-Chaow: one word at a time';
 
   @override
-  String get ob4KaChaowBody => 'Words come to where your eyes already are, each one centred on its red letter. No eye travel, so you read faster without trying. Tap to pause.';
+  String get ob4KaChaowBody =>
+      'Words come to where your eyes already are, each one centred on its red letter. No eye travel, so you read faster without trying. Tap to pause.';
 
   @override
   String get ob4ReadTitle => 'Read: turn real pages';
 
   @override
-  String get ob4ReadStageLabel => 'Practice page. Swipe or tap the sides to turn, hold to highlight, tap the middle for controls.';
+  String get ob4ReadStageLabel =>
+      'Practice page. Swipe or tap the sides to turn, hold to highlight, tap the middle for controls.';
 
   @override
-  String get ob4TaskSwipe => 'Swipe the page to the left to turn it. The paper follows your finger.';
+  String get ob4TaskSwipe =>
+      'Swipe the page to the left to turn it. The paper follows your finger.';
 
   @override
   String get ob4TaskTapRight => 'Tap the right side of the page to go forward.';
@@ -3041,13 +3159,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4TaskHold => 'Touch and hold a line to highlight it.';
 
   @override
-  String get ob4TaskTapMiddle => 'Tap the middle of the page to show the controls.';
+  String get ob4TaskTapMiddle =>
+      'Tap the middle of the page to show the controls.';
 
   @override
   String get ob4TaskNice => 'Nice!';
 
   @override
-  String get ob4TaskAllDone => 'You know every gesture. The same ones work in every book.';
+  String get ob4TaskAllDone =>
+      'You know every gesture. The same ones work in every book.';
 
   @override
   String get ob4ChipSwipe => 'Swipe';
@@ -3077,7 +3197,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4ListenTitle => 'Listen: any book, read aloud';
 
   @override
-  String get ob4ListenBody => 'A natural voice reads to you while each word lights up, so you can follow along or close your eyes.';
+  String get ob4ListenBody =>
+      'A natural voice reads to you while each word lights up, so you can follow along or close your eyes.';
 
   @override
   String get ob4ListenPlay => 'Hear it';
@@ -3098,7 +3219,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4GuidedTitle => 'Guided: a pace-setter on the page';
 
   @override
-  String get ob4GuidedBody => 'A soft highlight moves through the page at your speed. It keeps your place and gently pulls you forward.';
+  String get ob4GuidedBody =>
+      'A soft highlight moves through the page at your speed. It keeps your place and gently pulls you forward.';
 
   @override
   String get ob4GuidedWord => 'Word by word';
@@ -3113,7 +3235,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4RhythmTitle => 'Your reading rhythm';
 
   @override
-  String get ob4RhythmBody => 'A small daily goal builds a lasting habit. You can change both any time.';
+  String get ob4RhythmBody =>
+      'A small daily goal builds a lasting habit. You can change both any time.';
 
   @override
   String get ob4GoalLabel => 'Daily goal';
@@ -3137,7 +3260,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4LookTitle => 'Your look';
 
   @override
-  String get ob4LookBody => 'Pick an identity for the app and a paper for your books.';
+  String get ob4LookBody =>
+      'Pick an identity for the app and a paper for your books.';
 
   @override
   String get ob4ThemeLabel => 'App theme';
@@ -3155,13 +3279,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4PageLabel => 'Page';
 
   @override
-  String get ob4LookFootnote => 'Fonts, spacing and more live in Settings → Pages. Pro adds more pages and all 10 fonts.';
+  String get ob4LookFootnote =>
+      'Fonts, spacing and more live in Settings → Pages. Pro adds more pages and all 10 fonts.';
 
   @override
   String get ob4SpeedTitle => 'How fast do you read?';
 
   @override
-  String get ob4SpeedBody => 'Read a short passage at your normal pace and tap Done at the end. We\'ll set Ka-Chaow\'s starting speed from it.';
+  String get ob4SpeedBody =>
+      'Read a short passage at your normal pace and tap Done at the end. We\'ll set Ka-Chaow\'s starting speed from it.';
 
   @override
   String get ob4SpeedReading => 'Read at your normal pace, then tap Done.';
@@ -3170,7 +3296,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4SpeedHidden => 'The passage appears when you start.';
 
   @override
-  String get ob4SpeedTooFast => 'That was very quick. Did you read it all? Try once more at your usual pace.';
+  String get ob4SpeedTooFast =>
+      'That was very quick. Did you read it all? Try once more at your usual pace.';
 
   @override
   String get ob4SpeedStart => 'Start reading';
@@ -3200,7 +3327,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ob4CalibrationText => 'The lighthouse keeper climbed the spiral stairs every evening at the same hour. He counted the steps out of habit, not because he needed to, and paused at the small window halfway up to look at the sea. Some nights it was calm and silver; some nights it threw itself against the rocks as if it had somewhere urgent to be. At the top he wound the clockwork, trimmed the wick and lit the great lamp. Then he sat with a book until morning, reading a few pages at a time and looking up, now and then, to make sure the light was still turning.';
+  String get ob4CalibrationText =>
+      'The lighthouse keeper climbed the spiral stairs every evening at the same hour. He counted the steps out of habit, not because he needed to, and paused at the small window halfway up to look at the sea. Some nights it was calm and silver; some nights it threw itself against the rocks as if it had somewhere urgent to be. At the top he wound the clockwork, trimmed the wick and lit the great lamp. Then he sat with a book until morning, reading a few pages at a time and looking up, now and then, to make sure the light was still turning.';
 
   @override
   String get ob4ReminderTitle => 'A gentle daily nudge?';
@@ -3214,7 +3342,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4ReminderCta => 'Remind me';
 
   @override
-  String get ob4ReminderDenied => 'Notifications are off for Ka-Chaow. You can allow them in your device settings.';
+  String get ob4ReminderDenied =>
+      'Notifications are off for Ka-Chaow. You can allow them in your device settings.';
 
   @override
   String get ob4ReminderNoteTitle => 'Time to read';
@@ -3231,7 +3360,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4ReminderSheetLine => 'Once a day, toward your goal';
 
   @override
-  String get ob4ReminderSheetFoot => 'Pick a time. Ka-Chaow never sends anything else.';
+  String get ob4ReminderSheetFoot =>
+      'Pick a time. Ka-Chaow never sends anything else.';
 
   @override
   String get ob4AlmostEyebrow => 'Almost there';
@@ -3240,7 +3370,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4BookTitle => 'Your first book';
 
   @override
-  String get ob4BookBody => 'Bring your own, or start with a short sampler of five classic fables.';
+  String get ob4BookBody =>
+      'Bring your own, or start with a short sampler of five classic fables.';
 
   @override
   String get ob4BookSample => 'Try the sample book';
@@ -3269,13 +3400,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4SampleTitle => 'Five Fables from Aesop';
 
   @override
-  String get ob4SampleFailed => 'The sample couldn\'t be added. Try importing a book instead.';
+  String get ob4SampleFailed =>
+      'The sample couldn\'t be added. Try importing a book instead.';
 
   @override
   String get ob4OfferTitle => 'New: a one-minute tour';
 
   @override
-  String get ob4OfferBody => 'See the four ways to read and every page gesture, hands-on.';
+  String get ob4OfferBody =>
+      'See the four ways to read and every page gesture, hands-on.';
 
   @override
   String get ob4OfferCta => 'Take the tour';
@@ -3296,37 +3429,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4PaywallHeadline => 'Read more. Enjoy every listen.';
 
   @override
-  String get ob4PaywallSub => 'Pro adds a monthly taste of Studio Voices, exports, your whole reading story and every font. Reading and every downloadable voice stay free.';
+  String get ob4PaywallSub =>
+      'Pro adds a monthly taste of Studio Voices, exports, your whole reading story and every font. Reading and every downloadable voice stay free.';
 
   @override
   String get ob4WhatYouGet => 'What you get';
 
   @override
-  String get ob4FreeStaysFree => 'Reading stays free: all four modes, Ka-Chaow speed reading included, plus imports, highlights and every downloadable voice.';
+  String get ob4FreeStaysFree =>
+      'Reading stays free: all four modes, Ka-Chaow speed reading included, plus imports, highlights and every downloadable voice.';
 
   @override
   String get ob4BenefitElevenLabs => 'Studio Voices';
 
   @override
-  String get ob4BenefitElevenLabsBody => 'Listen to any book in voices that sound truly human. Pro includes a monthly preview, and Ultra brings hours of listening every month.';
+  String get ob4BenefitElevenLabsBody =>
+      'Listen to any book in voices that sound truly human. Pro includes a monthly preview, and Ultra brings hours of listening every month.';
 
   @override
   String get ob4BenefitExport => 'Export highlights';
 
   @override
-  String get ob4BenefitExportBody => 'Save highlights and notes as Markdown, or send them to your favourite notes app.';
+  String get ob4BenefitExportBody =>
+      'Save highlights and notes as Markdown, or send them to your favourite notes app.';
 
   @override
   String get ob4BenefitStats => 'Your whole reading story';
 
   @override
-  String get ob4BenefitStatsBody => 'See where your reading time goes, compare your weeks and watch yourself improve. Today, the last 7 days and your streak are always free.';
+  String get ob4BenefitStatsBody =>
+      'See where your reading time goes, compare your weeks and watch yourself improve. Today, the last 7 days and your streak are always free.';
 
   @override
   String get ob4BenefitType => 'All 10 fonts and page colours';
 
   @override
-  String get ob4BenefitTypeBody => '4 fonts are free, including OpenDyslexic and Atkinson. Pro adds 6 more, plus the Ivory, Calm and Gray pages.';
+  String get ob4BenefitTypeBody =>
+      '4 fonts are free, including OpenDyslexic and Atkinson. Pro adds 6 more, plus the Ivory, Calm and Gray pages.';
 
   @override
   String get ob4BenefitCollections => 'Unlimited collections';
@@ -3337,7 +3476,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ob4HeadlineElevenLabs => 'Hear every book in a voice that sounds human';
+  String get ob4HeadlineElevenLabs =>
+      'Hear every book in a voice that sounds human';
 
   @override
   String get ob4HeadlineExport => 'Take your highlights anywhere';
@@ -3378,7 +3518,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4MonthlyLine => 'Cancel any time.';
 
   @override
-  String get ob4LifetimeLine => 'Pay once and keep every on-device Pro feature for good.';
+  String get ob4LifetimeLine =>
+      'Pay once and keep every on-device Pro feature for good.';
 
   @override
   String ob4Save(int percent) {
@@ -3413,7 +3554,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String ob4TermsIntro(String introPrice, int days, String price, String period, String store) {
+  String ob4TermsIntro(
+    String introPrice,
+    int days,
+    String price,
+    String period,
+    String store,
+  ) {
     return '$introPrice for the first $days days, then $price $period. Your subscription renews automatically until you cancel. To avoid the next charge, cancel in $store at least 24 hours before it renews.';
   }
 
@@ -3449,7 +3596,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4RestoreDone => 'Pro restored. Welcome back!';
 
   @override
-  String get ob4RestoreNothing => 'No previous Pro purchase was found for this account.';
+  String get ob4RestoreNothing =>
+      'No previous Pro purchase was found for this account.';
 
   @override
   String get ob4RestoreFailed => 'Restoring didn\'t work. Please try again.';
@@ -3476,10 +3624,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4StoreUnavailableTitle => 'The store isn\'t available here';
 
   @override
-  String get ob4StoreUnavailableBody => 'Purchases can\'t be made on this device right now. Everything in the free app keeps working.';
+  String get ob4StoreUnavailableBody =>
+      'Purchases can\'t be made on this device right now. Everything in the free app keeps working.';
 
   @override
-  String get ob4StoreUnavailableShort => 'The store isn\'t available on this device.';
+  String get ob4StoreUnavailableShort =>
+      'The store isn\'t available on this device.';
 
   @override
   String get ob4StoreErrorTitle => 'Couldn\'t reach the store';
@@ -3488,22 +3638,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4StoreErrorBody => 'Check your connection and try again.';
 
   @override
-  String get ob4StoreEmptyBody => 'No plans are available right now. Please try again in a moment.';
+  String get ob4StoreEmptyBody =>
+      'No plans are available right now. Please try again in a moment.';
 
   @override
-  String get ob4PurchasePending => 'Your purchase is waiting for approval. Pro unlocks as soon as it\'s approved.';
+  String get ob4PurchasePending =>
+      'Your purchase is waiting for approval. Pro unlocks as soon as it\'s approved.';
 
   @override
   String get ob4PurchaseOwned => 'You already own Pro. Restoring it…';
 
   @override
-  String get ob4PurchaseNotAllowed => 'Purchases are turned off on this device.';
+  String get ob4PurchaseNotAllowed =>
+      'Purchases are turned off on this device.';
 
   @override
-  String get ob4PurchaseNetwork => 'No connection to the store. Check your internet and try again.';
+  String get ob4PurchaseNetwork =>
+      'No connection to the store. Check your internet and try again.';
 
   @override
-  String get ob4PurchaseFailed => 'The purchase didn\'t go through. You haven\'t been charged.';
+  String get ob4PurchaseFailed =>
+      'The purchase didn\'t go through. You haven\'t been charged.';
 
   @override
   String get ob4WelcomePro => 'Welcome to Pro';
@@ -3512,13 +3667,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ob4AlreadyPro => 'You\'re Pro';
 
   @override
-  String get ob4WelcomeProBody => 'Every Pro feature is now yours. Thank you for supporting Ka-Chaow.';
+  String get ob4WelcomeProBody =>
+      'Every Pro feature is now yours. Thank you for supporting Ka-Chaow.';
 
   @override
   String get ob4ProCardTitle => 'Ka-Chaow Pro';
 
   @override
-  String get ob4ProCardBody => 'Try Studio Voices, export your highlights and see your whole reading story.';
+  String get ob4ProCardBody =>
+      'Try Studio Voices, export your highlights and see your whole reading story.';
 
   @override
   String get ob4ProCardCta => 'Try Pro';
@@ -3655,7 +3812,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get au4SleepLockScreenHint => 'You can also adjust it from the lock screen.';
+  String get au4SleepLockScreenHint =>
+      'You can also adjust it from the lock screen.';
 
   @override
   String get vo4TierSystem => 'Device voices';
@@ -3667,19 +3825,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4TierNeural => 'Neural voices';
 
   @override
-  String get vo4TierNeuralDesc => 'Natural on-device voices. Download once, then they work offline.';
+  String get vo4TierNeuralDesc =>
+      'Natural on-device voices. Download once, then they work offline.';
 
   @override
   String get vo4TierAdvanced => 'Advanced voices';
 
   @override
-  String get vo4TierAdvancedDesc => 'Larger on-device models with richer, more expressive reading. Offline and private.';
+  String get vo4TierAdvancedDesc =>
+      'Larger on-device models with richer, more expressive reading. Offline and private.';
 
   @override
   String get vo4TierCloud => 'Studio Voices';
 
   @override
-  String get vo4TierCloudDesc => 'Voices that read like a professional narrator. Pro includes a monthly preview and Ultra a large monthly allowance. They need an internet connection.';
+  String get vo4TierCloudDesc =>
+      'Voices that read like a professional narrator. Pro includes a monthly preview and Ultra a large monthly allowance. They need an internet connection.';
 
   @override
   String get vo4BadgePro => 'PRO';
@@ -3702,10 +3863,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4BetterVoicesTitle => 'Get better device voices';
 
   @override
-  String get vo4BetterVoicesIos => 'Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.';
+  String get vo4BetterVoicesIos =>
+      'Enhanced and Premium voices are free from Apple. In Settings, go to Accessibility › Spoken Content › Voices, pick a language and download one. It appears here automatically.';
 
   @override
-  String get vo4BetterVoicesAndroid => 'More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).';
+  String get vo4BetterVoicesAndroid =>
+      'More natural voices can be installed in your device’s text-to-speech settings (Google › Install voice data).';
 
   @override
   String get vo4OpenSettings => 'Open Settings';
@@ -3714,16 +3877,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4PersonalVoiceTitle => 'Your Personal Voice';
 
   @override
-  String get vo4PersonalVoiceDesc => 'Let Ka-Chaow read in the voice you created on this device.';
+  String get vo4PersonalVoiceDesc =>
+      'Let Ka-Chaow read in the voice you created on this device.';
 
   @override
   String get vo4PersonalVoiceAllow => 'Allow';
 
   @override
-  String get vo4PersonalVoiceDenied => 'Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.';
+  String get vo4PersonalVoiceDenied =>
+      'Access is off. Turn on “Allow Apps to Request to Use” in Settings › Accessibility › Personal Voice.';
 
   @override
-  String get vo4PersonalVoiceNone => 'Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.';
+  String get vo4PersonalVoiceNone =>
+      'Allowed. Create a Personal Voice in Settings › Accessibility › Personal Voice and it will appear here.';
 
   @override
   String vo4ModelLanguages(String languages, int size) {
@@ -3762,7 +3928,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4DeleteModelTitle => 'Delete this model?';
 
   @override
-  String get vo4DeleteModelMessage => 'Its voices will stop working until you download it again.';
+  String get vo4DeleteModelMessage =>
+      'Its voices will stop working until you download it again.';
 
   @override
   String get vo4DownloadFirst => 'Download the model to use this voice';
@@ -3789,7 +3956,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4CloudGetPro => 'Get Pro';
 
   @override
-  String get vo4ErrNotPro => 'Studio Voices come with Ka-Chaow Pro. Until then, narration uses the device voice.';
+  String get vo4ErrNotPro =>
+      'Studio Voices come with Ka-Chaow Pro. Until then, narration uses the device voice.';
 
   @override
   String vo4ErrQuotaReset(String date) {
@@ -3797,22 +3965,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vo4ErrUnavailable => 'Studio Voices can’t be used on this device right now. Narration continues with the device voice.';
+  String get vo4ErrUnavailable =>
+      'Studio Voices can’t be used on this device right now. Narration continues with the device voice.';
 
   @override
   String get vo4CloudVoicesLoading => 'Loading voices…';
 
   @override
-  String get vo4CloudNoVoices => 'Studio Voices aren’t available right now. Please try again a little later.';
+  String get vo4CloudNoVoices =>
+      'Studio Voices aren’t available right now. Please try again a little later.';
 
   @override
   String get vo4CloudPausedTitle => 'Studio Voices are taking a short break';
 
   @override
-  String get vo4CloudPausedBody => 'They’ll be back shortly. Meanwhile, you can listen with any other voice on this page.';
+  String get vo4CloudPausedBody =>
+      'They’ll be back shortly. Meanwhile, you can listen with any other voice on this page.';
 
   @override
-  String get vo4CloudPrivacy => 'With a Studio Voice, the sentences being read are sent to our server and to our voice partner, which turns them into audio. Nothing else from your library is shared.';
+  String get vo4CloudPrivacy =>
+      'With a Studio Voice, the sentences being read are sent to our server and to our voice partner, which turns them into audio. Nothing else from your library is shared.';
 
   @override
   String get vo4CloudRetry => 'Try again';
@@ -3826,19 +3998,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vo4ErrQuota => 'You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews.';
+  String get vo4ErrQuota =>
+      'You’ve used this month’s Studio Voices allowance. Narration continues with the device voice until it renews.';
 
   @override
-  String get vo4ErrRateLimited => 'Studio Voices are busy right now. Narration continues with the device voice and tries again shortly.';
+  String get vo4ErrRateLimited =>
+      'Studio Voices are busy right now. Narration continues with the device voice and tries again shortly.';
 
   @override
-  String get vo4ErrVoiceMissing => 'This voice isn’t offered anymore. Please pick another one.';
+  String get vo4ErrVoiceMissing =>
+      'This voice isn’t offered anymore. Please pick another one.';
 
   @override
-  String get vo4ErrOffline => 'You’re offline. Narration uses the device voice until you reconnect.';
+  String get vo4ErrOffline =>
+      'You’re offline. Narration uses the device voice until you reconnect.';
 
   @override
-  String get vo4ErrServer => 'Something went wrong with Studio Voices. Narration continues with the device voice for now.';
+  String get vo4ErrServer =>
+      'Something went wrong with Studio Voices. Narration continues with the device voice for now.';
 
   @override
   String get vo4FallbackNote => 'Narrating with the device voice';
@@ -3861,7 +4038,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dupExactBody => 'This is the exact same file you imported before.';
 
   @override
-  String get dupSimilarBody => 'A book with the same title and length is already in your library — most likely another copy or edition of it.';
+  String get dupSimilarBody =>
+      'A book with the same title and length is already in your library — most likely another copy or edition of it.';
 
   @override
   String get dupInLibrary => 'In your library';
@@ -3894,10 +4072,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dupReplace => 'Replace';
 
   @override
-  String get dupReplaceSubExact => 'Import the file again; keep your place, bookmarks and highlights';
+  String get dupReplaceSubExact =>
+      'Import the file again; keep your place, bookmarks and highlights';
 
   @override
-  String get dupReplaceSubSimilar => 'Use the new file instead; keep your place, bookmarks and highlights';
+  String get dupReplaceSubSimilar =>
+      'Use the new file instead; keep your place, bookmarks and highlights';
 
   @override
   String get dupKeepBoth => 'Keep both';
@@ -4058,7 +4238,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get figureClose => 'Close';
 
   @override
-  String get vinfraDownloadDamaged => 'The download arrived damaged, so we removed it. Please try again.';
+  String get vinfraDownloadDamaged =>
+      'The download arrived damaged, so we removed it. Please try again.';
 
   @override
   String get vinfraSpeedChecking => 'Checking this device…';
@@ -4072,13 +4253,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vinfraSpeedGreat => 'Runs great on this device';
 
   @override
-  String get vinfraSpeedGreatBody => 'Reads smoothly with room to spare, even at faster speeds.';
+  String get vinfraSpeedGreatBody =>
+      'Reads smoothly with room to spare, even at faster speeds.';
 
   @override
   String get vinfraSpeedOk => 'Runs well on this device';
 
   @override
-  String get vinfraSpeedOkBody => 'Keeps up at a normal pace. At very fast speeds you may hear short pauses.';
+  String get vinfraSpeedOkBody =>
+      'Keeps up at a normal pace. At very fast speeds you may hear short pauses.';
 
   @override
   String get vinfraSpeedTooSlow => 'Too slow for this device';
@@ -4105,7 +4288,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vinfraSpeedFailed => 'Couldn’t check this device';
 
   @override
-  String get vinfraSpeedFailedBody => 'Something got in the way. Try again in a moment.';
+  String get vinfraSpeedFailedBody =>
+      'Something got in the way. Try again in a moment.';
 
   @override
   String get vinfraSpeedCheckAction => 'Check speed';
@@ -4117,7 +4301,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vinfraKokoroHeadsUp => 'Needs a fast device';
 
   @override
-  String get vinfraKokoroHeadsUpBody => 'Kokoro is demanding and runs slowly on many phones. We’ll check yours as soon as it downloads.';
+  String get vinfraKokoroHeadsUpBody =>
+      'Kokoro is demanding and runs slowly on many phones. We’ll check yours as soon as it downloads.';
 
   @override
   String get hxShareText => 'Share as text';
@@ -4145,7 +4330,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get hxObsidianLost => 'That folder can\'t be reached anymore. Choose it again.';
+  String get hxObsidianLost =>
+      'That folder can\'t be reached anymore. Choose it again.';
 
   @override
   String get hxObsidianFailed => 'The note couldn\'t be saved. Try again.';
@@ -4168,19 +4354,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hxReadwiseUpToDate => 'Readwise already has all of these';
 
   @override
-  String get hxReadwiseNotConnected => 'Connect Readwise first to send highlights';
+  String get hxReadwiseNotConnected =>
+      'Connect Readwise first to send highlights';
 
   @override
-  String get hxReadwiseBadToken => 'Readwise didn\'t accept your token. Check it in Settings.';
+  String get hxReadwiseBadToken =>
+      'Readwise didn\'t accept your token. Check it in Settings.';
 
   @override
-  String get hxReadwiseRateLimited => 'Readwise is busy right now. Try again in a minute.';
+  String get hxReadwiseRateLimited =>
+      'Readwise is busy right now. Try again in a minute.';
 
   @override
   String get hxOffline => 'No connection. Try again when you\'re online.';
 
   @override
-  String get hxReadwiseServer => 'Readwise couldn\'t take the highlights just now. Try again later.';
+  String get hxReadwiseServer =>
+      'Readwise couldn\'t take the highlights just now. Try again later.';
 
   @override
   String get hxConnect => 'Connect';
@@ -4195,7 +4385,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hxSettingsTitle => 'Highlights export';
 
   @override
-  String get hxSettingsIntro => 'Send your highlights and notes to the apps you keep them in.';
+  String get hxSettingsIntro =>
+      'Send your highlights and notes to the apps you keep them in.';
 
   @override
   String get hxReadwiseStatus => 'Account';
@@ -4216,7 +4407,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hxReadwiseGetToken => 'Get your token';
 
   @override
-  String get hxReadwiseHelp => 'Your token is on readwise.io/access_token. It\'s kept in this device\'s keychain, and each highlight is sent only once unless you change it.';
+  String get hxReadwiseHelp =>
+      'Your token is on readwise.io/access_token. It\'s kept in this device\'s keychain, and each highlight is sent only once unless you change it.';
 
   @override
   String get hxReadwiseVerifying => 'Checking your token…';
@@ -4225,10 +4417,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hxReadwiseTokenSaved => 'Readwise connected';
 
   @override
-  String get hxReadwiseTokenInvalid => 'That token didn\'t work. Copy it again from Readwise.';
+  String get hxReadwiseTokenInvalid =>
+      'That token didn\'t work. Copy it again from Readwise.';
 
   @override
-  String get hxReadwiseSaveFailed => 'The token couldn\'t be saved on this device.';
+  String get hxReadwiseSaveFailed =>
+      'The token couldn\'t be saved on this device.';
 
   @override
   String get hxReadwiseDisconnect => 'Disconnect';
@@ -4252,10 +4446,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hxObsidianForget => 'Forget folder';
 
   @override
-  String get hxObsidianHelp => 'Pick your vault or a folder inside it. Each book becomes one note, updated every time you export it.';
+  String get hxObsidianHelp =>
+      'Pick your vault or a folder inside it. Each book becomes one note, updated every time you export it.';
 
   @override
-  String get hxObsidianUnsupported => 'On this device the note is shared as a Markdown file. Save it into your vault from the share sheet.';
+  String get hxObsidianUnsupported =>
+      'On this device the note is shared as a Markdown file. Save it into your vault from the share sheet.';
 
   @override
   String get hxObsidianShareFallback => 'Share sheet';
@@ -4290,7 +4486,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get webErrOffline => 'Couldn’t reach the page. Check your connection and try again.';
+  String get webErrOffline =>
+      'Couldn’t reach the page. Check your connection and try again.';
 
   @override
   String get webErrNotFound => 'That page doesn’t exist anymore.';
@@ -4299,22 +4496,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webErrBlocked => 'This site doesn’t let apps read its pages.';
 
   @override
-  String get webErrServer => 'The site is having trouble right now. Try again in a little while.';
+  String get webErrServer =>
+      'The site is having trouble right now. Try again in a little while.';
 
   @override
   String get webErrTooLarge => 'This page is too large to add.';
 
   @override
-  String get webErrUnsupported => 'This link isn’t an article or a book Ka-Chaow can open.';
+  String get webErrUnsupported =>
+      'This link isn’t an article or a book Ka-Chaow can open.';
 
   @override
   String get webErrNotArticle => 'Couldn’t find an article on this page.';
 
   @override
-  String get webErrPaywall => 'This article looks like it’s for subscribers only, so there wasn’t enough text to add.';
+  String get webErrPaywall =>
+      'This article looks like it’s for subscribers only, so there wasn’t enough text to add.';
 
   @override
-  String get webErrJavascript => 'This page builds its text inside the browser, so Ka-Chaow can’t read it. Saving it as a PDF and adding that works instead.';
+  String get webErrJavascript =>
+      'This page builds its text inside the browser, so Ka-Chaow can’t read it. Saving it as a PDF and adding that works instead.';
 
   @override
   String get webSourceLabel => 'Source';
@@ -4353,7 +4554,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yStagePlaying => 'Playing';
 
   @override
-  String get a11yStageHintPaused => 'Plays from this sentence. More actions step by sentence.';
+  String get a11yStageHintPaused =>
+      'Plays from this sentence. More actions step by sentence.';
 
   @override
   String get a11yStageHintPlaying => 'Pauses';
@@ -4362,7 +4564,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yRsvpNoticeTitle => 'Ka-Chaow is a visual mode';
 
   @override
-  String get a11yRsvpNoticeBody => 'It flashes words faster than a screen reader can speak them. Listen reads the book aloud at your pace.';
+  String get a11yRsvpNoticeBody =>
+      'It flashes words faster than a screen reader can speak them. Listen reads the book aloud at your pace.';
 
   @override
   String get a11yRsvpNoticeListen => 'Switch to Listen';
@@ -4417,7 +4620,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recapWriting => 'Writing your recap…';
 
   @override
-  String get recapPrivacyNote => 'Written on your device with Apple Intelligence. Nothing leaves your phone, and only pages you’ve read are used.';
+  String get recapPrivacyNote =>
+      'Written on your device with Apple Intelligence. Nothing leaves your phone, and only pages you’ve read are used.';
 
   @override
   String recapLanguageFallback(String book, String used) {
@@ -4431,13 +4635,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recapOffTitle => 'Turn on Apple Intelligence';
 
   @override
-  String get recapOffBody => 'Recaps are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.';
+  String get recapOffBody =>
+      'Recaps are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.';
 
   @override
   String get recapNotReadyTitle => 'Almost ready';
 
   @override
-  String get recapNotReadyBody => 'Apple Intelligence is still getting ready on this device. Try again in a little while.';
+  String get recapNotReadyBody =>
+      'Apple Intelligence is still getting ready on this device. Try again in a little while.';
 
   @override
   String get recapCheckAgain => 'Check again';
@@ -4446,16 +4652,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recapErrorTitle => 'Couldn’t write a recap';
 
   @override
-  String get recapErrorBody => 'Something went wrong on the device. Try again in a moment.';
+  String get recapErrorBody =>
+      'Something went wrong on the device. Try again in a moment.';
 
   @override
-  String get recapErrorSensitive => 'Apple Intelligence couldn’t summarize these pages. Some passages may be too sensitive for it.';
+  String get recapErrorSensitive =>
+      'Apple Intelligence couldn’t summarize these pages. Some passages may be too sensitive for it.';
 
   @override
-  String get recapErrorBusy => 'Apple Intelligence is busy right now. Try again in a moment.';
+  String get recapErrorBusy =>
+      'Apple Intelligence is busy right now. Try again in a moment.';
 
   @override
-  String get recapErrorLanguage => 'Apple Intelligence can’t write in this language on your device yet.';
+  String get recapErrorLanguage =>
+      'Apple Intelligence can’t write in this language on your device yet.';
 
   @override
   String get recapTryAgain => 'Try again';
@@ -4467,13 +4677,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recapNothingTitle => 'Read a little first';
 
   @override
-  String get recapNothingBody => 'Recaps only cover what you’ve already read, so there’s nothing to recap here yet.';
+  String get recapNothingBody =>
+      'Recaps only cover what you’ve already read, so there’s nothing to recap here yet.';
 
   @override
   String get recapBenefit => 'Recaps';
 
   @override
-  String get recapBenefitBody => 'Catch up on the last pages or any chapter you’ve read. Written on your device by Apple Intelligence, on supported iPhones and iPads.';
+  String get recapBenefitBody =>
+      'Catch up on the last pages or any chapter you’ve read. Written on your device by Apple Intelligence, on supported iPhones and iPads.';
 
   @override
   String get recapBenefitHeadline => 'Pick up right where you left off';
@@ -4482,25 +4694,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialFriends => 'Friends';
 
   @override
-  String get socialSignedOutIntro => 'See what your friends are reading right now. Optional, and private by design.';
+  String get socialSignedOutIntro =>
+      'See what your friends are reading right now. Optional, and private by design.';
 
   @override
   String get socialPointNowTitle => 'Reading now';
 
   @override
-  String get socialPointNowBody => 'Friends see the book you have open, and you see theirs. Nothing else leaves your phone.';
+  String get socialPointNowBody =>
+      'Friends see the book you have open, and you see theirs. Nothing else leaves your phone.';
 
   @override
   String get socialPointAddTitle => 'Only people you accept';
 
   @override
-  String get socialPointAddBody => 'Add friends by link, QR code or username. Both of you have to say yes.';
+  String get socialPointAddBody =>
+      'Add friends by link, QR code or username. Both of you have to say yes.';
 
   @override
   String get socialPointPrivacyTitle => 'You decide';
 
   @override
-  String get socialPointPrivacyBody => 'Turn sharing off any time, keep a book private, or read in a private session.';
+  String get socialPointPrivacyBody =>
+      'Turn sharing off any time, keep a book private, or read in a private session.';
 
   @override
   String get socialContinueApple => 'Continue with Apple';
@@ -4512,10 +4728,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialSigningIn => 'Signing in…';
 
   @override
-  String get socialSignInOptional => 'An account is optional. Reading and listening work the same without one.';
+  String get socialSignInOptional =>
+      'An account is optional. Reading and listening work the same without one.';
 
   @override
-  String get socialFinishSetupIntro => 'One more step: pick a name and a username so friends can find you.';
+  String get socialFinishSetupIntro =>
+      'One more step: pick a name and a username so friends can find you.';
 
   @override
   String get socialFinishSetup => 'Set up my profile';
@@ -4524,7 +4742,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialSetupTitle => 'Your profile';
 
   @override
-  String get socialSetupIntro => 'This is how friends see you. You can change it later.';
+  String get socialSetupIntro =>
+      'This is how friends see you. You can change it later.';
 
   @override
   String get socialDisplayName => 'Name';
@@ -4533,7 +4752,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialDisplayNameHint => 'Your name';
 
   @override
-  String get socialDisplayNameNote => 'Up to 40 characters. It doesn\'t have to be unique.';
+  String get socialDisplayNameNote =>
+      'Up to 40 characters. It doesn\'t have to be unique.';
 
   @override
   String get socialUsername => 'Username';
@@ -4542,7 +4762,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialUsernameHint => 'username';
 
   @override
-  String get socialUsernameRules => '3 to 20 characters: letters a–z, numbers, dot and underscore.';
+  String get socialUsernameRules =>
+      '3 to 20 characters: letters a–z, numbers, dot and underscore.';
 
   @override
   String get socialUsernameChecking => 'Checking…';
@@ -4563,10 +4784,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialUsernameTooLong => 'Use at most 20 characters.';
 
   @override
-  String get socialUsernameChars => 'Only letters a–z, numbers, dot and underscore.';
+  String get socialUsernameChars =>
+      'Only letters a–z, numbers, dot and underscore.';
 
   @override
-  String get socialUsernameDotEdge => 'A username can\'t start or end with a dot.';
+  String get socialUsernameDotEdge =>
+      'A username can\'t start or end with a dot.';
 
   @override
   String get socialUsernameDotDouble => 'Use one dot at a time.';
@@ -4581,10 +4804,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialShareActivity => 'Share my activity';
 
   @override
-  String get socialShareActivityDesc => 'Friends see the book you\'re reading now';
+  String get socialShareActivityDesc =>
+      'Friends see the book you\'re reading now';
 
   @override
-  String get socialShareActivitySetupDesc => 'Friends can see the book you\'re reading now. Only friends you accept.';
+  String get socialShareActivitySetupDesc =>
+      'Friends can see the book you\'re reading now. Only friends you accept.';
 
   @override
   String get socialAgeConfirm => 'I\'m 16 or older';
@@ -4666,13 +4891,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialEmptyNoFriends => 'No friends yet';
 
   @override
-  String get socialEmptyNoFriendsBody => 'Send a friend your invite link or show them your QR code.';
+  String get socialEmptyNoFriendsBody =>
+      'Send a friend your invite link or show them your QR code.';
 
   @override
   String get socialEmptyQuiet => 'All quiet for now';
 
   @override
-  String get socialEmptyQuietBody => 'When a friend opens a book, you\'ll see it here.';
+  String get socialEmptyQuietBody =>
+      'When a friend opens a book, you\'ll see it here.';
 
   @override
   String get socialAddFriend => 'Add a friend';
@@ -4692,7 +4919,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialFind => 'Find';
 
   @override
-  String get socialFindNote => 'Type the exact username. Nobody can browse the list of readers.';
+  String get socialFindNote =>
+      'Type the exact username. Nobody can browse the list of readers.';
 
   @override
   String get socialAdd => 'Add';
@@ -4725,7 +4953,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialInviteHeader => 'Invite link';
 
   @override
-  String get socialInviteFooter => 'Anyone with your link can send you a request. You still decide who to accept.';
+  String get socialInviteFooter =>
+      'Anyone with your link can send you a request. You still decide who to accept.';
 
   @override
   String get socialShareInvite => 'Share invite link';
@@ -4740,7 +4969,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialInviteFriends => 'Invite friends';
 
   @override
-  String get socialInviteScanHint => 'A friend can scan this with their phone\'s camera to add you.';
+  String get socialInviteScanHint =>
+      'A friend can scan this with their phone\'s camera to add you.';
 
   @override
   String socialInviteShareText(String url) {
@@ -4748,7 +4978,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get socialInviteBody => 'Wants to be friends on Ka-Chaow. Friends only see the book you\'re reading now.';
+  String get socialInviteBody =>
+      'Wants to be friends on Ka-Chaow. Friends only see the book you\'re reading now.';
 
   @override
   String get socialInviteExpired => 'This invite has expired';
@@ -4772,7 +5003,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialBlocked => 'Blocked';
 
   @override
-  String get socialBlockedFooter => 'Blocked people can\'t find you or add you, and they aren\'t told.';
+  String get socialBlockedFooter =>
+      'Blocked people can\'t find you or add you, and they aren\'t told.';
 
   @override
   String get socialUnblock => 'Unblock';
@@ -4784,7 +5016,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialUnmute => 'Unmute';
 
   @override
-  String get socialMuteDesc => 'Hide their reading from your list. They aren\'t told.';
+  String get socialMuteDesc =>
+      'Hide their reading from your list. They aren\'t told.';
 
   @override
   String socialMutedToast(String name) {
@@ -4800,7 +5033,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialRemoveFriend => 'Remove friend';
 
   @override
-  String get socialRemoveDesc => 'You stop seeing each other\'s reading. They aren\'t told.';
+  String get socialRemoveDesc =>
+      'You stop seeing each other\'s reading. They aren\'t told.';
 
   @override
   String socialRemoveConfirmTitle(String name) {
@@ -4816,7 +5050,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialBlock => 'Block';
 
   @override
-  String get socialBlockDesc => 'They can\'t find you or add you again, and they aren\'t told.';
+  String get socialBlockDesc =>
+      'They can\'t find you or add you again, and they aren\'t told.';
 
   @override
   String socialBlockConfirmTitle(String name) {
@@ -4870,7 +5105,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialPrivacy => 'Privacy';
 
   @override
-  String get socialPrivacyFooter => 'Only friends you accept ever see your activity. To hide one book, use \"Keep this one private\" in its menu. For a single sitting, start a private session from the reader menu.';
+  String get socialPrivacyFooter =>
+      'Only friends you accept ever see your activity. To hide one book, use \"Keep this one private\" in its menu. For a single sitting, start a private session from the reader menu.';
 
   @override
   String get socialSignInMethods => 'Sign-in methods';
@@ -4885,7 +5121,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialLinkGoogle => 'Link Google';
 
   @override
-  String get socialLinkFooter => 'Link both to sign in either way, on any phone.';
+  String get socialLinkFooter =>
+      'Link both to sign in either way, on any phone.';
 
   @override
   String get socialLinkedToast => 'Linked to your account';
@@ -4894,7 +5131,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialResetInvite => 'Make a new invite link';
 
   @override
-  String get socialResetInviteFooter => 'Your old link and QR code stop working.';
+  String get socialResetInviteFooter =>
+      'Your old link and QR code stop working.';
 
   @override
   String get socialResetInviteConfirm => 'Make new link';
@@ -4915,7 +5153,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialSignOutConfirmTitle => 'Sign out?';
 
   @override
-  String get socialSignOutConfirmBody => 'Your books and progress stay on this device. Friends just won\'t see your activity until you sign in again.';
+  String get socialSignOutConfirmBody =>
+      'Your books and progress stay on this device. Friends just won\'t see your activity until you sign in again.';
 
   @override
   String get socialDeleteAccount => 'Delete account';
@@ -4924,16 +5163,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialDeleteConfirmTitle => 'Delete your account?';
 
   @override
-  String get socialDeleteConfirmBody => 'This removes your profile, friends and activity for good. Your books and reading stay on this device.';
+  String get socialDeleteConfirmBody =>
+      'This removes your profile, friends and activity for good. Your books and reading stay on this device.';
 
   @override
-  String get socialDeleteNeedsApple => 'Confirm with Apple to delete your account.';
+  String get socialDeleteNeedsApple =>
+      'Confirm with Apple to delete your account.';
 
   @override
   String get socialDeletedToast => 'Your account is deleted';
 
   @override
-  String get socialUsernameChangeIntro => 'You can change your username once every 30 days. Your old one stays yours for 30 days, so nobody else can take it.';
+  String get socialUsernameChangeIntro =>
+      'You can change your username once every 30 days. Your old one stays yours for 30 days, so nobody else can take it.';
 
   @override
   String socialUsernameHeld(String username, String date) {
@@ -4976,19 +5218,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialPrivateSessionOnDesc => 'On until you close this book';
 
   @override
-  String get socialPrivateSessionOnToast => 'Private session on. Friends won\'t see this book until you close it.';
+  String get socialPrivateSessionOnToast =>
+      'Private session on. Friends won\'t see this book until you close it.';
 
   @override
   String get socialPrivateSessionOffToast => 'Private session off';
 
   @override
-  String get socialErrOffline => 'Can\'t reach the server. Check your connection and try again.';
+  String get socialErrOffline =>
+      'Can\'t reach the server. Check your connection and try again.';
 
   @override
-  String get socialErrSignedOut => 'You\'ve been signed out. Sign in again to continue.';
+  String get socialErrSignedOut =>
+      'You\'ve been signed out. Sign in again to continue.';
 
   @override
-  String get socialErrCooldown => 'You can change your username once every 30 days.';
+  String get socialErrCooldown =>
+      'You can change your username once every 30 days.';
 
   @override
   String get socialErrNotFound => 'No one found with that username.';
@@ -5000,13 +5246,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get socialErrTheirFriendLimit => 'They\'ve reached the friend limit.';
 
   @override
-  String get socialErrRateLimited => 'That\'s a lot at once. Try again in a little while.';
+  String get socialErrRateLimited =>
+      'That\'s a lot at once. Try again in a little while.';
 
   @override
-  String get socialErrAlreadyLinked => 'That account is already linked to another profile.';
+  String get socialErrAlreadyLinked =>
+      'That account is already linked to another profile.';
 
   @override
-  String get socialErrNotConfigured => 'This sign-in method isn\'t available yet.';
+  String get socialErrNotConfigured =>
+      'This sign-in method isn\'t available yet.';
 
   @override
   String get socialErrSignIn => 'Sign-in didn\'t work. Please try again.';
@@ -5047,7 +5296,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vo4CloudTierPremium => 'Premium';
 
   @override
-  String get vo4CloudTierNote => 'Premium sounds richer and uses your allowance twice as fast.';
+  String get vo4CloudTierNote =>
+      'Premium sounds richer and uses your allowance twice as fast.';
 
   @override
   String get vo4CloudDevices => 'Your devices';
@@ -5074,7 +5324,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get listenSpeedPerVoice => 'Each voice remembers its own speed, separate from your reading speed.';
+  String get listenSpeedPerVoice =>
+      'Each voice remembers its own speed, separate from your reading speed.';
 
   @override
   String get listenVoiceButton => 'Voice';
@@ -5111,13 +5362,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get studioQualityIntro => 'Quality changes how the narrator sounds, not which voices you can choose. Every Studio Voice reads in both.';
+  String get studioQualityIntro =>
+      'Quality changes how the narrator sounds, not which voices you can choose. Every Studio Voice reads in both.';
 
   @override
-  String get studioQualityStandardBody => 'Clear and natural. The best value for long listening.';
+  String get studioQualityStandardBody =>
+      'Clear and natural. The best value for long listening.';
 
   @override
-  String get studioQualityPremiumBody => 'Richer and more expressive. It uses your allowance twice as fast.';
+  String get studioQualityPremiumBody =>
+      'Richer and more expressive. It uses your allowance twice as fast.';
 
   @override
   String studioQualityTimeLeft(String time) {
@@ -5130,61 +5384,53 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get studioQualityPickVoice => 'Choose a Studio Voice to hear the difference.';
+  String get studioQualityPickVoice =>
+      'Choose a Studio Voice to hear the difference.';
 
   @override
   String studioVoiceStyle(String style) {
-    String _temp0 = intl.Intl.selectLogic(
-      style,
-      {
-        'warmStoryteller': 'Warm storyteller',
-        'clearEducator': 'Clear educator',
-        'deepComforting': 'Deep and comforting',
-        'calmReassuring': 'Calm and reassuring',
-        'steadyBroadcaster': 'Steady broadcaster',
-        'velvetyActress': 'Velvety and expressive',
-        'warmBright': 'Warm and bright',
-        'knowledgeable': 'Knowledgeable and professional',
-        'wiseMature': 'Wise and mature',
-        'smoothTrustworthy': 'Smooth and trustworthy',
-        'playfulWarm': 'Playful and warm',
-        'energetic': 'Energetic',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(style, {
+      'warmStoryteller': 'Warm storyteller',
+      'clearEducator': 'Clear educator',
+      'deepComforting': 'Deep and comforting',
+      'calmReassuring': 'Calm and reassuring',
+      'steadyBroadcaster': 'Steady broadcaster',
+      'velvetyActress': 'Velvety and expressive',
+      'warmBright': 'Warm and bright',
+      'knowledgeable': 'Knowledgeable and professional',
+      'wiseMature': 'Wise and mature',
+      'smoothTrustworthy': 'Smooth and trustworthy',
+      'playfulWarm': 'Playful and warm',
+      'energetic': 'Energetic',
+      'other': '',
+    });
     return '$_temp0';
   }
 
   @override
   String studioVoiceAccent(String accent) {
-    String _temp0 = intl.Intl.selectLogic(
-      accent,
-      {
-        'british': 'British',
-        'american': 'American',
-        'australian': 'Australian',
-        'irish': 'Irish',
-        'scottish': 'Scottish',
-        'indian': 'Indian',
-        'swedish': 'Swedish',
-        'transatlantic': 'Transatlantic',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(accent, {
+      'british': 'British',
+      'american': 'American',
+      'australian': 'Australian',
+      'irish': 'Irish',
+      'scottish': 'Scottish',
+      'indian': 'Indian',
+      'swedish': 'Swedish',
+      'transatlantic': 'Transatlantic',
+      'other': '',
+    });
     return '$_temp0';
   }
 
   @override
   String studioVoiceGender(String gender) {
-    String _temp0 = intl.Intl.selectLogic(
-      gender,
-      {
-        'male': 'Male',
-        'female': 'Female',
-        'neutral': 'Neutral',
-        'other': '',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(gender, {
+      'male': 'Male',
+      'female': 'Female',
+      'neutral': 'Neutral',
+      'other': '',
+    });
     return '$_temp0';
   }
 
@@ -5199,7 +5445,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vo4ErrDeviceRemovedSoon => 'This device was removed from your Studio Voices devices. Until it can join again, narration uses the device voice.';
+  String get vo4ErrDeviceRemovedSoon =>
+      'This device was removed from your Studio Voices devices. Until it can join again, narration uses the device voice.';
 
   @override
   String get devicesTitle => 'Your devices';
@@ -5226,7 +5473,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get devicesRemoveBody => 'It can’t use Studio Voices with this purchase for the next 30 days. Everything else on it keeps working.';
+  String get devicesRemoveBody =>
+      'It can’t use Studio Voices with this purchase for the next 30 days. Everything else on it keeps working.';
 
   @override
   String devicesFullBody(int max) {
@@ -5234,13 +5482,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get devicesOnlyFromList => 'Devices can be removed only from a device on this list.';
+  String get devicesOnlyFromList =>
+      'Devices can be removed only from a device on this list.';
 
   @override
-  String get devicesEmpty => 'No devices yet. This device joins the list the first time you listen with a Studio Voice.';
+  String get devicesEmpty =>
+      'No devices yet. This device joins the list the first time you listen with a Studio Voice.';
 
   @override
-  String get devicesLoadError => 'Couldn’t load your devices. Check your connection and try again.';
+  String get devicesLoadError =>
+      'Couldn’t load your devices. Check your connection and try again.';
 
   @override
   String devicesRemoved(String name) {
@@ -5326,7 +5577,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askClearTitle => 'Clear this conversation?';
 
   @override
-  String get askClearBody => 'The questions and answers for this book will be removed from this device.';
+  String get askClearBody =>
+      'The questions and answers for this book will be removed from this device.';
 
   @override
   String get askClearAction => 'Clear';
@@ -5363,16 +5615,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askErrorBody => 'Couldn’t answer that one. Try again in a moment.';
 
   @override
-  String get askErrorSensitive => 'Couldn’t answer about this part. It may be too sensitive.';
+  String get askErrorSensitive =>
+      'Couldn’t answer about this part. It may be too sensitive.';
 
   @override
-  String get askErrorLanguage => 'Answers in this language aren’t available on this device yet.';
+  String get askErrorLanguage =>
+      'Answers in this language aren’t available on this device yet.';
 
   @override
   String get askErrorBusy => 'It’s busy right now. Try again in a moment.';
 
   @override
-  String get askErrorNetwork => 'Couldn’t connect. Check your connection and try again.';
+  String get askErrorNetwork =>
+      'Couldn’t connect. Check your connection and try again.';
 
   @override
   String get askTryAgain => 'Try again';
@@ -5381,31 +5636,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askOffTitle => 'Turn on Apple Intelligence';
 
   @override
-  String get askOffBody => 'Answers are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.';
+  String get askOffBody =>
+      'Answers are written on your device by Apple Intelligence. Turn it on in Settings › Apple Intelligence & Siri, then come back here.';
 
   @override
   String get askNotReadyTitle => 'Almost ready';
 
   @override
-  String get askNotReadyBody => 'The model that writes answers is still getting ready on this device. Try again in a little while.';
+  String get askNotReadyBody =>
+      'The model that writes answers is still getting ready on this device. Try again in a little while.';
 
   @override
   String get askLimitTitle => 'That’s all for today';
 
   @override
-  String get askLimitBody => 'You’ve reached today’s limit on this device. Try again tomorrow.';
+  String get askLimitBody =>
+      'You’ve reached today’s limit on this device. Try again tomorrow.';
 
   @override
   String get askUltraTitle => 'Ask needs Ultra on this device';
 
   @override
-  String get askUltraBody => 'This device can’t write answers on its own. With Ultra, answers come from our servers instead.';
+  String get askUltraBody =>
+      'This device can’t write answers on its own. With Ultra, answers come from our servers instead.';
 
   @override
   String get askUnsupportedTitle => 'Not on this device yet';
 
   @override
-  String get askUnsupportedBody => 'Ask needs a phone that can write answers on its own, and this one can’t yet.';
+  String get askUnsupportedBody =>
+      'Ask needs a phone that can write answers on its own, and this one can’t yet.';
 
   @override
   String get askCheckAgain => 'Check again';
@@ -5448,10 +5708,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uxTierProTagline => 'Everything you need to read and listen more';
 
   @override
-  String get uxTierUltraTagline => 'Everything in Pro, plus hours of Studio Voices';
+  String get uxTierUltraTagline =>
+      'Everything in Pro, plus hours of Studio Voices';
 
   @override
-  String get uxPaywallSubTiers => 'Pro adds Studio Voices to try each month, unlimited questions, every font and your whole reading story. Ultra adds hours of Studio Voices and deeper answers from the cloud.';
+  String get uxPaywallSubTiers =>
+      'Pro adds Studio Voices to try each month, unlimited questions, every font and your whole reading story. Ultra adds hours of Studio Voices and deeper answers from the cloud.';
 
   @override
   String get uxFeatRecaps => 'Recaps';
@@ -5518,7 +5780,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get uxNoSearchResultsHint => 'Try a shorter word, or search by author.';
+  String get uxNoSearchResultsHint =>
+      'Try a shorter word, or search by author.';
 
   @override
   String get uxShelfInProgress => 'Jump back in';
@@ -5549,7 +5812,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clsTitle => 'Free classics';
 
   @override
-  String get clsIntro => 'Public-domain books you can download and keep for free.';
+  String get clsIntro =>
+      'Public-domain books you can download and keep for free.';
 
   @override
   String get clsSearchHint => 'Search titles and authors';
@@ -5583,10 +5847,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clsOffline => 'You\'re offline right now. The books that come with the app are still here, and the catalog will be back once you reconnect.';
+  String get clsOffline =>
+      'You\'re offline right now. The books that come with the app are still here, and the catalog will be back once you reconnect.';
 
   @override
-  String get clsError => 'We couldn\'t reach the catalog. Please try again in a moment.';
+  String get clsError =>
+      'We couldn\'t reach the catalog. Please try again in a moment.';
 
   @override
   String clsDownloading(String title) {
@@ -5594,7 +5860,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clsNotFree => 'This book isn\'t marked as public domain, so we can\'t offer it here.';
+  String get clsNotFree =>
+      'This book isn\'t marked as public domain, so we can\'t offer it here.';
 
   @override
   String get clsTooLarge => 'This book is too large to download in the app.';
@@ -5611,10 +5878,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clsInLibrary => 'In library';
 
   @override
-  String get clsGutenbergNote => 'Project Gutenberg marks these books as public domain in the USA. They\'re free to read wherever they\'re in the public domain, so if you live elsewhere, please check your local copyright law.';
+  String get clsGutenbergNote =>
+      'Project Gutenberg marks these books as public domain in the USA. They\'re free to read wherever they\'re in the public domain, so if you live elsewhere, please check your local copyright law.';
 
   @override
-  String get clsWikisourceNote => 'Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.';
+  String get clsWikisourceNote =>
+      'Turkish texts come from Vikikaynak, the Turkish Wikisource built by volunteers. We only list authors whose works are in the public domain.';
 
   @override
   String get clsEmptyTry => 'Try a free sample book';
@@ -5623,7 +5892,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clsSheetTitle => 'Start with a free book';
 
   @override
-  String get clsSheetBody => 'These classic stories come with the app. Nothing is added to your library until you pick one.';
+  String get clsSheetBody =>
+      'These classic stories come with the app. Nothing is added to your library until you pick one.';
 
   @override
   String get clsBrowse => 'Browse free classics';
@@ -5638,7 +5908,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubsEmptyTitle => 'Read together';
 
   @override
-  String get clubsEmptyBody => 'Start a small club, pick a book and invite people with a link or a QR code. Nobody sees a post about a part of the book they haven\'t reached yet.';
+  String get clubsEmptyBody =>
+      'Start a small club, pick a book and invite people with a link or a QR code. Nobody sees a post about a part of the book they haven\'t reached yet.';
 
   @override
   String get clubStart => 'Start a club';
@@ -5652,7 +5923,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubStartIntro => 'A club is a small private group reading one book together. Once it\'s ready, you can invite people with a link or a QR code.';
+  String get clubStartIntro =>
+      'A club is a small private group reading one book together. Once it\'s ready, you can invite people with a link or a QR code.';
 
   @override
   String get clubName => 'Name';
@@ -5681,7 +5953,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubBrowseClassics => 'Browse Free classics';
 
   @override
-  String get clubOwnCopyNote => 'Only the title and author are shared. Every member reads their own copy.';
+  String get clubOwnCopyNote =>
+      'Only the title and author are shared. Every member reads their own copy.';
 
   @override
   String get clubCreate => 'Create club';
@@ -5693,7 +5966,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubGoneTitle => 'This club isn\'t here any more';
 
   @override
-  String get clubGoneBody => 'It may have been deleted, or you\'re no longer a member.';
+  String get clubGoneBody =>
+      'It may have been deleted, or you\'re no longer a member.';
 
   @override
   String get clubNoBookTitle => 'No book yet';
@@ -5728,7 +6002,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubInvite => 'Invite';
 
   @override
-  String get clubJustYou => 'It\'s just you for now. Invite people with a link or a QR code.';
+  String get clubJustYou =>
+      'It\'s just you for now. Invite people with a link or a QR code.';
 
   @override
   String get clubDiscussion => 'Discussion';
@@ -5747,7 +6022,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubSpoilerNote => 'Every post is pinned to the place in the book where it was written. You only see the ones up to your place.';
+  String get clubSpoilerNote =>
+      'Every post is pinned to the place in the book where it was written. You only see the ones up to your place.';
 
   @override
   String get clubWritePost => 'Write a post';
@@ -5770,19 +6046,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubChangeMyCopy => 'Use a different copy';
 
   @override
-  String get clubGetStarterBody => 'This book comes with the app. Add it to your library to read along.';
+  String get clubGetStarterBody =>
+      'This book comes with the app. Add it to your library to read along.';
 
   @override
   String get clubAddToLibrary => 'Add to my library';
 
   @override
-  String get clubGetClassicBody => 'This is a free classic. Download it to your library to read along.';
+  String get clubGetClassicBody =>
+      'This is a free classic. Download it to your library to read along.';
 
   @override
   String get clubDownloadFree => 'Download free';
 
   @override
-  String get clubGetOwnBody => 'You don\'t have this book yet. Get your own copy and add it to your library, and it shows up here on its own. If it\'s a free classic, we can look for it.';
+  String get clubGetOwnBody =>
+      'You don\'t have this book yet. Get your own copy and add it to your library, and it shows up here on its own. If it\'s a free classic, we can look for it.';
 
   @override
   String get clubLookInClassics => 'Look in Free classics';
@@ -5791,7 +6070,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubIHaveIt => 'It\'s already in my library';
 
   @override
-  String get clubNotInClassics => 'This book isn\'t in Free classics. Add your own copy to your library.';
+  String get clubNotInClassics =>
+      'This book isn\'t in Free classics. Add your own copy to your library.';
 
   @override
   String get clubWhichIsClubBook => 'Which one is the club\'s book?';
@@ -5800,7 +6080,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubLibraryEmpty => 'Your library is empty';
 
   @override
-  String get clubLibraryEmptyBody => 'Add a book first, or start the club and pick a book later.';
+  String get clubLibraryEmptyBody =>
+      'Add a book first, or start the club and pick a book later.';
 
   @override
   String clubReadingTitle(String title) {
@@ -5821,10 +6102,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubAlreadyMember => 'You\'re already in this club.';
 
   @override
-  String get clubJoinBody => 'Posts stay hidden until you reach the part of the book they\'re about. Joining doesn\'t make you friends with anyone.';
+  String get clubJoinBody =>
+      'Posts stay hidden until you reach the part of the book they\'re about. Joining doesn\'t make you friends with anyone.';
 
   @override
-  String get clubRemovedBody => 'You were removed from this club. Ask for a new link if you\'d like to come back.';
+  String get clubRemovedBody =>
+      'You were removed from this club. Ask for a new link if you\'d like to come back.';
 
   @override
   String clubFullBody(int cap) {
@@ -5855,7 +6138,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubInviteHint => 'Someone next to you can scan this code. You can also share the link or read out the code below.';
+  String get clubInviteHint =>
+      'Someone next to you can scan this code. You can also share the link or read out the code below.';
 
   @override
   String clubCopyCode(String code) {
@@ -5880,7 +6164,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubContinue => 'Continue';
 
   @override
-  String get clubCodeInvalid => 'That doesn\'t look like a club code. Check it and try again.';
+  String get clubCodeInvalid =>
+      'That doesn\'t look like a club code. Check it and try again.';
 
   @override
   String clubChapter(int number) {
@@ -5991,7 +6276,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubNoPostsTitle => 'No posts yet';
 
   @override
-  String get clubNoPostsBody => 'Share a thought about the page you\'re on. People behind you only see it when they get there.';
+  String get clubNoPostsBody =>
+      'Share a thought about the page you\'re on. People behind you only see it when they get there.';
 
   @override
   String get clubNewPost => 'New post';
@@ -6007,10 +6293,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubPostingHint => 'Readers behind you see this when they reach this place.';
+  String get clubPostingHint =>
+      'Readers behind you see this when they reach this place.';
 
   @override
-  String get clubReplyHint => 'A reply is pinned to your place or the post\'s place, whichever is further on, so it never gives anything away.';
+  String get clubReplyHint =>
+      'A reply is pinned to your place or the post\'s place, whichever is further on, so it never gives anything away.';
 
   @override
   String get clubComposerHint => 'What do you think so far?';
@@ -6034,7 +6322,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubRemovePostTitle => 'Remove this post?';
 
   @override
-  String get clubRemovePostBody => 'Its text is deleted for everyone. The writer sees that a moderator removed it.';
+  String get clubRemovePostBody =>
+      'Its text is deleted for everyone. The writer sees that a moderator removed it.';
 
   @override
   String get clubRemove => 'Remove';
@@ -6073,13 +6362,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubSectionClub => 'Club';
 
   @override
-  String get clubBookFooter => 'Changing the book starts everyone\'s progress over.';
+  String get clubBookFooter =>
+      'Changing the book starts everyone\'s progress over.';
 
   @override
   String get clubSectionInvite => 'Invite';
 
   @override
-  String get clubInviteFooter => 'Anyone with the link or the code can join. Joining doesn\'t make people friends.';
+  String get clubInviteFooter =>
+      'Anyone with the link or the code can join. Joining doesn\'t make people friends.';
 
   @override
   String get clubResetLink => 'Make a new link';
@@ -6088,7 +6379,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubResetLinkTitle => 'Make a new invite link?';
 
   @override
-  String get clubResetLinkBody => 'The old link, QR code and code stop working. Members stay in the club.';
+  String get clubResetLinkBody =>
+      'The old link, QR code and code stop working. Members stay in the club.';
 
   @override
   String get clubResetLinkDone => 'New link ready';
@@ -6106,16 +6398,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubShowProgress => 'Show my progress';
 
   @override
-  String get clubShowProgressDesc => 'When it\'s off, others see that you\'re reading but not how far you are.';
+  String get clubShowProgressDesc =>
+      'When it\'s off, others see that you\'re reading but not how far you are.';
 
   @override
   String get clubNudges => 'Remind me about new posts';
 
   @override
-  String get clubNudgesDesc => 'At most once a day, and only about parts you\'ve read.';
+  String get clubNudgesDesc =>
+      'At most once a day, and only about parts you\'ve read.';
 
   @override
-  String get clubNudgesDenied => 'Notifications are off for Ka-Chaow. You can turn them on in your phone\'s settings.';
+  String get clubNudgesDenied =>
+      'Notifications are off for Ka-Chaow. You can turn them on in your phone\'s settings.';
 
   @override
   String clubMembersHeader(int count, int cap) {
@@ -6123,7 +6418,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubRolesFooter => 'Moderators can rename the club, change the book, and remove posts and members. Only you can delete the club or make a new link.';
+  String get clubRolesFooter =>
+      'Moderators can rename the club, change the book, and remove posts and members. Only you can delete the club or make a new link.';
 
   @override
   String get clubRoleOwner => 'Owner';
@@ -6144,7 +6440,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubMakeModerator => 'Make moderator';
 
   @override
-  String get clubMakeModeratorDesc => 'Up to three moderators can help look after the club.';
+  String get clubMakeModeratorDesc =>
+      'Up to three moderators can help look after the club.';
 
   @override
   String clubNowModerator(String name) {
@@ -6168,7 +6465,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubMakeOwnerBody => 'They become the owner, and you become a moderator.';
+  String get clubMakeOwnerBody =>
+      'They become the owner, and you become a moderator.';
 
   @override
   String clubNowOwner(String name) {
@@ -6179,7 +6477,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubRemoveMember => 'Remove from club';
 
   @override
-  String get clubRemoveMemberDesc => 'They can\'t rejoin with the current link.';
+  String get clubRemoveMemberDesc =>
+      'They can\'t rejoin with the current link.';
 
   @override
   String clubRemoveMemberTitle(String name) {
@@ -6206,13 +6505,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubLeaveBody => 'Your posts stay. You can come back with the club\'s link.';
+  String get clubLeaveBody =>
+      'Your posts stay. You can come back with the club\'s link.';
 
   @override
-  String get clubLeaveOwnerBody => 'The club passes to its longest-serving moderator, or else its longest-standing member. Your posts stay.';
+  String get clubLeaveOwnerBody =>
+      'The club passes to its longest-serving moderator, or else its longest-standing member. Your posts stay.';
 
   @override
-  String get clubLeaveLastBody => 'You\'re the only member, so the club and its posts are deleted.';
+  String get clubLeaveLastBody =>
+      'You\'re the only member, so the club and its posts are deleted.';
 
   @override
   String clubLeftToast(String name) {
@@ -6228,7 +6530,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubDeleteBody => 'The club, its posts and everyone\'s progress are deleted for all members. This can\'t be undone.';
+  String get clubDeleteBody =>
+      'The club, its posts and everyone\'s progress are deleted for all members. This can\'t be undone.';
 
   @override
   String clubDeletedToast(String name) {
@@ -6250,16 +6553,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clubErrFull => 'This club is full.';
 
   @override
-  String get clubErrLimit => 'You\'re in as many clubs as you can be. Leave one to join another.';
+  String get clubErrLimit =>
+      'You\'re in as many clubs as you can be. Leave one to join another.';
 
   @override
   String get clubErrModeratorLimit => 'A club can have up to three moderators.';
 
   @override
-  String get clubErrTextNotAllowed => 'That wording isn\'t allowed. Please change it.';
+  String get clubErrTextNotAllowed =>
+      'That wording isn\'t allowed. Please change it.';
 
   @override
-  String get clubErrInvalid => 'Something in there isn\'t quite right. Check it and try again.';
+  String get clubErrInvalid =>
+      'Something in there isn\'t quite right. Check it and try again.';
 
   @override
   String get clubNudgeTitle => 'Your book club';
@@ -6273,37 +6579,44 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get clubDiscussPageDesc => 'Write about this page. Only readers who reached it see it.';
+  String get clubDiscussPageDesc =>
+      'Write about this page. Only readers who reached it see it.';
 
   @override
   String get rptTitle => 'Report an issue';
 
   @override
-  String get rptRowDesc => 'Something broken or stuck? Tell us and send the app\'s logs with it.';
+  String get rptRowDesc =>
+      'Something broken or stuck? Tell us and send the app\'s logs with it.';
 
   @override
-  String get rptKeywords => 'report issue problem bug freeze stuck crash logs screenshot feedback diagnostics';
+  String get rptKeywords =>
+      'report issue problem bug freeze stuck crash logs screenshot feedback diagnostics';
 
   @override
-  String get rptIntro => 'Tell us what happened. We read every report and use it to fix the app.';
+  String get rptIntro =>
+      'Tell us what happened. We read every report and use it to fix the app.';
 
   @override
   String get rptDescriptionHeader => 'What happened?';
 
   @override
-  String get rptDescriptionHint => 'For example: I closed a book, and after that the app stopped reacting to taps.';
+  String get rptDescriptionHint =>
+      'For example: I closed a book, and after that the app stopped reacting to taps.';
 
   @override
   String get rptScreenshotsHeader => 'Screenshots';
 
   @override
-  String get rptScreenshotsFooter => 'Add up to three images. They help us see exactly what you saw.';
+  String get rptScreenshotsFooter =>
+      'Add up to three images. They help us see exactly what you saw.';
 
   @override
   String get rptAddThisScreen => 'Add a screenshot of this screen';
 
   @override
-  String get rptAddThisScreenDesc => 'The screen you were on before you opened this page.';
+  String get rptAddThisScreenDesc =>
+      'The screen you were on before you opened this page.';
 
   @override
   String get rptChoosePhotos => 'Choose from photos';
@@ -6322,7 +6635,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rptScreenshotLimit => 'You can attach up to three screenshots.';
 
   @override
-  String get rptScreenshotFailed => 'That image couldn\'t be added. Please try another one.';
+  String get rptScreenshotFailed =>
+      'That image couldn\'t be added. Please try another one.';
 
   @override
   String get rptDiagnosticsHeader => 'Diagnostics';
@@ -6331,10 +6645,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rptAttachLogs => 'Attach diagnostic logs';
 
   @override
-  String get rptAttachLogsDesc => 'A record of what the app did, such as the screens it opened and any errors.';
+  String get rptAttachLogsDesc =>
+      'A record of what the app did, such as the screens it opened and any errors.';
 
   @override
-  String get rptLogsFooter => 'Logs never include the text of your books, your questions, your name or your email.';
+  String get rptLogsFooter =>
+      'Logs never include the text of your books, your questions, your name or your email.';
 
   @override
   String get rptPreview => 'View what will be sent';
@@ -6343,7 +6659,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rptPreviewTitle => 'What will be sent';
 
   @override
-  String get rptPreviewIntro => 'This is everything that goes with your report, apart from your description and screenshots.';
+  String get rptPreviewIntro =>
+      'This is everything that goes with your report, apart from your description and screenshots.';
 
   @override
   String get rptPreviewDetails => 'Device details';
@@ -6366,13 +6683,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rptShareLogs => 'Share logs';
 
   @override
-  String get rptShareLogsDesc => 'Send the log file through another app, such as Mail.';
+  String get rptShareLogsDesc =>
+      'Send the log file through another app, such as Mail.';
 
   @override
   String get rptCopyLogs => 'Copy logs';
 
   @override
-  String get rptLogsCopied => 'The logs are copied. You can paste them anywhere.';
+  String get rptLogsCopied =>
+      'The logs are copied. You can paste them anywhere.';
 
   @override
   String get rptSend => 'Send report';
@@ -6384,11 +6703,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rptSent => 'Thank you! We received your report.';
 
   @override
-  String get rptQueued => 'You seem to be offline. We\'ll send your report as soon as you\'re back online.';
+  String get rptQueued =>
+      'You seem to be offline. We\'ll send your report as soon as you\'re back online.';
 
   @override
-  String get rptRejected => 'We couldn\'t send this report. Please try again with fewer screenshots or a shorter description.';
+  String get rptRejected =>
+      'We couldn\'t send this report. Please try again with fewer screenshots or a shorter description.';
 
   @override
   String get homeLeftOffEyebrow => 'You left off here';
+
+  @override
+  String get appStyle => 'App style';
+
+  @override
+  String get appStyleHint =>
+      'How the whole app looks and moves. Colours still come from the theme.';
+
+  @override
+  String get styleLamplit => 'Lamplit';
+
+  @override
+  String get styleLamplitBlurb =>
+      'Soft and warm, lit by the book you are reading.';
+
+  @override
+  String get styleLetterpress => 'Letterpress';
+
+  @override
+  String get styleLetterpressBlurb =>
+      'Printed on paper, with fine rules and torn edges.';
+
+  @override
+  String get styleCutPaper => 'Cut Paper';
+
+  @override
+  String get styleCutPaperBlurb => 'Layers of coloured paper, cut and stacked.';
+
+  @override
+  String get styleAura => 'Aura';
+
+  @override
+  String get styleAuraBlurb => 'Light and glass, glowing in the dark.';
+
+  @override
+  String get styleKachaow => 'Ka-Chaow!';
+
+  @override
+  String get styleKachaowBlurb => 'Bold, loud and fast, like a comic book.';
+
+  @override
+  String get styleStill => 'Still';
+
+  @override
+  String get styleStillBlurb => 'Almost nothing on screen but the words.';
 }

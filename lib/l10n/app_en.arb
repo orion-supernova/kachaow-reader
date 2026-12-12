@@ -4234,5 +4234,61 @@
   "homeLeftOffEyebrow": "You left off here",
   "@homeLeftOffEyebrow": {
     "description": "Small-caps label over the passage where the reader stopped, on the library home."
+  },
+  "appStyle": "App style",
+  "@appStyle": {
+    "description": "Settings row: the app's visual style (shapes, depth, motion), independent of colour theme."
+  },
+  "appStyleHint": "How the whole app looks and moves. Colours still come from the theme.",
+  "@appStyleHint": {
+    "description": "Hint under the App style picker."
+  },
+  "styleLamplit": "Lamplit",
+  "@styleLamplit": {
+    "description": "Name of the default app style: soft, warm, lit by the book."
+  },
+  "styleLamplitBlurb": "Soft and warm, lit by the book you are reading.",
+  "@styleLamplitBlurb": {
+    "description": "One-line description of the Lamplit style."
+  },
+  "styleLetterpress": "Letterpress",
+  "@styleLetterpress": {
+    "description": "Name of the printed, ruled app style."
+  },
+  "styleLetterpressBlurb": "Printed on paper, with fine rules and torn edges.",
+  "@styleLetterpressBlurb": {
+    "description": "One-line description of the Letterpress style."
+  },
+  "styleCutPaper": "Cut Paper",
+  "@styleCutPaper": {
+    "description": "Name of an app style made of layered coloured paper."
+  },
+  "styleCutPaperBlurb": "Layers of coloured paper, cut and stacked.",
+  "@styleCutPaperBlurb": {
+    "description": "One-line description of the Cut Paper style."
+  },
+  "styleAura": "Aura",
+  "@styleAura": {
+    "description": "Name of an app style made of light and glass."
+  },
+  "styleAuraBlurb": "Light and glass, glowing in the dark.",
+  "@styleAuraBlurb": {
+    "description": "One-line description of the Aura style."
+  },
+  "styleKachaow": "Ka-Chaow!",
+  "@styleKachaow": {
+    "description": "Name of the bold comic-book app style (brand word, not translated)."
+  },
+  "styleKachaowBlurb": "Bold, loud and fast, like a comic book.",
+  "@styleKachaowBlurb": {
+    "description": "One-line description of the Ka-Chaow! style."
+  },
+  "styleStill": "Still",
+  "@styleStill": {
+    "description": "Name of the near-invisible, calm app style."
+  },
+  "styleStillBlurb": "Almost nothing on screen but the words.",
+  "@styleStillBlurb": {
+    "description": "One-line description of the Still style."
   }
 }

@@ -45,6 +45,7 @@ import 'previews/preview_widgets.dart';
 import 'previews/wellbeing_previews.dart';
 import 'settings_search.dart';
 import 'settings_widgets.dart';
+import 'style_picker.dart';
 import 'theme_picker.dart';
 import 'voice_settings_screen.dart';
 import '../../core/theme/ka_pigments.dart';
@@ -329,8 +330,9 @@ class _SettingsIndex extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // How you read and listen: the heart of the app, first and
+        // unheaded (each row names itself).
         KaGroup(
-          header: l10n.setSecReading,
           dividerIndent: 60,
           children: [
             _CategoryRow(
@@ -339,12 +341,8 @@ class _SettingsIndex extends ConsumerWidget {
             ),
             const _CategoryRow(category: SettingsCategory.pages),
             const _CategoryRow(category: SettingsCategory.pacing),
+            const _CategoryRow(category: SettingsCategory.audio),
           ],
-        ),
-        KaGroup(
-          header: l10n.setSecListening,
-          dividerIndent: 60,
-          children: const [_CategoryRow(category: SettingsCategory.audio)],
         ),
         KaGroup(
           header: l10n.setSecGoals,
@@ -412,10 +410,9 @@ class _SettingsIndex extends ConsumerWidget {
             ),
           ],
         ),
-        KaGroup(
-          header: l10n.setSecAbout,
+        const KaGroup(
           dividerIndent: 60,
-          children: const [
+          children: [
             _CategoryRow(category: SettingsCategory.about, value: kAppVersion),
           ],
         ),
@@ -1379,6 +1376,15 @@ class _SettingsCategoryScreenState
         [
           SettingRow(
             stacked: true,
+            label: l10n.appStyle,
+            description: l10n.appStyleHint,
+            child: StylePicker(
+              value: s.appStyle,
+              onChanged: (v) => _set((x) => x.copyWith(appStyle: v)),
+            ),
+          ),
+          SettingRow(
+            stacked: true,
             label: l10n.theme,
             description: l10n.uiThemeHint,
             child: ThemePicker(
@@ -1470,7 +1476,8 @@ class _SettingsCategoryScreenState
         ],
       ),
       (
-        l10n.appLanguage,
+        // The row names itself: a header saying the same would stutter.
+        null,
         [
           // Switching language re-labels this very screen; an undo toast
           // in the old language would be odd, so it commits directly.

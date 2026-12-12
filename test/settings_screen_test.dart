@@ -80,10 +80,19 @@ void main() {
     // write reaches the settings notifier.
     await tester.tap(find.text('Display'));
     await tester.pumpAndSettle();
-    expect(find.text('FLASH WORD'), findsOneWidget);
+    expect(find.text('Flash word'), findsOneWidget);
     // The app language control lives here (and in the index's App
     // section): System default / English / Türkçe.
-    expect(find.text('APP LANGUAGE'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('App language'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    expect(find.text('App language'), findsOneWidget);
     await tester.ensureVisible(find.text('Bionic reading'));
     await tester.pumpAndSettle();
 
@@ -140,7 +149,9 @@ void main() {
     // Colour overlay has four options: wrapping words, not a squeezed
     // segmented bar.
     expect(find.byType(SettingChoiceChips<IrlenTint>), findsOneWidget);
-    await tester.tap(find.text('MINT'));
+    await tester.ensureVisible(find.text('Mint'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mint'));
     await tester.pump();
     expect(ref.read(settingsProvider).irlenTint, IrlenTint.mint);
 

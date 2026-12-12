@@ -71,7 +71,10 @@ class _ThemeTile extends StatelessWidget {
       label: name,
       child: AspectRatio(
         aspectRatio: 0.8,
-        child: _Miniature(t: KaTheme.forId(id)),
+        // The theme in the style the app is wearing.
+        child: _Miniature(
+          t: KaTheme.forId(id).withStyle(KaTheme.of(context).style),
+        ),
       ),
     );
   }

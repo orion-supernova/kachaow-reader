@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
-import '../../core/format/letter_case.dart';
 import '../../core/haptics.dart';
 import '../../core/pro/pro.dart';
 import '../../core/pro/typography_tiers.dart';
@@ -26,6 +25,7 @@ import '../reader/reader_chrome.dart' show ReaderSurface, readerSurfaceOf;
 import '../reader/typography_controls.dart' show pageThemeLabel;
 import '../settings/previews/mode_previews.dart';
 import '../settings/previews/preview_paint.dart';
+import '../settings/style_picker.dart';
 import 'goal_reminders.dart';
 import 'onboarding_kit.dart';
 import 'sample_book.dart';
@@ -156,7 +156,7 @@ class _Label extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 2, bottom: 10),
       child: Text(
-        context.upper(text),
+        context.labelCase(text),
         style: ka
             .ui(size: 12, weight: FontWeight.w700, color: ka.inkMuted)
             .copyWith(letterSpacing: 1.1),
@@ -238,6 +238,13 @@ class LookStep extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
+          // The whole app's look, offered once here; Display keeps it.
+          _Label(l10n.appStyle),
+          StylePicker(
+            value: s.appStyle,
+            onChanged: (v) => update((x) => x.copyWith(appStyle: v)),
+          ),
+          const SizedBox(height: 20),
           _Label(l10n.ob4ThemeLabel),
           for (final id in KaThemeId.values)
             Padding(
@@ -249,7 +256,9 @@ class LookStep extends ConsumerWidget {
                 onTap: () => update((x) => x.copyWith(themeId: id)),
                 title: themeName(id),
                 subtitle: themeLine(id),
-                leading: _ThemeSwatch(theme: KaTheme.forId(id)),
+                leading: _ThemeSwatch(
+                  theme: KaTheme.forId(id).withStyle(KaTheme.of(context).style),
+                ),
               ),
             ),
           const SizedBox(height: 14),
@@ -270,7 +279,7 @@ class LookStep extends ConsumerWidget {
                       child: _PageSwatch(
                         key: ValueKey('ob-page-${id.name}'),
                         id: id,
-                        base: KaTheme.forId(s.themeId),
+                        base: KaTheme.resolve(s.themeId, s.appStyle),
                         selected: s.pageTheme == id,
                         label: pageThemeLabel(l10n, id),
                         pro: pageThemeIsPro(id),
@@ -404,8 +413,8 @@ class _PageSwatch extends StatelessWidget {
                     const SizedBox(width: KaSpace.xs),
                   ],
                   Text(
-                    context.upper(label),
-                    style: ka.smallCaps(
+                    context.labelCase(label),
+                    style: ka.label(
                       size: 11,
                       color: selected ? ka.ink : ka.inkMuted,
                     ),
