@@ -1,6 +1,7 @@
 import '../ka_style.dart';
 import 'lamplit.dart';
 import 'letterpress.dart';
+import 'still.dart';
 
 /// The registry of app styles: [KaStyle] → its [KaStyleData].
 ///
@@ -20,7 +21,7 @@ abstract final class KaStyles {
     KaStyle.cutPaper => null,
     KaStyle.aura => null,
     KaStyle.kachaow => null,
-    KaStyle.still => null,
+    KaStyle.still => stillStyle,
   };
 
   /// The style [id] as the app will wear it.
