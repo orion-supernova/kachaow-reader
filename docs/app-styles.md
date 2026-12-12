@@ -199,29 +199,83 @@ frosted milk glass.
 - **Motion:** tempo 1.15, long eased glides, no overshoot.
 - **Reader chrome:** two frosted strips that blur the page beneath.
 
-### 5. Ka-Chaow! (`kachaow`, brief)
+### 5. Ka-Chaow! (`kachaow`, shipped)
 
 *A comic book.* Loud, fast and fun; the name of the app made visible.
+Every screen reads as a comic page: panels inked by hand, captions that
+say where you are, titles that shout, light printed as dots.
+Implemented in `kachaow.dart`, `kachaow_skin.dart` and `kachaow/`
+(`kachaow_ink.dart`: ink, stock, halftone, panels, bubbles, brush strokes;
+`bubble_bar.dart`: the tab bar).
 
-- **Navigation:** a bold bottom bar of speech-bubble tabs. The current tab
-  is a filled bubble with a tail pointing down at the edge of the screen;
-  switching pops it (scale 0.8 → 1.06 → 1) with a halftone burst behind
-  it for 200ms (no sparkles: dots, not stars).
-- **Surfaces:** panels with thick ink outlines (2.5pt) and a hard drop
-  shadow (4, 4) in ink, slightly skewed headers. Hero panels get a halftone
-  dot field in the cover's colour fading across one corner.
-- **Shape:** 10pt radii, outlines everywhere, chunky controls (48pt
-  segmented tracks).
-- **Type:** display in Fraunces at heavy weight (+250), WONK 1, tight
-  tracking; labels in `caps` voice. Consider a condensed sans for labels if
-  one is already bundled; do not add a font without asking.
-- **Buttons:** primary is an accent block with an ink outline and hard
-  shadow; press shoves it into its shadow (translate 4, 4).
-- **Lines:** `ruled`, but thick ink rules, not hairlines.
-- **Motion:** tempo 0.75, snappy springs with overshoot (`glide` with a
-  strong back curve).
-- **Reader chrome:** a top caption box (yellowed stock, ink outline) for
-  the title; the bottom band as a strip of buttons in outlined boxes.
+- **Navigation: the bubble bar.** A floating comic panel (2.5pt ink line,
+  hard 4,4 shadow). Resting tabs are a glyph over a capitalised word; the
+  current one speaks up as a filled speech bubble (the AA accent fill,
+  white glyph and word, inked) whose tail breaks out through the panel's
+  lower edge toward the screen edge. Changing tabs, the new bubble pops
+  (0.8 → 1.06 → 1) out of a burst of two rings of halftone dots that fly
+  out and shrink away (dots, never stars). Under reduce motion it simply
+  changes.
+- **Panels.** Every card and group is a panel: paper, a 2.5pt ink line
+  that is slightly hand-drawn (corners a point or two off true, seeded so
+  a panel keeps its shape) and a hard, unblurred (4, 4) shadow in ink (a
+  lifted ink on dark themes, where black would vanish). Inside sheets the
+  shadow shortens to (3, 3). Rows are parted by tapering brush strokes,
+  not rules.
+- **Captions.** A group's header is lettered in capitals on a yellowed
+  caption box (the accent turned to a warm yellow: pale on light themes,
+  deep ochre on dark ones), tilted a touch and overlapping the top edge of
+  the panel it names. The hero's eyebrow ("You left off here") is the
+  same, bigger; so are sheet eyebrows. Toasts are caption boxes too.
+- **The hero.** A heavier panel (3pt line, 5,5 shadow) with a halftone
+  burst in the cover's colour behind the book, thick behind the object and
+  gone before the text.
+- **Page light.** The lamplight becomes a halftone field in the page's
+  ambient colour, densest in the top corner, drifting away as you scroll.
+- **Titles.** Fraunces at +250 weight, WONK 1, SOFT 50, tight; page and
+  section titles lean forward (a skew from the baseline) over a print-offset
+  shadow in the accent. Sheet titles lean half as far (they often wrap).
+- **Buttons.** Blocks with an ink line on a hard shadow: primary on the AA
+  accent fill, ink on ink with an accent shadow, tonal on the caption
+  stock. Under a finger the block shoves down onto its shadow (translate
+  4, 4). Labels are capitals (Hanken 800, tracked) that shrink rather than
+  clip; buttons grow with large text.
+- **Controls.** Segmented tracks are 48pt inked panels with an accent
+  block that springs across with overshoot; switches are inked squares
+  with a white block knob; choice words are inked chips; tags are tiny
+  inked boxes; icon buttons that are filled or on are inked discs on a hard
+  shadow; the progress bar is a chunky inked bar with newsprint dots in the
+  empty stretch.
+- **Overlays.** Sheets rise with a thick ink line over the top and down
+  the shoulders, a hard shadow above, a chunky ink grabber. Popovers and
+  dialogs are panels; a dialog's or empty state's glyph sits in a yellow
+  disc printed with accent dots.
+- **Shape:** 10pt radii (16 on the bar, 20 on sheets), no capsules.
+- **Type:** caps label voice; notes in muted sans (no italic serif).
+- **Lines:** `ruled`, drawn as ink: brush strokes between rows, 3pt
+  section rules, a 3 + 1.2pt double rule.
+- **Motion:** tempo 0.75, glide `Cubic(0.34, 1.7, 0.5, 1)` (strong
+  overshoot).
+- **Reader chrome:** the top band is a caption strip (the page's paper
+  yellowed halfway to the caption stock) inked off from the page with a
+  2.5pt line; the foot is the page's paper under the same line. Static.
+
+**Deviations from the brief.** Headers lean (a skew) instead of being
+rotated, so they stay crisp and aligned to the grid. Group headers became
+captions overlapping their panels, which carries the comic far more than a
+skewed heading would. The hero's dots burst from behind the book rather
+than fading across a far corner, so they never sit under the quote. The
+reader's bottom icon buttons stay unboxed (the skin cannot tell them from
+other plain icon buttons); boxed faces are reserved for icon buttons that
+are filled or on. No condensed sans is bundled, so labels use Hanken
+Grotesk 800 in capitals.
+
+**Missing hooks.** `KaButtonSpec` has no pressed state: the shove is drawn
+by the face watching the pointer with a `Listener` (it never claims the
+gesture), and `buttonPress` returns no scale or fade for block buttons. A
+`pressed` field on the spec would let the face drop the listener. A band
+cannot tell the reader's title strip from other pinned headers except by
+its edge and an opaque colour.
 
 ### 6. Still (`still`, brief, optional)
 
