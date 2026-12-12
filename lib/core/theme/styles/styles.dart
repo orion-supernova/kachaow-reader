@@ -1,4 +1,5 @@
 import '../ka_style.dart';
+import 'kachaow.dart';
 import 'lamplit.dart';
 import 'letterpress.dart';
 
@@ -19,7 +20,7 @@ abstract final class KaStyles {
     // Briefed in docs/app-styles.md; each lands as its own style file.
     KaStyle.cutPaper => null,
     KaStyle.aura => null,
-    KaStyle.kachaow => null,
+    KaStyle.kachaow => kachaowStyle,
     KaStyle.still => null,
   };
 
