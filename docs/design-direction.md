@@ -1,25 +1,44 @@
-# Design direction: Ink & Light
+# Design direction: Lamplit, and the app styles
 
-Ka-Chaow should feel like a well-made book, not a mobile app. **The book is
-the interface.** Screens are set like printed pages: big display type and
-numerals, small capitals for labels, hairline rules, a wider inner margin
-than outer, notes in the margin, the odd drop cap. Books are real objects
-with a spine, a block of pages and a shadow, and they stand on shelves.
-The surface is a material: **ink** in the dark themes (warm blacks with a
-fine grain), **paper** in the light theme (warm stock with fibres). A desk
-lamp (the cover's colour pooled behind the content) is the only light.
+Ka-Chaow should feel like a well-made book in a warm room, not a generic
+mobile app. **The book is the interface**: books are real objects with a
+spine, a block of pages and a shadow, they stand on shelves and open from
+their cover. Around them the app is now a choice of **app styles**
+(Settings → Display → App style), each a complete look with its own shapes,
+depth, navigation, type pairing and motion. Colour themes (Atelier,
+Obsidian, Velocity) stay a separate choice and work in every style.
+[App styles](app-styles.html) is the engine and the brief for each style.
 
-The brand mark is the **red pivot dot**, the letter your eye fixes on in
-Speed mode. It is the cursor in a search line, the end of every progress
-line, the selected tab, the active segment, the point of the Ask mark, the
-dot in the Pro seal and the loading pulse. Use it with restraint: one dot
-per idea, never decoration.
+**Lamplit** is the default. It merges the warmth of the first design
+(soft rounded surfaces, depth, the red pill) with Ink & Light's objects,
+type and motion: a reading nook lit by the book you are reading.
 
-There are no sparkles, stars or crowns anywhere. The assistant is a note
-in the margin (the Ask mark). Pro is a printer's seal (the Ka-Chaow seal).
+- **No boxes, no line clutter.** Content sits on soft cushions (raised
+  colour and a soft contact shadow); inside sheets the same cards become
+  wells. Rows are parted by faint fading dividers, sections by space. No
+  hairline frames, no ruled panels.
+- **Light from the book.** The "You left off here" spread sits on a hero
+  cushion washed with the cover's colour and lit from the book's corner;
+  page titles keep the lamp glow.
+- **Soft type.** Fraunces with its SOFT axis at 100 (rounded terminals) for
+  display, Hanken Grotesk for the interface, labels in sentence case
+  (never shouted small capitals). Margin notes stay in italic serif.
+- **Capsules.** Buttons, fields, segmented tracks and switches are
+  capsules. The primary action is a red pill with a soft glow.
+- **The ribbon dock.** The tab bar floats above the bottom edge as a softly
+  lit capsule, icon over label; a red swallowtail ribbon bookmark stands
+  out of its top edge over the current tab, and moves (tucking into the
+  pages, travelling, rising again) when you change tabs.
 
-This page replaces the "glass" direction in [Design system](design-system.html)
-for everything outside the reader. Tokens there still apply.
+**Letterpress** keeps the previous Ink & Light system as a style: printed
+pages, hairline rules, small capitals, torn-paper sheets and the running
+foot of words. Its description is in the component notes below, which
+describe Letterpress faces where they differ.
+
+The brand mark is still the **red pivot dot**, the letter your eye fixes
+on in Speed mode, used with restraint: one dot per idea. There are no
+sparkles, stars or crowns anywhere. The assistant is a note in the margin
+(the Ask mark). Pro is a printer's seal (the Ka-Chaow seal).
 
 ## The one rule: change it in one place
 
@@ -29,9 +48,10 @@ pieces rather than rebuilding them.
 | Decision | Source of truth |
 | --- | --- |
 | Colour | `KaTheme` (`lib/core/theme/ka_theme.dart`): `canvas`, `surface`, `surfaceRaised`, `ink`, `inkMuted`, `inkFaint`, `hairline`, `accent` |
-| Type | `KaTypeScale` on `KaTheme` (`ka_tokens.dart`): `display()`, `displayXL`, `displayNumeral()`, `smallCaps()`, `marginNote`, `serif()`, `ui()` |
+| App style | `KaTheme.style` (`ka_style.dart`): tokens (shape, depth, lines, type, motion) and a skin (`ka_skin.dart`, `styles/`) that draws every component. Features never name a style |
+| Type | `KaTypeScale` on `KaTheme` (`ka_tokens.dart`): `display()`, `displayXL`, `displayNumeral()`, `label()` (the style's label voice), `marginNote`, `serif()`, `ui()`. Use `context.labelCase(text)` with `label()`; `smallCaps()` is Letterpress's voice, not for features |
 | Space, grid | `KaSpace` steps, `KaGrid.inner/outer/section`, `KaRules` (rule weights, dot size) |
-| Radius | `KaRadius` (`button` = 3: printed corners, not pills) |
+| Radius | the style's `shape` tokens (`ka.tokens.shape`); `KaRadius` for fixed objects |
 | Motion | `KaMotion` durations and curves; `KaMotion.duration(context, …)` honours reduce motion |
 | Material | `KaPaper` (grain from one cached tile), `KaLamplight` |
 | Icons | `context.icons` (`app_icons.dart`) for everyday glyphs; `KaMark` (`ka_marks.dart`) for the app's own marks |
@@ -46,7 +66,7 @@ away, lower them with
 `UPDATE_DESIGN_BASELINE=1 flutter test test/design_literals_test.dart`.
 
 The component gallery (`lib/core/ui/ka_gallery.dart`) shows every shared
-component in the current theme. Debug builds open it from Settings → About
+component in the current theme, in any app style (the switch at its top). Debug builds open it from Settings → About
 → Component gallery; the screenshot harness renders it in both themes
 (`docs/ui-review/*_50_gallery_*.png`). Add new components there.
 
@@ -225,11 +245,13 @@ at the end, a section rule under it. Don't add a `KaGrabber` yourself:
 
 ### Navigation (`lib/core/nav/`)
 
-- **Tab bar** (`KaNavBar`): the tab names as small-caps words over a top
-  rule on paper; the red dot slides to sit above the chosen tab. Each tab
-  is a labelled button with its selected state; the bar grows with text
-  size (clamped at 1.6×) and reserves the home indicator. Phones only; wide
-  windows keep the sidebar.
+- **Tab bar** (`KaNavBar`): drawn by the style (`KaSkin.navBar`). Lamplit:
+  the ribbon dock. Letterpress: the tab names as small-caps words over a
+  top rule with the red dot sliding above the chosen tab. In every style
+  each tab is a labelled button with its selected state, at least 44pt;
+  the bar grows with text size (clamped at 1.6×) and reserves the home
+  indicator; `KaNavBar.clearance` says how much of the bottom edge it
+  covers. Phones only; wide windows keep the sidebar.
 - **Open the book** (`KaBookOpenRoute`, `bookOpenRoute()` in
   `reader_dock.dart`): from a registered cover (`KaBookOrigin`), the book
   lifts, its cover swings open on the spine and the page spreads to fill
@@ -238,8 +260,12 @@ at the end, a section rule under it. Don't add a `KaGrabber` yourself:
 
 ## Motion
 
-- Signature: the dot. It slides between tabs and segments, pulses while
-  loading, leads a primary label, ends every progress line.
+- Signature (Lamplit): the ribbon travelling between tabs, thumbs gliding
+  in segmented tracks, switches filling. (Letterpress: the dot sliding
+  between tabs and segments.) The dot still pulses while loading.
+- Changing the app style opens the new style out of the preview you
+  touched (`KaStyleShift`); under reduce motion it simply changes.
+- Each style sets a tempo (`motion.tempo`) that scales every duration.
 - Pages turn: top-level surfaces cross-fade and slide a little, like
   turning a leaf; books open from their cover.
 - Sheets rise on the emphasized curve and drop faster than they came.
@@ -249,8 +275,9 @@ at the end, a section rule under it. Don't add a `KaGrabber` yourself:
 
 ## Home and library
 
-- **You left off here.** The book you were reading, as an object beside the
-  sentence where you stopped, set in that book's reading font: the words
+- **You left off here.** On a hero panel (`KaHeroPanel`, lit by the
+  cover's colour in Lamplit). The book you were reading, as an object
+  beside the sentence where you stopped, set in that book's reading font: the words
   you've read in ink, the pivot dot where you are, what follows in muted
   ink. Title in display type, author as a margin note, a dot progress line,
   then **Continue** (primary) and **Listen** (plain). Tapping the cover or
@@ -259,8 +286,8 @@ at the end, a section rule under it. Don't add a `KaGrabber` yourself:
   on a plank, with title and progress set under each.
 - **The bookcase.** All books is a grid of book objects; each row stands on
   one plank (the tiles carry their stretch of shelf into the gap).
-- **Collections** are words in small caps with their colour dot; the
-  chosen one is led by the red dot.
+- **Collections** are labels with their colour dot (in the style's label
+  voice); the chosen one is led by the red dot.
 - **Search** is the editorial line; results are an index.
 - **Empty library.** Three generated books on a shelf, a display title, the
   invitation opened with a drop cap, one primary "Add your first book", a
@@ -303,6 +330,13 @@ while you read. The chrome is set like a book's running head and foot:
 
 ## Other screens
 
+- **Settings index.** The reading categories (Reading, Pages, Pacing,
+  Audio) open the page as one unheaded group, since each row names itself;
+  Goals, App (Display, language), Social, Getting started and Support
+  follow under their headers, About last on its own. No header repeats the
+  name of the only row beneath it.
+- **Display** opens with **App style** (live miniatures of each style),
+  then Theme.
 - **Library.** The pinned header turns to solid paper within a few points
   of scrolling, with a band rule under it, so books never show through.
 - **Stats.** Sections are `KaRuledPanel`s; numbers are figures; the goal
@@ -328,7 +362,7 @@ appears twice, it belongs in `lib/core/ui/`.
 
 ## What is not migrated yet
 
-- Literals: 43 remain (from 451). They are timers in logic (playback,
+- Literals: 42 remain (from 451). They are timers in logic (playback,
   notifications, the page-turn physics), book typography sizes that follow
   the reader's own settings, and text painted at fixed sizes inside the
   settings previews and celebration art.

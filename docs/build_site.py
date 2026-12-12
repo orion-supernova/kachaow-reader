@@ -36,7 +36,8 @@ NAV = [
     ]),
     ("Product", [
         ("DESIGN_BRIEF.md", "Design brief", "The look and feel the app aims for"),
-        ("design-direction.md", "Design direction: Ink & Light", "The editorial book-object system, its shared components and the rules for using them"),
+        ("design-direction.md", "Design direction", "Lamplit (the default style), the shared components and the rules for using them"),
+        ("app-styles.md", "App styles", "The style engine, how to add a style, and the briefs for Cut Paper, Aura, Ka-Chaow! and Still"),
         ("design-system.md", "Design system", "Tokens, motion, glass, components and the reasons behind them"),
         ("ui-review", "UI review", "Screenshots of every redesigned screen, light and dark"),
         ("accessibility.md", "Accessibility", "Screen readers, text size, contrast"),
@@ -304,9 +305,18 @@ def build() -> None:
                     f'<figure><a href="../ui-review/{p.name}" target="_blank"><img loading="lazy" '
                     f'src="../ui-review/{p.name}" alt="{p.stem}"></a><figcaption>{p.stem.replace("_", " ")}'
                     "</figcaption></figure>" for p in shots)
+                styled = sorted((DOCS / "ui-review" / "styles").glob("*.png"))
+                style_figs = "".join(
+                    f'<figure><a href="../ui-review/styles/{p.name}" target="_blank"><img loading="lazy" '
+                    f'src="../ui-review/styles/{p.name}" alt="{p.stem}"></a><figcaption>{p.stem.replace("_", " ")}'
+                    "</figcaption></figure>" for p in styled)
                 body = (f"<h1>{title}</h1><p>{len(shots)} screenshots from the widget-test harness "
-                        "(<code>tool/screenshots/ui_review_shots_test.dart</code>), Atelier (light) and "
-                        f'Obsidian (dark).</p><div class="kd-gallery">{figs}</div>')
+                        "(<code>tool/screenshots/ui_review_shots_test.dart</code>) in the default app style, "
+                        f'Atelier (light) and Obsidian (dark).</p><div class="kd-gallery">{figs}</div>'
+                        f"<h2>Every app style</h2><p>{len(styled)} screenshots: home, library, reader, a sheet, "
+                        "Display settings and the component gallery in each implemented style "
+                        "(see <a href=\"app-styles.html\">App styles</a>).</p>"
+                        f'<div class="kd-gallery">{style_figs}</div>')
                 (OUT / name).write_text(page(name, title, body))
             elif src.endswith(".md"):
                 t, body, heads = md_to_html((DOCS / src).read_text())

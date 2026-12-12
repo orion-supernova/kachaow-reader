@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_icons.dart';
+import '../nav/ka_nav_bar.dart';
 import '../theme/ka_theme.dart';
+import '../theme/styles/styles.dart';
+import '../widgets/ka_dialog.dart';
 import '../widgets/ka_loader.dart';
 import '../widgets/ka_page.dart';
 import 'ka_ui.dart';
 
-/// The component catalogue: every shared piece of the Ink & Light system
-/// on one page, in the current theme. Debug builds reach it from
-/// Settings → About; the screenshot harness renders it in both themes
-/// (docs/ui-review/*_gallery_*.png). Sample strings are not localized:
-/// this page never ships to readers.
+/// The component catalogue: every shared piece of the design system on
+/// one page, in the current theme and any app style (the switch at the
+/// top wears the page in another style without changing the app's).
+/// Debug builds reach it from Settings → About; the screenshot harness
+/// renders it in both themes (docs/ui-review/*_gallery_*.png). Sample
+/// strings are not localized: this page never ships to readers.
 ///
 /// When you add or change a shared component, add it here too. The page
 /// is the visual index of docs/design-direction.md.
@@ -29,6 +33,8 @@ class _KaGalleryState extends State<KaGallery> {
   var _switch = true;
   var _words = 'Sepia';
   var _frame = 0;
+  var _nav = 0;
+  KaStyle? _style;
 
   @override
   void dispose() {
@@ -40,8 +46,20 @@ class _KaGalleryState extends State<KaGallery> {
 
   @override
   Widget build(BuildContext context) {
+    final app = KaTheme.of(context);
+    final style = _style;
+    if (style == null || style == app.style.id) return _page(context, app);
+    final worn = app.withStyle(KaStyles.of(style));
+    return Theme(
+      data: buildThemeData(worn),
+      child: Builder(builder: (context) => _page(context, app)),
+    );
+  }
+
+  Widget _page(BuildContext context, KaTheme app) {
     final ka = KaTheme.of(context);
     final w = MediaQuery.sizeOf(context).width;
+    final styles = KaStyles.available;
     Widget section(String name, List<Widget> children) => Padding(
       padding: const EdgeInsets.only(top: KaGrid.section),
       child: Column(
@@ -71,6 +89,46 @@ class _KaGalleryState extends State<KaGallery> {
             ),
             children: [
               const KaLargeTitle(title: 'Components', rule: true),
+              const SizedBox(height: KaSpace.l),
+              // Wear the page in each app style.
+              KaSegmented<KaStyle>(
+                options: [for (final s in styles) (s, s.name)],
+                value: _style ?? app.style.id,
+                onChanged: (v) => setState(() => _style = v),
+              ),
+              section('Navigation', [
+                SizedBox(
+                  height: KaNavBar.clearance(context) + KaSpace.l,
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: KaNavBar(
+                        items: [
+                          KaNavItem(
+                            icon: context.icons.navLibrary,
+                            activeIcon: context.icons.navLibraryActive,
+                            label: 'Library',
+                          ),
+                          KaNavItem(
+                            icon: context.icons.navStats,
+                            activeIcon: context.icons.navStatsActive,
+                            label: 'Stats',
+                          ),
+                          KaNavItem(
+                            icon: context.icons.navSettings,
+                            activeIcon: context.icons.navSettingsActive,
+                            label: 'Settings',
+                          ),
+                        ],
+                        selectedIndex: _nav,
+                        onSelected: (i) => setState(() => _nav = i),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
               section('Rules & the pivot dot', [
                 const KaRule.hairline(),
                 gap(),
@@ -276,6 +334,32 @@ class _KaGalleryState extends State<KaGallery> {
                 ),
               ]),
               section('Panels & figures', [
+                KaHeroPanel(
+                  tone: ka.accent,
+                  eyebrow: 'You left off here',
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 64,
+                        height: 96,
+                        child: KaBookObject(
+                          tilt: 0.14,
+                          cover: ColoredBox(color: ka.accent),
+                        ),
+                      ),
+                      const SizedBox(width: KaSpace.l),
+                      Expanded(
+                        child: Text(
+                          'Call me Ishmael. Some years ago, never mind how '
+                          'long precisely…',
+                          style: ka.serif(size: 16),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                gap(),
                 KaRuledPanel(
                   eyebrow: 'Today',
                   child: Text(
@@ -353,7 +437,7 @@ class _KaGalleryState extends State<KaGallery> {
               section('Lists', [
                 KaGroup(
                   header: 'Reading',
-                  footer: 'Groups take a small-caps header and hairlines.',
+                  footer: 'Groups take a header, a footer note and their rows.',
                   children: [
                     KaListRow(title: 'Font', value: 'Literata', onTap: () {}),
                     KaListRow(
@@ -377,6 +461,29 @@ class _KaGalleryState extends State<KaGallery> {
                   icon: context.icons.book,
                   title: 'Nothing here yet',
                   message: 'Books you add to this collection show up here.',
+                ),
+                gap(KaSpace.xxl),
+                Center(
+                  child: KaDialogCard(
+                    title: 'Remove this book?',
+                    body: Text(
+                      'Your highlights and notes go with it.',
+                      textAlign: TextAlign.center,
+                      style: ka.ui(size: 15, color: ka.inkMuted),
+                    ),
+                    actions: [
+                      KaButton(
+                        label: 'Keep',
+                        style: KaButtonStyle.tonal,
+                        onPressed: () {},
+                      ),
+                      KaButton(
+                        label: 'Remove',
+                        destructive: true,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
                 ),
               ]),
               section('Books', [

@@ -7,7 +7,9 @@
 //
 //   flutter test tool/screenshots/ui_review_shots_test.dart
 //
-// Output lands in docs/ui-review/<theme>_<surface>.png.
+// Output lands in docs/ui-review/<theme>_<surface>.png (the default app
+// style), and docs/ui-review/styles/<style>_<theme>_<surface>.png for every
+// implemented app style.
 //
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:convert';
@@ -23,6 +25,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kachaow_reader/core/theme/app_icons.dart';
 import 'package:kachaow_reader/core/theme/ka_theme.dart';
+import 'package:kachaow_reader/core/theme/styles/styles.dart';
 import 'package:kachaow_reader/core/ui/ka_gallery.dart';
 import 'package:kachaow_reader/features/library/cover_art.dart';
 import 'package:kachaow_reader/data/db/app_database.dart';
@@ -30,6 +33,7 @@ import 'package:kachaow_reader/data/repositories/stats_repository.dart';
 import 'package:kachaow_reader/data/repositories/token_cache_store.dart';
 import 'package:kachaow_reader/features/library/book_detail_screen.dart';
 import 'package:kachaow_reader/features/reader/reader_screen.dart';
+import 'package:kachaow_reader/features/settings/settings_screen.dart';
 import 'package:kachaow_reader/features/stats/stats_screen.dart';
 import 'package:kachaow_reader/ingestion/enrichment/frequency_set.dart';
 import 'package:kachaow_reader/ingestion/extractors/raw_block.dart';
@@ -75,13 +79,17 @@ Future<void> _loadFonts() async {
 
 final _shotKey = GlobalKey();
 
-Future<void> _snap(WidgetTester tester, String name) async {
+Future<void> _snap(
+  WidgetTester tester,
+  String name, {
+  String dir = 'docs/ui-review',
+}) async {
   await tester.runAsync(() async {
     final boundary =
         _shotKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await boundary.toImage(pixelRatio: 2);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final out = File('docs/ui-review/$name.png')..createSync(recursive: true);
+    final out = File('$dir/$name.png')..createSync(recursive: true);
     out.writeAsBytesSync(bytes!.buffer.asUint8List());
   });
 }
@@ -108,6 +116,7 @@ Future<ProviderContainer> _boot(
   WidgetTester tester, {
   required KaThemeId theme,
   required Widget Function() home,
+  KaStyle style = KaStyle.lamplit,
   FakePurchasesGateway? gateway,
   bool books = true,
   bool sessions = false,
@@ -145,7 +154,11 @@ Future<ProviderContainer> _boot(
     ],
   );
   container.read(settingsProvider.notifier).update((s) {
-    final base = s.copyWith(themeId: theme, readingMode: ReaderMode.audio);
+    final base = s.copyWith(
+      themeId: theme,
+      appStyle: style,
+      readingMode: ReaderMode.audio,
+    );
     return tweak == null ? base : tweak(base);
   });
   if (sessions) await _seedSessions(db);
@@ -183,7 +196,9 @@ Future<ProviderContainer> _boot(
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: buildThemeData(KaTheme.forId(theme)),
+          theme: buildThemeData(
+            KaTheme.resolve(theme, container.read(settingsProvider).appStyle),
+          ),
           builder: (context, child) => AppIconScope(
             icons: AppIconSet(container.read(settingsProvider).iconStyle),
             child: child!,
@@ -236,11 +251,14 @@ const _prose =
 
 List<Token> _readerTokens() =>
     Tokenizer(FrequencySet(const ['the', 'a'])).tokenize([
-      for (final t in const ['The Coming of Winter', 'Orgoreyn', 'On the Ice'])
-        ...[
-          RawBlock(t, kind: BlockKind.heading),
-          for (var p = 0; p < 10; p++) RawBlock(_prose),
-        ],
+      for (final t in const [
+        'The Coming of Winter',
+        'Orgoreyn',
+        'On the Ice',
+      ]) ...[
+        RawBlock(t, kind: BlockKind.heading),
+        for (var p = 0; p < 10; p++) RawBlock(_prose),
+      ],
     ]);
 
 List<Token>? _libraryTokensCache;
@@ -256,12 +274,14 @@ Future<void> _openReader(
   WidgetTester tester, {
   required KaThemeId theme,
   required AppSettings Function(AppSettings) tweak,
+  KaStyle style = KaStyle.lamplit,
 }) async {
   final tokens = _readerTokens();
   late Book book;
   await _boot(
     tester,
     theme: theme,
+    style: style,
     books: false,
     tokens: _MemoryTokenCache(tokens),
     tweak: tweak,
@@ -295,6 +315,77 @@ Future<void> _reset(WidgetTester tester) async {
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   setUpAll(_loadFonts);
+
+  // Every implemented app style, in both a light and a dark theme: home,
+  // the library below it, the reader, a sheet, and Display settings with
+  // the style picker. Output: docs/ui-review/styles/<style>_<theme>_*.png.
+  for (final style in KaStyles.available) {
+    for (final theme in [KaThemeId.atelier, KaThemeId.obsidian]) {
+      final t = theme == KaThemeId.obsidian ? 'dark' : 'light';
+      final n = '${style.name}_$t';
+      const dir = 'docs/ui-review/styles';
+
+      testWidgets('style $n', (tester) async {
+        await _boot(
+          tester,
+          theme: theme,
+          style: style,
+          home: () => const HomeShell(),
+          tweak: (s) => s.copyWith(readingMode: ReaderMode.normal),
+        );
+        await _snap(tester, '${n}_1_home', dir: dir);
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -560));
+        await _settle(tester);
+        await _snap(tester, '${n}_2_library', dir: dir);
+        await _reset(tester);
+
+        await _openReader(
+          tester,
+          theme: theme,
+          style: style,
+          tweak: (s) => s.copyWith(
+            readingMode: ReaderMode.normal,
+            pageTurnStyle: PageTurnStyle.curl,
+          ),
+        );
+        await _snap(tester, '${n}_3_reader', dir: dir);
+        final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+        await tester.tap(find.byTooltip(l10n.readerContents).first);
+        await _settle(tester, 8);
+        await _snap(tester, '${n}_4_sheet', dir: dir);
+        await _reset(tester);
+
+        await _boot(
+          tester,
+          theme: theme,
+          style: style,
+          books: false,
+          home: () =>
+              const SettingsCategoryScreen(category: SettingsCategory.display),
+        );
+        await _snap(tester, '${n}_5_display_settings', dir: dir);
+        await _reset(tester);
+
+        await _boot(
+          tester,
+          theme: theme,
+          style: style,
+          books: false,
+          home: () => const KaGallery(),
+        );
+        for (var i = 1; i <= 6; i++) {
+          if (i > 1) {
+            await tester.drag(
+              find.byType(ListView).first,
+              const Offset(0, -700),
+            );
+            await _settle(tester, 6);
+          }
+          await _snap(tester, '${n}_6_gallery_$i', dir: dir);
+        }
+      });
+    }
+  }
 
   for (final theme in [KaThemeId.obsidian, KaThemeId.atelier]) {
     final t = theme == KaThemeId.obsidian ? 'dark' : 'light';
@@ -491,6 +582,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await _snap(tester, '${t}_39_book_opening_late');
       await _settle(tester);
+    });
+
+    testWidgets('$t display settings', (tester) async {
+      await _boot(
+        tester,
+        theme: theme,
+        books: false,
+        home: () =>
+            const SettingsCategoryScreen(category: SettingsCategory.display),
+      );
+      await _snap(tester, '${t}_40_display_settings');
     });
 
     testWidgets('$t gallery', (tester) async {
