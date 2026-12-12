@@ -175,29 +175,78 @@ real offsets, not blur.
 - **Reader chrome:** a top band of a darker stock with a cut bottom edge;
   the bottom band likewise. Static.
 
-### 4. Aura (`aura`, brief)
+### 4. Aura (`aura`, shipped)
 
-*Light and glass.* Built for the dark themes first; in Atelier it becomes
-frosted milk glass.
+*Light and glass.* The app is a pane of frosted glass with light moving
+behind it, and the book you are reading colours the room. Built for the
+dark themes first. In Atelier it becomes milk glass. Files:
+`aura.dart`, `aura_skin.dart`, `aura/aura_glass.dart` (materials, the
+aurora), `aura/orb_rail.dart` (the tab bar).
 
-- **Navigation:** a floating orb rail. Three or four round glass buttons
-  in a short floating row with gaps; the current one holds a soft glowing
-  light (accent radial gradient) that flows to the next as a liquid blob
-  (a metaball morph between the two circles).
-- **Surfaces:** frosted glass (`BackdropFilter` blur 24, a 6% white fill
-  and a 1pt inner highlight along the top edge). Cards float over a slowly
-  shifting aurora behind page titles (the lamplight token, drawn as two
-  soft colour fields of the accent and the book's cover tone). The aurora
-  is still under reduce motion and never in the reader.
-- **Shape:** large radii (28pt cards, 36pt sheets), capsule controls.
-- **Type:** display in a light weight (Fraunces wght −150, SOFT 100,
-  tracking 0.6), UI in Hanken Grotesk, labels in sentence case at 0.8
-  opacity.
-- **Buttons:** primary is a glowing capsule (accent fill with an outer
-  glow of the same colour); press dims the glow rather than scaling.
-- **Lines:** `none`.
-- **Motion:** tempo 1.15, long eased glides, no overshoot.
-- **Reader chrome:** two frosted strips that blur the page beneath.
+- **Navigation: the orb rail.** A short floating row of round glass orbs
+  (64pt, growing with text to 160%), each a tab with its glyph over its
+  name. One `BackdropFilter` clipped to the union of the orbs frosts what
+  scrolls beneath. The current orb holds a drop of glowing accent light.
+  Changing tabs, the drop flows: its head leaves first, the tail stretches
+  after it in a metaball neck across the gap (never more than half a slot
+  behind, so it never tears), and both merge inside the new orb. Each
+  face turns from muted ink to white as the light reaches it, so a label
+  is never white on bare glass. No overshoot. Under reduce motion it
+  simply moves.
+- **Surfaces.** Two kinds of glass, chosen by cost:
+  - *frosted* (blur 24 under a tint, a bright edge along the top): only
+    chrome that appears once per screen over moving content. The rail,
+    the compact page bar, sheets, popovers, dialogs, the reader's bands;
+  - *painted* (a vertical wash, lighter where the light falls, and a
+    one-point top edge; no blur): cards, groups, figures, fields, toasts,
+    so a long list never pays for a filter per item.
+- **Light.** Behind `KaPage` titles, an aurora: the page's light and a
+  companion hue (red pools with magenta, green with teal, blue with
+  violet) drifting round each other. It repaints about twelve times a
+  second, stops once scrolled away, and is still under reduce motion, in
+  miniatures and never in the reader. The "You left off here" stage is lit
+  from inside by the cover's tone and its companion (static), with the
+  same two colours spilling out beneath it as a halo. The pivot dot
+  becomes a point of light (a glowing dot) after page titles, in the
+  hero's eyebrow and at the head of every progress line.
+- **Shape:** 28pt cards, 36pt sheets, 26pt popovers, capsule controls.
+  Icon badges, close buttons and empty-state marks are round orbs.
+- **Type:** Fraunces wght −150, SOFT 100, WONK 0, tracking 0.6; Hanken
+  Grotesk; labels in sentence case; asides in muted sans (no italics).
+- **Buttons:** primary is a glowing capsule (accent fill, an outer glow of
+  the light, a sheen across its top third). Press dims it (opacity), with
+  no scale. Tonal is a glass capsule; ink keeps its solid fill.
+- **Selection is light.** Chosen choices, frames and toggled icon buttons
+  get a lit ring (a crisp accent line with a soft halo, drawn as a stroke
+  so it never floods the glass). The switch track glows when on. The
+  segmented thumb is a brighter glass lens.
+- **Lines:** `none`. Groups part rows by space.
+- **Motion:** tempo 1.15, glide `Cubic(0.22, 1, 0.36, 1)`, press 1.
+- **Reader chrome:** frosted strips of the page's own colour that blur
+  the text beneath, with a faint fading light edge toward the page.
+  Static.
+
+Deviations from the brief:
+
+- The brief's 6% white glass is kept for the dark themes on painted
+  glass. Frosted chrome uses a stronger tint (62 to 90% of the surface)
+  so labels keep AA over bright covers scrolling beneath.
+- Cards are painted, not blurred (`BackdropFilter` only on chrome; see
+  above).
+- Labels stay in `inkMuted` (no extra 0.8 opacity), for contrast.
+- Primary press dims the whole capsule. Dimming only the glow needs a
+  pressed state in `KaButtonSpec` (see the missing hooks below).
+
+Missing hooks (for the engine):
+
+- **Home background.** The library home draws its own `KaPaper` and
+  `LibraryAmbience` instead of `KaSkin.pageBackground`, so the aurora
+  appears on `KaPage` screens (Settings, Stats) but not on the home page.
+  A `pageBackground` call there (with the cover tone as `ambient`) would
+  put the drifting aurora behind "Library" too.
+- **Pressed state for faces.** `KaButtonSpec` has no `pressed`, so a face
+  cannot dim just its glow. The nav tab's press (scale 0.94) is fixed in
+  `KaNavBar` and cannot be turned into a glow change.
 
 ### 5. Ka-Chaow! (`kachaow`, brief)
 
